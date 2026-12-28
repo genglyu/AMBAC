@@ -67,7 +67,8 @@ def nav():
         (17, "握柄与抽刀"),
         (18, "推进中抽刀"),
         (19, "取刀对照"),
-        (20, "复算与边界"),
+        (20, "近距配平"),
+        (21, "复算与边界"),
     ]
     return (
         '<div class="nav">'
@@ -91,6 +92,7 @@ CROSS = get("rush/crossings")
 RACK = read("gear/rx78/rack")
 DRAW = get("draw/refined")
 POWER = get("powered/refined")
+QUICK = get("quick/refined")
 FAST = get("rush/retimed/oblique_1600ms/refined")
 O, K = R["oblique"], R["keep"]
 W = TRIM["oblique"]
@@ -116,7 +118,7 @@ def cover():
             (f"{POWER['t60_s']:.3f} s", "背包取刀。握柄时点火，在加速途中抽刀。"),
             (f"{DRAW['t60_s']:.3f} s", "同样从背包取刀。先抽出，转姿完成再点火。"),
         )
-        + f"<p>预握组最快的甩盾动作只比最快保盾动作早 <em>{(K['t60_s'] - FAST['t60_s']) * 1000:.0f} 毫秒</em>。背包取刀组把转姿、抽刀与加速交叠，节省 <em>{DRAW['t60_s'] - POWER['t60_s']:.2f} 秒</em>。两组分别计时，均从预摆前算到首次通过 60 米，过线时仍在飞行。</p>"
+        + f"<p>预握组最快的甩盾动作只比最快保盾动作早 <em>{(K['t60_s'] - FAST['t60_s']) * 1000:.0f} 毫秒</em>。背包取刀组把转姿、抽刀与加速交叠，节省 <em>{DRAW['t60_s'] - POWER['t60_s']:.2f} 秒</em>。两组从预摆前计时，过线后继续飞行。要求 30 米前刀臂已配平时，见第 20 页。</p>"
         + nav(),
         "AMBAC   /   RX-78-2   •   ARMED FLIGHT     /     MJCF + URDF     /     SI",
     )
@@ -578,7 +580,7 @@ def blade():
     page(
         "双手持物",
         "右手压低步枪，左手转向并亮刃",
-        "这次切换的是正在使用的武器。刀柄从起点起就在左手，步枪也始终由右手握持。手掌提供固定握位。第 16 至 19 页另测从背包取刀的过程。两组均不换手或丢枪。",
+        "这次切换的是正在使用的武器。刀柄从起点起就在左手，步枪也始终由右手握持。手掌提供固定握位。第 16 至 20 页另测从背包取刀的过程。两组均不换手或丢枪。",
         pair(
             photo("rush_lift", "图 20　举臂松扣方案。左手与盾牌独立。"),
             photo("rush_keep", "图 21　保盾方案也能让左手军刀指向前方。"),
@@ -617,7 +619,7 @@ def blade():
             "握持物检查排除了手掌的预期接触面。刀刃仍检查完整左前臂与手，标称最窄处约 3 mm。模型误差或手指变形就可能吃掉这点余量。亮刃没有计入能源、热流或接触反力。",
             True,
         )
-        + f"<p>第 16 至 19 页改用背包里实际取出的刀柄和可动手腕。两条取刀轨迹中，亮刃后的最近部位都是左手掌，最小净距 {min(r['surface']['min_beam_gap_m'] for r in (POWER, DRAW)) * 1000:.0f} mm。两组的柄形与握位不同，不能将净距的变化都归因于腕关节。</p>",
+        + f"<p>第 16 至 20 页改用背包里实际取出的刀柄和可动手腕。三条取刀轨迹中，亮刃后的最近部位都是左手掌，最小净距 {min(r['surface']['min_beam_gap_m'] for r in (POWER, DRAW, QUICK)) * 1000:.0f} mm。两组的柄形与握位不同，不能将净距的变化都归因于腕关节。</p>",
         "armed/rush/*/refined.json   ·   left_hilt   ·   ms_armed_mesh.py",
     )
 
@@ -903,7 +905,7 @@ def grip_event():
     page(
         "握持交接与串行动作",
         "怎样把 250 千克刀柄从背包转到手上",
-        "两条取刀轨迹都在 0.56 秒向左后方开锁。母机反冲 0.08 m/s，盾速 1.65 m/s。先让左腕贴合，再沿轴线抽出刀柄。全程保留右手步枪。",
+        "三条取刀轨迹都在 0.56 秒向左后方开锁。母机反冲 0.08 m/s，盾速 1.65 m/s。先让左腕贴合，再沿轴线抽出刀柄。全程保留右手步枪。",
         pair(
             photo("rush_draw_pull", "图 29　5.24 s 抽出。白色刀柄已离开固定座。"),
             photo("rush_draw_proxy", "图 30　同一时刻的腕部与刀柄惯性模型。"),
@@ -1026,7 +1028,7 @@ def choices_draw():
             "compact",
             high=["60 m · 边抽边冲"],
         )
-        + f"<p>并行方案通过 30 米比亮刃早 {(POWER['blade_s'] - POWER['t30_s']) * 1000:.0f} ms，不足一个控制周期。此时距配平还有 {c['trim_s'] - POWER['t30_s']:.2f} s。要求刀臂已配平时，30 米应选串行。表中偏移取过线值，并行全程最多偏离 {POWER['max_cross_m']:.3f} m。</p>"
+        + f"<p>并行方案通过 30 米比亮刃早 {(POWER['blade_s'] - POWER['t30_s']) * 1000:.0f} ms，不足一个控制周期。此时距配平还有 {c['trim_s'] - POWER['t30_s']:.2f} s。下一页再检验提前配平的方案。表中偏移取过线值，并行全程最多偏离 {POWER['max_cross_m']:.3f} m。</p>"
         + "<h2>三个对照，分别只改变一项</h2>"
         + table(
             ["条件", "左脚至盾最小净距", "通过 60 米", "滑行末横向速度"],
@@ -1062,6 +1064,76 @@ def choices_draw():
     )
 
 
+def quick_draw():
+    gate = QUICK["crossings"][0]
+    detail = QUICK["overlap"]
+    margin = gate["time_s"] - detail["trim_s"]
+    assert margin > 0.08 and QUICK["strict_pass"] and get("quick/result")["strict_pass"]
+    check = get("quick/hip10_5")["attempts"][-1]
+    hit = check["surface"]["exhaust"]["hits"]["measured/main_l/foot_l"]
+    rows = []
+    labels = {
+        "original": "原并行方案",
+        "pull_only": "只加快抽刀",
+        "compressed": "再压缩五次曲线",
+        "quick": "改为匀速前摆",
+    }
+    for r in get("quick/rates"):
+        if r["dt_s"] != QUICK["dt_s"]:
+            continue
+        assert r["joint"] == "shoulder_pitch_l"
+        rows.append(
+            [
+                labels[r["name"]],
+                f"{r['pull_s']:.2f}",
+                f"{r['turn_s']:.2f}",
+                f"{r['speed_deg_s']:.2f}",
+                f"{r['swing_ratio']:.1%}",
+                f"{r['ready_margin_s']:+.3f}" if r["numerical_pass"] else "超速排除",
+            ]
+        )
+    traces = []
+    for label, key, color, dashed in [
+        ("近距配平", "quick", PINE, False),
+        ("原并行方案", "powered", RUST, True),
+    ]:
+        t, qv = track(key, "qvel")
+        active = (t >= 4.8) & (t <= 8.4)
+        traces.append((label, color, dashed, t[active], np.abs(np.degrees(qv[active, 6]))))
+    page(
+        "近距离取刀",
+        "能在 30 米之前把刀臂稳住吗？",
+        f"同样在 4.24 秒握柄点火。近距方案在 {QUICK['blade_s']:.2f} 秒亮刃，{detail['trim_s']:.2f} 秒完成配平，{gate['time_s']:.3f} 秒通过 30 米。比原并行方案晚到 {(gate['time_s'] - POWER['t30_s']) * 1000:.0f} 毫秒，过线前已有 {margin * 1000:.0f} 毫秒的配平余量。",
+        pair(
+            photo("rush_quick_lit", "图 37　6.32 s 亮刃，刀臂仍在向前摆。"),
+            photo("rush_quick_gate", "图 38　通过 30 米时，刀轴已与航向一致。"),
+        )
+        + chart(
+            traces,
+            [4.8, 5.4, 6, 6.6, 7.2, 7.8, 8.4],
+            [0, 25, 50, 75, 100],
+            "s",
+            "°/s",
+            "图 39　左肩俯仰速率。两条轨迹峰值相同，近距方案在峰值附近保持更长时间。",
+            marks=[(5.0, "出架"), (6.32, "亮刃"), (7.12, "配平")],
+            height=157,
+        )
+        + "<p>维持原来的甩盾、伸手和取刀路线。左臂六个关节沿同一条关节空间直线前摆，前后各用 0.44 秒平滑变速，中间匀速 1.16 秒。腿部仍用五次曲线，喷口按新的关节动量重新配平。</p>"
+        + table(
+            ["数值对照", "抽刀 / s", "前摆 / s", "峰速 / °·s⁻¹", "占限", "余量 / s"],
+            rows,
+            "compact",
+            high=["改为匀速前摆"],
+        )
+        + f"<p>余量为通过 30 米的时间减配平时间，左肩限速 95°/s。仅首末两行进入并行回放。近距方案过线时速度 {gate['speed_m_s']:.2f} m/s，耗剂 {gate['fuel_kg']:.2f} kg，正功 {gate['work_kJ']:.1f} kJ。相比先取刀再点火，早到 {DRAW['t30_s'] - gate['time_s']:.2f} 秒。</p>"
+        + box(
+            "左脚要同时避开盾和尾流",
+            f"左髋外展 11° 时，左脚与自由盾的力学包围盒最小净距 {detail['foot_gap_m']:.3f} m。改成 10.5° 后，包围盒仍通过，但原网格显示左背包喷流在 {hit['first_s']:.2f} 至 {hit['last_s']:.3f} 秒扫到左脚，持续约 {hit['last_s'] - hit['first_s']:.2f} 秒。",
+        ),
+        "quick/{refined,hip10_5}.json   ·   quick/rates.csv   ·   ms_quick.py",
+    )
+
+
 def audit():
     runs = get("rush/summary")
     accepted = [r for r in runs if r["both_pass"]]
@@ -1076,8 +1148,8 @@ def audit():
         "这些结论适用到哪里",
         "零重力、无气动力、无外部接触的单次冲刺。MuJoCo 自由基座采用四阶 Runge–Kutta 积分。力学模型负责惯量、关节与接触，原始外观用来复核装备、喷口和几何路径。",
         pair(
-            photo("rush_mechanics", "图 37　预握组冲刺的简化力学模型。"),
-            photo("rush_end", "图 38　关机一秒后，机身和自由盾仍在分离。"),
+            photo("rush_mechanics", "图 40　预握组冲刺的简化力学模型。"),
+            photo("rush_end", "图 41　关机一秒后，机身和自由盾仍在分离。"),
         )
         + table(
             ["六条基准轨迹", "两档中最不利读数", "验收量"],
@@ -1105,7 +1177,7 @@ def audit():
         )
         + "<p>按实际阀门推力积分，除以 220 s × 9.80665 m/s² 得等效耗剂。机体质量及惯量在一次燃烧内固定。关节正功逐电机积分 max(τ q̇, 0)，不回收负功，不包括静态保持、计算、散热和军刀功率。</p>"
         + "<p>检查按时间采样，未证明两帧之间完全无交叠。喷口能力、额外姿控口、惯量和接触刚度均为建模假设。控制器知道当前载荷和完整状态，没加入传感器噪声、阀门延迟、推进剂晃动或结构弹性。</p>"
-        + f"<p>另核对 13 条变时长轨迹与两种取刀过程。并行动作在 2 ms 和 1 ms 步长下的 60 米用时相差 {abs(get('powered/result')['t60_s'] - POWER['t60_s']) * 1e6:.3f} 微秒。这是固定参数下的数值收敛检查。真实机体即使能实现这套动作，时间的不确定性也会大得多。</p>"
+        + f"<p>另核对 13 条变时长轨迹与三种取刀过程。并行动作在 2 ms 和 1 ms 步长下的 60 米用时相差 {abs(get('powered/result')['t60_s'] - POWER['t60_s']) * 1e6:.3f} 微秒。这是固定参数下的数值收敛检查。真实机体即使能实现这套动作，时间的不确定性也会大得多。</p>"
         + box(
             "复算入口",
             "见同目录 README.md。rush/rigs 存放两组 URDF、带接触的 MJCF 和自由盾。每个动作有输入与粗细两档结果。通过的动作另存配平、轨迹与可续算的末态。报告附图均取自用户提供的模型和相应轨迹。",
@@ -1135,6 +1207,7 @@ if __name__ == "__main__":
         grip_event,
         powered,
         choices_draw,
+        quick_draw,
         audit,
     ):
         part()

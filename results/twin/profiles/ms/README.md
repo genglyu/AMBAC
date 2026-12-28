@@ -1,8 +1,8 @@
 # 换装五机后的 AMBAC 复验
 
-**第四轮**　[甩盾、回转与取刀 · 20 页 PDF](armed/report.pdf) · [离线阅读版](armed/report.html) · [试验与复算](armed/README.md) · [解锁碰撞](index.html#craft=rx78&view=armed&case=rifle&action=early&camera=latch&brake=1&t=7.58) · [斜后甩盾冲刺](index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=hull&t=4.8) · [从背包抽刀](index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.72)
+**第四轮**　[甩盾、回转与取刀 · 21 页 PDF](armed/report.pdf) · [离线阅读版](armed/report.html) · [试验与复算](armed/README.md) · [解锁碰撞](index.html#craft=rx78&view=armed&case=rifle&action=early&camera=latch&brake=1&t=7.58) · [斜后甩盾冲刺](index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=hull&t=4.8) · [从背包抽刀](index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.72)
 
-新增独立盾牌和左肩取刀试验。通过同一距离时比较姿态、偏移、速度、耗剂、关节正功和刀臂就绪状态。可分别选择 19 条左手预握刀柄的轨迹和两条从背包取刀的轨迹。[六组基准](armed/rush/crossings.csv)与[变时长结果](armed/rush/retimed/catalog.json)保留独立记录。
+新增独立盾牌和左肩取刀试验。通过同一距离时比较姿态、偏移、速度、耗剂、关节正功和刀臂就绪状态。可分别选择 19 条左手预握刀柄的轨迹和三条从背包取刀的轨迹。[30 米前完成配平](index.html#craft=rx78&view=rush&case=quick&camera=hull&gate=30&ready=1&t=7.236)会打开就绪筛选。[六组基准](armed/rush/crossings.csv)与[变时长结果](armed/rush/retimed/catalog.json)保留独立记录。
 
 **第三轮**　[机动中的双手回收与载荷配平 · 21 页 PDF](turn/report.pdf) · [离线阅读版](turn/report.html) · [复算说明](turn/README.md) · [吉翁号变向](index.html#craft=zeong&view=turn&case=turn&t=22.2) · [右手捕获](index.html#craft=zeong&view=turn&case=turn&camera=r&t=56.36) · [高达持械](index.html#craft=rx78&view=gear&case=rifle&t=3) · [扎古持械](index.html#craft=zaku&view=gear&case=launcher&t=3)
 

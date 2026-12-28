@@ -6,12 +6,13 @@
 
 ## RX-78-2 甩盾、小回转与推进中取刀
 
-[20 页中文报告](results/twin/profiles/ms/armed/report.pdf) · [离线阅读版](results/twin/profiles/ms/armed/report.html) · [试验条件、数据与复算命令](results/twin/profiles/ms/armed/README.md) · [不含外观的交互回放](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)
+[21 页中文报告](results/twin/profiles/ms/armed/report.pdf) · [离线阅读版](results/twin/profiles/ms/armed/report.html) · [试验条件、数据与复算命令](results/twin/profiles/ms/armed/README.md) · [不含外观的交互回放](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)
 
 从仓库运行 `python -m ambac.twin.ms_view --preload-only`，用浏览器打开[前臂解锁](.local-study/registered/index.html#craft=rx78&view=armed&case=rifle&action=throw&camera=latch&t=7.6)、[斜后甩盾](.local-study/registered/index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=both&t=0.56)、[左肩握柄](.local-study/registered/index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.24)、[推进中抽刀](.local-study/registered/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)或[先取刀再加速](.local-study/registered/index.html#craft=rx78&view=rush&case=draw&camera=hull&t=6.68)。查看器支持外观、力学模型和叠加显示。
 
 - 盾装在左前臂，右手始终持步枪。预先握刀时，19 条通过检查的轨迹里，斜后甩盾最快，用 6.864 秒通过 60 米，领先保盾 0.126 秒。计入关节正功、时间和推进剂并采用默认等权设置时，轻侧甩得分最好。
-- 从背包取刀时，左手握柄后启动背包双口与足底四口，边抽边冲将 60 米用时从 12.387 秒缩至 8.401 秒，多用 26.35 千克等效推进剂与 130.2 千焦关节正功。30 米处刀臂还未配平。两组均从预摆前计时，过线后继续飞行。
+- 从背包取刀时，左手握柄后启动背包双口与足底四口，边抽边冲将 60 米用时从 12.387 秒缩至 8.401 秒，多用 26.35 千克等效推进剂与 130.2 千焦关节正功。原并行方案在 30 米处刀臂还未配平。各轨迹均从预摆前计时，过线后继续飞行。
+- [近距配平](.local-study/registered/index.html#craft=rx78&view=rush&case=quick&camera=hull&gate=30&ready=1&t=7.236)保留握柄时点火的时序，调整前摆速度曲线。7.12 秒配平，7.237 秒过 30 米，比先取刀再点火快 3.94 秒。
 
 ## 吉翁号机动回收，及高达、扎古持械后的配平与恢复
 
