@@ -85,6 +85,11 @@ def prepare(target=OUTPUT_MOVIE):
             "title=中文旁白",
             "-c:v",
             "copy",
+            # Matroska quantizes the 30 fps edit to milliseconds. Recover each
+            # frame timestamp (including reordered B frames) on the MP4 clock.
+            "-bsf:v",
+            f"setts=pts=round(PTS*TB*{FPS})*1000:dts=round(DTS*TB*{FPS})*1000:"
+            f"duration=1000:time_base=1/{FPS * 1000}",
             "-af",
             f"volume={gain:.2f}dB",
             "-ar",
@@ -98,7 +103,7 @@ def prepare(target=OUTPUT_MOVIE):
             "-movflags",
             "+faststart",
             "-video_track_timescale",
-            "30000",
+            str(FPS * 1000),
             target,
         ],
         check=True,
@@ -292,6 +297,31 @@ def validate(path=OUTPUT_MOVIE):
         or abs(float(a["duration"]) - end / FPS) > 0.04
     ):
         raise ValueError((v, a))
+    packets = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts,dts,duration",
+            "-of",
+            "csv=p=0",
+            path,
+        ]
+    )
+    ticks = np.fromstring(packets.replace(b"\n", b",").rstrip(b","), sep=",", dtype=np.int64).reshape(
+        -1, 3
+    )
+    if (
+        v["time_base"] != f"1/{FPS * 1000}"
+        or ticks.shape[0] != end
+        or not np.array_equal(np.sort(ticks[:, 0]), 1000 * np.arange(end))
+        or not np.all(np.diff(ticks[:, 1]) == 1000)
+        or not np.all(ticks[:, 2] == 1000)
+    ):
+        raise ValueError("Frame gap, duplicate or incorrect time base")
     chapters = json.loads(
         subprocess.check_output(["ffprobe", "-v", "error", "-show_chapters", "-of", "json", path])
     )["chapters"]

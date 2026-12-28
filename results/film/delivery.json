@@ -1,0 +1,20 @@
+{
+  "file": "AMBAC.mp4",
+  "bytes": 496420281,
+  "sha256": "b53f371633b96e10f37de0fa2c7b8d11fc0af3d2945b540eeb3fffc2e6cfe433",
+  "fps": 30,
+  "seconds": 1568.7333,
+  "chapters": 12,
+  "shots": 67,
+  "cues": 409,
+  "decoded_frames": 47062,
+  "frames_compared": 201,
+  "max_luma_mae": 0.264,
+  "fade_frames": 11,
+  "longest_identical_run": 2,
+  "LUFS": -17.0,
+  "LRA_LU": 2.0,
+  "peak_dBTP": -1.4,
+  "max_lag_samples": 0,
+  "min_waveform_correlation": 0.99915
+}

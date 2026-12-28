@@ -16,8 +16,8 @@ VIEWS = {
     "rx78": ("rx78", [1, -0.65, 0.17], 22.7, -0.86),
     "zaku": ("zaku", [1, 0.53, 0.2], 22.0, -0.6),
     "zeong": ("zeong", [1, -0.32, 0.22], 22.0, -1.0),
-    "oggo": ("oggo", [1, 0.68, 0.19], 18.9, -0.2),
-    "ball": ("ball", [1, -0.52, 0.2], 16.5, -1.65),
+    "oggo": ("oggo", [1, 0.68, 0.19], 16.8, -0.5),
+    "ball": ("ball", [1, -0.52, 0.2], 21.6, -0.8),
     "hero": ("rx78", [1, 0.56, 0.09], 22.8, -0.8),
 }
 
@@ -31,7 +31,12 @@ def portraits():
         page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
         page.wait_for_function("()=>window.healthy()", timeout=15000)
         for name, (key, axis, span, z) in VIEWS.items():
-            opts = dict(span=span, axis=axis, target=[0, 0, z])
+            opts = dict(
+                span=span,
+                axis=axis,
+                target=[2 if name == "ball" else 0, 0, z],
+                tint={"oggo": 1.65, "zaku": 1.25, "zeong": 1.2}.get(key, 1),
+            )
             pose = []
             if name == "hero":
                 opts["roll"] = -0.16
