@@ -97,3 +97,6 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/rush/response.csv
 !/results/twin/profiles/ms/armed/rush/rigs/*.urdf
 !/results/twin/profiles/ms/armed/rush/rigs/*.xml
+!/results/twin/profiles/ms/armed/rush/samples.json
+!/results/twin/profiles/ms/armed/rush/window.json
+!/results/twin/profiles/ms/armed/rush/window.csv

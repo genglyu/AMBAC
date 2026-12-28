@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .build import write
 from .ms_trials import read
 from .state_study import write_rows
 
@@ -54,15 +55,39 @@ def rank(rows, weights=(1.0, 1.0, 1.0)):
     return sorted(result, key=lambda r: r["score"])
 
 
+def samples(z, row):
+    """Full precision reference frames for a browser check without the NPZ."""
+    times = [
+        0.0,
+        row["turn_start_s"] + 0.36,
+        row["blade_s"],
+        row["ignition_s"],
+        row["cut_s"],
+        row["total_s"],
+    ]
+    dt = row["dt_s"]
+    if (unlock := row["release_s"]) is not None:
+        times.extend([unlock - dt, unlock, unlock + dt])
+    idx = np.rint(np.sort(times) / dt).astype(int)
+    out = {k: z[k][idx].tolist() for k in ("t", "latched", "lit", "along", "speed")}
+    np.testing.assert_allclose(out["t"], sorted(times), atol=1e-9)
+    for k in ("qpos", "shield"):
+        out[k] = z[k][idx, :3].tolist()
+    out["u"] = z["u"][idx, :6].tolist()
+    return out
+
+
 def compare(folder, names):
     """Use the complete 2 ms history and check time against the 1 ms rerun."""
     by_plane = {distance: [] for distance in PLANES}
+    snapshots = {}
     for name in names:
         root = Path(folder) / name
         a, b = (read(root / file) for file in ("result.json", "refined.json"))
         if not a["strict_pass"] or not b["strict_pass"]:
             raise ValueError(f"Rejected trajectory: {name}")
         with np.load(root / "flight.npz") as z:
+            snapshots[name] = samples(z, a)
             for distance, group in by_plane.items():
                 row = crossing(z, distance)
                 if abs(row["time_s"] - b[f"t{distance}_s"]) > 2.0e-5:
@@ -70,6 +95,7 @@ def compare(folder, names):
                 group.append(dict(name=name, **row))
     rows = [a for group in by_plane.values() for a in rank(group)]
     write_rows("crossings", rows, folder)
+    write(Path(folder) / "samples.json", snapshots)
     return rows
 
 

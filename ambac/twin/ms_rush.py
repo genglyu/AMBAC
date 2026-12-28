@@ -7,7 +7,7 @@ shield initial conditions are prescribed. There are no velocity resets.
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import mujoco as mj
@@ -641,10 +641,29 @@ def main():
     parser.add_argument("--output", type=Path, default=OUT)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--case", choices=list(CASES | CONTROLS))
+    parser.add_argument("--turn-s", type=float, help="Replan one case at a multiple of 40 ms")
     opt = parser.parse_args()
     moves = CASES | CONTROLS
+    if opt.turn_s is not None and not opt.case:
+        parser.error("Choose a single --case to replan the turn")
     if opt.case:
-        study((moves[opt.case], opt.output / opt.case, opt.archive))
+        move = moves[opt.case]
+        folder = opt.output / opt.case
+        if opt.turn_s is not None:
+            try:
+                move = replace(move, turn_s=opt.turn_s)
+            except ValueError as e:
+                parser.error(str(e))
+            folder = opt.output / "retimed" / f"{opt.case}_{round(move.turn_s * 1000)}ms"
+            print("Saving retimed case to", folder)
+        try:
+            study((move, folder, opt.archive))
+        except ValueError as e:
+            if str(e) != "Infeasible jet demand":
+                raise
+            parser.error(
+                "The selected turn requires more attitude thrust than the permitted valves allow"
+            )
         return
     export_rigs(opt.output / "rigs")
     jobs = [(m, opt.output / m.name, opt.archive) for m in moves.values()]

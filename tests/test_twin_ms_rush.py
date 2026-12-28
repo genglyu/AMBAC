@@ -210,3 +210,52 @@ def test_payload_trim_response_and_gate_costs():
         assert rank(rows, (1, 0, 0))[0]["name"] == "oblique"
         assert rank(rows, (0, 0, 1))[0]["name"] == "keep"
         assert all(r["attitude_deg"] < 0.01 and r["speed_m_s"] > 18.0 for r in rows)
+
+
+def test_exported_snapshots_and_timing_sweep():
+    from ambac.twin.ms_rush import CASES, OUT
+    from ambac.twin.ms_rush_scores import samples
+    from ambac.twin.ms_rush_window import GATES, TICKS, variations
+    from ambac.twin.ms_trials import read
+
+    if not (OUT / "samples.json").exists():
+        pytest.skip("Generate the dash study first")
+    frames = read(OUT / "samples.json")
+    assert set(frames) == set(CASES)
+    for k, move in CASES.items():
+        d = frames[k]
+        assert len(d["t"]) == (6 if move.retain else 9)
+        assert d["latched"][-1] == move.retain
+        assert d["lit"][-1] and not d["lit"][0]
+        row = read(OUT / k / "result.json")
+        assert d["along"][-1] == pytest.approx(row["final_distance_m"])
+        if (OUT / k / "flight.npz").is_file():
+            with np.load(OUT / k / "flight.npz") as raw:
+                assert samples(raw, row) == d
+    if not (OUT / "window.json").exists():
+        pytest.skip("Run ms_rush_window to check the retimed comparisons")
+    rows = read(OUT / "window.json")
+    assert len(rows) == 2 * len(TICKS) + len(GATES)
+    clear = {}
+    for row, (move, ticks, gate) in zip(rows, variations(), strict=True):
+        assert (move.name, move.turn_s, ticks, gate) == tuple(
+            row[k] for k in ("name", "turn_s", "ticks", "gate")
+        )
+        assert row["coarse"] == row["status"]
+        if row["status"] != "clear":
+            assert "t60_s" not in row
+            continue
+        clear[move.name, ticks] = row["t60_s"]
+        assert row["time_diff_s"] < 2e-5
+        if ticks == 0:
+            expected = read(OUT / move.name / "refined.json")
+            assert row["t60_s"] == pytest.approx(expected["t60_s"], abs=1e-7)
+    assert {r["gate"] for r in rows if r["name"] == "side" and r["status"] == "clear"} == {"both"}
+    assert ("keep", -1) not in clear and ("oblique", -2) not in clear
+    assert (
+        clear["oblique", -1]
+        < clear["oblique", 0]
+        < clear["oblique", 2]
+        < clear["keep", 0]
+        < clear["oblique", 3]
+    )

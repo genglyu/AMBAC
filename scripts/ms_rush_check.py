@@ -62,56 +62,56 @@ def check(browser, archive=None, private=False, capture=False):
         sample(t)
         stage.screenshot(path=OUT / "figures" / ("rush_" + name + ".png"), style=SHOTS)
 
+    snapshots = read(DATA / "samples.json")
+    assert set(snapshots) == set(ACTS)
     for name in ACTS:
         pick("variants", name)
         root = DATA / name
         row = read(root / "result.json")
         unlock = row["release_s"]
-        values = [
-            0.0,
-            row["turn_start_s"] + 0.36,
-            row["blade_s"],
-            row["ignition_s"],
-            row["cut_s"],
-            row["total_s"],
-        ]
-        if unlock is not None:
-            values.extend([unlock - 0.002, unlock, unlock + 0.002])
-        with np.load(root / "flight.npz") as z:
-            for t in sorted(values):
-                item, plate = sample(t)
-                i = round(t / row["dt_s"])
-                assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
-                assert item["lit"] == z["lit"][i]
-                assert plate["free"] != z["latched"][i]
-                if not plate["free"]:
-                    assert max(plate["error"], plate["turn"]) < 1.0e-5
-                np.testing.assert_allclose(item["world"], z["qpos"][i, :3], atol=1.0e-6)
-                np.testing.assert_allclose(plate["world"], z["shield"][i, :3], atol=1.0e-6)
-                np.testing.assert_allclose(
-                    [item["t"], item["distance"], item["speed"]],
-                    [t, z["along"][i], z["speed"][i]],
-                    atol=1.0e-5,
-                )
-                record = dict(name=name, t=t)
-                if actual:
-                    loc("#verify").click()
-                    data = loc("#fit").evaluate("n=>({...n.dataset})")
-                    assert data["ok"] == "true", (name, t, loc("#fit").inner_text())
-                    for k in ("plateCount", "hiltCount", "gearCount"):
-                        assert int(data[k]) > 0, (name, k, data)
-                    for k in (
-                        "residual",
-                        "socketError",
-                        "gripError",
-                        "leftGrip",
-                        "hiltPeak",
-                        "gearPeak",
-                        "platePeak",
-                    ):
-                        record[k] = float(data[k])
-                        assert record[k] < 1.0e-5, record
-                checks.append(record)
+        z = {key: np.asarray(v) for key, v in snapshots[name].items()}
+        assert len(z["t"]) == (6 if unlock is None else 9)
+        if (root / "flight.npz").is_file():
+            with np.load(root / "flight.npz") as raw:
+                idx = np.rint(z["t"] / row["dt_s"]).astype(int)
+                for key, values in z.items():
+                    field = raw[key][idx]
+                    np.testing.assert_array_equal(
+                        values, field[:, : values.shape[1]] if field.ndim == 2 else field
+                    )
+        for i, t in enumerate(z["t"]):
+            item, plate = sample(t)
+            assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
+            assert item["lit"] == z["lit"][i]
+            assert plate["free"] != z["latched"][i]
+            if not plate["free"]:
+                assert max(plate["error"], plate["turn"]) < 1.0e-5
+            np.testing.assert_allclose(item["world"], z["qpos"][i, :3], atol=1.0e-6)
+            np.testing.assert_allclose(plate["world"], z["shield"][i, :3], atol=1.0e-6)
+            np.testing.assert_allclose(
+                [item["t"], item["distance"], item["speed"]],
+                [t, z["along"][i], z["speed"][i]],
+                atol=1.0e-5,
+            )
+            record = dict(name=name, t=t)
+            if actual:
+                loc("#verify").click()
+                data = loc("#fit").evaluate("n=>({...n.dataset})")
+                assert data["ok"] == "true", (name, t, loc("#fit").inner_text())
+                for k in ("plateCount", "hiltCount", "gearCount"):
+                    assert int(data[k]) > 0, (name, k, data)
+                for k in (
+                    "residual",
+                    "socketError",
+                    "gripError",
+                    "leftGrip",
+                    "hiltPeak",
+                    "gearPeak",
+                    "platePeak",
+                ):
+                    record[k] = float(data[k])
+                    assert record[k] < 1.0e-5, record
+            checks.append(record)
         shot("both", row["ignition_s"], name)
         if name == "oblique":
             for camera, t, key in (
