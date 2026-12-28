@@ -29,6 +29,10 @@ export function testPlate(hull){
   const proxy=new T.Mesh(new T.BoxGeometry(),material)
   proxy.add(new T.LineSegments(new T.EdgesGeometry(proxy.geometry),new T.LineBasicMaterial({color:0xafefe5})))
   group.add(proxy)
+  const pad=new T.Mesh(new T.CylinderGeometry(1,1,1,32),material)
+  const padOutline=new T.LineSegments(new T.EdgesGeometry(pad.geometry,20),new T.LineBasicMaterial({color:0xfcce61}))
+  pad.add(padOutline)
+  group.add(pad)
   const block=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x336577}))
   const clamp=new T.Group()
   mount.add(block,clamp)
@@ -52,6 +56,15 @@ export function testPlate(hull){
     group.quaternion.fromArray(y,3).normalize()
     proxy.visible=style!=='skin'
     proxy.scale.fromArray(rig.size_m)
+    proxy.position.y=0
+    pad.visible=proxy.visible&&!!z.summary.impact&&z.free[i]
+    if(pad.visible){
+      const [x,,height]=rig.mount_to_center_m
+      const depth=.30
+      proxy.scale.y-=depth;proxy.position.y=depth/2
+      pad.scale.set(rig.connector_radius_m,depth,rig.connector_radius_m)
+      pad.position.set(-x,(depth-rig.size_m[1])/2,-height)
+    }
     material.opacity=style==='overlay'?.18:.72
     block.visible=style!=='skin'
     clamp.visible=style==='skin'

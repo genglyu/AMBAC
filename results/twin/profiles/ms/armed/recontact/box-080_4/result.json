@@ -1,0 +1,583 @@
+{
+  "offset_ms": -80,
+  "shape": "box",
+  "refinement": 4,
+  "release_s": 7.52,
+  "first_contact_s": 7.581599999999856,
+  "contact_Ns": 1452.9670384343717,
+  "normal_Ns": 1417.574290527306,
+  "depth_mm": 2.6460545438582828,
+  "contact_J": -261.01591786208894,
+  "carrier_delta_m_s": 0.023625480178176353,
+  "final_speed_m_s": 0.182088543621144,
+  "final_shield_m_s": 3.7328151473165265,
+  "final_deg": 2.0287220543899513,
+  "final_deg_s": 0.4413061616773615,
+  "peak_torque_ratio": 0.5583071302062538,
+  "peak_rate_ratio": 0.8675814512642878,
+  "balance_Ns": 8.9086681212786e-07,
+  "balance_Nms": 3.6085455175394834e-06,
+  "balance_J": 0.00012337973748799413,
+  "check_shield_Ns": 1.1486040833193663e-05,
+  "check_carrier_Ns": 1.0647053824272435e-05,
+  "final_velocity_m_s": [
+    0.0030617466671392043,
+    -0.18099195041780416,
+    0.019717436683672658
+  ],
+  "final_shield_velocity_m_s": [
+    -0.06276589788088685,
+    3.7103349879678444,
+    -0.40420742590972
+  ],
+  "contact": {
+    "episodes": [
+      {
+        "start_s": 7.581599999999856,
+        "end_s": 7.627349999999749,
+        "geom1": "collision_fore_l_1",
+        "geom2": "plate",
+        "link1": "fore_l",
+        "link2": "free_plate",
+        "normal_Ns": 1417.574290527306,
+        "on_second_Ns": [
+          -624.5907479773249,
+          1130.7046072022597,
+          -665.2117734747771
+        ],
+        "on_second_Nms": [
+          -4400.599718146179,
+          -702.9457969633061,
+          3110.4963230022704
+        ],
+        "work_J": -261.01591786208894,
+        "depth_m": 0.0026460545438582827,
+        "peak_point_N": 106611.1788316963,
+        "first_point_m": [
+          0.1456115333556514,
+          4.169848301749827,
+          1.1151580263540648
+        ]
+      }
+    ],
+    "limit_impulse_Nms": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "limit_depth_deg": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "limit_work_J": 0.0,
+    "count": 1,
+    "normal_Ns": 1417.574290527306,
+    "work_J": -261.01591786208894,
+    "max_depth_m": 0.0026460545438582827,
+    "peak_point_N": 106611.1788316963,
+    "max_constraint_residual": 1.1641532182693481e-10,
+    "net_impulse_Ns": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "net_moment_Nms": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "geometry": [
+      "collision_hull_0",
+      "collision_hull_1",
+      "collision_hull_2",
+      "collision_hull_3",
+      "collision_upper_l_0",
+      "collision_fore_l_0",
+      "collision_fore_l_1",
+      "collision_upper_r_0",
+      "collision_fore_r_0",
+      "collision_fore_r_1",
+      "collision_fore_r_2",
+      "collision_fore_r_3",
+      "collision_fore_r_4",
+      "collision_fore_r_5",
+      "collision_fore_r_6",
+      "collision_thigh_l_0",
+      "collision_shin_l_0",
+      "collision_foot_l_0",
+      "collision_thigh_r_0",
+      "collision_shin_r_0",
+      "collision_foot_r_0",
+      "plate"
+    ],
+    "per_geom_Ns": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        624.5907479773249,
+        -1130.7046072022597,
+        665.2117734747771
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        -624.5907479773249,
+        1130.7046072022597,
+        -665.2117734747771
+      ]
+    ],
+    "per_geom_Nms": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        4400.599718146179,
+        702.9457969633061,
+        -3110.4963230022704
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        -4400.599718146179,
+        -702.9457969633061,
+        3110.4963230022704
+      ]
+    ],
+    "substeps": 0,
+    "friction": 0.35,
+    "time_constant_s": 0.012,
+    "damping_ratio": 1.0,
+    "subdivision": 192
+  },
+  "next_state": {
+    "vehicle": "rx78_ms_grille_reach",
+    "joints": {
+      "shoulder_pitch_l": {
+        "state": "active",
+        "angle_deg": -12.999952792654298,
+        "rate_deg_s": 0.00038172622315523364,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "shoulder_out_l": {
+        "state": "active",
+        "angle_deg": 26.057676318499468,
+        "rate_deg_s": 0.02828340955095938,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "shoulder_twist_l": {
+        "state": "active",
+        "angle_deg": -0.041907341954884124,
+        "rate_deg_s": -0.021351183398561215,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "elbow_l": {
+        "state": "active",
+        "angle_deg": 58.97209274452312,
+        "rate_deg_s": -0.013089972949681512,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "elbow_roll_l": {
+        "state": "active",
+        "angle_deg": 71.04610957956274,
+        "rate_deg_s": 0.02858472484971656,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "shoulder_pitch_r": {
+        "state": "active",
+        "angle_deg": -7.979896957742366,
+        "rate_deg_s": 0.009846500647163341,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "shoulder_out_r": {
+        "state": "active",
+        "angle_deg": 26.032840001449095,
+        "rate_deg_s": 0.016456339272818896,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "shoulder_twist_r": {
+        "state": "active",
+        "angle_deg": -0.032172086854921816,
+        "rate_deg_s": -0.015998527850594985,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "elbow_r": {
+        "state": "active",
+        "angle_deg": 43.963837871925435,
+        "rate_deg_s": -0.01782275429590419,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_pitch_l": {
+        "state": "active",
+        "angle_deg": 13.959973958003031,
+        "rate_deg_s": -0.020049390631332698,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_out_l": {
+        "state": "active",
+        "angle_deg": 12.00600840992792,
+        "rate_deg_s": 0.002924824225496733,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_twist_l": {
+        "state": "active",
+        "angle_deg": 0.011120194928338841,
+        "rate_deg_s": 0.005687084718990298,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "knee_l": {
+        "state": "active",
+        "angle_deg": 33.918539518369364,
+        "rate_deg_s": -0.040830424431285456,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "ankle_roll_l": {
+        "state": "active",
+        "angle_deg": -0.016650351877421494,
+        "rate_deg_s": -0.00831454081475713,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "ankle_pitch_l": {
+        "state": "active",
+        "angle_deg": 25.090348963399634,
+        "rate_deg_s": 0.04528785944686189,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_pitch_r": {
+        "state": "active",
+        "angle_deg": 13.96098304754219,
+        "rate_deg_s": -0.019515075312990016,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_out_r": {
+        "state": "active",
+        "angle_deg": 12.008354895529424,
+        "rate_deg_s": 0.004249207559065539,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "hip_twist_r": {
+        "state": "active",
+        "angle_deg": 0.008140219991412989,
+        "rate_deg_s": 0.003965897078604715,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "knee_r": {
+        "state": "active",
+        "angle_deg": 33.919813705955626,
+        "rate_deg_s": -0.04008005653861229,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "ankle_roll_r": {
+        "state": "active",
+        "angle_deg": -0.01700021727470323,
+        "rate_deg_s": -0.008495405532761928,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      },
+      "ankle_pitch_r": {
+        "state": "active",
+        "angle_deg": 25.08936927434025,
+        "rate_deg_s": 0.04464739161439082,
+        "effort_scale": 1.0,
+        "speed_scale": 1.0
+      }
+    },
+    "ports": {},
+    "right_hand": {
+      "item": "rifle",
+      "mass_kg": 1500.0
+    },
+    "com_m": [
+      0.022829117744269288,
+      -1.0677578413688975,
+      0.047402194940798004
+    ],
+    "velocity_m_s": [
+      0.0030617466671392043,
+      -0.18099195041780416,
+      0.019717436683672658
+    ],
+    "attitude_wxyz": [
+      0.9998432893522543,
+      0.015646980332854398,
+      -0.00026694687402401424,
+      0.008276320625366856
+    ],
+    "omega_body_deg_s": [
+      0.3917004796731097,
+      -0.009322046870986866,
+      0.20306393574536175
+    ]
+  },
+  "free_shield": {
+    "mass_kg": 3000.0,
+    "com_m": [
+      -0.46799738694269327,
+      21.889035767923637,
+      -0.9717448102500295
+    ],
+    "attitude_wxyz": [
+      0.07153705412364877,
+      0.5388585763690528,
+      0.41169622630027186,
+      -0.7314506831023828
+    ],
+    "velocity_m_s": [
+      -0.06276589788088685,
+      3.7103349879678444,
+      -0.40420742590972
+    ],
+    "omega_body_deg_s": [
+      -5.934826692890691,
+      7.345881398230488,
+      -51.97177709513903
+    ]
+  },
+  "passed": true
+}

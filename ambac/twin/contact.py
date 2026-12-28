@@ -183,8 +183,11 @@ class Ledger:
         if np.any(limit):
             mj.mj_mulJacTVec(m, d, self.check, np.where(limit, d.efc_force, 0.0))
             lo, hi = self.limits
-            self.limit_depth = np.maximum(self.limit_depth, np.maximum(lo - d.qpos[7:], d.qpos[7:] - hi))
-            self.limit_impulse += weight * self.check[6:]
+            # Some experiments append an independent free payload after
+            # the carrier's actuator block. It has no hinge limits.
+            hinges = d.qpos[7 : 7 + len(lo)]
+            self.limit_depth = np.maximum(self.limit_depth, np.maximum(lo - hinges, hinges - hi))
+            self.limit_impulse += weight * self.check[6 : 6 + len(lo)]
             work = weight * float(self.check @ d.qvel)
             self.limit_work += work
             self.work += work

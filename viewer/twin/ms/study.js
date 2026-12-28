@@ -25,6 +25,11 @@ const trimNotes={
 }
 export function note(mode,key,id,s){
   if(mode==='armed'){
+    if(s.impact){
+      const a=s.impact
+      const recovery=s.braking?'沿用撞击后的关节状态，避盾刹停耗剂 '+fmt(s.stop.fuel,3)+' kg。':'滑行结束时机身偏转 '+fmt(a.residual,2)+'°。勾选接续制动可查看恢复。'
+      return ['提前 80 毫秒开锁','盾牌在 '+fmt(a.release,3)+' 秒开锁，约在 '+fmt(a.first,3)+' 秒撞上支架。圆形接头模型收到 '+fmt(a.impulse/1000,3)+' 千牛秒冲量，机体速度矢量改变 '+fmt(a.delta,4)+' m/s。力学视图展示接触代理，最大压入 '+fmt(a.depth,2)+' 毫米，未模拟损伤。'+recovery]
+    }
     const action={
       standard:'保留上臂 53° 内旋限制，用较短的护胸路线后大力甩盾。',
       throw:'在甩臂中点开锁，盾牌向左飞出，机身获得向右的速度。',
@@ -67,9 +72,14 @@ export function phase(mode,z,i){
     if(t<s.guard+s.hold)return '护住胸前'
     if(t<s.start)return '回到预备位'
     if(s.braking&&t>=s.end)return t>=s.stop.cut?'制动后滑行':'避盾制动'
+    if(s.impact&&t>=s.impact.release){
+      if(t<s.impact.first)return '提前开锁'
+      if(t<=s.impact.last)return '盾牌与支架接触'
+      return t<s.time?'二次分离 · 收臂':'撞后滑行'
+    }
     if(s.action==='open')return z.free[i]?'已开锁 · 同速漂移':'静止待开锁'
     if(t>=s.time)return s.release?'分离滑行':'带盾静止'
-    if(t===s.mid)return s.release?'开锁离手':'保持锁定'
+    if(t===s.mid)return s.release?'开锁离臂':'保持锁定'
     return t<s.mid?'甩臂加速':s.release?'收臂配平':'带盾收臂'
   }
   if(mode==='gear')return s.still?'静态标尺':t>=s.time?'无动力保持':t>=s.route?'停止作动':'抬起右臂'
@@ -119,7 +129,8 @@ export function grazing(z,i){
 export function stops(mode,z){
   const s=z.summary
   if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(['open','gentle'].includes(s.action)?[]:[[s.nearest,'最近点']]),
-    [s.mid,s.release?'开锁':'保持锁定'],[s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
+    ...(s.impact?[[s.impact.release,'早开'],[s.impact.first,'撞扣'],[s.impact.last,'脱开']]:[[s.mid,s.release?'开锁':'保持锁定']]),
+    [s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
     ...(s.braking?[[s.stop.cut,'关阀'],[z.t.at(-1),'结束']]:[])].sort((a,b)=>a[0]-b[0])
   if(mode==='turn'){
     const {l,r}=s.schedule
@@ -143,6 +154,7 @@ export function measures(mode,z,i,selected){
     return [['机身 Y 速度',signed(z.coreY[i]),'m/s'],['盾 Y 速度',signed(z.shieldY[i]),'m/s'],[
       ['左臂锁扣',z.free[i]?'已开锁':'锁定'],['护胸投影覆盖率',fmt(100*s.cover,1)+'%'],['机身偏转 / 盾自旋',fmt(z.angle[i],2)+'° / '+fmt(z.shieldSpin[i],1)+'°/s'],
       ['盾至机体及装备（除锁扣）',fmt(z.gap[i],3)+' m'],
+      ...(s.impact?[['接触净冲量',fmt(z.contact[i],1)+' N·s']]:[]),
       ['肩口畅通 · 左 / 右',z.clear[i].slice(0,2).filter(Boolean).length+' / '+z.clear[i].slice(2).filter(Boolean).length+'（各 2）'],
       ['左肘 / 前臂旋转',fmt(z.q[i][3]*180/Math.PI,1)+'° / '+fmt(z.q[i][4]*180/Math.PI,1)+'°'],
       ['累计关节正功',fmt(z.work[i],1)+' kJ'],['累计推进剂',fmt(z.fuel[i],3)+' kg']

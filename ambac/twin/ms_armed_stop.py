@@ -36,7 +36,8 @@ def propagate(folder, plate, packet, elapsed, t):
     m.opt.timestep = 0.002
     n = round(elapsed / m.opt.timestep)
     np.testing.assert_allclose(n * m.opt.timestep, elapsed, atol=1.0e-10)
-    mj.mj_step(m, d, nstep=n)
+    if n:
+        mj.mj_step(m, d, nstep=n)
     dt = t[1] - t[0]
     sub = round(dt / 0.001)
     np.testing.assert_allclose(t, np.arange(len(t)) * (sub * 0.001), atol=1.0e-10)
@@ -63,16 +64,22 @@ def evaluate(task):
     spec = Trial(**primary["config"])
     released = read(root / "event.json")["shield"]
     initial = read(root / "final_state.json")
+    elapsed = primary["total_s"] - primary["release_s"]
+    return feedback(root, folder, source, spec, initial, released, elapsed, action)
+
+
+def feedback(root, folder, source, spec, initial, released, elapsed, action):
+    """Restart from the recorded pair, including a post-contact handoff."""
+    folder.mkdir(parents=True, exist_ok=True)
     if "left_shield_kg" in initial or initial["right_hand"] != spec.hand:
         raise ValueError("Wrong post-release payload")
     armed = assemble(spec.profile, physical=True, right_hand=spec.hand, left_shield_kg=spec.shield_kg)
     survey = Survey(source, spec.item, armed, armed.vehicle("native"))
     plate = armed.plant.parts["fore_l"][-1]
-    elapsed = primary["total_s"] - primary["release_s"]
-    goal = primary["carrier_goal_m_s"] if action.startswith("correct") else [0.0] * 3
+    goal = [0.0, -spec.speed, 0.0] if action.startswith("correct") else [0.0] * 3
     if action != "all":
         blocked = FLIGHT["rx78"][2] + ([] if action.endswith("unprotected") else list(OBSTRUCTED))
-        initial["ports"] = {**initial.get("ports", {}), **dict.fromkeys(blocked, 0.0)}
+        initial = dict(initial, ports={**initial.get("ports", {}), **dict.fromkeys(blocked, 0.0)})
     job = dict(
         state=initial,
         goal=dict(velocity_m_s=goal, attitude_wxyz=[1.0, 0.0, 0.0, 0.0]),

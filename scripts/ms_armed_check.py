@@ -82,10 +82,10 @@ def check(browser, archive=None, private=False, capture=False):
             and "undefined" not in reading
         ), (reading, issues)
         state = json.loads(loc("#stage").get_attribute("data-plate"))
-        assert state["free"] == (action != "keep" and t >= 7.6)
+        assert state["free"] == (action != "keep" and t >= (7.52 if action == "early" else 7.6))
         if not state["free"] or action == "open":
             assert max(state["error"], state["turn"]) < 1e-5
-        if action in ("throw", "gentle", "standard") and t >= 8.16:
+        if action in ("throw", "gentle", "standard", "early") and t >= 8.16:
             assert state["error"] > 1
         if record is not None:
             time = t if t <= 12.16 else t - 12.16
@@ -184,9 +184,30 @@ def check(browser, archive=None, private=False, capture=False):
                 inspect("rifle", action, 3.2, optional(root))
                 shot("front_" + action)
             assert "测试窗" in loc("#gear-hint").inner_text()
+    pick("action", "early")
+    loc("#framing").select_option("latch")
+    collision = optional("recontact/boss-080_2")
+    inspect("rifle", "early", 7.518, optional("rifle/throw"))
+    for t in (7.52, 7.582, 7.583, 7.6, 7.631, 7.65, 8.16, 10.2, 12.16):
+        reading = inspect("rifle", "early", t, collision)
+        if t == 7.6:
+            assert "支架接触" in reading
+            shot("contact")
+        if t == 12.16:
+            assert "1462.7 N·s" in reading and "-0.181" in reading, reading
+    loc("#stops").get_by_text("撞扣", exact=True).click()
+    assert loc("#stamp").inner_text().startswith("7.583")
+    loc("#framing").select_option("both")
+    loc("#brake").check()
+    feedback = optional("recontact/feedback/boss_stop")
+    assert "避盾制动" in inspect("rifle", "early", 16.4, feedback)
+    assert "制动后滑行" in inspect("rifle", "early", 21.12, feedback)
     for width in (320, 390, 768, 1080):
         page.set_viewport_size({"width": width, "height": 950})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), width
+    pick("variants", "launcher")
+    assert loc('#action [data-value="early"]').count() == 0
+    assert loc('#action [data-value="throw"]').get_attribute("aria-pressed") == "true"
     pick("scenes", "gear")
     assert loc("#stage").get_attribute("data-plate") is None and loc("#action").is_hidden()
     assert not issues, issues
@@ -197,7 +218,7 @@ def check(browser, archive=None, private=False, capture=False):
         (FOLDER / f"skin_{name}.json").write_text(
             json.dumps(results, ensure_ascii=False, indent=2) + "\n"
         )
-    print("Checked", len(results), "shield samples in 15 actions and 6 braking sequences. Offline.")
+    print("Checked", len(results), "shield samples in 16 actions and 7 braking sequences. Offline.")
     page.close()
 
 

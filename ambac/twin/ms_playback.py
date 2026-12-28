@@ -345,12 +345,62 @@ def equipment_samples(key, reg):
     return out
 
 
+def contact_samples(dest, z, info, guard_work):
+    """Branch at unlock, before the nominal swing reaches its midpoint."""
+    data = read(dest / "result.json")
+    events = data["contact"]["episodes"]
+    if not data["passed"] or not events or set(data["surface"]["contacts"]) - {"shield/adapter"}:
+        raise ValueError("The early release requires a resolved latch collision")
+    release = data["release_s"]
+    j = int(np.argmin(abs(z["t"] - release)))
+    np.testing.assert_allclose(z["t"][j], release, atol=1e-10)
+    with np.load(dest / "flight.npz") as a:
+        for key in ("qpos", "qvel", "shield", "twist"):
+            np.testing.assert_allclose(z[key][j], a[key][0], atol=1e-8, rtol=1e-9)
+        t = a["t"]
+        np.testing.assert_allclose(np.diff(t), 0.001, atol=1e-9)
+        np.testing.assert_allclose(t[-1], info["end"], atol=1e-9)
+        # Resolve each millisecond near the impact. Keep the nominal
+        # 10 ms and 40 ms sampling grid for the rest of the movement.
+        ix = np.unique(
+            np.r_[np.arange(0, 180), np.arange(180, 640, 10), np.arange(640, len(t), 40), len(t) - 1]
+        )
+        for key, value in z.items():
+            if key == "integrals":
+                tail = np.repeat(value[j : j + 1], len(ix), axis=0)
+                tail[:, 7] += a["positive"][ix]
+            elif key in ("latched", "u"):
+                tail = np.zeros((len(ix), *value.shape[1:]), dtype=value.dtype)
+            else:
+                tail = a[key][ix]
+            z[key] = np.concatenate((value[:j], tail))
+        info["impact"] = dict(
+            release=round(release, 3),
+            first=round(events[0]["start_s"], 3),
+            last=round(events[-1]["end_s"], 3),
+            impulse=data["contact_Ns"],
+            delta=data["carrier_delta_m_s"],
+            depth=data["depth_mm"],
+            residual=data["final_deg"],
+        )
+        info["work"] = float(z["integrals"][-1, 7] * 0.001)
+        info["stroke"] = info["work"] - guard_work
+        info["recoil"] = data["final_speed_m_s"]
+        info["peak"] = float(
+            Rotation.from_quat(z["qpos"][:, 3:7], scalar_first=True).magnitude().max() / D2R
+        )
+        return t, np.linalg.norm(a["impulse"], axis=1)
+
+
 def armed_samples(item, action):
     """Replay the integrated split in a common frame and optionally append braking."""
     from .ms_armed import OUT, local_shield
 
     standard = action == "standard"
-    root = OUT / "standard" / item if standard else OUT / item / action
+    early = action == "early"
+    if early and item != "rifle":
+        raise ValueError("Only the rifle was tested with early release")
+    root = OUT / "standard" / item if standard else OUT / item / ("throw" if early else action)
     row = read(root / "result.json")
     final = read(root / "refined.json")
     if not row["strict_pass"] or not final["strict_pass"]:
@@ -387,18 +437,21 @@ def armed_samples(item, action):
                 np.arange(round(info["start"] / dt), round(info["time"] / dt), round(0.01 / dt)),
                 mid - 1,
                 mid + 1,
+                [round(7.518 / dt)] if early else [],
                 np.argmin(a["shield_gap"]),
                 len(t) - 1,
             ]
-        )
+        ).astype(int)
         z = {k: a[k][ix] for k in keys}
         z["velocity"] = a["core_velocity"][ix]
         z["latched"] = a["latched"][ix]
     if z["u"].any():
         raise ValueError("The first stage must have zero thrust")
+    if early:
+        impulse = contact_samples(OUT / "recontact/boss-080_2", z, info, row["guard_work_kJ"])
     ids = []
-    if action in ("throw", "gentle"):
-        folder = OUT / "stop" / (item + "_" + action)
+    if action in ("throw", "gentle", "early"):
+        folder = OUT / "recontact/feedback/boss_stop" if early else OUT / "stop" / (item + "_" + action)
         stop = read(folder / "result.json")
         if not stop["strict_pass"] or not read(folder / "refined.json")["strict_pass"]:
             raise ValueError("Unverified braking")
@@ -427,6 +480,8 @@ def armed_samples(item, action):
     ix = slice(None)
     frames = coords(z, ix, info)
     throttle(z, ix, frames)
+    if early:
+        frames["contact"] = tidy(np.interp(z["t"], *impulse, left=0), 3)
     center, U = local_shield(z)
     frames.update(
         world=tidy(z["qpos"][:, :3], 9),
@@ -530,6 +585,7 @@ def revised(key, base):
         data["armed"] = {
             item: {mode: armed_samples(item, mode) for mode in (*MODES, "standard")} for item in ITEMS
         }
+        data["armed"]["rifle"]["early"] = armed_samples("rifle", "early")
         data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

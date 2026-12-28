@@ -46,7 +46,7 @@ class Survey(Guard):
             *(r.names.index(n[:-1] + "r") for n in ("shoulder_fore_l", "shoulder_aft_l")),
         ]
 
-    def check(self, z, row, *, steering=None):
+    def check(self, z, row, *, steering=None, detached=False):
         """During braking also sweep all active jets across the spinning shield."""
         q = z["qpos"][:, 7:]
         t = z["t"]
@@ -136,6 +136,8 @@ class Survey(Guard):
         )
         if steering is not None:
             return dict(report, clear=not first and not log.incidents, exhaust=log.summary())
+        if detached:
+            return dict(report, clear=not first)
         guard = int(np.argmin(abs(t - row["guard_s"])))
         shape = self.points @ R[guard].T + center[guard]
         k = row["release_index"]

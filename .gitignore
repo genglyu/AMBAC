@@ -80,5 +80,13 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/*/throw/*.urdf
 !/results/twin/profiles/ms/armed/*/throw/*.xml
 !/results/twin/profiles/ms/armed/stop/*/input.json
+!/results/twin/profiles/ms/armed/timing/offset-080/event.json
+!/results/twin/profiles/ms/armed/timing/offset-080/input.json
+!/results/twin/profiles/ms/armed/timing/offset-040/event.json
+!/results/twin/profiles/ms/armed/timing/offset-040/input.json
+!/results/twin/profiles/ms/armed/timing/offset+000/event.json
+!/results/twin/profiles/ms/armed/timing/offset+000/input.json
+!/results/twin/profiles/ms/armed/recontact/*/result.json
+!/results/twin/profiles/ms/armed/recontact/feedback/*/input.json
 !/assets/test-MS-models/equipment/RX-78-2-shield.glb
 !/results/twin/profiles/ms/gear/rx78/shield.json

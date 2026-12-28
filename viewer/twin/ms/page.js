@@ -15,7 +15,7 @@ const names={rx78:'高达',zaku:'扎古',ball:'铁球',zeong:'吉翁号',oggo:'�
 const fields={old:'原参数',_ms_ports:'仅换主喷口',_ms:'新参数',_ms_cant:'背包预摆',_ms_box:'简化前臂',_ms_free_l:'卸左手',_ms_free_r:'卸右手',_ms_free_lr:'卸双手'}
 Object.assign(fields,{_ms:'初次测绘',instant:'立即点火',swing:'修订 · 0.5 s',visible:'仅测绘口',deploy:'展开后舱',duct:'加导流管',plate:'臂侧挂盾',cover:'全身举盾',branch:'肩甲不随轴扭',holding:'仅左臂举盾',sealed:'举盾关左肩口'})
 const scenes={trim:'修订布局与制动',armed:'持械抛盾',guard:'举盾与配平',gear:'右手装备',turn:'机动中回收',tether:'有线手部回收',ready:'预备姿势',datum:'标定零位',hand:'手部装配',shape:'无推进剂转姿',exit:'60 米变向',impact:'自碰撞恢复',field:'全向加速度'}
-const actions={throw:'大力甩盾',gentle:'半速甩盾',keep:'保持锁定',open:'只开锁',standard:'原行程甩盾'}
+const actions={throw:'大力甩盾',gentle:'半速甩盾',keep:'保持锁定',open:'只开锁',standard:'原行程甩盾',early:'早开撞扣'}
 const outletIndex=name=>(name.endsWith('_l')?0:2)+(name.includes('aft')?1:0)
 function shieldTrack(z,brake){
   if(!z.summary.stop)return z
@@ -579,6 +579,8 @@ async function initialize(){
       hull.add(gearProxy.group)
       el('strategy').hidden=!gearItem.rigid||mode==='armed'
       if(mode==='armed'){
+        if(!Object.hasOwn(track,action))action='throw'
+        const available=Object.fromEntries(Object.entries(actions).filter(([k])=>Object.hasOwn(track,k)))
         const full=track[action]
         el('brake-label').hidden=!full.summary.stop
         track=shieldTrack(full,el('brake').checked)
@@ -588,7 +590,7 @@ async function initialize(){
           view(false)
           setFrame(timeTo(t))
         }
-        choices('action',actions,action,switchAction)
+        choices('action',available,action,switchAction)
         el('brake').onchange=()=>switchAction(action)
       }else if(gearItem.rigid){
         const both=track
@@ -609,7 +611,7 @@ async function initialize(){
     el('spin-label').hidden=!track||still||allPaths()||socketView()
     el('cant-label').hidden=!current.cant||!!track
     if(!track||still)return
-    el('time').step=mode==='armed'?.002:mode==='turn'?.01:1
+    el('time').step=mode==='armed'?.001:mode==='turn'?.01:1
     el('time').max=seconds()?track.t.at(-1):track.t.length-1
     el('time').value=0
     const t=track.summary.time
