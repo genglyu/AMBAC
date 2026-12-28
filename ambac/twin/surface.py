@@ -25,10 +25,13 @@ SOLE = np.array([0.40, 0.0, -1.60])
 FOOT = np.array([1.61, 0.91])
 
 
-def xml(g=MOON, mu=0.7, dt=0.001):
+def xml(g=MOON, mu=0.7, dt=0.001, *, source=None, contact_rate=1.0):
     if not (g > 0.0 and mu > 0.0 and dt > 0.0):
         raise ValueError("Invalid surface parameters")
-    robot = ET.parse(OUT / "rx78" / "rx78.xml").getroot()
+    if isinstance(source, str) and source.lstrip().startswith("<mujoco"):
+        robot = ET.fromstring(source)
+    else:
+        robot = ET.parse(source or OUT / "rx78" / "rx78.xml").getroot()
     robot.set("model", "surface_test")
     opt = robot.find("option")
     opt.set("gravity", f"0 0 {-g:.12g}")
@@ -40,7 +43,14 @@ def xml(g=MOON, mu=0.7, dt=0.001):
     opt.set("iterations", "80")
     opt.set("tolerance", "1e-11")
     opt.find("flag").set("contact", "enable")
-    contact = dict(friction=f"{mu} .005 .0001", condim="3", solref=".012 1", solimp=".95 .985 .002")
+    if not np.isfinite(contact_rate) or contact_rate <= 0 or 0.012 / contact_rate < 2 * dt:
+        raise ValueError("Resolve the contact time constant with at least two steps")
+    contact = dict(
+        friction=f"{mu} .005 .0001",
+        condim="3",
+        solref=(".012 1" if contact_rate == 1 else f"{0.012 / contact_rate:.14g} 1"),
+        solimp=".95 .985 .002",
+    )
     for b in robot.iter("geom"):
         b.attrib.update(contact, contype="2", conaffinity="1")
     world = robot.find("worldbody")
@@ -60,6 +70,31 @@ def xml(g=MOON, mu=0.7, dt=0.001):
     return ET.tostring(robot, encoding="unicode") + "\n"
 
 
+def sole_geometry(m):
+    """Bottom faces of the calibrated contact boxes in the two foot frames."""
+    local = []
+    sizes = []
+    for side in "lr":
+        foot = m.body("foot_" + side)
+        (ix,) = np.flatnonzero(m.geom_bodyid == foot.id)
+        if m.geom_type[ix] != mj.mjtGeom.mjGEOM_BOX or not np.allclose(m.geom_quat[ix], [1, 0, 0, 0]):
+            raise ValueError("The stance controller expects one aligned contact box per foot")
+        half = m.geom_size[ix]
+        sizes.append(half[:2])
+        local.append(m.geom_pos[ix] - [0, 0, half[2]])
+    np.testing.assert_allclose(sizes[0], sizes[1])
+    np.testing.assert_allclose(local[0], local[1] * [1, -1, 1], atol=1.0e-6)
+    d = mj.MjData(m)
+    mj.mj_fwdPosition(m, d)
+    centers = [d.xpos[m.body("foot_" + side).id] + v for side, v in zip("lr", local, strict=True)]
+    spacing = (centers[0][1] - centers[1][1]) / 2.0
+    return np.array(local), sizes[0].copy(), float(spacing)
+
+
+def pads(d, feet, local):
+    return d.xpos[feet] + (d.xmat[feet].reshape(-1, 3, 3) @ local[..., None])[..., 0]
+
+
 class LegCurve:
     """Tabulate a one-dimensional family of double-support postures.
 
@@ -68,7 +103,19 @@ class LegCurve:
     about the COM vanishes. Ankle pitch enforces horizontal feet.
     """
 
-    def __init__(self, m):
+    def __init__(self, m, *, measured=False, pressure_x=0.0):
+        self.soles = np.tile(SOLE, (2, 1))
+        self.pad = FOOT
+        self.spacing = 1.24
+        if measured:
+            self.soles, self.pad, self.spacing = sole_geometry(m)
+        # Plan a support point along the sole without moving the contact
+        # geometry. Report the motion of the actual sole centres below.
+        self.centres = self.soles.copy()
+        if abs(pressure_x) >= self.pad[0]:
+            raise ValueError("Support point outside the sole")
+        self.soles[:, 0] += pressure_x
+        self.pressure_x = pressure_x
         self.m = m
         self.d = mj.MjData(m)
         self.body = [m.body("foot_" + k).id for k in ("l", "r")]
@@ -115,7 +162,7 @@ class LegCurve:
         d.qpos[7:] = angles[1:]
         mj.mj_fwdPosition(m, d)
         foot = self.body[0]
-        p = d.xpos[foot] + d.xmat[foot].reshape(3, 3) @ SOLE
+        p = d.xpos[foot] + d.xmat[foot].reshape(3, 3) @ self.soles[0]
         A, J = self.jac
         mj.mj_jacSubtreeCom(m, d, A, 1)
         mj.mj_jac(m, d, J, None, p, foot)
@@ -198,13 +245,13 @@ def linkage(c, spec, t):
     return c.evaluate(h, v, acc), h, v, acc
 
 
-def pose(d, m, theta, q):
+def pose(d, m, theta, q, sole=SOLE):
     d.qpos[3:7] = Rotation.from_rotvec([0.0, theta, 0.0]).as_quat(scalar_first=True)
     d.qpos[7:] = q
     mj.mj_fwdPosition(m, d)
     d.qpos[:3] -= d.subtree_com[1]
     foot = m.body("foot_l").id
-    d.qpos[2] += d.subtree_com[1, 2] - (d.xpos[foot] + d.xmat[foot].reshape(3, 3) @ SOLE)[2]
+    d.qpos[2] += d.subtree_com[1, 2] - (d.xpos[foot] + d.xmat[foot].reshape(3, 3) @ sole)[2]
 
 
 def stroke(s, order=0):
@@ -219,7 +266,7 @@ def stroke(s, order=0):
     return np.stack([dd, r * dd + 8.0 * d], axis=-1)
 
 
-def loop(c, spec, n=160):
+def loop(c, spec, n=160, *, yaw_bias=0.0):
     """Synthesize a closed additional stroke for the ballistic phase.
 
     A bilateral tuck changes the yaw inertia; the two half-strokes
@@ -231,7 +278,7 @@ def loop(c, spec, n=160):
     from ..spatial import Connection, integrate
     from .slew import omega
 
-    if not spec.yaw:
+    if not spec.yaw and not yaw_bias:
         return np.zeros((2, 20))
     conn = Connection(c.m)
     T = spec.airtime
@@ -255,7 +302,7 @@ def loop(c, spec, n=160):
     C = np.array([net(e).as_rotvec() for e in 1.0e-4 * np.eye(20)]).T * 1.0e4
     weights = np.array([1.0, 0.5, 0.75, 0.7] * 2 + [1.0, 0.3, 0.7, 0.25, 0.15, 0.45] * 2)
     K = weights[:, None] * np.linalg.pinv(C * weights)
-    target = Rotation.from_rotvec([0.0, 0.0, spec.yaw * D2R])
+    target = Rotation.from_rotvec([0.0, 0.0, (spec.yaw + yaw_bias) * D2R])
 
     def residual(y):
         return (target.inv() * net(K @ y)).as_rotvec()
@@ -301,7 +348,7 @@ def shift_curve(c, spec):
         d.qpos[7:] = q0
         d.qpos[7 + 8 :] = [h, b, t, q0[11], r, a, h, -b, -t, q0[11], -r, a]
         mj.mj_fwdPosition(m, d)
-        f = d.xpos[mid] + d.xmat[mid].reshape(-1, 3, 3) @ SOLE
+        f = pads(d, mid, c.soles)
         err = Rotation.from_matrix(d.xmat[mid[0]].reshape(3, 3)).as_rotvec()
         return np.r_[err, d.subtree_com[1, 0] - f[:, 0].mean()], f.mean(0)
 
@@ -339,7 +386,7 @@ def transfer(c, spec, t):
     tau_ref = np.zeros(m.nv)
     M = np.empty((m.nv, m.nv))
     acc = np.zeros(m.nv)
-    points = np.array([[0.0, 1.24, 0.0], [0.0, -1.24, 0.0]])
+    points = np.array([[0.0, c.spacing, 0.0], [0.0, -c.spacing, 0.0]])
     zero = np.zeros(3)
     out = np.zeros((len(t), m.nu + 3))
     # Smooth feedforward is tabulated at 100 Hz, PD feedback at simulator rate.
@@ -356,13 +403,13 @@ def transfer(c, spec, t):
         F = rhs[:3]
         W = rhs[3:6] + np.cross(x[i, :3], F)
         cop = np.array([-W[1], W[0]]) / F[2]
-        left = 0.5 * (1.0 + cop[1] / 1.24)
-        if not 0.0 < left < 1.0 or abs(cop[0]) > FOOT[0]:
+        left = 0.5 * (1.0 + cop[1] / c.spacing)
+        if not 0.0 < left < 1.0 or abs(cop[0] + c.pressure_x) > c.pad[0]:
             raise ValueError(f"Two-foot split infeasible at {t[i]} s, left {left:.3f}")
         points[:, 0] = cop[0]
         loads = np.outer([left, 1.0 - left], F)
         loads[:, 0] += (
-            np.array([-1.0, 1.0]) * (W[2] - np.cross(points, loads)[:, 2].sum()) / (2.0 * 1.24)
+            np.array([-1.0, 1.0]) * (W[2] - np.cross(points, loads)[:, 2].sum()) / (2.0 * c.spacing)
         )
         if np.any(np.linalg.norm(loads[:, :2], axis=1) > spec.mu * loads[:, 2]):
             raise ValueError("Slip required by feedforward")
@@ -375,16 +422,28 @@ def transfer(c, spec, t):
     return x[:, 3:], dx[:, 3:], val[:, :20], val[:, 20:22], val[:, 22]
 
 
-def run(spec=Jump(), dt=0.001):
+def run(
+    spec=Jump(),
+    dt=0.001,
+    *,
+    source=None,
+    pressure_x=0.0,
+    yaw_bias=0.0,
+    motor_scale=1.0,
+    servo_rate=1.0,
+    contact_rate=1.0,
+):
     from ..dynamics import motor_effort
     from .mechanical import limits
 
     R = spec
     if isinstance(R, Jump) and (R.airtime <= 2.0 * R.delay_air or R.delay_air < 0):
         raise ValueError("Invalid stroke delay")
-    m = mj.MjModel.from_xml_string(xml(R.g, R.mu, dt))
+    if not all(np.isfinite(v) and v > 0 for v in (motor_scale, servo_rate)):
+        raise ValueError("Invalid motor or servo scale")
+    m = mj.MjModel.from_xml_string(xml(R.g, R.mu, dt, source=source, contact_rate=contact_rate))
     d = mj.MjData(m)
-    curve = LegCurve(m)
+    curve = LegCurve(m, measured=source is not None, pressure_x=pressure_x)
     t = np.arange(round(R.total / dt) + 1) * dt
     n = len(t)
     mass = m.body_mass.sum()
@@ -392,21 +451,21 @@ def run(spec=Jump(), dt=0.001):
         q, dq, support, loads, h = transfer(curve, R, t)
         air = np.zeros(n, bool)
         coeff = np.zeros((2, 20))
-        pose(d, m, 0.0, q[0])
+        pose(d, m, 0.0, q[0], curve.soles[0])
     else:
         (x, dx, ddx), h, _, ddh = linkage(curve, R, t)
         air = (t >= R.launch) & (t < R.land)
         q = x[:, 1:]
         dq = dx[:, 1:]
         ddq = ddx[:, 1:]
-        coeff = loop(curve, R)
+        coeff = loop(curve, R, yaw_bias=yaw_bias)
         pulse_sec = R.airtime - 2.0 * R.delay_air
         if pulse_sec <= 0.0:
             raise ValueError("Flight too short for the chosen stroke")
         phase = np.clip((t - R.launch - R.delay_air) / pulse_sec, 0.0, 1.0)
         for j, data in enumerate([q, dq, ddq]):
             data += stroke(phase, j) @ coeff / pulse_sec**j
-        pose(d, m, x[0, 0], q[0])
+        pose(d, m, x[0, 0], q[0], curve.soles[0])
         loads = np.broadcast_to(0.5 * np.where(air, 0.0, mass * (R.g + ddh))[:, None], (n, 2)).copy()
         if loads.min() < -1.0e-6:
             raise ValueError("The stance would require downward contact force")
@@ -415,10 +474,16 @@ def run(spec=Jump(), dt=0.001):
     tau_ref = np.zeros(m.nv)
     M = np.empty((m.nv, m.nv))
     _, cap, _ = limits()
+    cap = cap * motor_scale
+    m.actuator_ctrlrange[:] *= motor_scale
+    if source is not None:
+        cap = m.actuator_ctrlrange[:, 1].copy()
     kp = np.array([2.0, 2.0, 1.5, 1.8] * 2 + [6.0, 7.0, 3.0, 6.0, 5.0, 6.0] * 2) * 1.0e6
     kd = (
         np.array([0.2, 0.2, 0.06, 0.08] * 2 + [0.8, 0.8, 0.22, 0.52, 0.13, 0.24] * 2) * 1.0e6 * R.damping
     )
+    kp *= servo_rate**2
+    kd *= servo_rate
     zero = np.zeros(3)
     f = np.zeros(3)
     alpha = np.zeros(3)
@@ -454,7 +519,11 @@ def run(spec=Jump(), dt=0.001):
             mj.mj_fullM(m, d, M)
             u = support[i] + kp * (q[i] - d.qpos[7:]) + kd * (dq[i] - d.qvel[6:])
         elif air[i]:
-            acc = ddq[i] + 40.0 * (dq[i] - d.qvel[6:]) + 400.0 * (q[i] - d.qpos[7:])
+            acc = (
+                ddq[i]
+                + 40.0 * servo_rate * (dq[i] - d.qvel[6:])
+                + 400.0 * servo_rate**2 * (q[i] - d.qpos[7:])
+            )
             u = motor_effort(m, d, acc, M)
         else:
             mj.mj_fullM(m, d, M)
@@ -463,7 +532,7 @@ def run(spec=Jump(), dt=0.001):
             f[2] = 0.5 * z["normal_cmd"][i]
             rhs += M[:, :3] @ ((2.0 * f - rhs[:3]) / mass)
             tau_ref.fill(0.0)
-            center = (d.xpos[foot] + d.xmat[foot].reshape(-1, 3, 3) @ SOLE).mean(axis=0)
+            center = pads(d, foot, curve.soles).mean(axis=0)
             shift = (
                 R.support_pos * (d.subtree_com[1, :2] - center[:2])
                 + R.support_vel * d.subtree_linvel[1, :2]
@@ -474,8 +543,7 @@ def run(spec=Jump(), dt=0.001):
                 / (mass * R.g)
             )
             shift *= min(1.0, 0.9 / max(1.0e-9, np.linalg.norm(shift)))
-            for b in foot:
-                p = d.xpos[b] + d.xmat[b].reshape(3, 3) @ SOLE
+            for b, p in zip(foot, pads(d, foot, curve.soles), strict=True):
                 p[:2] += shift
                 mj.mj_applyFT(m, d, f, zero, p, b, tau_ref)
             u = rhs[6:] - tau_ref[6:] + kp * (q[i] - d.qpos[7:]) + kd * (dq[i] - d.qvel[6:])
@@ -488,9 +556,9 @@ def run(spec=Jump(), dt=0.001):
         z["H"][i] = d.subtree_angmom[1]
         z["energy"][i] = 0.5 * d.qvel @ M @ d.qvel + mass * R.g * com[2]
         z["tau"][i] = d.ctrl
-        z["feet"][i] = (d.xpos[foot] + d.xmat[foot].reshape(-1, 3, 3) @ SOLE).ravel()
+        z["feet"][i] = pads(d, foot, curve.centres).ravel()
         z["soles"][i] = d.xmat[foot].ravel()
-        z["lowest"][i] = z["feet"][i, [2, 5]] - np.abs(d.xmat[foot, 6:8]) @ FOOT
+        z["lowest"][i] = z["feet"][i, [2, 5]] - np.abs(d.xmat[foot, 6:8]) @ curve.pad
         if air[i] and R.flight_step and not d.ncon and z["lowest"][i].min() > 0.002:
             m.opt.integrator = mj.mjtIntegrator.mjINT_RK4
             mj.mj_step(m, d)

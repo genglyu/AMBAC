@@ -38,7 +38,7 @@ def contiguous(y):
     return edges.reshape(-1, 2)
 
 
-def sole_margins(feet, basis, points):
+def sole_margins(feet, basis, points, pad=FOOT):
     """Signed distance to the tightest supporting line of both projected soles.
 
     Use every pair of the eight *actual* corners to construct the halfspaces.
@@ -46,7 +46,7 @@ def sole_margins(feet, basis, points):
     here describes the stance geometry, not a guarantee of stability under
     acceleration or the active contact area of a rocking foot.
     """
-    corners = np.array([(a, b) for a in (-1.0, 1.0) for b in (-1.0, 1.0)]) * FOOT
+    corners = np.array([(a, b) for a in (-1.0, 1.0) for b in (-1.0, 1.0)]) * pad
     vertices = (feet[:, :, None, :2] + corners @ basis[:, :, :2, :2].swapaxes(2, 3)).reshape(-1, 8, 2)
     result = np.full(points.shape[:2], np.inf)
     for i, j in zip(*np.triu_indices(8, 1), strict=True):
@@ -64,20 +64,28 @@ def sole_margins(feet, basis, points):
     return result
 
 
-def summary(key, s, z, peak):
+def summary(key, s, z, peak, *, craft=None, speed_scale=1.0):
     t = z["t"]
     dt = t[1]
     x, v, H = z["com"], z["velocity"], z["H"]
     q, dq = z["qpos"], z["qvel"]
     F = np.stack([z["force_l"], z["force_r"]], axis=1)
     N = F[:, :, 2]
-    mg = GROSS * s.g
+    mass = GROSS
+    pad = FOOT
+    if craft is not None:
+        from .surface import sole_geometry
+
+        vehicle = craft.vehicle("native")
+        mass = vehicle.mass
+        pad = sole_geometry(vehicle.m)[1]
+    mg = mass * s.g
     R = Rotation.from_quat(q[:, 3:7], scalar_first=True)
     euler = R.as_euler("ZYX", degrees=True)
     cop = z["cop"]
     feet = z["feet"].reshape(-1, 2, 3)
     basis = z["soles"].reshape(-1, 2, 3, 3)
-    margins, com_margin = sole_margins(feet, basis, np.stack([cop[:, :2], x[:, :2]], axis=1)).T
+    margins, com_margin = sole_margins(feet, basis, np.stack([cop[:, :2], x[:, :2]], axis=1), pad).T
     loaded = (N.sum(1) > 0.10 * mg) & (t >= s.delay)
     double = (N.min(axis=1) > 0.01 * mg) & loaded
     z["double_support"] = double
@@ -99,10 +107,14 @@ def summary(key, s, z, peak):
     work = tau * np.diff(q[:, 7:], axis=0)
     z["positive_work"] = np.r_[0.0, np.cumsum(np.maximum(work, 0.0).sum(1))]
     step = np.cumsum((F.sum(1) - [0.0, 0.0, mg])[:-1] * dt, axis=0)
-    impulse_error = norm(step - GROSS * (v[1:] - v[0]))
+    impulse_error = norm(step - mass * (v[1:] - v[0]))
     angular_error = norm(np.cumsum(z["moment"][:-1] * dt, axis=0) - H[1:] + H[0])
     bounds, _, speed = limits()
-    m = audit("rx78", q[:, 7:], False)
+    if craft is None:
+        m = audit("rx78", q[:, 7:], False)
+    else:
+        bounds, speed = vehicle.range, vehicle.speed
+        m = craft.audit(q[:, 7:], False)
     yaw = s.yaw if isinstance(s, Jump) else 0.0
     goal = Rotation.from_euler("z", yaw, degrees=True)
     target = (goal.inv() * R).magnitude() / D2R
@@ -121,7 +133,7 @@ def summary(key, s, z, peak):
         energy_change_J=float(z["energy"][-1] - z["energy"][0]),
         peak_power_kW=float(np.maximum(work, 0.0).sum(1).max() / (dt * 1.0e3)),
         torque_fraction=float(peak.max()),
-        speed_fraction=float(np.max(abs(dq[:, 6:]) / speed)),
+        speed_fraction=float(np.max(abs(dq[:, 6:]) / (speed * speed_scale))),
         joint_margin_deg=float(min((q[:, 7:] - bounds[0]).min(), (bounds[1] - q[:, 7:]).min()) / D2R),
         peak_normal_kN=float(N.sum(1).max() * 0.001),
         peak_weight=float(N.sum(1).max() / mg),

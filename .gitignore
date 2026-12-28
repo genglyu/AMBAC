@@ -125,3 +125,11 @@ AMBAC-twin-core.zip
 !/results/film/*.vtt
 !/results/film/chapters.json
 !/results/film/edit/*.mlt
+!/results/film/gravity/*.csv
+!/results/film/gravity/*.json
+!/results/film/power/*.csv
+!/results/film/power/*.json
+!/results/film/balance/*.csv
+!/results/film/balance/*.json
+!/results/film/steps/*.csv
+!/results/film/steps/*.json
