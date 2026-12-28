@@ -1,0 +1,5 @@
+{
+  "state": {"vehicle": "rx78_ms"},
+  "goal": {"relative_rotvec_deg": [-17.3205080757, 17.3205080757, 17.3205080757]},
+  "options": {"self_contact": "allow", "mode": "ambac", "closed": false}
+}

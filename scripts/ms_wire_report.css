@@ -1,0 +1,28 @@
+header b{letter-spacing:1.3px}
+.title h1{font-size:38.5px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 8px}
+.trio figcaption{text-align:left;line-height:1.55}
+figure.photo img{border-radius:5px}
+.atlas text{font:12.5px "Noto Sans CJK SC",sans-serif;fill:#345463}
+.atlas .place{font-size:13px;margin:0 0 2px;line-height:1.35}
+.atlas .place span{color:var(--ash);font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:8px 0 13px;width:94%;margin-inline:auto}
+td,th{padding-block:5.5px}
+.method td:nth-child(4),.method th:nth-child(4),.matrix td:nth-child(odd),.middle td:nth-child(2),.middle th:nth-child(2){text-align:left;padding-left:13px}
+th,td{font-variant-numeric:tabular-nums}
+.tiny td,.tiny th{font-size:12.5px;padding:3px 5px;line-height:1.44}
+.micro td,.micro th{font-size:12.65px;padding:5px 4px}
+.groups tr:nth-child(5n+1) td{border-top:1.4px solid #81979a}
+.groups tr:nth-child(5n+1) td:first-child{font-weight:700}
+.matrow td:last-child,.matrow th:last-child{text-align:left;padding-left:11px}
+.matrow td:first-child{font-family:var(--code);font-size:12px}
+.chart .legend{gap:14px}
+.plot text{font:12px "Noto Sans CJK SC",sans-serif;fill:#31515a}
+.plot text.tag{font-size:13px;font-weight:600}
+h2{margin-top:15px}
+table+p.small{margin-top:4px}
+@media print{a[href^="#"]{color:var(--ink)}}
+.ids td:first-child{font-size:12px;font-family:var(--code);text-align:left}
+.ids td:nth-child(2),.fail td:nth-child(2),.fail th:nth-child(2){text-align:left}
+.fail td{padding:5px 6px;font-size:12.8px}
+#p10 .tiny td{padding-block:2.65px}

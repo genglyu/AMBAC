@@ -1,0 +1,161 @@
+{
+  "rx78": {
+    "title": "RX-78-02 高达",
+    "version": "THE ORIGIN",
+    "height_m": 18.0,
+    "datum": "头顶高",
+    "dry_kg": 43400.0,
+    "gross_kg": 60000.0,
+    "thrust_kgf": 55500.0,
+    "generator_kW": 1380.0,
+    "height_source": "https://manual.bandai-hobby.net/pdf/89.pdf#page=1",
+    "mass_source": "https://manual.bandai-hobby.net/pdf/221.pdf#page=2",
+    "thrust_source": "https://manual.bandai-hobby.net/pdf/221.pdf#page=2",
+    "mass_kind": "proxy",
+    "thrust_kind": "proxy",
+    "drawing": "https://manual.bandai-hobby.net/pdf/623.pdf#page=11",
+    "note": "专属头顶高。质量、功率和总推力借用 RX-78-2，不能当作 RX-78-02 独有参数。",
+    "estimate": "MG 贴纸线稿。PDF 长边 2150 px，右页裁切始于 (1065,0)。侧视足底 y670、头顶 y126、肩 y217、髋 y342、膝 y462、踝 y619。独立臂图肩至肘约 70 px。后视肩轴间约 166 px。",
+    "drawing_scale_px": [
+      544,
+      18.0
+    ],
+    "heights_m": {
+      "shoulder": 14.99,
+      "elbow": 12.67,
+      "hip": 10.85,
+      "knee": 6.88,
+      "ankle": 1.69
+    },
+    "shoulder_span_m": 5.5,
+    "hip_span_m": 2.48,
+    "evidence": "万代 89 p.1 SPEC 头顶高。万代 221 p.2 是经典 RX-78-2，借用该版本的载荷与推进预算。",
+    "propulsion": "背包双主喷和足底分组。背喷轴倾角参考本地米制外观。足底分组及姿控位置为工程假设。"
+  },
+  "zaku": {
+    "title": "MS-06S 红扎古",
+    "version": "经典夏亚专用扎古 II",
+    "height_m": 17.5,
+    "datum": "头顶高",
+    "dry_kg": 56200.0,
+    "gross_kg": 74500.0,
+    "thrust_kgf": 51600.0,
+    "thrust_alternate_kgf": 48500.0,
+    "generator_kW": 976.0,
+    "height_source": "https://manual.bandai-hobby.net/pdf/815.pdf#page=2",
+    "mass_source": "https://manual.bandai-hobby.net/pdf/815.pdf#page=2",
+    "thrust_source": "https://www.gundamunofficial.com/mslibrary/universalcentury.html",
+    "mass_kind": "bandai",
+    "thrust_kind": "compilation",
+    "drawing": "https://manual.bandai-hobby.net/pdf/657.pdf#page=10",
+    "evidence": "万代 815 p.2 SPEC。万代 657 p.6 手臂质量移动与腿部推进。推力绝对值采用整理资料的两种口径。",
+    "note": "经典型的 17.5 m 不含天线。ORIGIN 版另列宽 9.2 m，含肩刺 9.7 m，不强加于举枪姿势。",
+    "other_version": {
+      "name": "THE ORIGIN MS-06S",
+      "width_m": 9.2,
+      "width_spiked_m": 9.7,
+      "source": "https://www.gundam-the-origin.net/mechanical/0501.html"
+    },
+    "estimate": "RG 线稿。PDF 长边 2700 px，正视足底 y773.5、头盔 y159.5、肩 y250、肘 y338、髋 y405、膝 y524、踝约 y698。上臂中心 x1683、1897。踝部受装甲遮挡。",
+    "drawing_scale_px": [
+      614,
+      17.5
+    ],
+    "heights_m": {
+      "shoulder": 14.92,
+      "elbow": 12.41,
+      "hip": 10.5,
+      "knee": 7.11,
+      "ankle": 2.15
+    },
+    "shoulder_span_m": 6.1,
+    "hip_span_m": 2.95,
+    "propulsion": "背包双主喷和小腿喷口列。去掉足底改装组。背推和小腿喷口的方向参考本地机体，限位和出力拆分属假设。"
+  },
+  "ball": {
+    "title": "RB-79 铁球",
+    "version": "一年战争单炮型",
+    "height_m": 12.8,
+    "datum": "全高",
+    "dry_kg": 17200.0,
+    "gross_kg": 25000.0,
+    "thrust_kgf": 24000.0,
+    "generator_kW": 400.0,
+    "height_source": "https://manual.bandai-hobby.net/pdf/424.pdf#page=1",
+    "mass_source": "https://manual.bandai-hobby.net/pdf/424.pdf#page=1",
+    "thrust_source": "https://manual.bandai-hobby.net/pdf/424.pdf#page=1",
+    "mass_kind": "bandai",
+    "thrust_kind": "bandai",
+    "drawing": "https://manual.bandai-hobby.net/pdf/531.pdf#page=9",
+    "evidence": "万代 424 p.1 标全高，p.2 也用头顶高字样。没有炮管仰角或手臂姿势定义。",
+    "note": "基准全高包括炮架和钳端。臂长比例借用 Ver.Ka 侧视图，背二腹四按标准型。斜喷作为独立变体。",
+    "estimate": "MG Ver.Ka 压印 p.17，PDF 长边 1950 px，裁切始于 (976,320)。侧视炮口顶 y104、球心 y323、夹爪底 y531，球径约 198 px。肩根 (341,421)，肘 (216,442)。",
+    "drawing_scale_px": [
+      427,
+      12.8
+    ],
+    "shell_diameter_m": 5.94,
+    "shoulder_span_m": 4.62,
+    "propulsion": "背二腹四为标准型近似。主动摆臂是扩展假设，不能外推至手册明确不支持 AMBAC 的过渡型。"
+  },
+  "zeong": {
+    "title": "MSN-02 吉翁号",
+    "version": "无腿型",
+    "height_m": 17.3,
+    "datum": "全高",
+    "dry_kg": 151200.0,
+    "gross_kg": 231900.0,
+    "thrust_kgf": 187000.0,
+    "generator_kW": 9400.0,
+    "height_source": "https://manual.bandai-hobby.net/pdf/222.pdf#page=2",
+    "mass_source": "https://manual.bandai-hobby.net/pdf/222.pdf#page=2",
+    "thrust_source": "https://www.gundamunofficial.com/mslibrary/universalcentury.html",
+    "mass_kind": "bandai",
+    "thrust_kind": "compilation",
+    "drawing": "https://manual.bandai-hobby.net/pdf/517.pdf#page=2",
+    "evidence": "万代 222 p.2 SPEC 明记全高、质量。万代 517 印刷 p.9 和 682 印刷 p.17 区分前两大、后五小推进器。",
+    "note": "含角高作为外观对齐约定。原设依靠推力姿控。可动臂用于额外的主动质量移动试验。",
+    "estimate": "MG 印刷 p.3，手间外宽、肩甲外宽、裙甲宽与图高比为 725、588、523 除以 722。裙甲前后长与侧视图高比为 449/580。",
+    "drawing_scale_px": [
+      722,
+      17.3
+    ],
+    "skirt_width_m": 12.5,
+    "skirt_length_m": 13.4,
+    "shoulder_armor_width_m": 14.1,
+    "hand_span_m": 17.4,
+    "propulsion": "裙下主喷前二大、后五小。胸下和臂部有其他辅助开口。偏转可调，辅助喷口以分布式阵列代替。"
+  },
+  "oggo": {
+    "title": "MP-02A 食人魔",
+    "version": "标准机动舱",
+    "height_m": 7.8,
+    "width_m": 14.7,
+    "length_m": 11.6,
+    "datum": "长宽高",
+    "dry_kg": 31200.0,
+    "gross_kg": 57800.0,
+    "thrust_kgf": 48400.0,
+    "generator_kW": 976.0,
+    "height_source": "https://bandai-a.akamaihd.net/bc/img/model/b/1000091948_10.jpg",
+    "mass_source": "https://www.gundamunofficial.com/mslibrary/universalcentury.html",
+    "thrust_source": "https://www.gundamunofficial.com/mslibrary/universalcentury.html",
+    "mass_kind": "compilation",
+    "thrust_kind": "compilation",
+    "drawing": "https://www.dalong.net/reviews/etc/ex35/ex35_i_e.htm",
+    "bandai": "https://www.bandaispirits.co.jp/products/search/detail.php?grp_id=5325&prd_id=4543112492517000",
+    "evidence": "万代 EX MODEL 35 包装左上直接印长宽高。姿势未标。按紧凑包络解释，收臂和展开工装分开。",
+    "note": "展臂图的前伸距离和高度明显超过紧凑包络。两套形态独立计算，不模拟收展过渡。",
+    "estimate": "EX MODEL 35 第八图。两侧喷管总跨约 349 px，据此估算半跨 6.36、鼓轴至喷口 4.84、臂根前 3.0 下 2.7 m。展臂外形 496×336 px，约长 20.9 高 14.2 m。",
+    "drawing_scale_px": [
+      349,
+      14.7
+    ],
+    "deployed_estimate_m": [
+      20.9,
+      14.7,
+      14.2
+    ],
+    "propulsion": "每个转鼓一台主推并带动机械臂。武器回转说明不用于规定主喷偏角。两鼓独立驱动和偏角上限属假设。"
+  }
+}

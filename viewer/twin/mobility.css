@@ -1,0 +1,962 @@
+body.labAtlas {
+  background: #0b1015;
+  overflow: auto;
+}
+.labAtlas .shell {
+  max-width: 1800px;
+  margin: auto;
+}
+.labAtlas header {
+  height: 62px;
+  padding-inline: clamp(16px, 2.8vw, 56px);
+}
+.book {
+  padding: 0 clamp(16px, 2.8vw, 56px) 64px;
+}
+.labAtlas h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.labAtlas h3 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.labAtlas small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.labAtlas button {
+  font-size: 13px;
+}
+.labAtlas nav button {
+  font-size: 14px;
+}
+.labAtlas samp {
+  font-size: 12px;
+  color: #aabdc9;
+}
+.settings,
+.settings label,
+.lead,
+.segments,
+.vh,
+.sec,
+.scaleRow,
+.cap,
+.axisbuttons,
+.cursor,
+.seriesLegend,
+.rollRow,
+.drumRead {
+  display: flex;
+  align-items: center;
+}
+.settings {
+  gap: 26px;
+  min-height: 84px;
+  padding: 17px 0;
+  flex-wrap: wrap;
+}
+.settings label,
+.lead {
+  gap: 12px;
+  position: relative;
+  white-space: nowrap;
+}
+.settings label svg {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: #bdcbd4;
+  width: 15px;
+}
+.settings label:focus-within {
+  outline: 0;
+}
+.settings select {
+  appearance: none;
+  border: 1px solid #34414b;
+  padding: 7px 36px 7px 12px;
+  border-radius: 5px;
+  min-height: 38px;
+  font-size: 13px;
+  background: #131b22;
+}
+.settings select:hover {
+  border-color: #5a6d79;
+}
+#vehicle {
+  width: 172px;
+}
+#stance {
+  width: 203px;
+}
+.settings > button {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  color: #cad7df;
+}
+.segments {
+  padding: 2px;
+  gap: 2px;
+  box-shadow: inset 0 0 0 1px #30404a;
+  background: #101820;
+  border-radius: 6px;
+}
+.segments button {
+  padding: 4px 12px;
+  font-size: 12px;
+  min-height: 30px;
+  color: #aebdc9;
+}
+.segments button[aria-pressed='true'] {
+  background: #283b48;
+  color: #ecf6fc;
+  box-shadow: 0 2px 3px #01070a21;
+}
+#delays button {
+  min-height: 33px;
+}
+.plotsheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(338px, 29vw, 434px);
+  border-block: 1px solid var(--line);
+}
+.visual {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #192837 0%, #101b24 48%, #0d151c 82%);
+  min-height: clamp(514px, 62vh, 748px);
+  isolation: isolate;
+}
+.visual:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#7592a944 0.8px, transparent 0.8px);
+  background-size: 25px 25px;
+  mask-image: linear-gradient(140deg, black, transparent 60%, #0009);
+}
+.vh,
+.sec,
+.cap,
+.cursor,
+.drumRead {
+  justify-content: space-between;
+}
+.vh {
+  padding: 16px 20px 0;
+}
+#reset {
+  border: 1px solid #32414c;
+  background: #101820;
+  color: #ced8e1;
+}
+#viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 340px;
+  overflow: hidden;
+}
+#viewport canvas,
+#annotations {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+#viewport canvas:active {
+  cursor: grabbing;
+}
+#viewport #map2 {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#annotations {
+  pointer-events: none;
+  user-select: none;
+}
+#annotations span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 12px var(--mono);
+  text-shadow: 0 1px 4px #04080e;
+  white-space: nowrap;
+  color: #e3f6ff;
+}
+#annotations .probe {
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 2px #040a11c4,
+    0 0 18px #80eafba3;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.cap {
+  padding: 2px 20px 12px;
+  color: #91a6b7;
+  font-size: 12px;
+  gap: 12px;
+}
+.scaleRow {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  padding: 13px 20px 20px;
+  font-size: 11px;
+  color: #9db2c0;
+  border-top: 1px solid #25333d;
+}
+.scaleRow samp {
+  margin-top: 1px;
+}
+.scale {
+  width: min(490px, 74%);
+  margin-top: 4px;
+}
+#keyscale {
+  height: 7px;
+  border-radius: 2px;
+}
+#keyticks {
+  height: 21px;
+  position: relative;
+}
+#keyticks span {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  font: 11px var(--mono);
+  color: #c0d1db;
+}
+.statpane {
+  border-left: 1px solid var(--line);
+  padding: 22px clamp(16px, 1.85vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--base);
+}
+.sec {
+  gap: 10px;
+}
+.sec > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+.values span {
+  display: block;
+  color: #91a6b6;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.values b {
+  display: block;
+  font-size: clamp(23px, 2.2vw, 34px);
+  letter-spacing: -0.6px;
+  line-height: 1;
+}
+.values div:first-child b {
+  color: var(--blue);
+}
+.values div:nth-child(2) b {
+  color: var(--orange);
+}
+.cover,
+.sample,
+.rollTitle {
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+#thresholds {
+  display: grid;
+  gap: 12px;
+  margin-top: 17px;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 60px auto 58px;
+  gap: 10px;
+  align-items: center;
+  color: #c6d6df;
+  font: 13px var(--mono);
+}
+.meter > div {
+  background: #26343e;
+  border-radius: 2px;
+  height: 6px;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 2px;
+}
+.meter b {
+  text-align: right;
+  color: #e1ebf0;
+}
+#pickValue b {
+  font-size: 22px;
+  color: var(--blue);
+}
+#pickValue small {
+  margin-left: 5px;
+}
+#pickDirection {
+  display: block;
+  margin: 6px 0 12px;
+}
+.axisbuttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.axisbuttons button {
+  border: 1px solid #2f3b45;
+  padding-inline: 3px;
+  color: #b6c5d2;
+  font-size: 12px;
+  min-height: 30px;
+}
+.axisbuttons button[aria-pressed='true'] {
+  border-color: #427484;
+  color: var(--blue);
+  background: #1e3541;
+}
+.note,
+.labAtlas #details p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #9eafbd;
+  text-wrap: pretty;
+}
+.note {
+  margin-top: 12px;
+}
+#warning {
+  margin-top: auto;
+  font-size: 12px;
+  color: #a8bac9;
+}
+.compareSection,
+.study {
+  padding: 26px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.compareSection .note {
+  margin-top: 7px;
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-color: #354655 #121b22;
+  margin: 16px 0 11px;
+}
+.labAtlas table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+  font-family: var(--mono);
+  margin: 0;
+  white-space: nowrap;
+  color: #d9e3eb;
+}
+.labAtlas th,
+.labAtlas td {
+  padding: 12px 13px;
+  text-align: right;
+  border: 0;
+  border-bottom: 1px solid #23303a;
+}
+.labAtlas th,
+.labAtlas td:first-child,
+.labAtlas td:nth-child(2) {
+  font-family: 'Noto Sans CJK SC', 'PingFang SC', sans-serif;
+}
+.labAtlas th {
+  font-size: 12px;
+  font-weight: 400;
+  background: #131c23;
+  color: #a1b5c6;
+  position: static;
+}
+.labAtlas tr > :first-child {
+  text-align: left;
+}
+.labAtlas td:first-child {
+  color: #d3e2ed;
+}
+.labAtlas td a {
+  text-decoration: none;
+}
+.labAtlas td a:hover {
+  text-decoration: underline;
+}
+.labAtlas tr.active td {
+  background: #14242e;
+  color: var(--blue);
+}
+.labAtlas tr[data-key] {
+  cursor: pointer;
+}
+.labAtlas tr[data-key]:hover td {
+  background: #1c2d38;
+}
+.labAtlas td button {
+  color: inherit;
+  padding: 0;
+  min-height: 18px;
+  background: none;
+}
+.labAtlas td button:hover {
+  color: var(--blue);
+}
+.labAtlas td.highlight {
+  color: var(--blue);
+}
+.seriesLegend {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.seriesLegend span {
+  color: #c3d5e0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.seriesLegend span:before {
+  content: '';
+  background: var(--c);
+  display: block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+#mission > .study:nth-child(2) {
+  border-top: 1px solid var(--line);
+}
+.chart {
+  height: clamp(220px, 32vh, 436px);
+  position: relative;
+  background: linear-gradient(to bottom, #121d26, #0e161e);
+  margin: 18px 0 11px;
+}
+#linechart {
+  height: 100%;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.cursor {
+  gap: 20px;
+}
+.cursor input {
+  width: 100%;
+  accent-color: #6ddfee;
+  cursor: ew-resize;
+  min-width: 0;
+  margin: 0;
+}
+.cursor samp {
+  white-space: nowrap;
+  color: #dbe8f0;
+  min-width: 85px;
+  text-align: right;
+}
+.ringGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 26%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+#turnChart svg {
+  max-height: 298px;
+  margin: 16px auto;
+  display: block;
+}
+#turnChart text,
+#drumChart text {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+#turnTable td:first-child i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  margin-right: 10px;
+}
+.drumGrid {
+  margin: 20px 0 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 32px;
+}
+.drumGrid .segments {
+  width: fit-content;
+}
+.drumReads {
+  border-left: 1px solid var(--line);
+  padding: 8px 0 0 30px;
+}
+.drumRead {
+  font-size: 13px;
+  color: #a7bcc9;
+  padding: 11px 0;
+  gap: 8px;
+  border-bottom: 1px solid #26323a;
+}
+.drumRead b {
+  color: #e2eef6;
+  font-size: 17px;
+  white-space: nowrap;
+}
+#drumChart {
+  margin: 12px 0 3px;
+  max-width: 760px;
+}
+#drumChart svg {
+  width: 100%;
+  display: block;
+}
+#drumNote {
+  margin-top: 17px;
+}
+.rollTitle {
+  margin-top: 10px;
+}
+.rollKey {
+  margin: 17px 0 9px;
+}
+.rollRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 74px 76px 84px;
+  gap: 10px;
+  font: 13px var(--mono);
+  line-height: 2.45;
+  color: #d7e2ea;
+}
+.rollRow .bars {
+  height: 12px;
+  display: flex;
+}
+.bars i {
+  height: 100%;
+  display: block;
+  box-shadow: inset -1px 0 0 0 #0a0d17;
+}
+.rollRow span {
+  text-align: right;
+}
+.labAtlas #panel {
+  width: min(720px, 95vw);
+}
+.labAtlas #details h3 {
+  color: var(--blue);
+  margin: 18px 0 5px;
+}
+.labAtlas #details p {
+  color: #c1cdd6;
+  margin: 0 0 9px;
+}
+@media (min-width: 1300px) and (min-height: 940px) {
+  .statpane {
+    justify-content: space-between;
+    gap: 28px;
+    padding-block: 28px;
+  }
+  .values {
+    gap: 26px 32px;
+  }
+  .axisbuttons button {
+    min-height: 34px;
+  }
+  #thresholds {
+    gap: 16px;
+  }
+  #warning {
+    margin-top: 0;
+  }
+}
+@media (max-width: 1120px) {
+  .settings {
+    gap: 14px;
+  }
+  .settings label,
+  .lead {
+    gap: 8px;
+  }
+  .settings small {
+    display: none;
+  }
+  #vehicle {
+    width: 155px;
+  }
+  #stance {
+    width: 178px;
+  }
+  .visual {
+    min-height: 500px;
+  }
+  .statpane {
+    gap: 17px;
+  }
+  .book {
+    padding-inline: 16px;
+  }
+  .labAtlas header {
+    padding-inline: 16px;
+  }
+  .labAtlas td,
+  .labAtlas th {
+    padding: 10px;
+  }
+  .ringGrid {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+@media (max-width: 840px) {
+  .labAtlas header {
+    height: auto;
+  }
+  .labAtlas nav {
+    justify-content: space-evenly;
+  }
+  .labAtlas nav button {
+    flex: 1;
+  }
+  .settings {
+    padding: 15px 0;
+    gap: 12px;
+    min-height: 0;
+  }
+  .settings > button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .plotsheet {
+    display: block;
+  }
+  .visual {
+    min-height: 0;
+  }
+  #viewport {
+    height: clamp(360px, 48vh, 500px);
+    min-height: 0;
+  }
+  .statpane {
+    border: 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 20px;
+  }
+  .statpane > .sec,
+  .values,
+  #warning {
+    grid-column: 1/-1;
+  }
+  .values {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .drumGrid {
+    grid-template-columns: 1fr;
+  }
+  .drumReads {
+    padding: 0;
+    border: 0;
+  }
+  .ringGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  #turnChart svg {
+    max-height: 210px;
+  }
+  .labAtlas .gearLink span {
+    display: inline;
+  }
+  .labAtlas .gearLink {
+    gap: 5px;
+  }
+  .compareSection,
+  .study {
+    padding-block: 20px;
+  }
+}
+@media (max-width: 660px) {
+  .labAtlas header {
+    padding-inline: 12px;
+  }
+  .book {
+    padding-inline: 12px;
+  }
+  .labAtlas .name span {
+    display: none;
+  }
+  .labAtlas .gearLink span {
+    display: inline;
+  }
+  #vehicle,
+  #stance,
+  #missionName,
+  #metricName {
+    width: 100%;
+    max-width: none;
+  }
+  .settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 10px;
+  }
+  .settings label {
+    min-width: 0;
+  }
+  .settings select {
+    padding-left: 9px;
+    padding-right: 27px;
+    font-size: 12px;
+  }
+  .settings > button {
+    justify-self: end;
+    padding: 4px 8px;
+  }
+  .lead > * {
+    flex: none;
+  }
+  .settings .segments button {
+    padding-inline: 10px;
+  }
+  .settings label svg {
+    right: 7px;
+  }
+  .statpane {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 14px;
+    padding: 18px 14px;
+  }
+  .values {
+    grid-template-columns: 1fr 1fr;
+    gap: 17px;
+  }
+  .values .v {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .values span {
+    margin: 0;
+    font-size: 12px;
+  }
+  .values b {
+    font-size: 21px;
+  }
+  .cover,
+  .sample {
+    grid-column: span 2;
+  }
+  .axisbuttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cap {
+    font-size: 11px;
+    gap: 6px;
+    padding: 0 12px 12px;
+  }
+  .cap samp {
+    font-size: 10px;
+  }
+  .vh {
+    padding: 10px 11px 0;
+  }
+  .segments button {
+    padding-inline: 9px;
+  }
+  .scaleRow {
+    gap: 9px;
+    padding: 12px 10px 15px;
+  }
+  .scale {
+    width: 72%;
+  }
+  .scaleRow samp {
+    font-size: 11px;
+  }
+  .scaleRow > span {
+    display: none;
+  }
+  .compareSection > .sec,
+  .ringTitle,
+  .study > .sec:first-child {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .seriesLegend {
+    gap: 8px 14px;
+  }
+  .seriesLegend span {
+    font-size: 12px;
+  }
+  .labAtlas h2 {
+    font-size: 16px;
+  }
+  .note {
+    font-size: 12px;
+  }
+  .rollRow {
+    grid-template-columns: 31px 1fr 52px 60px 56px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .rollKey {
+    gap: 12px;
+  }
+  .labAtlas table {
+    font-size: 12px;
+  }
+  .labAtlas td,
+  .labAtlas th {
+    padding: 10px 8px;
+  }
+  .labAtlas #mission .settings {
+    grid-template-columns: 1fr auto;
+  }
+  .labAtlas #mission .settings label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 410px) {
+  .labAtlas nav button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .labAtlas .gearLink span {
+    display: none;
+  }
+  .settings > button {
+    padding-inline: 6px;
+  }
+  .lead .segments button {
+    padding-inline: 7px;
+  }
+  .values .v {
+    display: block;
+  }
+  .values span {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .cap samp {
+    display: none;
+  }
+  .segments button {
+    padding-inline: 7px;
+  }
+  .rollRow {
+    grid-template-columns: 27px 1fr 48px 60px;
+  }
+  .rollRow > span:last-child {
+    display: none;
+  }
+}
+.rollRow .bars i {
+  border-radius: 0;
+  flex-shrink: 0;
+  margin: 0;
+}
+.meter i {
+  margin: 0;
+}
+#annotations span:not(.probe) {
+  text-shadow:
+    0 1px 3px #000,
+    0 1px 5px #07111d,
+    0 0 2px #07111d;
+}
+@media (max-width: 410px) {
+  .settings .segments button {
+    padding-inline: 6px;
+  }
+}
+.subsection {
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.weightGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  align-items: center;
+  margin-top: 19px;
+}
+.weightGrid label {
+  display: grid;
+  grid-template-columns: 36px auto 44px;
+  align-items: center;
+  gap: 8px;
+  color: #bcd2dc;
+  font-size: 13px;
+}
+.weightGrid input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--blue);
+}
+.weightGrid samp {
+  text-align: right;
+}
+@media (max-width: 650px) {
+  .weightGrid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+
+.labAtlas .fitLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 25px;
+  align-items: center;
+  color: #a2b8c7;
+  line-height: 1.6;
+  font-size: 13px;
+  padding: 6px 2px 12px;
+}
+.labAtlas .fitLinks a {
+  display: inline-block;
+  color: #77dce3;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.labAtlas .fitLinks a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.labAtlas .fitLinks #fitTip {
+  margin-right: auto;
+}
+.labAtlas #forms .fitLinks {
+  justify-content: space-between;
+  padding: 8px 0;
+}

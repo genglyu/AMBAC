@@ -1,0 +1,382 @@
+nav a {
+  color: var(--muted);
+  padding: 7px 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  text-align: center;
+}
+nav a:hover,
+#other,
+#details button {
+  color: var(--blue);
+}
+#sceneInfo {
+  max-width: 27em;
+}
+#vecLegend {
+  top: 74px;
+}
+#vecLegend span {
+  margin-left: 12px;
+}
+#vecLegend i {
+  margin: 0 5px 0 0;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 2.8em 1fr 4.1em;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  color: #bbc7d0;
+  font-size: 13px;
+}
+.meter > div {
+  height: 5px;
+  background: #2b3641;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.meter em {
+  display: block;
+  height: 100%;
+  background: var(--color);
+}
+.meter b {
+  text-align: right;
+  color: var(--color);
+}
+#extra {
+  margin-top: 5px;
+}
+#steps {
+  display: grid;
+  gap: 2px;
+}
+#steps button {
+  display: grid;
+  grid-template-columns: 1fr 5.4em 6.6em;
+  gap: 8px;
+  text-align: left;
+  color: #bfcbd5;
+  font-size: 13px;
+  height: 30px;
+  padding: 4px 7px;
+}
+#steps button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #14313c;
+}
+#steps b {
+  font-size: 12px;
+  text-align: right;
+  font-weight: 400;
+  font-family: var(--mono);
+}
+#note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #acbdca;
+  margin: 12px 0;
+}
+.util {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#other {
+  padding: 4px 0;
+  text-align: left;
+  font-size: 12px;
+  min-height: 26px;
+}
+#data {
+  margin: 0;
+  width: auto;
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 28px;
+  flex-shrink: 0;
+}
+.actions button[data-family] {
+  border: 1px solid #34444f;
+  padding: 4px 9px;
+  min-height: 29px;
+}
+.actions button[data-family][aria-pressed='true'] {
+  border-color: #447989;
+  color: var(--blue);
+}
+#details {
+  line-height: 1.85;
+  font-size: 14px;
+}
+#details h3 {
+  color: var(--blue);
+  font-size: 15px;
+  margin: 12px 0 4px;
+}
+#details p {
+  margin: 5px 0 14px;
+}
+.scroll {
+  overflow: auto;
+  margin-bottom: 14px;
+}
+#details table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+}
+#details td,
+#details th {
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  padding: 7px 9px;
+}
+#details th {
+  font-weight: 400;
+  color: var(--muted);
+}
+#details td {
+  font-family: var(--mono);
+}
+#details td:first-child,
+#details th:first-child {
+  text-align: left;
+}
+#details button {
+  padding: 0;
+  min-height: 22px;
+  font-family: 'Noto Sans CJK SC', sans-serif;
+}
+@media (min-width: 841px) and (max-height: 920px) {
+  #steps button {
+    height: 25px;
+    font-size: 12px;
+  }
+  .meter,
+  #extra .brLine {
+    min-height: 21px;
+    font-size: 12px;
+  }
+  #groups,
+  .result {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  #note {
+    margin: 7px 0;
+  }
+  .secHead {
+    margin-bottom: 6px;
+  }
+}
+@media (min-width: 841px) and (max-height: 805px) {
+  aside {
+    padding-block: 12px;
+  }
+  #steps button {
+    height: 23px;
+    padding: 2px 6px;
+    min-height: 22px;
+  }
+  #note {
+    line-height: 1.5;
+  }
+  #groups,
+  .result {
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+  .readouts {
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1080px) {
+  nav a {
+    padding-inline: 8px;
+  }
+  .hint {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  nav a {
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  #groups {
+    grid-column: span 2;
+  }
+  .actions {
+    gap: 3px;
+  }
+}
+@media (max-width: 650px) {
+  .time span,
+  #full,
+  #vecLegend {
+    display: none;
+  }
+  .actions button[data-family] {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  #rate {
+    margin-inline: 1px;
+  }
+  #series {
+    gap: 5px;
+  }
+  #series span {
+    font-size: 11px;
+  }
+  #metric {
+    max-width: 128px;
+  }
+  header nav a {
+    padding-inline: 2px;
+  }
+  #sceneInfo {
+    max-width: 19em;
+  }
+  #mapValue {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  #scale,
+  #mapLabel,
+  #track svg,
+  #vectors svg {
+    display: none;
+  }
+  #cameras button,
+  .camera > button {
+    padding-inline: 6px;
+  }
+  .buttons {
+    gap: 2px;
+  }
+  #tasklabel {
+    max-width: 100%;
+  }
+  #sceneTitle {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  #steps button {
+    grid-template-columns: 1fr 4.7em 6em;
+  }
+}
+@media (max-width: 360px) {
+  #rewind {
+    display: none;
+  }
+  .actions {
+    gap: 2px;
+  }
+  nav a,
+  nav button {
+    font-size: 12px;
+  }
+}
+.gate {
+  margin-bottom: 20px;
+}
+.gateInput,
+.gateChoice,
+.gateLegend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gateInput {
+  font-size: 13px;
+  color: #d6dce4;
+  font-weight: 500;
+}
+#separation {
+  flex: 1;
+  min-width: 50px;
+  cursor: pointer;
+  accent-color: var(--blue);
+  height: 25px;
+}
+#minRear {
+  min-width: 48px;
+  text-align: right;
+  font: 14px var(--mono);
+  color: var(--blue);
+}
+#speedTrade {
+  width: 100%;
+  height: auto;
+  max-height: 252px;
+  display: block;
+  margin-top: 8px;
+}
+#speedTrade [data-trial] {
+  cursor: pointer;
+}
+#speedTrade [data-trial]:hover {
+  stroke: #fff;
+  stroke-width: 3;
+  opacity: 1;
+}
+#speedTrade text {
+  fill: #bec9d6;
+  font-size: 12px;
+}
+#speedTrade path {
+  stroke: #37414f;
+  fill: none;
+}
+#details .gateChoice {
+  border-left: 2px solid var(--blue);
+  background: #182935;
+  padding: 10px 14px;
+  justify-content: space-between;
+  line-height: 1.65;
+  font-size: 13px;
+}
+#details .gateChoice button {
+  min-height: 38px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.gateLegend {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.gateLegend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+@media (max-width: 600px) {
+  .gateChoice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+  .gateInput {
+    gap: 6px;
+  }
+  #speedTrade text {
+    font-size: 16px;
+  }
+  .gateLegend span:last-child {
+    display: none;
+  }
+}

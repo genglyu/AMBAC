@@ -1,0 +1,48 @@
+<!-- LICENSE -->
+<style>/* STYLE */</style>
+<dialog id="formPlayer" aria-labelledby="fpTitle">
+  <div class="fp-window">
+    <div class="fp-toolbar">
+      <b id="fpTitle">无腿机体　/　动作复核</b>
+      <div id="fpLooks" role="group" aria-label="显示模式">
+       <button type="button" data-look="paint" aria-pressed="true" title="工程外观示意，不参与力学计算">[[box]]拟真外观</button>
+       <button type="button" data-look="blocks" aria-pressed="false" title="仿真刚体、关节和喷口">[[cube-3d-sphere]]力学模型</button>
+      </div>
+      <button type="button" id="fpClose" title="关闭回放" aria-label="关闭回放">[[x]]</button>
+    </div>
+    <div class="fp-fields">
+      <label>机体<select id="fpBody"><option value="ball">RB-79 铁球</option><option value="zeong">MSN-02 吉翁号</option><option value="oggo">MP-02A 食人魔</option></select></label>
+      <label>动作<select id="fpTask"><option value="depart">后撤 60 m 再转向</option><option value="small">三轴微调 1°</option><option value="combined">三轴转向 30°</option><option value="yaw">偏航 90°</option><option value="hybrid">等时转向 30°</option><option value="roll">食人魔滚转 90°</option></select></label>
+      <label>方案<select id="fpPlan"></select></label>
+    </div>
+    <div class="fp-main">
+      <div class="fp-viewport">
+        <canvas aria-label="拖动旋转视角，滚轮缩放" tabindex="0"></canvas>
+        <div class="fp-cameras">
+          <button type="button" data-view="iso">斜视</button><button type="button" data-view="side">侧视</button><button type="button" data-view="top">俯视</button>
+        </div>
+        <div id="fpPhase"></div><span id="fpVisual"></span>
+        <div class="fp-key"><span>机体正前</span><span>主喷排气</span><span>姿控排气</span><span id="fpVelocity">速度方向</span></div>
+        <div id="fpError" role="alert" hidden></div>
+      </div>
+      <aside>
+        <div id="fpMeters"></div>
+        <div class="fp-right">
+          <div id="fpJoints"></div>
+          <span id="fpHint"></span>
+        </div>
+      </aside>
+    </div>
+    <div class="fp-scrub">
+      <button type="button" id="fpRun" aria-label="播放">[[player-play]]</button>
+      <input type="range" id="fpTime" aria-label="仿真时刻" min="0" step="0.001" value="0">
+      <output id="fpStamp" for="fpTime"></output>
+      <select id="fpSpeed" aria-label="播放速度"><option value=".25">¼ 倍</option><option value=".5">½ 倍</option><option value="1" selected>1 倍</option><option value="2">2 倍</option><option value="5">5 倍</option><option value="10">10 倍</option><option value="30">30 倍</option></select>
+    </div>
+    <div id="fpChapters"></div>
+  </div>
+</dialog>
+<template id="fpPlayIcon">[[player-play]]</template>
+<template id="fpPauseIcon">[[player-pause]]</template>
+<script type="application/json" id="fpRecord">/* DATA */</script>
+<script>/* CODE */</script>

@@ -1,0 +1,326 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+
+const V = a => new T.Vector3(...a)
+const translate = a => new T.Matrix4().makeTranslation(...a)
+const rot = (axis,angle) => new T.Matrix4().makeRotationAxis(V(axis),angle)
+const mul = (...ms) => ms.reduce((p,m)=>p.multiply(m),new T.Matrix4())
+
+// Gimballed bells swing about a socket in the source model. Skirt nozzles
+// and chest grilles can steer their stream while the exit remains fixed.
+export function housing(m,n) {
+  if(m.rear) {
+    const pitch=a=>Math.atan2(a[0],a[2])
+    return new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),pitch(n)-pitch(m.axis))
+  }
+  return new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),V(n).normalize())
+}
+
+export function transforms(data,q) {
+  const pose=new Map([['hull',new T.Matrix4()]])
+  data.joints.forEach((j,i)=>pose.set(j.link,mul(pose.get(j.parent),translate(j.origin),rot(j.axis,q[i]))))
+  return pose
+}
+
+export function makeBlocks(data) {
+  const boxes=new T.Group()
+  for (const [name,parts] of Object.entries(data.boxes)) {
+    const link=new T.Group()
+    link.name=name;link.matrixAutoUpdate=false
+    for(const b of parts) {
+      const geometry=new T.BoxGeometry(...b.size)
+      const cube=new T.Mesh(geometry,new T.MeshStandardMaterial({
+        color:name==='hull'?0x89a5ba:name.endsWith('_l')?0x8dc5c3:0xb1c7d8,roughness:.65,metalness:.1
+      }))
+      cube.position.copy(V(b.center))
+      const edges=new T.LineSegments(new T.EdgesGeometry(geometry),new T.LineBasicMaterial({color:0xd4edf5,transparent:true,opacity:.65}))
+      cube.add(edges);link.add(cube)
+    }
+    boxes.add(link)
+  }
+  return boxes
+}
+
+
+// Extra frame for the detachable unit. Its mating pin remains part of
+// the forearm parent in every configuration, including the exploded view.
+const dockTransform = m => {
+  const R=m.rotation,t=m.translation_m
+  return new T.Matrix4().set(...R[0],t[0], ...R[1],t[1], ...R[2],t[2], 0,0,0,1)
+}
+export function handFrames(data,pose,assembly,pods,frame=0) {
+  const maps={},zero=transforms(data,data.pose.map(()=>0))
+  for(const [s,m] of Object.entries(data.mounts)){
+    const link='fore_'+s
+    let extra=new T.Matrix4()
+    if(assembly==='raw'){
+      const rest=zero.get(link)
+      extra=mul(rest.clone().invert(),dockTransform(m).invert(),rest)
+    }else if(assembly==='apart'){
+      extra=translate(m.axis.map((v,i)=>v*2.05+(i===1?(s==='l'?1.45:-1.45):0)))
+    }else if(pods?.[s]){
+      // A free, independent rigid body. The simulator supplies the frame
+      // at the same local origin used to draw the docked arm.
+      const row=pods[s][frame]
+      const free=new T.Matrix4().compose(V(row.slice(0,3)),new T.Quaternion(...row.slice(3)).normalize(),new T.Vector3(1,1,1))
+      extra=mul(pose.get(link).clone().invert(),free)
+    }
+    maps[s]={matrix:mul(pose.get(link),extra),extra,visible:true}
+  }
+  return maps
+}
+
+export function positionBlocks(boxes,pose,overlay,hands) {
+  for (const link of boxes.children) {
+    link.matrix.copy(pose.get(link.name))
+    link.matrixWorldNeedsUpdate=true
+    const unit=link.name.startsWith('fore_') && hands[link.name.at(-1)]
+    for(const [i,box] of link.children.entries()){
+      if(unit && i>0){
+        box.visible=unit.visible
+        box.matrixAutoUpdate=false
+        box.matrix.copy(mul(unit.extra,translate(box.position.toArray())))
+        box.matrixWorldNeedsUpdate=true
+      }
+      box.material.transparent=overlay;box.material.opacity=overlay?.16:1
+      box.material.depthWrite=!overlay;box.material.needsUpdate=true
+      box.children[0].material.color.setHex(overlay?0x64ffee:0xd4edf5)
+    }
+  }
+}
+
+export async function inflate(bytes,format) {
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format))
+  return new Response(stream).arrayBuffer()
+}
+export const sha=async(bytes)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
+
+// Only the byte-verified body and hand equipment GLBs are read. The original animation
+// clips, separate skeletons and other archive entries are never requested.
+export async function archive(file,dataset) {
+  if(file.size>90*1024*1024)throw Error("文件与标定包不符，请选原 ZIP 或其中一个 GLB。")
+  const buf=await file.arrayBuffer()
+  const hash=await sha(buf)
+  if(dataset.mounted && hash===dataset.mounted) return {single:"zeong",mounted:true, async read(){return buf.slice(0)}}
+  const single=Object.keys(dataset.craft).find(k=>dataset.craft[k].hash===hash)
+  if(single) return {single, async read(){return buf.slice(0)}}
+  if(!(dataset.archives||[dataset.hash]).includes(hash))throw Error("文件校验不匹配，请选择标定使用的 test-MS-models.zip 或其中的 GLB。")
+  const view=new DataView(buf), u16=i=>view.getUint16(i,true), u32=i=>view.getUint32(i,true)
+  let end=buf.byteLength-22
+  while(end>0&&u32(end)!==0x06054b50)end--
+  const entries=new Map()
+  let cursor=u32(end+16)
+  for(let i=0;i<u16(end+10);i++){
+    if(u32(cursor)!==0x02014b50) throw Error("模型包的索引不完整。")
+    const name=new TextDecoder().decode(new Uint8Array(buf,cursor+46,u16(cursor+28)))
+    const header=u32(cursor+42), start=header+30+u16(header+26)+u16(header+28)
+    entries.set(name,{start,size:u32(cursor+20),method:u16(cursor+10)})
+    cursor+=46+u16(cursor+28)+u16(cursor+30)+u16(cursor+32)
+  }
+  return {hasGear:k=>entries.has(dataset.craft[k].latest.equipment?.member),async read(k,gear=false){
+    const vehicle=dataset.craft[k]
+    const meta=gear?vehicle.latest.equipment:vehicle,item=entries.get(meta.member)
+    if(!item)throw Error("包中没有对应的装备文件。")
+    const bytes=buf.slice(item.start,item.start+item.size)
+    const payload=item.method===0?bytes:await inflate(bytes,'deflate-raw')
+    if(await sha(payload)!==(gear?meta.sha256:meta.hash))throw Error("所选网格的校验值有变化。")
+    return payload
+  }}
+}
+
+function linkName(k,part){
+  const [j,s]=part.split('_')
+  return ({shoulder:k==='oggo'?'drum':'upper',elbow:'fore',wrist:'fore',hip:'thigh',knee:'shin',ankle:'foot',spread:'upper'})[j]+'_'+s
+}
+
+export async function bind(k,data,source){
+  const payload=await source.read(k)
+  const asset=await new GLTFLoader().parseAsync(payload,'')
+  const group=new T.Group()
+  const s=data.scale,[x,y,z]=data.origin
+  group.matrixAutoUpdate=false
+  group.matrix.set(0,0,s,-z*s, s,0,0,-x*s, 0,s,0,-y*s, 0,0,0,1)
+  group.add(asset.scene)
+  group.updateMatrixWorld(true)
+  const byId=new Map()
+  group.traverse(obj=>{
+    const m=/^Bone_(\d+)$/.exec(obj.name)
+    if(m)byId.set(Number(m[1]),obj)
+    if(obj.isMesh){
+      obj.frustumCulled=false
+      if('metalness' in obj.material)obj.material.metalness=.12
+    }
+  })
+  const zero=transforms(data,data.pose.map(()=>0))
+  const reference=source.mounted?transforms(data,data.pose):zero
+  const binds=[]
+  const modules={}
+  for(const [s,unit] of Object.entries(data.mounts)) {
+    modules[s]=[]
+    group.traverse(obj=>{
+      if(!obj.isSkinnedMesh)return
+      const id=obj.skeleton.bones.indexOf(byId.get(unit.bone))
+      const a=obj.geometry.getAttribute('skinIndex')
+      if(id>=0 && a.getX(0)===id)modules[s].push(obj)
+    })
+    if(modules[s].length!==2)throw Error("手部与前臂网格编号有变化。")
+  }
+  for(const [part,bone] of Object.entries(data.pivots)) {
+    const link=linkName(k,part)
+    const node=byId.get(bone)
+    if(!node)throw Error("未找到模型关节 "+bone)
+    const side=Object.keys(data.mounts).find(s=>data.mounts[s].bone===bone)
+    const correction=side&&!source.mounted?dockTransform(data.mounts[side]):new T.Matrix4()
+    const rest=mul(reference.get(link).clone().invert(),correction,node.matrixWorld)
+    binds.push({node,link,rest,side})
+  }
+  // A shoulder shell is a sibling of its arm, not part of the hull.
+  // The older pre-mounted copy also has these siblings in their rest frame.
+  for(const {bone,link,parent} of Object.values(data.armour||{})){
+    const node=byId.get(bone)
+    if(!node||node.parent!==byId.get(parent))throw Error("肩甲与肩关节分支不匹配")
+    binds.push({node,link,cap:'shoulder_fore_'+link.at(-1),rest:mul(zero.get(link).clone().invert(),node.matrixWorld)})
+  }
+  for(const reg of data.latest.marks.filter(t=>t.rear||(data.cant&&t.name.startsWith('main_')))){
+    const node=byId.get(reg.bone)
+    binds.push({node,swivel:reg,rest:node.matrixWorld.clone(),pivot:reg.pivot_m})
+  }
+  const eq=data.latest.equipment
+  const parts=new Map()
+  let accessory,selected=null
+  if(eq){
+    const node=byId.get(eq.wrist)
+    if(!node||node.parent!==byId.get(eq.elbow)||byId.get(eq.socket)?.parent!==node)throw Error("手腕和挂点层级有变化")
+    binds.push({node,link:'fore_r',wrist:true,rest:mul(zero.get('fore_r').clone().invert(),node.matrixWorld)})
+    if(source.hasGear?.(k)){
+      const equipment=await new GLTFLoader().parseAsync(await source.read(k,true),'')
+      accessory=equipment.scene
+      accessory.visible=false
+      accessory.matrixAutoUpdate=false
+      accessory.traverse(o=>{
+        if(!o.isMesh)return
+        const tag=equipment.parser.associations.get(o)
+        parts.set(tag.meshes+'-'+tag.primitives,o)
+        o.frustumCulled=false
+        if('metalness'in o.material)o.material.metalness=.12
+      })
+      for(const meta of Object.values(eq.items)){
+        if(!accessory.children.some(child=>child.name===meta.root))throw Error('未找到装备组 '+meta.root)
+      }
+    }
+  }
+  const gearPose=(pose,item)=>mul(pose.get('fore_r'),dockTransform({rotation:item.axis,translation_m:item.held_m}))
+  function depth(node){let n=0;while(node.parent){node=node.parent;n++}return n}
+  binds.sort((a,b)=>depth(a.node)-depth(b.node))
+  // The matrices here are rest-to-measured transformations, in body
+  // coordinates. Rig nodes without a measured pivot inherit their parent.
+  const rebind=(pose,cant,hands,pointing,mounts,item)=>{
+    selected=item
+    if(accessory){
+      accessory.visible=!!item
+      if(item){
+        const u=item.scale
+        const scale=new T.Matrix4().set(0,0,u,0, u,0,0,0, 0,u,0,0, 0,0,0,1)
+        for(const child of accessory.children)child.visible=child.name===item.root
+        accessory.matrix.copy(mul(group.matrix.clone().invert(),gearPose(pose,item),scale,translate(item.origin.map(v=>-v))))
+        accessory.matrixWorldNeedsUpdate=true
+      }
+    }
+    for(const [s,list] of Object.entries(modules))for(const mesh of list)mesh.visible=hands[s].visible
+    group.updateWorldMatrix(true,true)
+    const intoWorld=group.parent.matrixWorld
+    for(const b of binds) {
+      let local
+      if(b.swivel){
+        const axis=pointing?.get(b.swivel.name)
+        const turn=axis?new T.Matrix4().makeRotationFromQuaternion(housing(b.swivel,axis)):rot([0,1,0],cant*Math.PI/180)
+        local=mul(translate(b.pivot),turn,translate(b.pivot.map(v=>-v)))
+      }else local=b.side?hands[b.side].matrix:pose.get(mounts?.[b.cap]||b.link)
+      if(b.wrist&&item)local=mul(local,translate(eq.wrist_m),rot([0,0,1],item.wrist_deg*Math.PI/180),translate(eq.wrist_m.map(v=>-v)))
+      const transform=mul(b.node.parent.matrixWorld.clone().invert(),intoWorld,local,b.rest)
+      b.node.matrixAutoUpdate=false
+      b.node.matrix.copy(transform);b.node.updateMatrixWorld(true)
+    }
+  }
+  // Independent check from GLTFLoader's skinned vertex positions, including
+  // the parent/world transform. Do not use joint origins as a stand-in for
+  // actual mesh features. Vectoring deflects the jet, not the flange plane.
+  const surfaces=new Map()
+  group.traverse(obj=>{
+    if(!obj.isSkinnedMesh)return
+    const tag=asset.parser.associations.get(obj)
+    surfaces.set(tag.meshes+'-'+tag.primitives,obj)
+  })
+  // Add the independent asset after collecting body vertex indices.
+  if(accessory)group.add(accessory)
+  function check(markers,pose,hands){
+    const fromWorld=group.parent.matrixWorld.clone().invert()
+    let peak=0,count=0,handPeak=0,handCount=0,shoulderPeak=0,shoulderCount=0,roundness=0
+    for(const g of markers){
+      const {p,m,holder}=g
+      if(!m)continue
+      const hand=m.independent&&hands[p.name.at(-1)]
+      if(hand&&!hand.visible)continue
+      const dir=g.flange
+      const center=holder.position.clone().addScaledVector(dir,m.exit_extension_m)
+      const weighted=new T.Vector3()
+      const ring=[]
+      for(const [i,ref] of m.samples.entries()){
+        const surface=surfaces.get(ref[0]+'-'+ref[1])
+        if(!surface || !surface.visible)throw Error('找不到喷口的外观顶点')
+        const vertex=surface.getVertexPosition(ref[2],new T.Vector3()).applyMatrix4(surface.matrixWorld).applyMatrix4(fromWorld)
+        const v=vertex.clone().sub(center)
+        if(m.sample_weights)weighted.addScaledVector(vertex,m.sample_weights[i])
+        if(m.name.startsWith('barrel_'))ring.push(v)
+        const residual=m.sample_weights||ring.length?Math.abs(v.dot(dir)):
+          m.corners_m?vertex.distanceTo(V(m.corners_m[i]).sub(V(m.center_m)).applyQuaternion(holder.quaternion).add(center)):
+          Math.max(Math.abs(v.dot(dir)),Math.abs(v.length()-m.radius_m))
+        peak=Math.max(peak,residual)
+        if(hand){handPeak=Math.max(handPeak,residual);handCount++}
+        count++
+      }
+      if(ring.length){
+        // The MP-02A rings are polygonal and slightly oval. Fit the
+        // registered centre again in the observed plane. Report departure
+        // from a circle separately from displacement of that centre.
+        const ex=ring[0].clone().projectOnPlane(dir).normalize()
+        const ey=dir.clone().cross(ex)
+        const rows=ring.map(v=>[v.dot(ex),v.dot(ey)])
+        const mean=column=>column.reduce((a,b)=>a+b,0)/column.length
+        const u=mean(rows.map(a=>a[0])),v=mean(rows.map(a=>a[1]))
+        let a=0,b=0,c=0,d=0,e=0
+        for(const [x,y]of rows){
+          const r2=(x*x+y*y)/2
+          a+=(x-u)**2;b+=(x-u)*(y-v);c+=(y-v)**2;d+=(x-u)*r2;e+=(y-v)*r2
+        }
+        const det=a*c-b*b,dx=(c*d-b*e)/det,dy=(a*e-b*d)/det
+        const radii=rows.map(([x,y])=>Math.hypot(x-dx,y-dy)),rad=mean(radii)
+        const spread=Math.max(...radii.map(r=>Math.abs(r-rad)))
+        peak=Math.max(peak,Math.hypot(dx,dy),Math.abs(rad-m.radius_m),Math.abs(spread-m.radius_residual_m*data.scale))
+        roundness=Math.max(roundness,spread)
+      }
+      if(m.sample_weights){
+        shoulderPeak=Math.max(shoulderPeak,weighted.distanceTo(center))
+        peak=Math.max(peak,shoulderPeak)
+        shoulderCount++
+      }
+    }
+    let gearPeak=0,gearCount=0,gripError=0
+    if(selected){
+      const mount=gearPose(pose,selected)
+      const socket=new T.Vector3().setFromMatrixPosition(byId.get(eq.socket).matrixWorld).applyMatrix4(fromWorld)
+      gripError=socket.distanceTo(new T.Vector3().setFromMatrixPosition(mount))
+      if(accessory)for(const [i,j,id,x,y,z] of selected.samples){
+        const surface=parts.get(i+'-'+j)
+        if(!surface||!surface.visible)throw Error('未找到装备上的测量点')
+        const vertex=surface.getVertexPosition(id,new T.Vector3()).applyMatrix4(surface.matrixWorld).applyMatrix4(fromWorld)
+        gearPeak=Math.max(gearPeak,vertex.distanceTo(new T.Vector3(x,y,z).applyMatrix4(mount)))
+        gearCount++
+      }
+      peak=Math.max(peak,gripError,gearPeak)
+      count+=gearCount
+    }
+    return {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError}
+  }
+  return {group,rebind,check,hasGear:!!accessory}
+}

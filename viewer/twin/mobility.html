@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AMBAC · 机动性能</title>
+<!-- LICENSE -->
+<style>/* STYLE */</style>
+</head>
+<body class="labAtlas">
+<div class="shell">
+  <header>
+    <div class="name"><strong>AMBAC</strong><span>零重力飞行实验</span></div>
+    <nav aria-label="性能图表">
+      <button data-tab="field" aria-pressed="true">全向加速度</button>
+      <button data-tab="mission">速度与回转</button>
+      <button data-tab="forms">无腿结构</button>
+    </nav>
+    <div class="headActions"><a class="gearLink" href="operations.html" title="脱离与跳跃" aria-label="脱离与跳跃">[[route-2]]<span>脱离与跳跃</span></a>
+      <a class="gearLink" href="index.html" title="双机飞行" aria-label="双机飞行">[[rotate-3d]]<span>飞行回放</span></a>
+      <a class="gearLink" href="equipment.html" title="持握与抛盾" aria-label="持握与抛盾">[[shield-half]]<span>抛盾</span></a>
+      <button class="icon" id="guide" title="读图与模型假设" aria-label="读图与模型假设">[[info-circle]]</button>
+    </div>
+  </header>
+  <div class="book">
+  <article id="field">
+    <div class="settings">
+      <label><small>机体布局</small><select id="vehicle" aria-label="机体布局"></select>[[chevron-down]]</label>
+      <label><small>姿势与载荷</small><select id="stance" aria-label="姿势与载荷"></select>[[chevron-down]]</label>
+      <div class="lead"><small>喷口预转</small><div class="segments" id="delays"><button data-delay="0">固定</button><button data-delay="100">0.1 s</button><button data-delay="500">0.5 s</button></div></div>
+      <button id="download">[[download]]方向数据</button>
+    </div>
+    <div class="fitLinks"><a id="fitCase"></a><span id="fitTip"></span><a id="fitLink"></a><a id="exitLink">后撤 60 m ↗</a><a href="profiles.html">五机尺寸与依据 ↗</a></div>
+    <div class="plotsheet">
+      <section class="visual">
+        <div class="vh">
+          <div id="modes" class="segments"><button data-mode="sphere">球面热图</button><button data-mode="polar">等比半径</button><button data-mode="flat">展开图</button></div>
+          <button class="icon" id="reset" title="恢复视角" aria-label="恢复视角">[[focus-2]]</button>
+        </div>
+        <div id="viewport" aria-label="球面各方向的加速度分布">
+          <canvas id="space"></canvas>
+          <canvas id="map2" hidden></canvas><div id="annotations"></div>
+        </div>
+        <div class="cap"><span id="rotateHint"></span><samp id="resolution"></samp></div>
+        <div class="scaleRow"><span>低</span><div class="scale"><div id="keyscale"></div><div id="keyticks"></div></div><span>高</span><samp>m/s²</samp></div>
+      </section>
+      <section class="statpane">
+        <div class="sec"><h2>定姿平移</h2><samp id="weight"></samp></div>
+        <div class="values" id="summary"></div>
+        <div class="cover">
+          <div class="sec"><h3>达标方向占比</h3><span>按立体角加权</span></div>
+          <div id="thresholds"></div>
+        </div>
+        <div class="sample">
+          <div class="sec"><h3 id="pickName">方向读数</h3><div id="pickValue"></div></div>
+          <samp id="pickDirection"></samp>
+          <div class="axisbuttons" id="pick"></div>
+        </div>
+        <p id="warning" class="note"></p>
+      </section>
+    </div>
+    <section class="compareSection">
+      <div class="sec"><h2>同向对照</h2><span id="compareLabel"></span></div>
+      <p class="note">选中一行切换主图。各行姿势与预转时间见第二列。表内同向值取最近网格点。</p>
+      <div class="scroll" id="comparison"></div>
+      <p class="note" id="usage"></p>
+    </section>
+  </article>
+  <article id="mission" hidden>
+    <div class="settings">
+      <label><small>连续任务</small><select id="missionName" aria-label="连续任务"></select>[[chevron-down]]</label>
+      <label><small>图线指标</small><select id="metricName" aria-label="图线指标"></select>[[chevron-down]]</label>
+      <button id="missionSave">[[download]]任务数据</button>
+    </div>
+    <section class="study">
+      <div class="sec"><h2 id="missionTitle"></h2><div class="seriesLegend" id="chartKey"></div></div>
+      <div class="chart"><canvas id="linechart" aria-label="各布局飞行过程曲线"></canvas></div>
+      <div class="cursor"><input id="scrub" type="range" min="0" max="10000" value="2800" aria-label="任务时刻"><samp id="readTime"></samp></div>
+      <div class="scroll" id="missionTable"></div>
+      <p class="note" id="missionNote"></p>
+    </section>
+    <section class="study">
+      <div class="sec ringTitle"><h2>定朝向绕圈 <small>3 m/s</small></h2>
+        <div class="segments" id="ringFilter"><button data-ring="ready">准备</button><button data-ring="omni">全向待机</button><button data-ring="steered">矢量待机</button><button data-ring="cargo">抛盾前后</button><button data-ring="cover">前护姿态</button></div>
+      </div>
+      <div class="ringGrid"><div id="turnChart"></div><div class="scroll" id="turnTable"></div></div>
+      <p class="note" id="ringNote"></p>
+    </section>
+  </article>
+  <article id="forms" hidden>
+    <section class="study">
+       <div class="sec"><h2>后撤 60 m 再转向</h2><span>原六轴对照 · 工程外观示意</span></div>
+       <div class="fitLinks"><span>铁球　<a href="forms.html#play/ball/depart/paint">拟真外观</a>　<a href="forms.html#play/ball/depart/blocks">力学模型</a></span><span>吉翁号　<a href="forms.html#play/zeong/depart/paint">拟真外观</a>　<a href="forms.html#play/zeong/depart/blocks">力学模型</a></span><span>食人魔　<a href="forms.html#play/oggo/depart/paint">拟真外观</a>　<a href="forms.html#play/oggo/depart/blocks">力学模型</a></span></div>
+       <div class="fitLinks"><a href="forms.html">无腿机体专题 ↗</a><a href="profiles.html">五机尺寸与转向 ↗</a><a href="#ball_design_nominal_500">切换至机设标定场</a></div>
+    </section>
+    <section class="study">
+      <div class="sec"><h2>转身与停稳</h2><span>26 个空间转轴 · 终点断控 2 s</span></div>
+      <p class="note">转动机身，质心留在原处。1° 试验允许保留关节角度，2° 试验另做全复位回环。时间、耗剂和关节正功列出各自中位数。</p>
+      <div class="scroll" id="formTable"></div>
+      <p class="note">铁球的主动 AMBAC 假定升级了关节和控制能力。三种机体的机械臂质量、惯量与关节参数均为试验值，不能据此给原作机体排名。</p>
+    </section>
+    <section class="study">
+      <div class="sec"><h2>大角度与混合控制</h2><span>30° 三轴转身 · 90° 偏航</span></div>
+      <div class="scroll" id="longTable"></div>
+      <p class="note">转轴为机体系 [−1, 1, 1] 归一化向量与 +Z。重复已验证的 2° 动作，中途不重置机体状态。表中“姿控”用锁臂的快速方案，另列下方等时长试验。</p>
+      <h3 class="subsection">30° 三轴转身，同为 6 s 动作加 2 s 修正</h3>
+      <div class="scroll" id="blendTable"></div>
+      <p class="note">比较锁定关节、固定双肘和全关节可用条件下的最低耗剂。动作与阀门同步执行，最终都要恢复关节角。全关节可用时也可以选择少动或不动。</p>
+      <div class="sec subsection"><h3>怎样权衡时间、推进剂与关节功</h3>
+        <div id="prefs" class="segments"><button data-pref="fast">优先时间</button><button data-pref="balanced">均衡</button><button data-pref="fuel">优先省剂</button><button data-pref="zero">零耗剂</button></div>
+      </div>
+      <div class="weightGrid">
+        <label>时间 <input id="timeWeight" type="range" min="0" max="2" step=".01" value="1"><samp></samp></label>
+        <label>耗剂 <input id="fuelWeight" type="range" min="0" max="20" step=".01" value=".40"><samp></samp></label>
+        <label>正功 <input id="workWeight" type="range" min="0" max="1" step=".001" value=".15"><samp></samp></label>
+      </div>
+      <div class="scroll" id="choiceTable"></div>
+      <p class="note" id="scoreNote"></p>
+    </section>
+    <section class="study">
+      <div class="sec"><h2>食人魔 · 双鼓架差动</h2><span>同向转向或反向形成力偶</span></div>
+      <div class="drumGrid">
+        <div>
+          <div class="segments" id="mountModes"><button data-mount="opposed">反向</button><button data-mount="coupled">同向</button><button data-mount="single">转动单侧</button></div>
+          <div class="drumFrame" id="drumChart"></div>
+          <div class="cursor"><input id="drumSlider" aria-label="鼓架角度" type="range" step="5" min="0" max="90" value="45"><samp id="drumDegree"></samp></div>
+        </div>
+        <div class="drumReads">
+          <div class="sec"><h3>静止起步</h3><span id="drumPose"></span></div>
+          <div id="drumForces"></div><p class="note" id="drumNote"></p>
+        </div>
+      </div>
+      <div class="sec rollTitle"><h3>滚转全程与制动</h3><div class="segments" id="rollTargets"><button data-roll="30">30°</button><button data-roll="90">90°</button><button data-roll="180">180°</button></div></div>
+      <div class="rollKey seriesLegend"><span style="--c:#7186ac">展开与回收</span><span style="--c:#70dcea">点火加速</span><span style="--c:#f4af74">制动</span></div>
+      <div id="rollTimes"></div>
+      <p class="note">每行均从中立位起步，向左右相反方向摆动鼓架。点火阶段固定关节、锁定喷口安装轴。关闭推力后沿原关节轨迹回收。末端继续断控漂浮 2 秒，验收时间另计。</p>
+    </section>
+    <section class="study">
+      <div class="sec"><h2>规格与假设</h2><span>公开模型仅作外形参考</span></div>
+      <div class="scroll" id="catalog"></div>
+      <p class="note">除高度、长宽、质量和总推力外，几何、惯量与推力分配均为研究假设。规格按<a href="https://www.gundamunofficial.com/mslibrary/universalcentury.html" target="_blank" rel="noopener">机设汇编</a>交叉核对。另见<a href="https://manual.bandai-hobby.net/pdf/517.pdf#page=10" target="_blank" rel="noopener">吉翁号裙底</a>、<a href="https://manual.bandai-hobby.net/pdf/424.pdf#page=1" target="_blank" rel="noopener">铁球标准型</a>和<a href="https://gundam-official.com/mecha/gg3mdnmaezgdxn59nlga2oaj" target="_blank" rel="noopener">食人魔正背视图</a>。</p>
+    </section>
+  </article>
+  </div>
+</div>
+<dialog id="panel"><div class="modalHeader"><h2>指标与模型假设</h2><button id="close" class="icon" aria-label="关闭">[[x]]</button></div>
+  <div id="details">
+    <h3>固定机身朝向时，可以向哪里加速</h3>
+    <p>沿目标方向求最大的质心加速度，要求另外两个分量与质心合力矩为零，各关节也要承担保持姿势的载荷。每只喷口只能向一个方向推，矢量喷口允许在圆锥内转向。每条射线都从同一中立轴出发，预转时间只用于调喷口，摆肢就位时间另计。</p>
+    <p>球面颜色统一按对数标尺表示加速度。等比图用加速度作半径，每个工况单独缩放，节点之间为插值。展开图按经纬度绘制，在高纬区会拉伸。百分位和覆盖率由球面三角形立体角加权，极值另用支撑平面求界。</p>
+    <h3>推力预算</h3>
+    <p>机设标定使用五套独立的形状、质量与推进预算。头顶高、全高及长宽高来自万代资料。关节位置按图估测，RX-78-02 的质量和推进预算借用 RX-78-2。详见五机尺寸与依据。</p>
+    <p>早期共用对照中，两套人形布局共用 18 m、60 t、20 轴力学模型，背推 440 kN、双腿 120 kN、姿控管路 24 kN。背喷偏转上限 15°，腿部 10°，角速度上限各为 30°/s、45°/s。脚底改装与小腿共享总量。步枪和盾牌额外增加 1.5 t 和 3 t。</p>
+    <p>无腿方案默认以名义总推力的 10% 供姿控，主喷占 90%，主喷假设可偏转 15°。姿控总供给和单阀上限同时生效。选择“统一姿控占比”可与人形机的 24/584 做对照。不同布局的阀数、力臂、遮挡和总推重比仍然不同。</p>
+    <h3>速度与回转半径</h3>
+    <p>零重力真空飞行没有由阻力决定的最高速度。峰速只对当前航程和制动约束有效。转弯半径用质心速度与法向加速度计算，R = |v|³ / |v × a|，用中心前后各 0.10 秒的速度差估计加速度，速度低于 2 m/s 时不报半径。</p>
+    <p>水平绕圈用已有 3 m/s 切向速度入场，朝向不变，以一整圈中最弱方向约九成的加速度设计。入场前喷口可预转，阀门 25 Hz 更新，整圈由实际力和力矩积分。给出的半径是一条完成验证的航迹。</p>
+    <h3>能量、时间与停稳</h3>
+    <p>验证采用固定质量、零重力、理想状态反馈。等效耗剂用所有喷口标量冲量之和除以 220 s × 9.80665 m/s²，关节正功只累计正机械功。未模拟传动损失、供电、怠速、热限制、喷流反射或喷口伺服惯量。</p>
+    <p>终点断控 2 秒。位置、速度、姿态、角速度误差上限分别为 0.1 mm、0.01 mm/s、0.001°、0.001°/s。绕圈验收闭合误差，抛盾另看分离和漂转。</p>
+  </div>
+</dialog>
+<script type="application/json" id="payload">/* DATA */</script>
+<script>/* CODE */</script>
+</body></html>

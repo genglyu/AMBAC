@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AMBAC · 零重力飞行实验</title>
+<!-- LICENSE -->
+<style>/* STYLE */</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="name"><strong>AMBAC</strong><span>零重力飞行实验</span></div>
+  <nav id="rigs" role="group" aria-label="选择喷口布局"></nav>
+  <div class="headActions">
+    <a class="gearLink" href="operations.html" title="脱离与跳跃" aria-label="脱离与跳跃">[[route-2]]<span>脱离与跳跃</span></a>
+      <a class="gearLink" title="全向加速度与机动性" aria-label="机动性" href="mobility.html">[[world]]<span>机动性</span></a>
+    <a class="gearLink" title="RX-78 持握与抛盾" aria-label="持握与抛盾" href="equipment.html">[[shield-half]]<span>抛盾</span></a>
+    <button id="newTrial" title="自定义本地试飞" aria-label="新试飞" hidden>[[plus]]<span>新试飞</span></button>
+    <button id="survey">[[chart-histogram]]<span>实验对照</span></button>
+    <button id="help" class="icon" title="模型说明与署名" aria-label="模型说明与署名">[[info-circle]]</button>
+  </div>
+</header>
+<section class="stage">
+  <div id="scene"></div>
+  <div class="sceneHead">
+    <div class="which">
+      <label id="tasklabel" for="tasks"><span id="sceneTitle">连续变向</span>[[chevron-down]]<select id="tasks" aria-label="选择实验"></select></label>
+      <p id="sceneInfo"></p>
+      <div id="portFocus" hidden>
+        <div><select id="portSelect" aria-label="查看喷口"></select><b id="portThrust"></b><b id="portAngle"></b></div>
+        <span id="portHint">虚线为安装轴，圆环为偏转范围，亮点为实际排气方向</span>
+      </div>
+    </div>
+    <div id="looks" role="group" aria-label="显示模式">
+      <button data-look="paint" aria-pressed="true" title="显示绑定骨架的外观网格">[[box]]拟真外观</button>
+      <button data-look="blocks" aria-pressed="false" title="显示实际参与仿真的刚体和喷口">[[cube-3d-sphere]]力学模型</button>
+    </div>
+  </div>
+  <div class="camHud">
+    <div class="chartInset">
+     <div><span id="mapLabel">质心航线</span><span id="mapValue"></span></div>
+     <canvas id="map" aria-label="质心在整段航线中的位置"></canvas>
+    </div>
+    <div class="camera">
+      <div id="cameras" role="group" aria-label="视角">
+        <button data-cam="follow" aria-pressed="true">跟随</button><button data-cam="rear" aria-pressed="false">背视</button><button data-cam="wide" aria-pressed="false">全程</button><button data-cam="port" id="portCam" aria-pressed="false">喷口</button>
+      </div>
+      <button id="vectors" title="切换质心速度和合力矢量" aria-pressed="false">[[axis-x]]矢量</button>
+      <button id="plumes" title="切换喷流显示" aria-pressed="true">[[eye]]喷流</button>
+      <button class="icon" id="resetCamera" title="重置视角" aria-label="重置视角">[[focus-2]]</button>
+    </div>
+  </div>
+  <span id="vecLegend" hidden><i></i>速度<i></i>合力</span>
+  <div id="loading" role="status"><span>正在装配飞行回放</span></div>
+</section>
+<aside>
+ <div class="teleHead"><h2>飞行遥测</h2><div id="phase" aria-live="polite">就绪</div></div>
+ <div class="readouts">
+   <section><span id="disLabel">航程</span><div><b id="dist">0.00</b> <small id="disUnit">m</small></div></section>
+   <section><span id="speedLabel">质心速度</span><div><b id="speed">0.00</b> <small id="speedUnit">m/s</small></div></section>
+   <section><span>等效耗剂</span><div><b id="fuel">0.0</b> <small>kg</small></div></section>
+   <section><span>关节正功</span><div><b id="work">0.0</b> <small>kJ</small></div></section>
+ </div>
+ <div id="groups"><div class="secHead"><h3>喷口推力</h3><span>kN</span></div><div id="nozzles"></div></div>
+ <div class="limbs"><div class="secHead"><h3>关节角度</h3><span>左侧 / 右侧</span></div>
+  <div id="joints"></div>
+ </div>
+ <div class="result">
+    <div class="secHead"><h3>本次结果</h3><span id="passed">[[circle-check]]停稳</span></div>
+    <div id="brief"></div>
+    <button id="data" aria-label="导出 CSV" title="导出当前实验的回放采样数据">[[download]]导出 CSV</button>
+ </div>
+</aside>
+<footer>
+ <div class="scrub">
+  <div class="plotTop">
+    <label for="metric"><select id="metric" aria-label="曲线指标"><option value="gimbal">喷口偏角 · °</option><option value="thrust">喷口推力 · kN</option><option value="power">等效耗剂 · kg</option><option value="speed">质心速度 · m/s</option><option value="rotation">机体角速度 · °/s</option><option value="leg">左侧关节 · °</option><option value="work">关节正功 · kJ</option></select>[[chevron-down]]</label>
+    <div id="series"></div>
+    <samp id="scale"></samp>
+  </div>
+  <div class="plot">
+    <canvas id="timeline"></canvas><div id="needle"></div>
+    <input type="range" aria-label="回放进度" min="0" max="100" step=".001" id="seek" value="0">
+  </div>
+ </div>
+ <div class="transport">
+  <div class="buttons">
+    <button id="rewind" class="icon" title="回到起点" aria-label="回到起点">[[player-skip-back]]</button>
+    <button class="icon" id="play" aria-label="播放" title="播放或暂停 · 空格"><span>[[player-play]]</span><span hidden>[[player-pause]]</span></button>
+    <select id="rate" title="回放速度" aria-label="回放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    <div class="time"><b id="clock">0.00</b><span id="end"> / 0.00 s</span></div>
+  </div>
+  <span class="hint">拖动旋转 · 滚轮缩放 · 空格播放</span>
+  <div class="actions"><button id="prev" class="icon" title="前一个航段" aria-label="前一个航段">[[player-track-prev]]</button><span id="gate">航段</span><button id="next" class="icon" title="后一个航段" aria-label="后一个航段">[[player-track-next]]</button>
+   <button id="full" class="icon" title="全屏" aria-label="全屏">[[maximize]]</button>
+  </div>
+ </div>
+</footer>
+</main>
+<dialog id="panel">
+ <div class="modalHeader"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭">[[x]]</button></div>
+ <div id="details"></div>
+</dialog>
+<dialog id="experiment">
+ <div class="modalHeader">
+   <h2>新试飞</h2>
+   <button class="icon" id="quitTrial" aria-label="关闭">[[x]]</button>
+ </div>
+ <form id="flightForm">
+  <div class="planRow">
+   <label>试飞类型<select id="kind"><option value="transfer">连续变向</option><option value="arrival">飞行后关喷口转向</option><option value="pure">纯 AMBAC 转向</option></select></label>
+   <label>推进布局<select id="craft"><option value="rx78">RX-78-02</option><option value="zaku">红扎古 II</option><option value="kit">扎古 · 足底改装</option></select></label>
+  </div>
+  <fieldset id="routeSet">
+   <div class="planRow triple">
+    <label>航程 / m<input id="metres" type="number" min="50" max="112" step="any" value="60" required></label>
+    <label>转弯圈数<select id="circuits"><option value="1">1 圈</option><option value="2">2 圈</option></select></label>
+    <label>肢体控制<select id="posture"><option value="auto">策略选择</option><option value="moving">保留摆肢</option><option value="ready">固定准备姿势</option><option value="omni">固定全向待机</option><option value="deploy">展开再复位</option></select></label>
+   </div>
+   <div class="checks">
+    <label><input id="keepFace" type="checkbox">保持面向</label>
+    <label><input id="cutSide" type="checkbox">关闭肩侧喷口</label>
+   </div>
+   <div class="planRow triple" id="fixedAngles" hidden></div>
+   <details id="gimbalConfig">
+    <summary>喷口偏转与转速</summary>
+    <div class="checks"><label><input type="checkbox" id="useGimbal" checked>背部与腿部喷口双轴偏转</label><label id="optVectorLabel"><input type="checkbox" id="optVector">按偏转方向重新分配航段用时</label></div>
+    <div id="gimbalInputs" class="planRow">
+      <label>背部半角 / °<input id="coneMain" required type="number" value="15" min="0" max="35" step="any"></label>
+      <label>腿部半角 / °<input id="coneLeg" required type="number" value="10" min="0" max="35" step="any"></label>
+      <label>背部转速 / °/s<input id="rateMain" required type="number" value="30" min=".1" max="180" step="any"></label>
+      <label>腿部转速 / °/s<input id="rateLeg" required type="number" value="45" min=".1" max="180" step="any"></label>
+    </div>
+    <p>设为 0° 可固定该组方向，单口推力仍可独立调节。角度以各自安装轴为基准。</p>
+   </details>
+   <details id="pathConfig">
+    <summary>航线方向与形状</summary>
+    <div class="planRow">
+     <label>方位角 / °<input id="bearing" type="number" min="-180" max="180" value="-20" step="any" required></label>
+     <label>爬升角 / °<input id="climb" type="number" min="-90" max="90" value="8" step="any" required></label>
+     <label>侧向幅度<input id="side" type="number" min=".2" max=".62" value=".4" step="any" required></label>
+     <label>二次谐波<input id="wave" type="number" min="-.1" max=".14" value=".08" step="any" required></label>
+    </div>
+   </details>
+  </fieldset>
+  <fieldset id="endSet" hidden>
+   <div class="formTitle"><b>末端转向</b><select id="targetKind"><option value="goal">绝对朝向 · ZYX</option><option value="turn_vector">相对旋转向量</option></select></div>
+   <div class="planRow triple" id="endAngles"></div>
+   <div class="checks">
+    <label><input id="returnJoints" type="checkbox">转向后四肢复位</label>
+    <label><input id="optTurn" type="checkbox">优化无喷转向动作和时长</label>
+   </div>
+   <p id="turnInfo"></p>
+   <details id="followUp">
+    <summary>继续转向</summary>
+    <div class="formTitle"><b>后续绝对朝向 · ZYX</b><select id="extraTurns" aria-label="后续目标数量"><option value="0">无</option><option value="1">1 个目标</option><option value="2">2 个目标</option><option value="3">3 个目标</option></select></div>
+    <div id="extra1" class="planRow triple" hidden></div>
+    <div id="extra2" class="planRow triple" hidden></div>
+    <div id="extra3" class="planRow triple" hidden></div>
+    <p>每次停稳后断控 2 秒，从上一次的末姿继续。保留末姿时请选相近目标。勾选复位可在每个目标处回到准备姿势。</p>
+   </details>
+  </fieldset>
+  <fieldset id="costSet">
+    <div class="formTitle"><b>损失权重</b><select id="preset"><option value="fast">竞速</option><option value="balanced">综合</option><option value="saving">节能</option><option value="custom">自定义</option></select></div>
+    <div id="weightedInputs" class="planRow triple">
+     <label>用时 / 30 s<input id="timeW" type="number" min=".1" max="5" step="any" value="1" required></label>
+     <label id="fuelWeight">耗剂 / 1000 kg<input id="fuelW" type="number" min="0" max="5" step="any" value=".07" required></label>
+     <label>正功 / 300 kJ<input id="workW" type="number" min="0" max="5" step="any" value=".04" required></label>
+    </div>
+    <div class="checks" id="slowerTransfer"><label><input id="relaxTime" type="checkbox">允许延长推进时间以节省推进剂或关节正功</label></div>
+  </fieldset>
+  <p id="plannerInfo"></p>
+  <div id="offlineInfo">安装项目依赖后，运行 <code>python -m ambac.twin.lab --open</code> 即可在网页中仿真。也可复制下方命令。首次导出 <code>--html</code> 需运行 <code>npm ci</code>，只做力学计算可去掉该选项。</div>
+  <details id="commandBox"><summary>复现实验的命令</summary><code id="trialCommand"></code></details>
+  <div class="runRow">
+   <span id="trialStatus" role="status"></span>
+   <button type="button" id="copyTrial">[[copy]]复制命令</button>
+   <button id="runTrial" type="submit">[[player-play]]仿真并回放</button>
+  </div>
+ </form>
+</dialog>
+<noscript>请在启用 JavaScript 和 WebGL 2 的浏览器中打开。</noscript>
+<script type="application/json" id="payload">/* DATA */</script>
+<script>/* CODE */</script>
+</body>
+</html>

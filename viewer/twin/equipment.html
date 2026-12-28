@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AMBAC · 持握与抛盾</title>
+<!-- LICENSE -->
+<style>/* STYLE */</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="name"><strong>AMBAC</strong><span>零重力飞行实验</span></div>
+  <nav aria-label="实验切换">
+    <a href="index.html">双机飞行</a>
+    <a href="mobility.html">机动性</a><a href="operations.html">脱离与跳跃</a>
+    <button aria-pressed="true" id="releaseTab">持握与抛盾</button>
+  </nav>
+  <div class="headActions">
+    <button id="survey">[[chart-histogram]]<span>盾重对照</span></button>
+    <button id="help" class="icon" title="模型说明与署名" aria-label="模型说明与署名">[[info-circle]]</button>
+  </div>
+</header>
+<section class="stage">
+  <div id="scene"></div>
+  <div class="sceneHead">
+    <div class="which">
+      <label id="tasklabel" for="tasks"><span id="sceneTitle"></span>[[chevron-down]]<select id="tasks" aria-label="抛盾策略"></select></label>
+      <p id="sceneInfo"></p>
+    </div>
+    <div id="looks" role="group" aria-label="显示模式">
+      <button data-look="paint" aria-pressed="true" title="显示绑定骨架的外观网格">[[box]]拟真外观</button><button data-look="blocks" aria-pressed="false" title="显示实际参与仿真的刚体和喷口">[[cube-3d-sphere]]力学模型</button>
+    </div>
+  </div>
+  <div class="camHud">
+    <div class="legend"><span><i></i>机体质心</span><span><i></i>盾牌质心</span></div>
+    <div class="camera">
+      <div id="cameras" role="group" aria-label="视角">
+        <button data-cam="wide" aria-pressed="true">全景</button><button data-cam="front">正面</button><button data-cam="left">左手</button><button data-cam="right">右手</button><button data-cam="plate">跟盾</button>
+      </div>
+      <button id="track" title="切换质心轨迹" aria-pressed="true">[[route]]轨迹</button>
+      <button class="icon" id="home" title="重置视角" aria-label="重置视角">[[focus-2]]</button>
+    </div>
+  </div>
+  <div id="loading" role="status"><span>正在装配盾牌与步枪</span></div>
+</section>
+<aside>
+  <div class="teleHead"><h2>RX-78 载荷遥测</h2><div id="phase"></div></div>
+  <div class="readouts">
+    <section><span>盾牌速度</span><div><b id="speed">0.00</b><small>m/s</small></div></section>
+    <section><span>机体角速度</span><div><b id="omega">0.00</b><small>°/s</small></div></section>
+    <section><span>关节正功</span><div><b id="work">0.0</b><small>kJ</small></div></section>
+    <section><span>等效耗剂</span><div><b id="fuel">0.00</b><small>kg</small></div></section>
+  </div>
+  <div id="groups">
+    <div class="secHead"><h3>持握状态</h3><span id="load">64.5 t</span></div>
+    <div id="left"><span>左手 · 盾</span><div><i></i></div><b></b></div>
+    <div id="right"><span>右手 · 枪</span><div><i></i></div><b></b></div>
+    <div class="brLine shieldPlume"><span>左肩侧喷口</span><span id="shoulder"></span></div>
+    <div class="brLine"><span>前臂旋转</span><b id="roll"></b></div>
+    <div class="brLine"><span>胸 · 头覆盖</span><b id="shadow"></b></div>
+    <div class="brLine"><span>盾牌自转</span><b id="rotation"></b></div>
+    <div class="brLine"><span>两质心间距</span><b id="dist"></b></div>
+  </div>
+  <div class="result">
+    <div id="families" role="group" aria-label="动作类别"></div>
+    <div class="secHead"><h3>策略对照</h3><span id="scoreTitle"></span></div>
+    <div id="strategies"></div>
+    <p id="note"></p>
+    <button id="compare"></button><button id="data" aria-label="导出 CSV">[[download]]导出 CSV</button>
+  </div>
+</aside>
+<footer>
+  <div class="scrub">
+    <div class="plotTop">
+      <label for="metric"><select id="metric" aria-label="曲线指标"><option value="coverage">正面覆盖 · %</option><option value="omega">角速度 · °/s</option><option value="distance">质心间距 · m</option><option value="work">关节正功 · kJ</option><option value="speed">盾牌速度 · m/s</option><option value="grip">手指闭合 · %</option></select>[[chevron-down]]</label>
+      <div id="series"></div><samp id="scale"></samp>
+    </div>
+    <div class="plot"><canvas id="timeline"></canvas><div id="needle"></div><input type="range" aria-label="回放进度" min="0" max="100" step=".001" id="seek" value="0"></div>
+  </div>
+  <div class="transport">
+    <div class="buttons">
+      <button id="rewind" class="icon" title="回到起点" aria-label="回到起点">[[player-skip-back]]</button>
+      <button id="play" class="icon" aria-label="播放" title="播放或暂停 · 空格"><span>[[player-play]]</span><span hidden>[[player-pause]]</span></button>
+      <select id="rate" aria-label="回放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <div class="time"><b id="clock"></b><span id="end"></span></div>
+    </div>
+    <span class="hint">拖动旋转 · 滚轮缩放 · 空格播放</span>
+    <div class="actions">
+      <button id="grasp" title="持握完成">持握</button>
+      <button id="release" title="分离时刻">离手</button>
+      <button id="stop" title="关闭伺服与喷口">断控</button>
+      <button id="full" class="icon" title="全屏" aria-label="全屏">[[maximize]]</button>
+    </div>
+  </div>
+</footer>
+</main>
+<dialog id="panel">
+  <div class="modalHeader"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭">[[x]]</button></div>
+  <div id="details"></div>
+</dialog>
+<noscript>请在启用 JavaScript 和 WebGL 2 的浏览器中打开。</noscript>
+<script type="application/json" id="payload">/* DATA */</script>
+<script>/* CODE */</script>
+</body>
+</html>

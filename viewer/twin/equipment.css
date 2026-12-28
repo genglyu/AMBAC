@@ -1,0 +1,385 @@
+nav a {
+  text-decoration: none;
+  color: var(--muted);
+  padding: 8px 18px;
+  text-align: center;
+  white-space: nowrap;
+}
+nav a:hover {
+  color: var(--blue);
+}
+#sceneInfo {
+  max-width: 31em;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  color: #c4ced6;
+}
+.legend i,
+#series i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 7px;
+  background: var(--blue);
+  vertical-align: 1px;
+}
+.legend span + span i {
+  background: var(--orange);
+}
+#left,
+#right {
+  display: grid;
+  grid-template-columns: auto 1fr 38px;
+  align-items: center;
+  gap: 14px;
+  color: #b9c5ce;
+  font-size: 12px;
+  min-height: 24px;
+}
+#left div,
+#right div {
+  height: 4px;
+  background: #293640;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#left i,
+#right i {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+#right i {
+  background: var(--blue);
+}
+#left b,
+#right b {
+  text-align: right;
+}
+#strategies {
+  display: grid;
+  gap: 2px;
+}
+#strategies button {
+  justify-content: space-between;
+  min-height: 28px;
+  font-size: 13px;
+  color: #bbc7d0;
+  gap: 5px;
+}
+#strategies button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #16303a;
+}
+#strategies b {
+  font-size: 12px;
+}
+#strategies button[data-name='swing'] b {
+  color: var(--orange);
+}
+#note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #a3b4c2;
+  margin: 12px 0 0;
+}
+#details p {
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 12px 0;
+}
+#details table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  font-size: 13px;
+}
+#details th,
+#details td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+#details th {
+  color: #a9bed0;
+  font-weight: 400;
+}
+#details td:first-child,
+#details th:first-child {
+  text-align: left;
+}
+#details td:not(:first-child) {
+  font-family: var(--mono);
+}
+#details h3 {
+  color: var(--blue);
+  font-size: 15px;
+  margin: 16px 0 4px;
+}
+#details a {
+  overflow-wrap: anywhere;
+}
+.actions button:not(.icon) {
+  font-size: 13px;
+  color: #c5d2de;
+  min-height: 28px;
+  padding: 5px 8px;
+  border: 1px solid #313d48;
+}
+#load {
+  font-family: var(--mono);
+  color: #dbe8eb;
+}
+#phase[data-tone='warning'] {
+  color: var(--orange);
+}
+@media (min-width: 841px) and (max-height: 920px) {
+  #note {
+    margin-top: 8px;
+  }
+  #strategies {
+    gap: 0;
+  }
+  #strategies button {
+    min-height: 24px;
+    font-size: 12px;
+  }
+  #groups .brLine,
+  #left,
+  #right {
+    min-height: 22px;
+  }
+  aside {
+    padding-block: 13px;
+  }
+  .result,
+  #groups {
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+}
+@media (min-width: 841px) and (max-height: 805px) {
+  #strategies button {
+    min-height: 21px;
+    padding-block: 4px;
+  }
+  #groups .brLine,
+  #left,
+  #right {
+    min-height: 20px;
+  }
+  #data {
+    margin-top: 8px;
+    min-height: 26px;
+  }
+  #note {
+    line-height: 1.5;
+  }
+  .readouts {
+    gap: 9px;
+  }
+  .result,
+  #groups {
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 960px) {
+  .legend {
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 840px) {
+  nav a {
+    flex: 1;
+    font-size: 13px;
+  }
+  #groups,
+  .result {
+    grid-column: span 2;
+  }
+  #groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 22px;
+  }
+  #groups .secHead {
+    grid-column: span 2;
+  }
+  #strategies {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actions {
+    gap: 5px;
+  }
+}
+@media (max-width: 630px) {
+  .legend {
+    display: none;
+  }
+  .camHud {
+    justify-content: center;
+  }
+  #left,
+  #right {
+    gap: 5px;
+    grid-template-columns: auto 1fr 32px;
+  }
+  #details table {
+    font-size: 11px;
+  }
+  #details th,
+  #details td {
+    padding: 7px 3px;
+  }
+  #strategies button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #strategies b {
+    font-size: 11px;
+  }
+}
+@media (max-width: 540px) {
+  .time span,
+  #full {
+    display: none;
+  }
+  .actions button:not(.icon) {
+    padding: 4px 5px;
+    font-size: 12px;
+  }
+  .buttons {
+    gap: 5px;
+  }
+  #series {
+    gap: 6px;
+  }
+  #metric {
+    max-width: 130px;
+  }
+  #rate {
+    margin: 0 2px;
+  }
+}
+@media (max-width: 370px) {
+  #grasp {
+    display: none;
+  }
+  #track svg {
+    display: none;
+  }
+  #strategies {
+    grid-template-columns: 1fr;
+  }
+}
+.shieldPlume {
+  grid-column: span 2;
+}
+@media (max-width: 540px) {
+  header nav a {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 841px) and (max-height: 860px) {
+  #groups .brLine {
+    min-height: 18px;
+  }
+  .result,
+  #groups {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+  #note {
+    line-height: 1.4;
+  }
+}
+#families {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.25fr;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 9px;
+}
+#families button {
+  border-radius: 0;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  color: var(--muted);
+  padding: 3px 1px 7px;
+}
+#families [aria-pressed='true'] {
+  border-bottom: 2px solid var(--blue);
+  background: none;
+  color: var(--blue);
+}
+#compare {
+  font-size: 13px;
+  color: var(--blue);
+  padding: 5px 0;
+  margin-top: 7px;
+}
+#data {
+  float: right;
+}
+.silhouettes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  gap: 6px;
+}
+.silhouettes svg {
+  height: 148px;
+  max-width: 100%;
+}
+.silhouettes small,
+.silhouettes b {
+  display: block;
+  font-weight: 500;
+}
+.silhouettes small {
+  color: var(--muted);
+  line-height: 1.65;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .silhouettes svg {
+    height: 110px;
+  }
+  .silhouettes b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .camera {
+    gap: 3px;
+  }
+  #cameras button,
+  .camera > button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #track svg {
+    display: none;
+  }
+  header nav {
+    gap: 0;
+  }
+  header nav a {
+    padding-inline: 3px;
+  }
+  #groups {
+    column-gap: 8px;
+  }
+  #groups b {
+    font-size: 11px;
+  }
+  #groups .brLine {
+    gap: 3px;
+  }
+}

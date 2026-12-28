@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>RX-78-02 · 三维外形检视</title>
+<style>
+:root{--bg:#0c1116;--line:#313d47;--mute:#a1b1be;--gold:#ffb462;--blue:#7bcfca;--txt:#ebf0f1;font:14px/1.6 "Noto Sans CJK SC","PingFang SC",sans-serif;color:var(--txt);background:var(--bg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{margin:0 auto;max-width:2048px;padding:0 clamp(14px,3vw,66px) 24px}
+a,button,select{color:inherit;font:inherit;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button,a.cta,select{padding:7px 14px;border-radius:4px;border:1px solid var(--line);font-size:13px;background:#151f27;color:var(--txt);line-height:1.55}
+button:hover,a.cta:hover,select:hover{border-color:var(--gold);text-decoration:none}
+a.cta{background:var(--gold);color:#101417;font-weight:700}
+button[aria-pressed=true]{border-color:#60cabc8c;background:#14332f;color:#6ce3d5}
+[hidden]{display:none!important}header,.bar,.tools,.pair,.row,.stats,.output,footer,.cover{display:flex;align-items:center;gap:10px}
+header{height:74px;border-bottom:1px solid var(--line);gap:24px}
+.logo{font-size:20px;font-weight:800;letter-spacing:1.6px;color:var(--gold)}
+h1{font-size:19px;font-weight:600}
+header a{margin-left:auto;color:var(--mute)}
+code,.tag,.hint,small{font:12px/1.45 "IBM Plex Mono","DejaVu Sans Mono",monospace;letter-spacing:.045em}
+header code{color:var(--mute)}
+.bar{justify-content:space-between;padding:16px 0;gap:14px;flex-wrap:wrap}
+.pair,.tools{flex-wrap:wrap;gap:6px}
+select{max-width:150px}
+#deck{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:16px}
+#deck.compare{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#deck.compare .info{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+#deck.compare .info section{margin:0}
+#deck.compare .info section+section{border-left:1px solid var(--line);border-top:0;padding:0 20px}
+.stage,.remote,.info{border:1px solid var(--line);background:#11191f;border-radius:6px;overflow:hidden;position:relative}
+.stage,.remote{min-height:590px;height:calc(100svh - 222px);max-height:1280px}
+.stage{background:radial-gradient(ellipse at 47% 32%,#2a3946,#1c2932 48%,#101820 83%);touch-action:none;user-select:none}
+.stage canvas,.stage img,#marks{width:100%;height:100%;position:absolute;inset:0;display:block;object-fit:contain}
+#marks,.tag,.hint,.stamp{pointer-events:none}
+.stage canvas{cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.tag{position:absolute;left:16px;top:15px;color:#c0ced8}
+.tag i{display:inline-block;border-radius:50%;width:7px;height:7px;background:var(--blue);margin-right:7px}
+.hint{position:absolute;bottom:14px;left:17px;color:#b6c8d2;font-size:11px}
+#angle{left:auto;right:16px}
+#fallback{background:#152230}
+.zoom{position:absolute;right:14px;top:12px;display:flex;gap:4px}
+.zoom button{padding:3px 8px;font-size:16px;line-height:1.32;background:#111b23a8}
+.info{padding:21px 22px;overflow:auto;align-self:stretch}
+.info section+section{border-top:1px solid var(--line);margin-top:18px;padding-top:19px}
+.info section{min-width:0}
+small{color:var(--gold)}
+h2{font-size:21px;line-height:1.4;margin:7px 0 10px}
+p{color:#bac8d2;font-size:13px;margin-top:7px;line-height:1.8}
+.stats{gap:20px;margin:15px 0}
+.stats b{font:600 20px/1.4 monospace;color:#f0f4f5}
+.stats span{display:block;font-size:12px;color:var(--mute)}
+.row,.output{flex-wrap:wrap}
+.output{padding:13px 0 3px}
+#views{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}
+#views a{color:var(--mute);font-size:13px}
+.remote{display:flex;flex-direction:column;background:#141b20}
+.remote iframe{width:100%;border:0;flex:1}
+.cover{padding:14px 18px;justify-content:space-between;flex-wrap:wrap;color:#c1cbd1;font-size:13px;border-top:1px solid var(--line)}
+footer{font-size:12px;color:var(--mute);justify-content:space-between;flex-wrap:wrap;padding:16px 0}
+footer a{color:var(--mute)}
+.mini{font-size:12px;color:var(--mute);margin:10px 0 3px}
+#light{font-size:13px;color:var(--gold);margin-top:12px}
+@media(max-width:1120px){header code{display:none}.stage,.remote{min-height:560px;height:72svh}.info{padding:17px}#deck{grid-template-columns:minmax(0,1fr) 288px}.tag{font-size:11px}.stage{height:auto}.compare .stage{height:70svh}}
+@media(max-width:800px){#deck,#deck.compare{grid-template-columns:minmax(0,1fr)}.stage,.remote,.compare .stage{min-height:410px;height:65svh;max-height:830px}#deck.compare .info{display:block}#deck.compare .info section+section{padding:15px 0;border:0;border-top:1px solid var(--line);margin-top:14px}.info{order:2}header{height:62px;gap:12px}.logo{font-size:15px}h1{font-size:15px}header a{font-size:13px}.tag{font-size:10px}.hint{font-size:10px}.pair button,.tools>*{padding:6px 10px}.bar{gap:9px;padding:12px 0}.row{gap:16px}.info{padding:17px}.tools{width:100%}#compare{margin-left:auto}.remote{height:62svh}}
+@media(max-width:490px){header .logo,.hint:not(#angle){display:none}h1{font-size:14px}.tools>*{font-size:12px;padding:7px 8px}.pair button{font-size:12px}.tag{left:11px;top:13px}.zoom{right:10px;top:9px}.zoom button{font-size:14px}}
+</style>
+</head>
+<body>
+<header><span class="logo">AMBAC</span><h1>RX-78-02　/　三维外形检视</h1><code>THE ORIGIN　·　STATIC STUDY</code><a href="../index.html">机动实验室 ↗</a></header>
+<div class="bar">
+ <div class="pair"><button id="early" aria-pressed="true">前期 · 持盾肩炮</button><button id="middle" aria-pressed="false">中期 · 双剑柄</button></div>
+ <div class="tools">
+  <select id="preset" aria-label="检视部位"><option value="hero">全身斜视</option><option value="front">正视</option><option value="back">后视</option><option value="side">左视</option><option value="head">头部与胸口</option><option value="pack">背包喷口</option><option value="feet">腿部与脚踝</option><option value="sole">脚底</option></select>
+  <button id="ruler" aria-pressed="false">标高</button><button id="edges" aria-pressed="false">网格</button>
+  <button id="compare" aria-pressed="false" title="连接 Sketchfab 查看作者的在线三维模型">对照 Sketchfab ↗</button>
+ </div>
+</div>
+<main id="deck">
+ <div class="stage" id="stage">
+   <img id="fallback" alt="静态机体视图" hidden>
+   <canvas id="mesh" aria-label="静态整机模型。拖动以旋转相机，滚轮缩放，按住 Shift 拖动平移"></canvas>
+   <svg id="marks" aria-hidden="true"></svg>
+   <div class="tag"><i></i><span id="state">本地模型</span></div>
+   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button><button id="home" aria-label="恢复视角">⌂</button></div>
+   <div class="hint">拖动环视　·　滚轮缩放　·　Shift + 拖动平移</div><div class="hint" id="angle"></div>
+ </div>
+ <div class="remote" id="remote" hidden>
+   <div id="online" style="display:contents"></div>
+   <div class="cover"><span>みそ太郎 · Sketchfab · CC BY</span><a class="author" target="_blank" rel="noopener noreferrer">作者原页与下载 ↗</a></div>
+ </div>
+ <aside class="info">
+  <section>
+   <small>01　/　LOCAL MESH</small>
+   <h2 id="title">前期型</h2>
+   <p id="desc"></p>
+   <div class="stats"><div><b id="tris"></b><span>三角面</span></div><div><b>18.0 m</b><span>头顶标称高度</span></div></div>
+   <div class="output"><a id="get" class="cta" download>下载 GLB</a><a id="blend" download>Blender 场景 ↓</a></div>
+   <div id="views"></div>
+   <p class="mini">本地静态重建，按米计，网格已合并。尺寸标注表示动力学模型的参考高度。仿真单独计算惯量、行程与碰撞。</p>
+  </section>
+  <section>
+   <small>02　/　CREATOR MODELS</small>
+   <h2>公开模型</h2>
+   <p><a class="author" target="_blank" rel="noopener noreferrer">みそ太郎 · THE ORIGIN ↗</a><br>Sketchfab 标注 CC BY，5,146 个三角面。点击上方对照按钮可联网查看原作，下载需要登录。</p>
+   <p><a href="https://bowlroll.net/file/243027" target="_blank" rel="noopener noreferrer">Triple-Zeta · THE ORIGIN v1.0 ↗</a><br>PMX 模型集，使用条件见作者包内 ReadMe。本站未收录第三方模型文件。</p>
+   <p id="light" role="status"></p>
+  </section>
+ </aside>
+</main>
+<footer><span>外形参考　<a href="https://tamashiiweb.com/item/10893/" target="_blank" rel="noopener">Re：PACKAGE</a>　/　<a href="https://tamashiiweb.com/item/12871/" target="_blank" rel="noopener">40 周年版</a>　/　<a href="https://bandaihobbysite.cn/index/index/detail/id/2401" target="_blank" rel="noopener">前期与中期配置</a></span><span>独立研究模型 · 非官方数据</span></footer>
+<script type="application/octet-stream" id="a">%%EARLY%%</script>
+<script type="application/octet-stream" id="b">%%MIDDLE%%</script>
+<script>%%LIB%%</script>
+</body>
+</html>

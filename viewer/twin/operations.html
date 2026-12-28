@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AMBAC · 脱离与跳跃</title>
+<!-- LICENSE -->
+<style>/* STYLE */</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="name"><strong>AMBAC</strong><span>自由基座动力学</span></div>
+  <nav aria-label="实验切换">
+    <a href="index.html">双机飞行</a>
+    <a href="mobility.html">机动性</a><a href="equipment.html">持握与抛盾</a>
+    <button aria-pressed="true" id="opsTab">脱离与跳跃</button>
+  </nav>
+  <div class="headActions">
+    <button id="survey">[[chart-histogram]]<span>动作对照</span></button>
+    <button id="help" class="icon" title="模型说明与署名" aria-label="模型说明与署名">[[info-circle]]</button>
+  </div>
+</header>
+<section class="stage">
+  <div id="scene"></div>
+  <div class="sceneHead">
+    <div class="which">
+      <label id="tasklabel" for="tasks"><span id="sceneTitle"></span>[[chevron-down]]<select id="tasks" aria-label="选择机动"></select></label>
+      <p id="sceneInfo"></p>
+    </div>
+    <div id="looks" role="group" aria-label="显示模式">
+      <button data-look="paint" aria-pressed="true" title="显示绑定骨架的外观网格">[[box]]拟真外观</button><button data-look="blocks" aria-pressed="false" title="显示实际参与仿真的刚体和喷口">[[cube-3d-sphere]]力学模型</button>
+    </div>
+  </div>
+  <div id="vecLegend"></div>
+  <div class="camHud">
+    <div class="chartInset"><div><span id="mapLabel">质心航线</span><span id="mapValue"></span></div><canvas id="map" aria-label="轨迹或支撑面投影"></canvas></div>
+    <div class="camera">
+      <div id="cameras" role="group" aria-label="视角">
+        <button data-cam="follow" aria-pressed="true">跟随</button><button data-cam="body">机背</button><button data-cam="wide">全程</button>
+      </div>
+      <button id="vectors" title="显示速度与合力" aria-pressed="true">[[arrows-move]]矢量</button>
+      <button id="track" title="切换轨迹与喷流" aria-pressed="true">[[flame]]喷流</button>
+      <button class="icon" id="home" title="重置视角" aria-label="重置视角">[[focus-2]]</button>
+    </div>
+  </div>
+  <div id="loading" role="status"><span>正在载入动力学轨迹</span></div>
+</section>
+<aside>
+  <div class="teleHead"><h2 id="title">RX-78 自由飞行</h2><div id="phase"></div></div>
+  <div class="readouts"></div>
+  <div id="groups">
+    <div class="secHead"><h3 id="gTitle">喷口推力</h3><span id="gUnit"></span></div>
+    <div id="meters"></div>
+    <div id="extra"></div>
+  </div>
+  <div class="result">
+    <div class="secHead"><h3>动作分段</h3><span id="phaseUnit"></span></div>
+    <div id="steps"></div>
+    <p id="note"></p>
+    <div class="util"><button id="other"></button><button id="data" aria-label="导出 CSV">[[download]]导出 CSV</button></div>
+  </div>
+</aside>
+<footer>
+  <div class="scrub">
+    <div class="plotTop">
+      <label for="metric"><select id="metric" aria-label="曲线指标"></select>[[chevron-down]]</label>
+      <div id="series"></div><samp id="scale"></samp>
+    </div>
+    <div class="plot"><canvas id="timeline"></canvas><div id="needle"></div><input type="range" aria-label="回放进度" min="0" max="100" step=".001" id="seek" value="0"></div>
+  </div>
+  <div class="transport">
+    <div class="buttons">
+      <button id="rewind" class="icon" title="回到起点" aria-label="回到起点">[[player-skip-back]]</button>
+      <button id="play" class="icon" aria-label="播放" title="播放或暂停 · 空格"><span>[[player-play]]</span><span hidden>[[player-pause]]</span></button>
+      <select id="rate" aria-label="回放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <div class="time"><b id="clock"></b><span id="end"></span></div>
+    </div>
+    <span class="hint">拖动旋转 · 滚轮缩放 · 空格播放</span>
+    <div class="actions">
+      <button id="escape" data-family="escape">脱离</button>
+      <button id="stop" data-family="stop">定距停稳</button>
+      <button id="surface" data-family="surface">低重力</button>
+      <button id="full" class="icon" title="全屏" aria-label="全屏">[[maximize]]</button>
+    </div>
+  </div>
+</footer>
+</main>
+<dialog id="panel">
+  <div class="modalHeader"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭">[[x]]</button></div>
+  <div id="details"></div>
+</dialog>
+<noscript>请在启用 JavaScript 和 WebGL 2 的浏览器中打开。</noscript>
+<script type="application/json" id="payload">/* DATA */</script>
+<script>/* CODE */</script>
+</body>
+</html>

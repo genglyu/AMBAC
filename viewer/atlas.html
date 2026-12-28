@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMBAC · 全向转动地图</title>
+<style>
+:root{color-scheme:dark;--ink:#edeeed;--dull:#aab0b5;--grid:#373b3e;--accent:#ff5a43;--blue:#7fd1de;--mono:'Liberation Mono',Consolas,monospace;font:14px/1.7 'Noto Sans CJK SC','PingFang SC',sans-serif;background:#0c0e10;color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 clamp(14px,3vw,52px) 55px;max-width:1650px}
+code,b,samp,td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{background:transparent;border:0}
+a{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+nav,.row,.switches,.key,.scale,.angles,.tips,.aim{display:flex;align-items:center}
+nav{height:78px;border-bottom:1px solid var(--grid);gap:18px}
+nav b{font:900 24px/21px Arial,sans-serif;letter-spacing:-1px;border-left:6px solid var(--accent);padding-left:10px}
+nav span{color:var(--dull)}
+nav a{margin-left:auto;text-decoration:none}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.4vw,38px);line-height:1.35;letter-spacing:-.04em}
+h2{font-size:18px}
+header{padding:27px 0 25px}
+header p,.tips,.detail,.note{color:var(--dull);margin-top:9px}
+section{min-width:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(338px,31%);border:1px solid var(--grid);background:#121417}
+.map{padding:21px clamp(15px,1.7vw,30px);border-right:1px solid var(--grid)}
+aside{padding:21px clamp(15px,1.7vw,30px);min-width:0}
+.row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.switches{gap:0;border-bottom:1px solid var(--grid)}
+.switches button{color:var(--dull);padding:7px 13px 9px;position:relative}
+.switches button:hover{background:#202326;color:white}
+.switches button[aria-pressed=true]{color:var(--ink);background:#1d2124}
+.switches button[aria-pressed=true]:after{position:absolute;content:'';bottom:-1px;height:2px;background:var(--accent);left:0;right:0}
+.maphead{margin:22px 0 16px;color:var(--dull);font-size:12px}
+.key{gap:11px;font-size:13px}
+.scale{height:8px;width:clamp(75px,8vw,160px)}
+#matrix{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;flex:1}
+#matrix button{border:0;cursor:crosshair;padding:0;min-width:0;position:relative;line-height:1;outline-offset:1px;min-height:clamp(18px,2.25vw,34px);color:white;isolation:isolate}
+#matrix button.signed{font:bold 12px var(--mono);text-shadow:0 1px 4px #000,0 1px 1px #000}
+#matrix button[aria-pressed=true]{outline:2px solid white;z-index:2}
+#matrix button[aria-pressed=true]:not(.signed):after{content:'';position:absolute;inset:0;margin:auto;background:white;box-shadow:0 1px 4px #14141488;height:6px;width:6px;border-radius:100%}
+#matrix button:hover{filter:brightness(1.4)}
+.labels{display:grid;font:12px var(--mono);color:var(--dull);align-items:center}
+#vert{width:48px;grid-template-rows:repeat(13,1fr)}
+#horiz{grid-template-columns:repeat(24,1fr);margin:11px 0 0 48px}
+#horiz span{justify-self:center}
+.tips{font-size:13px;flex-wrap:wrap;gap:12px 24px;margin-top:28px;justify-content:space-between;border-top:1px solid var(--grid);padding-top:13px}
+#angles{justify-content:space-between;font-size:13px;color:var(--dull)}
+#angles strong{color:var(--ink);font-size:17px}
+#angles samp{color:var(--blue);font-size:15px}
+#globe{width:100%;height:207px;display:block}
+.aim{gap:6px;font-size:12px;justify-content:center;margin:0 0 12px;color:var(--dull);flex-wrap:wrap}
+.aim i{height:2px;width:13px;background:var(--blue);margin-left:6px}
+.aim i:first-child{background:#ff5a43}.aim i:last-child{background:#aaa;border:0}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:8px 4px;text-align:right;font-size:13px;border-bottom:1px solid var(--grid);line-height:1.5}
+th{font-weight:400;color:var(--dull);font-size:12px}
+td:first-child,th:first-child{text-align:left;font-family:inherit}
+tr.selected{color:var(--blue);background:#192428}
+.detail{font-size:12px;line-height:1.8}
+#aim{color:white;font:14px/1.6 var(--mono);display:block;margin-top:3px}
+#pass{display:block;background:#eb4b35;color:white;font-weight:600;text-align:center;text-decoration:none;padding:10px 15px;margin-top:15px}
+#pass:hover{background:#f95e4b}
+.bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:39px;margin-top:30px}
+.note{font-size:13px}
+#copy{padding:2px 9px;font-size:13px;color:var(--blue);border:1px solid #545b60}
+code{display:block;font-size:13px;overflow-wrap:anywhere;background:#151719;padding:11px 13px;margin-top:10px;color:#d0d6d9}
+@media(max-width:1120px){.switches button{padding:7px 9px;font-size:13px}#matrix{gap:2px}}
+@media(max-width:935px){main{display:block}.map{border:0;border-bottom:1px solid var(--grid)}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}#matrix button{min-height:3.1vw}.bottom{gap:20px}}
+@media(max-width:620px){nav{height:60px;font-size:13px}nav span{display:none}header{padding:19px 0 20px}header p{font-size:13px}.map,aside{padding:14px}aside,.bottom{display:block}.bottom section+section{margin-top:20px}#matrix{gap:2px}#matrix button{min-height:21px}#matrix button.signed{font-size:9px}#vert{width:32px}#horiz{margin-left:32px}.labels{font-size:10px}.switches button{font-size:13px}.tips{margin-top:16px}#horiz span:nth-child(even){visibility:hidden}#matrix button[aria-pressed=true]{outline-width:1px}#globe{height:181px}}
+</style>
+</head>
+<body>
+<nav><b>AMBAC</b><span>零重力姿态实验</span><a href="../../index.html">返回三维回放　↗</a></nav>
+<header><h1>同样转 90°，绕哪根轴更快？</h1>
+<p>从静止出发，对 266 根有方向的旋转轴各做三种机动。每次均要求四肢复位、全身停转，再断控漂浮 2 秒。</p></header>
+<main>
+<section class="map">
+<div class="row">
+<div class="switches" id="mode" aria-label="选择控制方式"><button data-k="ambac">纯肢体</button><button data-k="hybrid">协同</button><button data-k="jets">仅喷口</button></div>
+<div class="switches" id="effort" aria-label="选择局部搜索步数"><button data-k="0">快速</button><button data-k="36">优化 36 步</button></div>
+<div class="switches" id="measure" aria-label="选择指标"><button data-k="time">用时</button><button data-k="mass">推进剂</button><button data-k="work">关节正功</button></div>
+</div>
+<div class="row maphead"><span>旋转轴仰角 ↑　方位角 →</span><div class="key"><samp id="min"></samp><i class="scale" id="gradient"></i><samp id="max"></samp></div></div>
+<div style="display:flex"><div class="labels" id="vert"></div><div id="matrix" role="group" aria-label="方向网格，使用方向键切换"></div></div>
+<div class="labels" id="horiz"></div>
+<div class="tips"><span>点击格子或使用方向键选择旋转轴</span><span id="summary"></span></div>
+<p class="note" id="dataInfo"></p>
+</section>
+<aside>
+<section><div class="angles" id="angles"><strong>所选旋转轴</strong><samp id="axis"></samp></div>
+<svg id="globe" role="img" aria-label="初始机体坐标、旋转轴及旋转后的机头和机顶方向" viewBox="0 0 340 215"></svg>
+<div class="aim"><i></i>旋转轴<i></i>目标机头<i></i>目标机顶</div></section>
+<section>
+<table><thead><tr><th>方式</th><th>用时 / s</th><th>推进剂 / kg</th><th>正功 / kJ</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="detail">目标姿态　偏航 / 俯仰 / 滚转<samp id="aim"></samp><span id="accuracy"></span></p>
+<a id="pass" href="../../index.html">用这个方向规划动作　→</a>
+</section>
+</aside>
+</main>
+<div class="bottom">
+<section><h2>怎样读这张图</h2><p class="note">每格代表一次实际仿真。仰角 ±90° 分别对应 ±Z 两个极点。方位角从 +X 向 +Y 测量，旋转遵循右手定则。正负 X 是滚转，正负 Y 是俯仰，正负 Z 是偏航。图中方位角和仰角用于选择旋转轴，机头最终方向另由浅蓝箭头标出。</p>
+<p class="note">硬件使用 H–12、每个关节 100 kN·m 和 90°/s、每组矢量喷口 1 kN。搜索仅按时间计分，可切换快速筛选和最多 36 步局部优化。数值可以用于比较同一搜索设置下的表现，不能视为物理极限。<a href="quarter_turn.csv" download>快速筛选 CSV</a> · <a href="refine_36.csv" download>局部优化 CSV</a></p></section>
+<section><div class="row"><h2>复现本次选择</h2><button id="copy">复制命令</button></div>
+<code id="cmd"></code>
+<p class="note">图中数字来自 MuJoCo 正向积分。若要探索其它时间、能量与推进剂权重，在项目目录运行 <samp>./start.sh</samp> 后从主页面进入方向图，即可直接提交新的目标。</p>
+</section>
+</div>
+<script type="application/json" id="records">QUARTER_TURNS</script>
+<script>
+const $=id=>document.getElementById(id),data=JSON.parse($('records').textContent);
+const modes={ambac:'纯肢体',hybrid:'协同',jets:'仅喷口'};
+const units={time:'s',mass:'kg',work:'kJ'};
+const fmt=(v,n=2)=>Number(v).toFixed(n);
+const deg=v=>String(Number(fmt(v,3)))+'°';
+let selected,mode='ambac',measure='time',effort='0';
+const metric=(d,key=mode)=>(effort==='36'?d.refined:d)[key];
+const grid=new Map();
+const colors=[[30,80,100],[48,134,152],[139,184,183],[233,187,128],[250,109,65],[189,53,33]];
+function color(fraction){
+  const x=Math.max(0,Math.min(1,fraction))*(colors.length-1),j=Math.min(Math.floor(x),colors.length-2);
+  return 'rgb('+colors[j].map((a,k)=>Math.round(a+(colors[j+1][k]-a)*(x-j))).join(',')+')';
+}
+function matrix(){
+  for(const el of Array.from({length:13},(_,k)=>90-15*k)){
+    const label=document.createElement('span');label.textContent=el%30===0?el+'°':'';
+    $('vert').append(label);
+    for(const d of data.filter(x=>x.el===el)){
+      let axis='';
+      if(Math.abs(el)===90)axis=el>0?'+Z':'−Z';
+      if(el===0&&d.az%90===0)axis=({'-180':'−X','-90':'−Y','0':'+X','90':'+Y'})[d.az];
+      const button=document.createElement('button');
+      if(axis){button.className='signed';button.textContent=axis;}
+      if(Math.abs(el)===90)button.style.gridColumn='1/-1';
+      button.onclick=()=>pick(d);
+      button.tabIndex=-1;
+      grid.set(d,button);
+      $('matrix').append(button);
+    }
+  }
+  for(let az=-180;az<180;az+=45){
+    const t=document.createElement('span');
+    t.textContent=az+'°';t.style.gridColumn=(1+(az+180)/15)+'';
+    $('horiz').append(t);
+  }
+}
+function colorGrid(){
+  for(const [id,state] of [['mode',mode],['measure',measure],['effort',effort]]){
+    for(const el of $(id).children)el.setAttribute('aria-pressed',String(el.dataset.k===state));
+  }
+  const values=data.map(d=>metric(d)[measure]);
+  const lo=Math.min(...values),hi=Math.max(...values);
+  const varying=hi-lo>1e-6;
+  const unit=units[measure];
+  $('min').textContent=fmt(lo,1);
+  $('max').textContent=fmt(hi,1)+' '+unit;
+  $('gradient').style.background=varying?'linear-gradient(90deg,'+colors.map((v,i)=>color(i/(colors.length-1))).join(',')+')':color(0);
+  for(const [d,b] of grid){
+    const value=metric(d)[measure];
+    b.style.backgroundColor=color(varying?(value-lo)/(hi-lo):0);
+    b.title='方位 '+d.az+'°　仰角 '+d.el+'°　'+fmt(value)+' '+unit;
+    b.setAttribute('aria-label',b.title);
+  }
+  $('summary').textContent='266 / 266 停稳　　中位数 '+fmt(values.sort((a,b)=>a-b).slice(132,134).reduce((a,b)=>a+b,0)/2)+' '+unit;
+  const signed=[[0,0],[90,0],[0,90]].map(([a,e])=>fmt(metric(data.find(d=>d.az===a&&d.el===e))[measure]));
+  $('dataInfo').textContent='绕 +X、+Y、+Z 分别为 '+signed.join('、')+' '+unit+'。色标按当前指标与方式的实测范围变化。';
+  pick(selected);
+}
+function globe(axis){
+  const [x,y,z]=axis;
+  const nose=[x*x,z+x*y,-y+x*z],up=[y+x*z,-x+y*z,z*z];
+  const vectors=[axis,nose,up];
+  let az=-.8,el=.42, best=-1;
+  // Keep all three vectors visible for axes pointing toward the viewer.
+  for(const a of [-.8,-1.4,.65,2.12,2.82])for(const e of [.42,.7,-.35]){
+    const score=Math.min(...vectors.map(([i,j,k])=>1-Math.abs(i*Math.cos(a)*Math.cos(e)+j*Math.sin(a)*Math.cos(e)+k*Math.sin(e))));
+    if(score>best){best=score;az=a;el=e;}
+  }
+  const project=([i,j,k],r=1)=>[170+83*r*(j*Math.cos(az)-i*Math.sin(az)),
+     107-83*r*(k*Math.cos(el)-Math.sin(el)*(i*Math.cos(az)+j*Math.sin(az)))];
+  const path=(v,color,extra='')=>'<polyline fill="none" points="'+v.map(x=>x.join(',')).join(' ')+'" stroke="'+color+'" '+extra+'/>';
+  let svg='<circle cx="170" cy="107" r="83" stroke="#41464a" fill="#0e1012"/>';
+  for(let i=0;i<3;i++){
+    const ring=Array.from({length:101},(_,j)=>{const a=j*Math.PI/50,arr=[0,0,0];
+       arr[(i+1)%3]=Math.cos(a);arr[(i+2)%3]=Math.sin(a);return project(arr);});
+    svg+=path(ring,'#34393e');
+    const v=[0,0,0];v[i]=1;
+    const [a,b]=project(v,1.19);
+    svg+=path([project(v,-1),project(v)],'#5c6368','stroke-dasharray="4 4"');
+    svg+='<text x="'+a+'" y="'+(b+4)+'" font-family="monospace" font-size="14" fill="#acb2b6" text-anchor="middle">'+'XYZ'[i]+'</text>';
+  }
+  for(const [i,v] of vectors.entries()){
+    const c=['#ff5a43','#7fd1de','#ebedee'][i];
+    const end=project(v,i===0?1.04:i===1?.92:.76);
+    const phi=Math.atan2(end[1]-107,end[0]-170)*180/Math.PI;
+    svg+=path([[170,107],end],c,'stroke-width="'+(i===0?4:2)+'"');
+    svg+='<path fill="'+c+'" transform="translate('+end.join(' ')+') rotate('+phi+')" d="'+(i===2?'M-6 0L0 -5 6 0 0 5Z':'M-6 -5L7 0 -6 5Z')+'"/>';
+  }
+  $('globe').innerHTML=svg+'<circle cx="170" cy="107" r="3" fill="#fafafa"/>';
+}
+function pick(d){
+  if(selected){grid.get(selected).setAttribute('aria-pressed','false');grid.get(selected).tabIndex=-1;}
+  selected=d;
+  grid.get(d).setAttribute('aria-pressed','true');grid.get(d).tabIndex=0;
+  $('axis').textContent='方位 '+d.az+'°　仰角 '+d.el+'°';
+  $('rows').innerHTML=Object.entries(modes).map(([k,v])=>'<tr class="'+(mode===k?'selected':'')+'"><td>'+v+'</td><td>'+fmt(metric(d,k).time)+'</td><td>'+fmt(metric(d,k).mass)+'</td><td>'+fmt(metric(d,k).work,1)+'</td></tr>').join('');
+  $('aim').textContent=d.euler.map(deg).join(' / ');
+  $('accuracy').textContent=modes[mode]+'　'+metric(d).cycles+' 周期　断控误差 '+metric(d).error.toExponential(2)+'°';
+  $('cmd').textContent='.venv/bin/python -m ambac turn --goal '+d.q.join(' ')+' --mode '+mode+' --weights 0 0 1 --steps 1600 --refine '+effort;
+  $('pass').href='../../index.html#aim='+d.euler.join(',')+'&source='+mode+'&refine='+effort;
+  const gain=100*(1-d.refined[mode].time/d[mode].time);
+  $('accuracy').textContent+='　优化节时 '+fmt(gain,1)+'%';
+  $('copy').textContent='复制命令';
+  globe(d.axis);
+}
+$('matrix').onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return;
+  e.preventDefault();
+  let {az,el}=selected;
+  if(e.key==='ArrowLeft')az-=15;
+  if(e.key==='ArrowRight')az+=15;
+  if(e.key==='ArrowUp')el+=15;
+  if(e.key==='ArrowDown')el-=15;
+  el=Math.max(-90,Math.min(90,el));az=Math.abs(el)===90?0:(az+540)%360-180;
+  pick(data.find(d=>d.az===az&&d.el===el));
+  grid.get(selected).focus();
+};
+$('mode').onclick=e=>{if(e.target.dataset.k){mode=e.target.dataset.k;colorGrid();}};
+$('effort').onclick=e=>{if(e.target.dataset.k){effort=e.target.dataset.k;colorGrid();}};
+$('measure').onclick=e=>{if(e.target.dataset.k){measure=e.target.dataset.k;colorGrid();}};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('cmd').textContent);$('copy').textContent='已复制';}
+ catch{const range=document.createRange();range.selectNodeContents($('cmd'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy').textContent='已选中';}
+};
+matrix();selected=data.find(d=>d.az===0&&d.el===0);
+colorGrid();
+</script>
+</body>
+</html>

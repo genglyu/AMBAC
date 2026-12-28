@@ -1,0 +1,429 @@
+"""Small local-coordinate samples of the surveyed trim, shield and reel studies."""
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from .common import D2R, G0, ISP, articulated
+from .condition import assemble
+from .ms_model import FOLDER
+from .ms_module import CAP
+from .ms_release import components
+from .ms_trials import read
+from .ms_trim import FLIGHT
+from .payload import articulated_elbow
+
+
+def tidy(x, places=5):
+    return np.asarray(x).round(places).tolist()
+
+
+def prepare(base, p):
+    marks = []
+    for reg in p.registration:
+        m = dict(reg)
+        if "samples" not in m:
+            m["samples"] = p.rings[m.get("candidate", m["name"])]["samples"]
+        marks.append(m)
+    return dict(
+        ports=p.data["ports"],
+        marks=marks,
+        pose=p.q.tolist(),
+        armour=base.get("armour", {}),
+        boxes={n: b["boxes"] for n, b in p.blocks.items() if b["boxes"]},
+        inhibited=p.data.get("inhibited", {}),
+    )
+
+
+def coords(z, ix, summary):
+    q = z["qpos"][ix]
+    return dict(
+        t=tidy(z["t"][ix], 4),
+        base=tidy(q[:, 3:7], 9),
+        q=tidy(q[:, 7:], 8),
+        angle=tidy(Rotation.from_quat(q[:, 3:7], scalar_first=True).magnitude() / D2R, 8),
+        speed=tidy(np.linalg.norm(z["velocity"][ix], axis=1), 7),
+        spin=tidy(np.linalg.norm(z["qvel"][ix, 3:6], axis=1) / D2R, 6),
+        ids=[],
+        summary=summary,
+    )
+
+
+def throttle(z, ix, frames):
+    frames.update(
+        u=tidy(z["u"][ix] * 0.001, 8),
+        fuel=tidy(z["integrals"][ix, 9] / (G0 * ISP), 6),
+        work=tidy(z["integrals"][ix, 7] * 0.001, 5),
+    )
+
+
+def trim(key, trial, variant):
+    d = FOLDER / "trim" / f"{key}_{trial}_{variant}"
+    row = read(d / "feedback.json")
+    mesh = read(d / "mesh.json")
+    if not (mesh["both_pass"] if "both_pass" in mesh else not mesh["hits"]):
+        raise ValueError("Exhaust conflict in " + d.name)
+    s = dict(
+        time=row["cutoff_s"],
+        fuel=row["fuel_kg"],
+        work=row["work_kJ"],
+        hit=mesh["exposure"],
+        variant=variant,
+        trial=trial,
+    )
+    if d.name == "zaku_reverse_brief":
+        response = read(FOLDER / "trim" / "edge" / "response.json")
+        s["intercept"] = {r["id"]: r["axial_impulse_Ns"] for r in response}
+    with np.load(d / "flight.npz") as z:
+        t = z["t"]
+        windows = [
+            np.arange(max(0, int(v["first_s"] * 100) - 2), min(len(t), int(v["last_s"] * 100) + 3))
+            for v in s["hit"]["pairs"].values()
+        ]
+        ix = np.unique(
+            np.r_[
+                np.arange(0, len(t), 4),
+                len(t) - 1,
+                np.concatenate(windows) if windows else np.array([], int),
+            ]
+        )
+        frames = coords(z, ix, s)
+        throttle(z, ix, frames)
+        if "gimbal" in z:
+            frames.update(
+                ids=row["gimbal"]["ids"], gimbal=tidy(z["gimbal"][ix], 8), lip=tidy(z["lip"][ix], 8)
+            )
+    return frames
+
+
+def guard(kind, branch=False):
+    d = FOLDER / "trim" / "guard"
+    if branch:
+        d = d / "branch"
+    summary = read(d / "results.json")
+    row = summary[kind]
+    s = dict(
+        mounts=summary["shoulder_mounts"],
+        time=row["total_s"],
+        route=row["route_s"],
+        clear=row["first_continuously_clear_s"],
+        work=row["work_kJ"],
+        fuel=row["fuel_kg"],
+        peak=row["peak_angle_deg"],
+        cover=row["initial_direction_cover"],
+    )
+    with np.load(d / (kind + ".npz")) as z:
+        t = z["t"]
+        ix = np.unique(np.r_[np.arange(0, len(t), 4), np.argmin(abs(t - s["clear"])), len(t) - 1])
+        frames = coords(z, ix, s)
+        throttle(z, ix, frames)
+        frames.update(
+            clear=z["left_clear"][ix].tolist(),
+            shoulder=tidy(z["shoulder_mouth"][ix], 7),
+            reaction=tidy(z["shoulder_reaction"][ix], 7),
+        )
+    return frames
+
+
+def wire(p, case, *, moving=False):
+    d = FOLDER / ("turn" if moving else "tether") / case
+    row = read(d / "result.json")
+    if (
+        not row["strict_pass"]
+        or not (read(d / "refined.json") if moving else row["half"])["strict_pass"]
+    ):
+        raise ValueError("Uncertified tether demo")
+    release = read(d / "release.json")
+    names = [j.name for j in p.ports]
+    s = dict(
+        time=row["duration_s"],
+        schedule=row["schedule_s"],
+        fuel=row["total_fuel_kg"],
+        driveWork=row["positive_drive_J"] * 0.001,
+        pull=row["config"]["pull"],
+        maxAngle=row["max_mother_deg"],
+        reach=row["config"]["distance"],
+        cap=CAP,
+        out=max(h["clear_s"] for h in row["hands"].values()),
+        latch=max(h["capture_s"] for h in row["hands"].values()),
+        entry=max(h["arrival"]["radial_m"] for h in row["hands"].values()),
+        after=row["lock"]["post_coast_omega_deg_s"],
+    )
+    with np.load(d / "flight.npz") as file:
+        z = dict(file)
+    t = z["t"]
+    peak = np.max([z["tension_" + side] for side in row["hands"]], axis=0)
+    ix = np.unique(
+        np.r_[
+            np.arange(0, len(t), 4),
+            np.arange(0, 41),
+            np.argmax(peak),
+            np.flatnonzero(abs(t - s["latch"]) <= 0.4),
+            len(t) - 1,
+        ]
+    )
+    if moving:
+        g = row["tracking"]
+        c = row["cables"]
+        stress = (
+            FOLDER
+            / "turn"
+            / ("reserve/stress" if case.startswith(("bridge/", "reserve/")) else "stress")
+            / "summary.json"
+        )
+        tests = [v for v in read(stress) if v["id"] == case] if stress.exists() else []
+        s.update(
+            keys=g["keys_s"],
+            turn=g["turn_deg"],
+            arc=g["path_m"],
+            minGap=c["clearance_m"],
+            ending=row["final_omega_deg_s"],
+            maxBraid=c["max_turn_deg"],
+            capture={side: r["capture_s"] for side, r in row["hands"].items()},
+            tilt=row["final_angle_deg"],
+            assigned=row["plans"][-1]["order"],
+            disabled=row["config"]["disabled"],
+            stress=[sum(v["accepted"] for v in tests), len(tests)],
+        )
+        events = [s["out"], *s["keys"], *s["capture"].values()]
+        if "change" in row:
+            if not row["new_order_pass"]:
+                raise ValueError("Missing carrier change")
+            r = row["change"]
+            s["update"] = [r["order"]["request_s"], r["effective_s"]]
+            events.extend(s["update"])
+            if "inertial_s" in r:
+                s["settle"] = [round(r["inertial_s"][side][1], 4) for side in ("l", "r")]
+                events.extend(s["settle"])
+            if "via_s" in r["order"]:
+                s["via"] = dict(
+                    t=r["order"]["via_s"],
+                    offsets=r["order"]["via"],
+                    error=r["via_error_m"],
+                    velocity=r["order"]["second_v"],
+                    direction=case.split("/")[-2].upper(),
+                )
+                events.append(s["via"]["t"])
+            elif "new_cutoff_s" in r:
+                # Measure the largest return-leg payout from the stored reel
+                # history. Include its boundaries and peak speed in playback.
+                first, last = (np.argmin(abs(t - v)) for v in (r["effective_s"], s["capture"]["l"]))
+                left = z["line_l"][first:last]
+                end = first + np.argmax(left - np.minimum.accumulate(left))
+                start = first + np.argmin(z["line_l"][first : end + 1])
+                if end > start:
+                    top = start + np.argmax(z["speed_l"][start:end])
+                    interval = [round(float(t[k]), 4) for k in (start, top, end)]
+                    s["payout"] = dict(
+                        t=interval,
+                        meters=float(z["line_l"][end] - z["line_l"][start]),
+                        delay=r["order"]["delay_s"],
+                    )
+                    events.extend(interval)
+        for h in s["schedule"].values():
+            events.extend([h[n] for n in ("start", "hold", "retract", "end")])
+        # Keep all phase boundaries and valve ticks near capture. These are
+        # display samples only. All checks run on the original RK4 clocks.
+        ix = np.unique(
+            np.r_[
+                np.arange(0, len(t), 16 if case in ("turn", "redirect/v3_w1") else 20),
+                np.arange(0, 41, 2),
+                *[np.argmax(z["tension_" + side]) for side in row["hands"]],
+                *[
+                    func(z[k + side])
+                    for side in row["hands"]
+                    for k, func in (
+                        ("speed_", np.argmax),
+                        ("speed_", np.argmin),
+                        ("guide_deg_", np.argmax),
+                        ("eye_deg_", np.argmax),
+                    )
+                ],
+                len(t) - 1,
+                [np.argmin(abs(t - u)) for u in events],
+                *[np.flatnonzero(abs(t - v) < 0.56)[::4] for v in s["capture"].values()],
+            ]
+        )
+        s["time"] = round(s["time"], 4)
+        s["capture"] = {k: round(v, 4) for k, v in s["capture"].items()}
+    frames = coords(z, ix, s)
+    if moving:
+        start = z["com"][0]
+        frames.update(
+            world=tidy(z["qpos"][ix, :3] - start, 5),
+            tracks=[tidy(z[key][ix, :3] - start, 5) for key in ("com", "pod_l", "pod_r")],
+            posError=tidy(z["tracking_m"][ix] * 1e3, 4),
+            error=tidy(z["tracking_deg"][ix], 7),
+            braid=tidy(z["pair_deg"][ix], 5),
+            gap=tidy(z["cable_clearance"][ix], 5),
+        )
+    root = z["qpos"][ix, :7]
+    inv = Rotation.from_quat(root[:, 3:], scalar_first=True).inv()
+
+    def relative(v):
+        return inv.apply(v[ix, :3] - root[:, :3])
+
+    frames.update(
+        pods={},
+        lines={},
+        fuel=tidy(z["integrals"][ix, 11:13].sum(1) / (G0 * ISP), 5),
+        moment=tidy(np.linalg.norm(z["load_moment"][ix], axis=1) * 0.001, 5),
+    )
+    np.testing.assert_allclose(frames["fuel"][-1], s["fuel"], atol=0.00001)
+    levels = np.zeros((len(ix), len(names)))
+    levels[:, [names.index(n) for n in row["port_names"]]] = z["u"][ix]
+    frames["ids"] = [names.index(n) for n in row["gimbal"]["names"]]
+    axes = [z["gimbal"][ix]]
+    sites = [z["lip"][ix]]
+    for side in row["hands"]:
+        pod = z["pod_" + side]
+        local = inv * Rotation.from_quat(pod[ix, 3:7], scalar_first=True)
+        centre = components(p, side)[0]["com"]
+        pos = relative(pod) - local.apply(centre)
+        frames["pods"][side] = tidy(np.column_stack([pos, local.as_quat()]), 9)
+        jets = release["units"][side]["port_names"]
+        ids = [names.index(n) for n in jets]
+        levels[:, ids] = z["forces_" + side][ix]
+        frames["ids"].extend(ids)
+        axes.append(z["axes_" + side][ix])
+        sites.append(np.broadcast_to([p.ports[i].pos for i in ids], axes[-1].shape))
+        frames["lines"][side] = dict(
+            start=tidy(relative(z["tip_" + side]), 7),
+            end=tidy(relative(z["end_" + side]), 7),
+            force=tidy(z["tension_" + side][ix] * 0.001, 6),
+            paid=tidy(z["line_" + side][ix], 5),
+            axial=tidy(z["axial_" + side][ix], 5),
+            radius=tidy(z["radial_" + side][ix], 9 if moving else 6),
+            drive=tidy(z["speed_" + side][ix], 5),
+            stretch=tidy(z["range_" + side][ix] - z["line_" + side][ix], 6),
+        )
+        if moving:
+            frames["lines"][side]["bend"] = tidy(
+                np.maximum(z["guide_deg_" + side], z["eye_deg_" + side])[ix], 5
+            )
+    frames.update(
+        u=tidy(levels * 0.001, 5 if moving else 7),
+        gimbal=tidy(np.concatenate(axes, axis=1), 7 if moving else 8),
+        lip=tidy(np.concatenate(sites, axis=1), 7 if moving else 8),
+    )
+    return frames
+
+
+def equipment_samples(key, reg):
+    out = {}
+    for label, item in reg["items"].items():
+        d = FOLDER / "gear" / key / label
+        if not item["rigid"]:
+            out[label] = dict(
+                summary=dict(still=True, time=0.0, span=max(item["span_m"])), t=[0.0], ids=[]
+            )
+            continue
+        info = read(d / "result.json")
+        if not all(info[j]["valid"] for j in ("loaded", "loaded_half")):
+            raise ValueError("Unverified equipment move")
+        a, b = info["loaded"], info["reuse"]
+        summary = dict(
+            time=a["total_s"],
+            route=a["route_s"],
+            span=max(item["span_m"]),
+            mass=reg["load_kg"],
+            gap=min(x["surface"]["min_gap_m"] for x in info.values()),
+            corrected=a["peak_angle_deg"],
+            reuse=b["peak_angle_deg"],
+            work=a["work_kJ"],
+            oldWork=b["work_kJ"],
+        )
+        tracks = []
+        for mode in ("loaded", "reuse"):
+            with np.load(d / (mode + ".npz")) as z:
+                if z["u"].any():
+                    raise ValueError("Expected passive gear study")
+                ix = np.arange(0, len(z["t"]), 4)
+                frames = coords(z, ix, summary)
+                frames["work"] = tidy(z["integrals"][ix, 7] * 0.001, 5)
+                tracks.append(frames)
+        out[label] = dict(tracks[0], reuse=tracks[1])
+    return out
+
+
+def revised(key, base):
+    p = assemble(key + FLIGHT[key][0]).plant
+    data = prepare(base, p)
+    data["blocked"] = {}
+    for suffix in ("", "_cant") if key in ("rx78", "zaku") else ("",):
+        c = assemble(p.profile + suffix)
+        if suffix:
+            data["aimed"] = c.spec["ports"]
+        for label, table, q in (("ready", "openings", c.q), ("datum", "openings_zero", 0 * c.q)):
+            hits = {
+                r["port"]: r["collisions"]
+                for r in read(FOLDER / "trim" / (table + ".json"))
+                if r["vehicle"] == c.name and r["collisions"]
+            }
+            proxy = c.audit(q, c.vehicle("native").usable)
+            data["blocked"][label + suffix] = dict(hits=list(proxy["plume"]), skin=hits)
+    data["disabled"] = FLIGHT[key][2]
+    data["trim"] = {
+        k: trim(key, *which)
+        for k, which in dict(
+            screen=("reverse", "screen"), spin=("spin", "screen"), brief=("reverse", "brief")
+        ).items()
+    }
+    if key == "zeong":
+        data["trim"]["deployed"] = trim(key, "lateral", "deployed")
+        data["turn"] = {
+            k: wire(p, k, moving=True) for k in ("turn", "wide", "economy", "split", "swap", "failure")
+        }
+        data["turn"]["redirect"] = wire(p, "redirect/v3_w1", moving=True)
+        data["turn"]["inbound"] = wire(p, "bridge/medium_268", moving=True)
+        data["turn"]["reserve"] = wire(p, "reserve/large_308", moving=True)
+        data["turn"]["via"] = wire(p, "via/h01/via", moving=True)
+        data["turn"]["margin"] = wire(p, "via/margin/u15/via", moving=True)
+        data["tether"] = {k: wire(p, k) for k in ("dual", "left", "economy", "quick", "reach")}
+        folder = FOLDER / "tether" / "trade"
+        chart = read(folder / "selection.json")
+        stress = read(folder / "sensitivity" / "summary.json")
+        chart["designs"] = []
+        for row in read(folder / "summary.json"):
+            if not row["pareto"]:
+                continue
+            name = row["id"]
+            # One point on the tradeoff curve is already a main comparison.
+            ref = "economy" if name == "cruise_mid_1700" else name
+            if ref == name:
+                data["tether"][ref] = wire(p, "trade/" + name)
+            s = data["tether"][ref]["summary"]
+            actual = [s["fuel"], s["time"], s["driveWork"]]
+            np.testing.assert_allclose(
+                actual, [row["total_fuel_kg"], row["duration_s"], row["positive_drive_J"] * 0.001]
+            )
+            tests = [d for d in stress if d["id"] == name]
+            if len(tests) != 6:
+                raise ValueError("Missing held-out tests for " + name)
+            reserve = min(
+                45.0 - v
+                for v in [
+                    row["gate_error_mm"],
+                    *[t["peak_entry_mm"] for t in tests if t["peak_entry_mm"] is not None],
+                ]
+            )
+            chart["designs"].append(
+                dict(
+                    ref=ref,
+                    name=name,
+                    cost=actual,
+                    pull=row["pull"],
+                    arrival=row["arrival"],
+                    margin=reserve if all(t["accepted"] for t in tests) else None,
+                )
+            )
+        data["trade"] = chart
+    if key in ("rx78", "zaku"):
+        reg = read(FOLDER / "gear" / key / "registration.json")
+        data["equipment"] = reg
+        data["gear"] = equipment_samples(key, reg)
+    if key == "rx78":
+        data["guard"] = {k: guard(k) for k in ("ambac", "isolated", "rcs")}
+        data["guard"].update(branch=guard("ambac", True), branch_rcs=guard("rcs", True))
+        data["arm"] = articulated(articulated_elbow(p.joints))
+        data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
+    return data

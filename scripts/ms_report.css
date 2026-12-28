@@ -1,0 +1,78 @@
+@page {size:A4;margin:0}
+:root{--ink:#102c38;--pine:#126b65;--ash:#4a6570;--rule:#c6d5d8;--tint:#eaf3f0;--rust:#a84926;--code:"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.72 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;font-feature-settings:"palt" 0;line-break:strict}
+section{width:210mm;height:296.8mm;padding:12mm 15.8mm 11mm;background:white;margin:0 auto;display:flex;flex-direction:column;break-after:page}
+section:last-child{break-after:auto}
+header,footer,.legend,.place{display:flex;justify-content:space-between;align-items:baseline}
+header,footer{color:var(--ash);font-size:11.5px}
+header{border-bottom:1px solid var(--rule);padding-bottom:8px}
+header b,footer b{font-family:var(--code);color:var(--ink);font-weight:700;letter-spacing:.9px}
+header b{color:var(--pine)}
+footer{margin-top:auto;border-top:1px solid var(--rule);padding-top:9px}
+footer span{font:11.25px/1.4 var(--code);letter-spacing:.05px}
+main{display:flow-root}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:31px;line-height:1.35;margin:20px 0 9px;letter-spacing:-.4px}
+h2{font-size:17px;line-height:1.45;margin:18px 0 6px;font-weight:700}
+p{margin:7px 0; text-align:justify}
+p.intro{font-size:15.6px;line-height:1.7;color:var(--ash);margin:0 0 19px}
+sub,sup{line-height:0}
+.small,figcaption{font-size:12.1px;line-height:1.59;color:var(--ash)}
+figcaption{margin:5px 0 0}
+em{font-style:normal;font-weight:700;color:var(--pine)}
+b.warn{color:var(--rust)}
+table{border-collapse:collapse;width:100%;margin:13px 0 9px}
+th,td{text-align:right;font-size:13.15px;padding:6.5px 6px;line-height:1.53;border-bottom:1px solid #d8e2e3}
+th{font-weight:600;font-size:12.45px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);background:#f0f5f6;color:#234852}
+td:first-child,th:first-child{text-align:left;padding-left:5px}
+td:first-child{font-weight:500}
+.align td:last-child,.align th:last-child{text-align:left;padding-left:19px}
+.compact td,.compact th{padding-block:4.8px}
+tr.focus td{background:var(--tint);color:var(--pine);font-weight:600}
+code{font:12.5px var(--code);background:#eff4f5;padding:1px 2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:13px 0}
+p.side{margin:0}
+.pair img,.photo img{display:block;width:100%;height:auto}
+.box{margin:16px 0 0;padding:12px 16px;background:var(--tint);font-size:14px;color:#153f42}
+.box b{color:#005c56;margin-right:.4em}
+.box.warn{background:#f8efe8;color:#713119}
+.box.warn b{color:var(--rust)}
+.chart{margin:13px 0 5px}
+.chart text{font-family:"Noto Sans CJK SC",sans-serif;fill:#3e5a68;font-size:12px}
+svg{display:block;width:100%;overflow:visible}
+.legend{justify-content:flex-start;gap:18px;font-size:12.5px;color:var(--ash);line-height:1.5}
+.legend span::before{content:"";display:inline-block;width:16px;vertical-align:middle;margin-right:5px;border-top:3px solid var(--c)}
+.legend span.dash::before{border-top-style:dashed}
+.place{align-items:center;gap:19px;margin:15px 0}
+.place>figure{width:48%;flex:none}
+.place h2:first-child,.pair h2:first-child{margin-top:0}
+.place p:first-child{margin-top:0}
+.place p:last-child{margin-bottom:0}
+.title h1{font-size:41px;line-height:1.25;letter-spacing:-1.2px;margin:18px 0 10px}
+.title .intro{font-size:16px}
+.title .photo img{width:100%}
+.findings{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 21px}
+.findings div{border-top:2px solid var(--pine);padding-top:6px}
+.findings strong{font:700 29px/1.45 "Liberation Sans",sans-serif;color:var(--pine)}
+.findings p{font-size:13.1px;color:var(--ink);text-align:left;line-height:1.6;margin:3px 0}
+a{color:inherit;text-decoration:none}
+.nav{font-size:12.4px;display:grid;grid-template-columns:repeat(3,1fr);column-gap:22px;row-gap:7px;margin-top:8px}
+.nav b{font:600 12px var(--code);margin-right:.6em;color:var(--pine)}
+.path td:first-child{font-family:var(--code);font-size:12px}
+.math{font-family:Georgia,"Noto Serif CJK SC",serif;font-size:17px;text-align:center;padding:8px 0;margin:13px 0;background:#f0f5f6}
+@media screen{body{background:#dee6e9}section{margin:26px auto;box-shadow:0 3px 15px #182d3915}a:hover{text-decoration:underline}}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+:is(#p2,#p7,#p8) td,:is(#p2,#p7,#p8) th {padding-block:4.5px}
+:is(#p2,#p7,#p8) .place{margin:11px 0}
+:is(#p2,#p7,#p8) .place figure{width:44%}
+:is(#p2,#p7,#p8) p:not(.intro){line-height:1.63;margin-block:5px}
+:is(#p2,#p5,#p7,#p8) h2{margin-top:12px}
+:is(#p5,#p8) .chart{margin-top:8px}
+#p5 td{padding-block:5px}
+#p5 .box{margin-top:11px}
+.atlas text{font:12.5px "Noto Sans CJK SC",sans-serif;fill:#345463}
+.atlas .place{font-size:13px;margin:0 0 2px;line-height:1.35}
+.atlas .place span{color:var(--ash);font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:8px 0 13px}
+.tiles{width:94%;margin-inline:auto}

@@ -1,0 +1,465 @@
+@page {
+  size: A4;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #132d40;
+  --muted: #526b79;
+  --teal: #087889;
+  --line: #cbd9dc;
+  --amber: #bb591c;
+}
+body {
+  margin: 0;
+  background: #e1e8eb;
+  font:
+    14px/1.68 'Noto Sans CJK SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+article {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  margin: 5mm auto;
+  background: white;
+  padding: 11mm 14mm 13mm;
+  box-shadow: 0 2px 13px #122b4016;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+header {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #96aab5;
+  margin-bottom: 17px;
+}
+header strong {
+  color: var(--teal);
+  font: 800 italic 19px Arial;
+  letter-spacing: -0.8px;
+}
+header small {
+  margin-left: 12px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+header span,
+footer span {
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+footer {
+  position: absolute;
+  left: 14mm;
+  right: 14mm;
+  bottom: 9mm;
+  border-top: 1px solid #c2d1d8;
+  padding-top: 7px;
+  color: var(--muted);
+}
+footer b {
+  color: var(--teal);
+  font:
+    bold 13px 'Liberation Mono',
+    monospace;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1 {
+  font-size: 34px;
+  line-height: 1.33;
+  letter-spacing: -0.9px;
+  margin-bottom: 12px;
+}
+h2 {
+  font-size: 27px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 19px 0 6px;
+}
+p {
+  margin-bottom: 9px;
+}
+.lead {
+  font-size: 15.3px;
+  line-height: 1.75;
+  color: #334e5e;
+  margin-bottom: 14px;
+}
+em,
+strong {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--teal);
+}
+a {
+  color: var(--teal);
+  text-decoration: none;
+  border-bottom: 1px solid #a6c7cd;
+}
+.capt,
+figcaption {
+  font-size: 12px;
+  line-height: 1.56;
+  color: var(--muted);
+}
+.capt {
+  margin-top: 7px;
+}
+.figset {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  margin: 12px 0 10px;
+}
+.figset figure {
+  flex: 1;
+  min-width: 0;
+}
+figure img {
+  display: block;
+  width: 100%;
+}
+figcaption {
+  margin-top: 4px;
+}
+.hero .figset {
+  gap: 1px;
+  margin: 16px 0;
+}
+.hero h1 {
+  margin-top: 22px;
+}
+.stats {
+  display: flex;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0 14px;
+  gap: 12px;
+  margin: 15px 0;
+}
+.stats section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stats b {
+  color: var(--teal);
+  font:
+    700 26px/1.25 Arial,
+    sans-serif;
+  letter-spacing: -0.5px;
+}
+.stats span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.note {
+  background: #eaf4f4;
+  border-left: 3px solid var(--teal);
+  padding: 11px 14px;
+  margin-top: 15px;
+  line-height: 1.65;
+  font-size: 13.4px;
+}
+.eq {
+  background: #102b3c;
+  color: #f3f9fa;
+  padding: 12px 15px;
+  font-size: 15px;
+  margin: 12px 0 9px;
+}
+.eq b {
+  font:
+    bold 16px 'Liberation Mono',
+    monospace;
+  color: #8ed5da;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 9px 0 8px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+td,
+th {
+  text-align: right;
+  border-bottom: 1px solid #d8e2e6;
+  padding: 6px 8px;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+td {
+  font-family: 'Liberation Mono', 'Noto Sans CJK SC', monospace;
+}
+td:first-child {
+  font-family: inherit;
+}
+th {
+  background: #e8eff2;
+  color: #435c6a;
+  font-size: 12px;
+  font-weight: 600;
+}
+tr.hl td {
+  background: #eff8f7;
+  color: #066670;
+  font-weight: 600;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.cols h3 {
+  margin-top: 12px;
+}
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  margin: 9px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.legend i {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin: 0 5px 3px 0;
+}
+.legend b {
+  color: var(--ink);
+  font-size: 13.2px;
+}
+.tight h3 {
+  margin-top: 14px;
+}
+.tight td,
+.tight th {
+  padding-block: 5px;
+}
+.small {
+  font-size: 12.7px;
+}
+.co {
+  margin-top: 13px;
+  color: #365768;
+}
+@media print {
+  body {
+    background: white;
+  }
+  article {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+  article:last-child {
+    break-after: auto;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+.course .figset img {
+  height: 172px;
+  object-fit: cover;
+  object-position: 50% 51%;
+}
+.course .cols p {
+  font-size: 13.3px;
+}
+.course .cols td,
+.course .cols th {
+  padding-block: 4px;
+}
+.fieldbar {
+  height: 7px;
+  margin: 16px 0 3px;
+  background: linear-gradient(
+    90deg,
+    #283059,
+    #324f99 11.7%,
+    #317eba 22.4%,
+    #25b5bf 32.6%,
+    #6bd6b3 43.4%,
+    #d3de82 53.6%,
+    #ffc16a 64.4%,
+    #f27a4f 80.2%,
+    #ffe0ba
+  );
+}
+.fieldticks {
+  display: flex;
+  justify-content: space-between;
+  color: #475e6b;
+  font:
+    11px 'Liberation Mono',
+    monospace;
+}
+.tight .capt {
+  margin-bottom: 7px;
+}
+.compact table td,
+.compact table th {
+  padding-block: 3.6px;
+}
+.compact h3 {
+  margin-top: 9px;
+}
+.compact .note {
+  margin-top: 11px;
+}
+.form-index {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  margin: 14px 0 0;
+  padding: 9px 0;
+}
+.forms .lead {
+  margin-bottom: 12px;
+}
+.forms table {
+  margin-bottom: 7px;
+}
+.forms .body > svg {
+  margin-top: 4px;
+}
+.forms h2 {
+  margin-bottom: 9px;
+}
+.forms .body > p:not(.lead, .capt) {
+  font-size: 13.8px;
+}
+.forms .note {
+  font-size: 13.3px;
+}
+.forms .lead {
+  line-height: 1.62;
+  font-size: 15px;
+}
+.forms .body > p:not(.lead, .capt) {
+  line-height: 1.57;
+  margin-bottom: 7px;
+}
+.forms.compact table :is(td, th) {
+  padding-block: 3.1px;
+}
+.forms .capt {
+  margin-block: 6px;
+}
+.forms#balance .body > p {
+  letter-spacing: -0.1px;
+}
+@media screen and (max-width: 809px) {
+  article {
+    width: 100%;
+    height: auto;
+    padding: 18px clamp(13px, 4vw, 32px);
+    margin: 10px auto;
+  }
+  header {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  header small {
+    display: none;
+  }
+  header strong {
+    font-size: 16px;
+  }
+  .fp-open {
+    margin-right: 0;
+  }
+  footer {
+    position: static;
+    margin-top: 20px;
+  }
+  .body table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .body .legend,
+  .form-index {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .legend b {
+    margin-right: 0;
+  }
+  .body .cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .body h1 {
+    font-size: 26px;
+  }
+  .body h2 {
+    font-size: 22px;
+  }
+  .body .stats {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .body .stats section {
+    min-width: 0;
+  }
+  .body .stats b {
+    font-size: 18px;
+  }
+  .body .stats span {
+    font-size: 11px;
+  }
+  .body .figset {
+    flex-wrap: wrap;
+  }
+  .body .figset figure {
+    min-width: min(100%, 220px);
+  }
+  .body svg {
+    overflow: hidden;
+  }
+}
+@media screen and (max-width: 500px) {
+  header span {
+    width: 100%;
+  }
+}

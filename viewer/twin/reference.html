@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>外观与力学对照 · AMBAC</title>
+  <!-- LICENSE -->
+  <style>/* STYLE */</style>
+</head>
+<body>
+ <header>
+   <div class="wordmark">[[assembly]] AMBAC<span>/</span><h1>外观与力学对照</h1></div>
+   <a id="run" href="../../results/twin/forms.html">六轴仿真回放 [[arrow-up-right]]</a>
+ </header>
+ <nav aria-label="切换机体">
+   <button data-body="rx78" aria-pressed="false">高达 <span>RX-78-02</span></button>
+   <button data-body="zaku" aria-pressed="false">红扎古 <span>MS-06S</span></button>
+   <button data-body="ball" aria-pressed="true">铁球 <span>RB-79</span></button>
+   <button data-body="zeong" aria-pressed="false">吉翁号 <span>MSN-02</span></button>
+   <button data-body="oggo" aria-pressed="false">食人魔 <span>MP-02A</span></button>
+   <button type="button" id="together" aria-haspopup="dialog">[[ruler-measure]]等比例对照</button>
+ </nav>
+ <main>
+  <section class="stage" aria-label="静态三维模型">
+    <div class="views">
+      <div class="seg" role="group" aria-label="显示模式">
+        <button data-layer="visual" aria-pressed="true">[[box]]拟真外观</button>
+        <button data-layer="physics" aria-pressed="false">[[cube-3d-sphere]]力学模型</button>
+        <button data-layer="over" aria-pressed="false">[[stack-2]]叠加</button>
+      </div>
+      <button id="fit" title="恢复视角" aria-label="恢复视角">[[focus-2]]</button>
+    </div>
+    <div class="plot" id="plot">
+      <canvas aria-label="静态模型。拖动改变观察方向，滚轮缩放。" tabindex="0"></canvas>
+      <div class="stamp" id="stamp"></div>
+      <div class="key"><span class="marks">外观口沿</span><span class="jets">力学主喷</span><span class="joints">关节</span></div>
+      <div id="axes">+X 前　 +Y 左　 +Z 上</div><span id="ruler">2 m</span>
+      <p id="error" role="alert" hidden>浏览器未能建立 WebGL 2 场景。右侧数据及文件仍然可用。</p>
+    </div>
+    <div class="options">
+      <div class="seg" role="group" aria-label="观察方向">
+        <button data-camera="iso" aria-pressed="true">斜视</button>
+        <button data-camera="front" aria-pressed="false">正面</button>
+        <button data-camera="side" aria-pressed="false">侧面</button>
+        <button data-camera="aft" aria-pressed="false">背面</button>
+        <button data-camera="under" aria-pressed="false">仰视</button>
+      </div>
+      <div class="toggles">
+        <label><input id="ports" type="checkbox">喷口</label>
+        <label><input id="hinges" type="checkbox">关节</label>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="title"><h2 id="model">RB-79 铁球</h2><span id="count"></span></div>
+    <div class="pick"><label for="chooseRig">力学构型</label><select id="chooseRig"></select></div>
+    <div class="pick" id="ballFit" hidden>
+      <label for="selectBall">外观标尺</label>
+      <select id="selectBall"><option value="drawing">按线稿估算 · 展钳</option><option value="source">原姿势 · 收钳</option></select>
+    </div>
+    <div class="pick" id="scale" hidden>
+      <label for="selectFit">外观标尺</label>
+      <select id="selectFit"><option value="nominal">按三项机设调整</option><option value="uniform">按宽度等比缩放</option></select>
+    </div>
+    <div id="dimensions" class="sizes"></div>
+    <p id="caption"></p><p id="span"></p>
+    <div class="block">
+      <h3>零力矩平移 <small>加速度 · m/s²</small></h3>
+      <table>
+        <thead><tr><th>安装方案</th><th>正前</th><th>正上</th><th>球面均值</th></tr></thead>
+        <tbody id="summary"></tbody>
+      </table>
+      <p id="comment"></p>
+    </div>
+    <div class="block">
+      <h3>本地轻量件 <small id="bytes"></small></h3>
+      <p id="faces"></p><div class="bar"><span></span></div>
+      <div class="files">
+        <a id="glb" download>外观 GLB</a>
+        <a id="urdf">外观 URDF</a>
+        <a id="rig">分件与轴心</a>
+        <a id="phys">力学 URDF</a>
+        <a id="specList" href="../../results/twin/profiles/dimensions.csv">尺寸与资料 CSV</a>
+        <a id="points" href="../../results/twin/profiles/coordinates.csv">基准坐标 CSV</a>
+      </div>
+      <p id="note">外观 URDF 依赖分件网格，请保留相对路径。力学 URDF 可独立使用。</p>
+    </div>
+    <div class="source">外观原作者 <a target="_blank" rel="noopener" id="author"></a>
+       <div><a id="details">来源与改动记录</a>　<a target="_blank" rel="noopener" id="spec">机设资料 ↗</a></div>
+    </div>
+  </aside>
+ </main>
+ <footer><span>静态外观按原姿势标定。力学构型和外观各有独立关节中心。</span><span>拖动旋转视角　·　滚轮缩放　·　双击复位</span></footer>
+ <dialog id="lineup" aria-labelledby="compareTitle">
+   <div class="lineToolbar">
+     <h2 id="compareTitle">五机等比例对照</h2>
+     <div class="seg" role="group" aria-label="对照图显示模式">
+       <button data-row="visual" aria-pressed="true">拟真外观</button><button data-row="physics" aria-pressed="false">力学模型</button>
+     </div>
+     <div class="seg" role="group" aria-label="对照图方向">
+       <button data-face="front" aria-pressed="true">正面</button><button data-face="side" aria-pressed="false">侧面</button><button data-face="aft" aria-pressed="false">背面</button>
+     </div>
+     <button id="closeRow" aria-label="关闭对照">[[x]]</button>
+   </div>
+   <div class="roll"><article id="lineSheet">
+      <div class="lineMeta"><b>AMBAC　/　五机机设标尺</b><span id="compareCap"></span></div>
+      <div class="projection"><canvas id="rank"></canvas><div class="ticks"></div></div>
+      <div id="legend"></div>
+      <p id="rowNote"></p>
+   </article></div>
+ </dialog>
+ <script id="dataset" type="application/json">/* DATA */</script>
+ <script>/* CODE */</script>
+</body>
+</html>

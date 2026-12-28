@@ -1,0 +1,6 @@
+# Optional separate environment for local visual metrology only.
+numpy==2.4.4
+scipy==1.18.1
+trimesh==5.2.6
+rtree==1.4.1
+yourdfpy==0.0.60

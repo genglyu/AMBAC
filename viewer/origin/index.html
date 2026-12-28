@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1014">
+<title>AMBAC · 零重力机动实验室</title>
+<style>%%STYLES%%</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="icons"><defs>
+<symbol id="ico-mark" viewBox="0 0 36 36"><ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(-35 18 18)"/><ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(35 18 18)"/><circle cx="18" cy="18" r="2.3" fill="currentColor"/><circle cx="28.7" cy="7.9" r="2.3" fill="currentColor"/></symbol>
+<symbol id="ico-file" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h5"/></symbol>
+<symbol id="ico-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="ico-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="ico-csv" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
+<symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" stroke="none" fill="currentColor"/></symbol>
+<symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="4"/></symbol>
+<symbol id="ico-start" viewBox="0 0 24 24"><path d="M6 5v14m12-14L8 12l10 7Z"/></symbol>
+<symbol id="ico-cam" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM12 22V12M3 7l9 5 9-5"/></symbol>
+<symbol id="ico-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><path d="M9 12h6m-3-3v6"/></symbol>
+<symbol id="ico-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16"/></symbol>
+<symbol id="ico-x" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><svg><use href="#ico-mark"/></svg><strong>AMBAC</strong><span>零重力机动实验室</span></div>
+ <div class="type">FREE BASE <span> / </span> 6 DOF <b>质心与姿态控制</b></div>
+ <div class="actions">
+   <a class="report" href="AMBAC-flight.pdf" target="_blank" rel="noopener"><svg><use href="#ico-file"/></svg>实验报告</a>
+   <button id="plan"><svg><use href="#ico-plus"/></svg>自定姿态</button>
+ </div>
+</header>
+<main>
+ <nav id="rack" aria-label="实验主题">
+    <button data-mode="course"><i>00</i>三维航线</button>
+    <button data-mode="boost"><i>01</i>同向推进</button>
+    <button data-mode="drop"><i>02</i>一次性抛盾</button>
+    <button data-mode="turn"><i>03</i>三轴转向</button>
+    <button data-mode="chain"><i>04</i>连续机动</button>
+    <button data-mode="switch"><i>05</i>中途改向</button>
+    <button data-mode="feedback"><i>06</i>载荷反馈</button>
+    <button data-mode="omni"><i>07</i>全向机动</button>
+    <button id="scope">模型与来源</button>
+ </nav>
+ <section id="work">
+  <div id="screen">
+   <div class="cap">
+    <span class="signal" id="signal"></span>
+    <span id="phase"></span>
+    <div class="tools">
+     <button id="mesh" title="依次切换拟真外观、力学模型和关节骨架">拟真外观</button>
+     <button id="trails" aria-pressed="true">轨迹</button>
+     <button id="labels" aria-pressed="true">标注</button>
+     <button id="camera" title="切换视角"><svg><use href="#ico-cam"/></svg><span>斜视</span></button>
+     <button id="refit" title="重置视角" aria-label="重置视角"><svg><use href="#ico-fit"/></svg></button>
+     <button id="expand" title="全屏" aria-label="全屏"><svg><use href="#ico-expand"/></svg></button>
+    </div>
+   </div>
+   <div class="space">
+    <canvas id="space" role="img" aria-label="三维自由基座机体、质心、盾与推力矢量，可拖动旋转和滚轮缩放" tabindex="0"></canvas>
+    <div class="topStamp"><div id="stamp"></div><div id="subStamp"></div></div>
+    <div id="meter"></div>
+    <aside id="key"></aside>
+    <div class="scale"><span>2 m</span></div>
+   </div>
+   <div class="transport">
+    <button id="play" aria-label="播放"><svg><use href="#ico-play"/></svg></button>
+    <button id="zero" aria-label="回到起点" title="回到起点"><svg><use href="#ico-start"/></svg></button>
+    <div class="timeline"><div id="events"></div><input id="seek" type="range" min="0" value="0" max="10000" aria-label="回放时间"></div>
+    <span id="clock"></span>
+    <select id="speed" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+   </div>
+  </div>
+  <article id="read">
+   <div class="pick">
+    <button id="prev" aria-label="上一动作"><svg><use href="#ico-back"/></svg></button>
+    <select id="case" aria-label="选择动作"></select>
+    <button id="next" aria-label="下一动作"><svg><use href="#ico-next"/></svg></button>
+   </div>
+   <div class="copy">
+    <div id="tag"></div>
+    <h1 id="heading"></h1><p id="summary"></p>
+   </div>
+   <div id="numbers"></div>
+   <div id="checks"></div>
+   <div class="foot"><span id="caseid"></span><button id="export" title="导出用于回放的降采样状态"><svg><use href="#ico-csv"/></svg>轨迹 CSV</button></div>
+  </article>
+ </section>
+ <section class="strip">
+   <div class="stripHead"><h2>实测曲线</h2><div id="metrics"></div><div id="legend"></div></div>
+   <canvas id="plot" aria-label="各项随时间变化的曲线，点击可定位到该时刻" role="img"></canvas>
+ </section>
+ <section id="extra"></section>
+ <footer><span>MuJoCo · RK4　/　SI 制　/　自由基座，零重力</span><button id="about">建模假设与参考 ↗</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="dialogHead"><h2 id="modalTitle"></h2><button id="dismiss" aria-label="关闭"><svg><use href="#ico-x"/></svg></button></div>
+ <div id="inner"></div>
+</dialog>
+<noscript>请使用开启 JavaScript 的浏览器打开此离线文件。</noscript>
+<script type="application/json" id="archive">%%DATA%%</script>
+<script>%%MOTION%%</script>
+<script>
+"use strict";
+%%DRAW%%
+%%APP%%
+</script>
+</body></html>

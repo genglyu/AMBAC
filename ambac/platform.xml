@@ -1,0 +1,59 @@
+<mujoco model="Orbital service platform">
+  <compiler angle="degree" inertiafromgeom="false"/>
+  <option timestep="0.004" integrator="RK4" gravity="0 0 0" density="0" viscosity="0"/>
+  <visual><global offwidth="1280" offheight="960" azimuth="105" elevation="-55"/></visual>
+  <statistic center="5 0 0" extent="20"/>
+  <default>
+    <geom type="box" contype="0" conaffinity="0" material="white"/>
+    <site type="sphere" size="0.14" rgba="1 0.3 0.1 1"/>
+    <joint type="hinge" axis="0 0 1" damping="0" armature="0" frictionloss="0"/>
+    <motor ctrllimited="true" ctrlrange="-100000 100000"/>
+  </default>
+  <asset>
+    <material name="white" rgba="0.86 0.87 0.86 1"/>
+    <material name="grey" rgba="0.4 0.44 0.48 1"/>
+    <material name="black" rgba="0.12 0.14 0.17 1"/>
+    <material name="orange" rgba="0.99 0.22 0.11 1"/>
+  </asset>
+  <worldbody>
+    <light pos="12 -9 18" dir="-0.5 0.3 -1" directional="true"/>
+    <body name="trunk">
+      <freejoint name="base"/>
+      <inertial pos="0 0 0" mass="48000" diaginertia="250000 250000 300000"/>
+      <geom type="cylinder" size="3.25 2.15"/>
+      <geom type="cylinder" pos="0 0 1.71" size="3.28 0.16" material="orange"/>
+      <geom type="cylinder" pos="0 0 2.25" size="2.4 0.25" material="grey"/>
+      <geom type="cylinder" pos="0 0 2.61" size="1.38 0.25" material="black"/>
+      <geom pos="0 3.28 0" size="0.85 0.37 0.76" material="grey"/>
+      <geom pos="0 -3.28 0" size="0.85 0.37 0.76" material="grey"/>
+      <geom pos="3.08 0 0" size="0.57 0.81 0.71" material="grey"/>
+      <geom pos="-3.08 0 0" size="0.57 0.81 0.71" material="grey"/>
+      <site name="hull_l" pos="0 3.6 0"/>
+      <site name="hull_r" pos="0 -3.6 0"/>
+      <body name="boom" pos="3.65 0 0">
+        <joint name="shoulder" range="-75 75"/>
+        <inertial pos="2.9 0 0" mass="4000" diaginertia="800 12000 12000"/>
+        <geom type="cylinder" size="0.75 0.8" material="black"/>
+        <geom pos="2.9 0 0" size="2.7 0.42 0.48"/>
+        <geom pos="1.11 0 0" size="0.21 0.44 0.5" material="orange"/>
+        <body name="forearm" pos="5.8 0 0" euler="0 0 125">
+          <joint name="elbow" range="-135 15"/>
+          <inertial pos="2.1 0 0" mass="3000" diaginertia="500 4800 4800"/>
+          <geom type="cylinder" size="0.65 0.72" material="black"/>
+          <geom pos="2.1 0 0" size="2.01 0.38 0.41"/>
+          <geom pos="2.61 0 0" size="0.19 0.4 0.44" material="orange"/>
+          <body name="cargo" pos="4.2 0 0">
+            <inertial pos="0 0 0" mass="5000" diaginertia="2600 2600 2600"/>
+            <geom size="0.89 0.89 0.89" material="grey"/>
+            <geom size="0.94 0.2 0.94" material="orange"/>
+            <site name="tool" pos="0 0 0"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="shoulder" joint="shoulder"/>
+    <motor name="elbow" joint="elbow"/>
+  </actuator>
+</mujoco>

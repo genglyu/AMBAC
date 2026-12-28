@@ -1,0 +1,125 @@
+<mujoco model="Free-flying survey robot, articulated">
+  <compiler angle="degree" inertiafromgeom="false" />
+  <option timestep="0.004" integrator="RK4" gravity="0 0 0" density="0" viscosity="0" />
+  <visual>
+    <global offwidth="1280" offheight="960" azimuth="122" elevation="-20" />
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.6 0.6 0.6" specular="0.3 0.3 0.3" />
+  </visual>
+  <statistic center="0 0 -2" extent="22" />
+  <default>
+    <geom type="box" contype="0" conaffinity="0" material="white" />
+    <site type="sphere" size="0.12" rgba="1 0.3 0.1 1" />
+    <joint type="hinge" damping="0" armature="0" frictionloss="0" />
+    <motor ctrllimited="true" ctrlrange="-100000 100000" />
+  </default>
+  <asset>
+    <material name="white" rgba="0.86 0.87 0.86 1" />
+    <material name="grey" rgba="0.4 0.44 0.48 1" />
+    <material name="black" rgba="0.12 0.14 0.17 1" />
+    <material name="orange" rgba="0.99 0.22 0.11 1" />
+    <material name="visor" rgba="0.2 0.71 0.88 1" />
+  </asset>
+  <!-- +x nose, +y left, +z head. Inertial properties include all equipment.
+       Symmetric mass balance is deliberate. The mesh is illustrative only. -->
+  <worldbody>
+    <!-- Elbow and knee flexion are positive. Straight-limb spatial inertias match vehicle.xml. -->
+    <light pos="12 -9 18" dir="-0.5 0.3 -1" directional="true" />
+    <body name="trunk">
+      <freejoint name="base" />
+      <inertial pos="0 0 2.15" mass="30000" diaginertia="190000 165000 110000" />
+      <geom pos="0 0 2.8" size="1.55 2.43 2.45" />
+      <geom pos="0 0 0" size="1.08 1.65 0.97" material="black" />
+      <geom pos="0 0 -0.55" size="1.34 2.05 0.41" material="grey" />
+      <geom pos="1.53 0 3.72" size="0.15 1.8 0.43" material="orange" />
+      <geom pos="0 0 5.57" size="0.69 0.75 0.5" material="black" />
+      <geom pos="0 0 6.24" size="1.04 1.14 0.76" />
+      <geom pos="1.03 0 6.32" size="0.09 1.0 0.38" material="black" />
+      <geom pos="1.12 0 6.32" size="0.06 0.73 0.11" material="visor" />
+      <geom pos="-1.93 0 1.75" size="0.5 2.02 2.72" material="grey" />
+      <geom type="cylinder" pos="-2.82 1.13 0.45" zaxis="1 0 0" size="0.83 0.63" material="black" />
+      <geom type="cylinder" pos="-2.82 -1.13 0.45" zaxis="1 0 0" size="0.83 0.63" material="black" />
+      <site name="main_l" pos="-3.45 1.13 0.45" />
+      <site name="main_r" pos="-3.45 -1.13 0.45" />
+      <site name="hull_l" pos="0 3.6 4.55" />
+      <site name="hull_r" pos="0 -3.6 4.55" />
+      <body name="arm_l" pos="0 3.6 4.55">
+        <joint name="shoulder_pitch_l" axis="0 1 0" range="-89 89" />
+        <joint name="shoulder_spread_l" axis="1 0 0" range="-1 82" />
+        <inertial pos="0 0 -1.55" mass="2550" diaginertia="2400 2400 700" />
+        <geom type="sphere" group="2" size="0.91" material="grey" />
+        <geom type="capsule" fromto="0 0 -1.04 0 0 -1.68" size="0.61" />
+        <geom type="cylinder" group="1" pos="0 0 -3.04" zaxis="0 1 0" size="0.56 0.73" material="black" />
+        <body name="forearm_l" pos="0 0 -3.04">
+          <joint name="elbow_l" axis="0 -1 0" range="-1 125" />
+          <inertial pos="0 0 -1.640434782608696" mass="3450" diaginertia="4231.304347826084 4231.304347826084 1100" />
+          <geom type="capsule" fromto="0 0 -1.42 0 0 -2.28" size="0.70" />
+          <geom pos="0 0 -2.13" size="0.8 0.76 0.18" material="orange" />
+          <geom pos="0 0 -2.82" size="0.62 0.61 0.38" material="black" />
+          <site name="wrist_l" pos="0 0 -2.81" />
+        </body>
+      </body>
+      <body name="arm_r" pos="0 -3.6 4.55">
+        <joint name="shoulder_pitch_r" axis="0 1 0" range="-89 89" />
+        <joint name="shoulder_spread_r" axis="-1 0 0" range="-1 82" />
+        <inertial pos="0 0 -1.55" mass="2550" diaginertia="2400 2400 700" />
+        <geom type="sphere" group="2" size="0.91" material="grey" />
+        <geom type="capsule" fromto="0 0 -1.04 0 0 -1.68" size="0.61" />
+        <geom type="cylinder" group="1" pos="0 0 -3.04" zaxis="0 1 0" size="0.56 0.73" material="black" />
+        <body name="forearm_r" pos="0 0 -3.04">
+          <joint name="elbow_r" axis="0 -1 0" range="-1 125" />
+          <inertial pos="0 0 -1.640434782608696" mass="3450" diaginertia="4231.304347826084 4231.304347826084 1100" />
+          <geom type="capsule" fromto="0 0 -1.42 0 0 -2.28" size="0.70" />
+          <geom pos="0 0 -2.13" size="0.8 0.76 0.18" material="orange" />
+          <geom pos="0 0 -2.82" size="0.62 0.61 0.38" material="black" />
+          <site name="wrist_r" pos="0 0 -2.81" />
+        </body>
+      </body>
+      <body name="leg_l" pos="0 1.28 -1.65">
+        <joint name="hip_pitch_l" axis="0 1 0" range="-89 89" />
+        <joint name="hip_spread_l" axis="1 0 0" range="-1 65" />
+        <inertial pos="0 0 -2.1" mass="4200" diaginertia="7500 7500 3300" />
+        <geom type="sphere" group="2" size="0.91" material="black" />
+        <geom type="capsule" fromto="0 0 -1.43 0 0 -2.71" size="0.78" />
+        <geom type="cylinder" group="1" pos="0 0 -4.28" zaxis="0 1 0" size="0.76 0.81" material="black" />
+        <body name="shin_l" pos="0 0 -4.28">
+          <joint name="knee_l" axis="0 1 0" range="-1 117" />
+          <inertial pos="0 0 -2.8825" mass="4800" diaginertia="11591.25 11591.25 4800" />
+          <geom type="capsule" fromto="0 0 -1.72 0 0 -3.49" size="0.86" />
+          <geom pos="0 0 -3.33" size="1.02 0.91 0.18" material="orange" />
+          <geom pos="0.31 0 -4.49" size="1.38 0.98 0.58" material="grey" />
+          <site name="ankle_l" pos="0 0 -4.49" />
+        </body>
+      </body>
+      <body name="leg_r" pos="0 -1.28 -1.65">
+        <joint name="hip_pitch_r" axis="0 1 0" range="-89 89" />
+        <joint name="hip_spread_r" axis="-1 0 0" range="-1 65" />
+        <inertial pos="0 0 -2.1" mass="4200" diaginertia="7500 7500 3300" />
+        <geom type="sphere" group="2" size="0.91" material="black" />
+        <geom type="capsule" fromto="0 0 -1.43 0 0 -2.71" size="0.78" />
+        <geom type="cylinder" group="1" pos="0 0 -4.28" zaxis="0 1 0" size="0.76 0.81" material="black" />
+        <body name="shin_r" pos="0 0 -4.28">
+          <joint name="knee_r" axis="0 1 0" range="-1 117" />
+          <inertial pos="0 0 -2.8825" mass="4800" diaginertia="11591.25 11591.25 4800" />
+          <geom type="capsule" fromto="0 0 -1.72 0 0 -3.49" size="0.86" />
+          <geom pos="0 0 -3.33" size="1.02 0.91 0.18" material="orange" />
+          <geom pos="0.31 0 -4.49" size="1.38 0.98 0.58" material="grey" />
+          <site name="ankle_r" pos="0 0 -4.49" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="shoulder_pitch_l" joint="shoulder_pitch_l" />
+    <motor name="shoulder_spread_l" joint="shoulder_spread_l" />
+    <motor name="elbow_l" joint="elbow_l" />
+    <motor name="shoulder_pitch_r" joint="shoulder_pitch_r" />
+    <motor name="shoulder_spread_r" joint="shoulder_spread_r" />
+    <motor name="elbow_r" joint="elbow_r" />
+    <motor name="hip_pitch_l" joint="hip_pitch_l" />
+    <motor name="hip_spread_l" joint="hip_spread_l" />
+    <motor name="knee_l" joint="knee_l" />
+    <motor name="hip_pitch_r" joint="hip_pitch_r" />
+    <motor name="hip_spread_r" joint="hip_spread_r" />
+    <motor name="knee_r" joint="knee_r" />
+  </actuator>
+</mujoco>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#101113">
+<title>AMBAC · 零重力姿态实验</title>
+<!--THREE-->
+<style>/*STYLES*/</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M4 4v16M20 4 8 12l12 8Z" fill="currentColor"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M5.3 6A9 9 0 1 1 3 13M5 1V7H11"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="export" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M1 12C6 2 18 2 23 12 18 22 6 22 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="trail" viewBox="0 0 24 24"><path d="M2 18Q4 4 10 12T21 5"/><circle cx="21" cy="5" r="2" fill="currentColor"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+</defs></svg>
+<header>
+  <div class="brand">
+    <svg class="brand-icon" viewBox="0 0 44 38" aria-hidden="true"><path fill="currentColor" d="M0 35 19 3h6l19 32H33L22 16 11 35Z"/><path d="M16 35l6-10 6 10Z" fill="currentColor"/></svg>
+    <b>AMBAC</b><h1>零重力姿态实验</h1>
+  </div>
+  <nav aria-label="机体结构" id="rigs">
+    <button data-rig="spatial" aria-pressed="true">三轴联动</button>
+    <button data-rig="humanoid" aria-pressed="false">单轴对照</button>
+    <button data-rig="platform" aria-pressed="false">机械臂平台</button>
+    <button data-rig="wheel" aria-pressed="false">反作用轮</button>
+  </nav>
+  <div class="actions">
+  <button id="openPlanner"><span>＋</span>规划机动</button>
+  <button id="exportData" title="导出当前回放采样数据"><svg><use href="#export"/></svg><span>导出 CSV</span></button>
+  </div>
+</header>
+<main>
+  <section id="desk" aria-label="三维实验回放">
+    <div class="visual">
+      <div id="stage">
+        <canvas id="space" aria-label="三维姿态回放，可拖动旋转视角" tabindex="0"></canvas>
+        <div class="overlay">
+          <div class="model-tag"><i></i><span id="unit">H–06</span><small>60 t</small></div>
+          <div class="guides">
+            <button id="ring" aria-pressed="true" title="固定初始方向与红色当前朝向"><svg><use href="#orbit"/></svg>朝向</button>
+            <button id="trailBtn" aria-pressed="true" title="末端在惯性系中的运动轨迹"><svg><use href="#trail"/></svg>轨迹</button>
+            <button id="full" title="切换全屏" aria-label="切换全屏"><svg><use href="#expand"/></svg></button>
+          </div>
+        </div>
+        <div id="modelMode" role="group" aria-label="显示模式">
+          <button data-look="paint" aria-pressed="true" title="独立的工程示意外壳">拟真外观</button>
+          <button data-look="blocks" aria-pressed="false" title="MuJoCo 刚体几何">力学模型</button>
+        </div>
+        <div id="axisLegend"><span>当前</span><span>目标</span><small>箭头指向机头，菱形标记机顶</small></div>
+        <div class="reticle tl"></div><div class="reticle tr"></div><div class="reticle bl"></div><div class="reticle br"></div>
+        <div class="underlay">
+          <div class="camera">
+            <button id="view" aria-label="切换视角"><svg><use href="#eye"/></svg><span id="viewname">斜视</span><svg><use href="#arrow"/></svg></button>
+            <div id="views" hidden>
+              <button data-view="oblique">斜视</button><button data-view="top">俯视</button><button data-view="front">正视</button><button data-view="side">侧视</button>
+            </div>
+            <button id="resetCamera" title="重置相机" aria-label="重置相机"><svg><use href="#rotate"/></svg></button>
+          </div>
+          <span class="hint">拖动旋转 · 滚轮缩放</span>
+        </div>
+        <div id="coast" hidden></div>
+        <div id="changeTarget" hidden></div>
+        <div id="notice">正在读取 MuJoCo 轨迹…</div>
+      </div>
+      <div class="player">
+        <button id="playBtn" aria-label="播放"><svg><use href="#play"/></svg></button>
+        <button id="rewind" aria-label="回到起点" title="回到起点"><svg><use href="#return"/></svg></button>
+        <samp id="clock">0.00</samp>
+        <div class="scrub"><input type="range" id="time" aria-label="回放进度" min="0" max="10000" value="0"></div>
+        <samp id="length">6.18 s</samp>
+        <select id="speed" aria-label="播放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+    <aside>
+      <div class="pick">
+        <div class="row"><label for="scenario">动作方案</label><samp id="counter">01 / 19</samp></div>
+        <div class="choices">
+          <select id="scenario" aria-label="动作方案"></select><svg class="chev"><use href="#arrow"/></svg>
+          <button id="previous" aria-label="上一个方案" title="上一个方案"><svg><use href="#prev"/></svg></button>
+          <button id="nextBtn" aria-label="下一个方案" title="下一个方案"><svg><use href="#next"/></svg></button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="row"><span id="angleName">当前偏航角</span><samp id="goal">目标 15°</samp></div>
+        <div class="reading"><output id="angle">0.00</output><sup>°</sup></div>
+        <div class="pair">
+          <div><label>角速度</label><samp id="rate">0.00</samp><em>°/s</em></div>
+          <div><label>已用推进剂</label><samp id="fuel">0.000</samp><em>kg</em></div>
+        </div>
+      </div>
+      <div class="telemetry">
+        <div class="tabset" id="metrics">
+          <button data-mode="angle" aria-pressed="true">姿态角</button>
+          <button data-mode="error" aria-pressed="false">误差</button>
+          <button data-mode="joints" aria-pressed="false">关节角</button>
+          <button data-mode="momentum" aria-pressed="false">角动量</button>
+          <button data-mode="power" aria-pressed="false">正功率</button>
+        </div>
+        <canvas id="plot" aria-label="随时间变化的曲线，点击可定位回放时刻"></canvas>
+        <div id="legend"></div>
+      </div>
+      <div class="result">
+        <div class="row"><strong>动作结束时</strong><samp id="summaryAngle"></samp></div>
+        <p id="note"></p>
+      </div>
+    </aside>
+  </section>
+  <section class="library">
+    <div class="libraryHead">
+      <h2>实验对照</h2>
+      <div id="filter" class="tabset">
+        <button data-filter="focus" aria-pressed="true">同目标 15°</button><button data-filter="all" aria-pressed="false">全部实验</button>
+      </div>
+      <div id="studies" aria-label="更多实验">
+        <a id="atlas" href="results/directions/index.html">全向地图</a>
+        <a href="results/route/index.html">连续指向</a>
+        <a href="results/origin/index.html">自由基座实验室</a>
+        <a href="results/divert/index.html">途中改向</a>
+        <a href="results/feedback/index.html">负载修正</a>
+        <a href="results/AMBAC-report.pdf" target="_blank" rel="noopener">报告 ↗</a>
+      </div>
+      <span id="engine"></span>
+    </div>
+    <div id="ranking" hidden>
+      <div class="weighted">
+        <span>比较权重</span>
+        <label>推进剂<input type="number" value="1" step="0.1" min="0" max="100" id="wf"></label>
+        <label>关节正功<input type="number" value="1" step="0.1" min="0" max="100" id="we"></label>
+        <label>时间<input type="number" value="1" step="0.1" min=".01" max="100" id="wt"></label>
+        <div id="presets">
+          <button data-w="1,1,1">等权</button><button data-w="10,0.1,1">省推进剂</button>
+          <button data-w="0.1,10,1">节能</button><button data-w="0,0,1">最短时间</button>
+        </div>
+      </div>
+      <div class="lossBars"><span>所选动作</span><span id="lossValue"></span><div id="costStrip"><i></i><i></i><i></i></div></div>
+      <p>J = 推进剂权重 × 质量 / 10 kg ＋ 正功权重 × 正功 / 250 kJ ＋ 时间权重 × 用时 / 10 s。下表按现有实测轨迹重算，分数越低越好。用“规划机动”可重新搜索动作。</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr id="columns"><th>动作方案</th><th>用时 / s</th><th>净转角 / °</th><th>回摆 / °</th><th>推进剂 / kg</th><th>关节正功 / kJ</th><th>峰值扭矩 / kN·m</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="foot" class="footnote">选择表中方案即可切换回放。回摆为整个动作中与目标方向相反的累计角度。关节正功累加各电机的正向机械功，未计制动回收。喷口比冲假设为 220 秒。</p>
+    <details>
+      <summary>模型假设与本次运行的数值检查</summary>
+      <div id="checks"></div>
+      <p>采用自由基座和零重力刚体模型，外力来自喷口。无地面、气阻或重力梯度。外壳仅用于显示，未模拟材料变形、传动损耗或喷流干涉。质量与惯量按定值计算。</p>
+      <p id="assumptions">姿态角相对初始惯性系，初始朝向由白色标记指示，红色箭头为当前朝向。回放插值使用 MuJoCo 记录的刚体位置与四元数。末端轨迹在惯性系中绘制。</p>
+    </details>
+  </section>
+</main>
+<dialog id="planner">
+  <form id="flightForm">
+    <div class="dialogTop"><h2>规划三轴机动</h2><button type="button" id="dismiss" aria-label="关闭">×</button></div>
+    <p class="small">规划使用 60 吨标称机体，四肢初始伸直。下列角度依次为偏航 Z、俯仰 Y 和滚转 X，单位为度。控制器按完整三维姿态求解。</p>
+    <fieldset class="inputs">
+      <legend>目标姿态</legend>
+      <label>偏航<input name="yaw" type="number" step="any" value="17" required></label>
+      <label>俯仰<input name="pitch" type="number" step="any" value="-21" required></label>
+      <label>滚转<input name="roll" type="number" step="any" value="33" required></label>
+    </fieldset>
+    <fieldset class="inputs">
+      <legend>损失权重</legend>
+      <label>推进剂 / 10 kg<input name="fuel" type="number" step="any" min="0" max="100" value="1" required></label>
+      <label>正功 / 250 kJ<input name="work" type="number" step="any" min="0" max="100" value="1" required></label>
+      <label>时间 / 10 s<input name="seconds" type="number" step="any" min=".01" max="100" value="1" required></label>
+    </fieldset>
+    <fieldset class="inputs two">
+      <label>控制方式<select name="motor">
+        <option value="auto">自动选择</option><option value="ambac">纯肢体</option><option value="hybrid">肢体与喷口</option><option value="jets">仅喷口</option>
+      </select></label>
+      <label>末端约束<select name="reset">
+        <option value="yes">停稳并复位</option><option value="no">停稳，允许屈肢</option>
+      </select></label>
+    </fieldset>
+    <details>
+      <summary>起始姿态与自旋、关节上限、喷口和搜索设置</summary>
+      <fieldset class="inputs">
+        <label>起始偏航<input name="az" type="number" step="any" value="0" required></label>
+        <label>起始俯仰<input name="ay" type="number" step="any" value="0" required></label>
+        <label>起始滚转<input name="ax" type="number" step="any" value="0" required></label>
+        <label>初速 X / °/s<input name="wx" type="number" step="any" value="0" required></label>
+        <label>初速 Y / °/s<input name="wy" type="number" step="any" value="0" required></label>
+        <label>初速 Z / °/s<input name="wz" type="number" step="any" value="0" required></label>
+        <label>扭矩 / kN·m<input name="cap" type="number" step="any" min=".1" max="50000" value="100" required></label>
+        <label>转速 / °/s<input name="rate" type="number" step="any" min="1" max="3600" value="90" required></label>
+        <label>局部搜索<select name="refine"><option value="0">快速</option><option value="12">12 步</option><option value="36" selected>36 步</option><option value="64">64 步</option></select></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="lock">锁住左右肘膝，用于对照</label>
+      <label class="check"><input type="checkbox" name="fixed">六向固定喷口，每组共享 1 kN 上限</label>
+      <label class="check"><input type="checkbox" name="multi">从静止出发时，从多组初值优化协同动作（耗时较长）</label>
+    </details>
+    <div id="offline">
+      <p class="small">当前为离线回放。在项目目录运行 <code>./start.sh</code> 可在网页内求解。也可以在终端直接运行下方命令，结果会写入 <code>results/custom/</code>。</p>
+      <code id="command"></code>
+    </div>
+    <div class="submit"><span role="status" id="status"></span><button id="solve" type="submit">本机求解并回放</button></div>
+  </form>
+</dialog>
+
+<script id="records" type="application/octet-stream">REPLAY_DATA</script>
+<script>/*APP*/</script>
+</body></html>

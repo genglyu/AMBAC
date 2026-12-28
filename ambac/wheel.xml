@@ -1,0 +1,28 @@
+<mujoco model="Single-axis reaction wheel reference">
+  <compiler angle="degree" inertiafromgeom="false"/>
+  <option gravity="0 0 0" timestep="0.002" integrator="RK4"/>
+  <default>
+    <geom contype="0" conaffinity="0" type="cylinder" rgba="0.86 0.87 0.86 1"/>
+    <site size="0.08" rgba="1 0.3 0.1 1"/>
+  </default>
+  <worldbody>
+    <body name="trunk">
+      <freejoint name="base"/>
+      <inertial pos="0 0 0" mass="58000" diaginertia="245000 245000 310311.2"/>
+      <geom size="3.25 1.7"/>
+      <geom type="box" pos="3.12 0 0" size="0.41 0.75 1.4" rgba="1 0.22 0.11 1"/>
+      <site name="hull_l" pos="0 3.6 0"/>
+      <site name="hull_r" pos="0 -3.6 0"/>
+      <body name="rotor" pos="0 0 1.94">
+        <joint name="spin" type="hinge" axis="0 0 1" limited="false"/>
+        <inertial pos="0 0 0" mass="2000" diaginertia="2400 2400 4500"/>
+        <geom size="1.62 0.22" rgba="0.25 0.27 0.29 1"/>
+        <geom type="box" pos="0.94 0 0.24" size="0.6 0.15 0.04" rgba="1 0.22 0.11 1"/>
+        <site name="tool" pos="1.5 0 0"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="spin" joint="spin" ctrllimited="true" ctrlrange="-100000 100000"/>
+  </actuator>
+</mujoco>

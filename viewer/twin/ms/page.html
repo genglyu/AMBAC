@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; worker-src blob:">
+<title>AMBAC · 五机喷口与飞行记录</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="16" cy="16" r="11"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-37 16 16)"/><circle fill="currentColor" cx="16" cy="16" r="2.3"/><path d="M16 0v6m0 20v6"/></svg>AMBAC<span>五机实验室</span></div>
+  <button type="button" id="open"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M12 16V3m-6 6 6-6 6 6"/></svg><span>选择本地模型包</span></button>
+  <input hidden id="zip" type="file" accept=".zip,.glb">
+</div></header>
+<main class="wrap">
+<div class="title"><div><div class="kicker">零重力 · 自由基座</div><h1>喷口布局与飞行记录</h1></div>
+<div id="status" role="status">可选入 test-MS-models.zip 叠加外观，文件仅在本机读取。</div></div>
+<div class="vehicles" id="vehicles" role="group" aria-label="选择机体"></div>
+<div class="nav" id="scenes" role="group" aria-label="试验记录"></div>
+<section class="layout">
+ <div class="main">
+  <div id="stage">
+   <div class="top"><div class="badge" id="scene-label"></div><div class="group" id="looks" role="group" aria-label="表示方式"></div></div>
+   <svg id="triad" width="82" height="82" viewBox="-41 -41 82 82" aria-label="机体坐标轴"></svg>
+   <div class="legend" id="legend"></div>
+   <div class="camera"><button id="focus" type="button">靠近喷口</button><button type="button" id="reset" aria-label="恢复初始视角">复位视角</button></div>
+   <div role="alert" id="failure" hidden></div>
+  </div>
+  <div class="bar">
+   <div class="group" id="assembly" role="group" aria-label="吉翁号手部装配" hidden></div>
+   <div id="variants" class="group" role="group" aria-label="试验条件" hidden></div>
+   <div id="route-options" class="subrow" hidden>
+    <div id="camera-mode" class="group" role="group" aria-label="轨迹视角"></div>
+    <label class="metric">曲线 <select id="metric" aria-label="卷扬与导缆曲线"><option value="force">缆线张力</option><option value="drive">收放速度</option><option value="bend">端口偏角</option></select></label>
+    <div id="paths" aria-label="惯性系质心轨迹"><span>母机</span><span>左手</span><span>右手</span><span>缆线</span></div>
+   </div>
+   <div id="gear-options" class="subrow" hidden>
+    <div id="strategy" class="group" role="group" aria-label="装备配平"></div>
+    <span id="gear-hint" role="status"></span>
+   </div>
+   <div id="clock" hidden>
+    <div class="scale"><div class="group"><button id="play" type="button" aria-label="播放或暂停记录">播放</button><select id="rate" aria-label="播放速率"><option value=".25">¼×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><label for="time">仿真时间</label></div><output for="time" id="stamp"></output></div>
+    <div id="trace" hidden></div>
+    <input type="range" id="time" aria-label="仿真时间" min="0" max="1" step="1" value="0">
+    <div class="stops" id="stops"></div>
+   </div>
+   <div id="switches" class="controls">
+    <label><input id="show" type="checkbox" checked>喷口标记</label>
+    <label><input id="extra" type="checkbox">辅助喷口</label>
+    <label id="cant-label"><input id="cant" type="checkbox">背包预摆</label>
+    <label id="spin-label"><input id="spin" type="checkbox">固定机身视角</label>
+    <button id="verify" hidden type="button">核对挂点</button><span>拖动旋转 · 滚轮缩放</span>
+   </div>
+   <div role="status" id="fit" hidden></div>
+   <details id="trade" hidden>
+    <summary>比较双手 24 米回收策略<span id="trade-value"></span></summary>
+    <div id="trade-presets" class="group" role="group" aria-label="代价偏好"></div>
+    <div id="weights">
+     <label>推进剂 <output for="weight-m">1</output><input id="weight-m" type="range" min="0" max="10" value="1" aria-label="推进剂权重"></label>
+     <label>耗时 <output for="weight-t">1</output><input id="weight-t" type="range" min="0" max="10" value="1" aria-label="耗时权重"></label>
+     <label>机械正功 <output for="weight-e">1</output><input id="weight-e" type="range" min="0" max="10" value="1" aria-label="机械正功权重"></label>
+    </div>
+    <label id="reserve-setting">最小对接余量 <output for="reserve">0 mm</output><input type="range" id="reserve" min="0" max="45" step="1" value="0"></label>
+    <p id="trade-hint"></p>
+    <div id="trade-best" role="status"></div>
+    <div id="trade-plans" role="group" aria-label="回收策略排行"></div>
+   </details>
+   <div id="compare" hidden><div class="group" id="configs" role="group" aria-label="加速度球构型"></div><span>球面着色表示加速度大小</span></div>
+  </div>
+ </div>
+ <aside>
+  <div id="reading" aria-live="polite"></div>
+  <div id="nozzles">
+   <div class="line"><h2>喷口登记</h2><span id="count"></span></div>
+   <div id="ports"></div>
+   <div id="detail"></div>
+  </div>
+  <div id="field" hidden><h2>方向取样</h2><div id="direction"></div><div id="color"></div><div id="range" class="line"></div><p>点选球面读取最近网格点。球的半径固定，颜色覆盖 0 到 8.5 m/s²，便于比较不同机体。</p></div>
+ </aside>
+</section>
+<section class="memo"><h2 id="note-title"></h2><p id="note"></p></section>
+<footer><span>机体系采用 X 向前、Y 向左、Z 向上。长度以米计。</span><span>自由基座 · MuJoCo · 25 Hz 阀控</span></footer>
+</main>
+<!-- THREE -->
+<!-- LOCAL_MODELS -->
+<script type="application/octet-stream" id="bundle"><!-- DATA --></script>
+<script>/* BUNDLE */</script>
+</body>
+</html>
