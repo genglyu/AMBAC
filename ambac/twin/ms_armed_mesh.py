@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .common import fk
-from .ms_aperture import gap, hits, load_mesh, transform
+from .ms_aperture import Audit, HullExhaust, gap, hits, load_mesh, transform
 from .ms_armed import local_shield
 from .ms_cargo import OUT as GEAR
 from .ms_cargo import equipment, placed
@@ -42,10 +42,13 @@ class Survey(Guard):
             *(r.names.index(n[:-1] + "r") for n in ("shoulder_fore_l", "shoulder_aft_l")),
         ]
 
-    def check(self, z, row):
+    def check(self, z, row, *, steering=None):
+        """During braking also sweep all active jets across the spinning shield."""
         q = z["qpos"][:, 7:]
         t = z["t"]
-        guard = int(np.argmin(abs(t - row["guard_s"])))
+        if steering is not None:
+            engine = HullExhaust(self.p, z, self.objects, steering)
+            log = Audit(t)
         center, R = local_shield(z)
         poses = fk(self.p.joints, q)
         mask = np.empty((len(t), len(self.outlets)), bool)
@@ -61,6 +64,8 @@ class Survey(Guard):
 
         for i in range(len(t)):
             pose = {link: (x[i], A[i]) for link, (x, A) in poses.items()}
+            if steering is not None:
+                engine.step(i)
             for link in self.moving:
                 transform(self.objects[link], *pose[link])
             x, B = pose["fore_l"]
@@ -72,9 +77,11 @@ class Survey(Guard):
                 if hits(self.objects[left], self.objects[right]):
                     contact(left + "/" + right, i)
             for link, obj in self.objects.items():
-                d = gap(self.shield, obj)
-                if d <= 0 or hits(self.shield, obj):
+                # FCL uses -1 as an intersection flag, not a penetration depth.
+                d = max(0.0, gap(self.shield, obj))
+                if d == 0 or hits(self.shield, obj):
                     contact("shield/" + link, i)
+                    d = 0.0
                 if link == "adapter":
                     dock_gap[i] = d
                 elif d < shield_gap[i]:
@@ -87,14 +94,24 @@ class Survey(Guard):
                 # The grasp is the sole excluded interface. Retain the
                 # forearm surface on the same welded link as the equipment.
                 other = self.fore if link == "fore_r" else obj
-                d = gap(self.obj, other)
-                gear_gap[i] = min(gear_gap[i], d)
-                if d <= 0 or hits(self.obj, other):
+                d = max(0.0, gap(self.obj, other))
+                if d == 0 or hits(self.obj, other):
                     contact("equipment/" + link, i)
+                    d = 0.0
+                gear_gap[i] = min(gear_gap[i], d)
                 if link not in ("fore_l", "adapter") and hits(self.objects["adapter"], obj):
                     contact("adapter/" + link, i)
             for slot, j in enumerate(self.outlets):
                 mask[i, slot] = not self.blocked(pose, j)
+            if steering is not None:
+                # Only the carrier geometry and its rigid weapon belong to
+                # self.objects during the distance checks above.
+                log.t = float(t[i])
+                self.objects["shield"] = self.shield
+                try:
+                    engine.audit(i, log)
+                finally:
+                    del self.objects["shield"]
         z.update(
             shoulder_clear=mask,
             shield_gap=shield_gap,
@@ -102,9 +119,7 @@ class Survey(Guard):
             equipment_to_shield=gear_to_plate,
             adapter_gap=dock_gap,
         )
-        k = row["release_index"]
-        cover = (t >= row["guard_s"]) & (t <= row["guard_s"] + row["guard_hold_s"])
-        return dict(
+        report = dict(
             samples=len(t),
             contacts=first,
             min_gap_m=closest[0],
@@ -113,8 +128,16 @@ class Survey(Guard):
             min_weapon_gap_m=float(gear_gap.min()),
             shield_weapon_gap_m=float(gear_to_plate.min()),
             adapter_gap_m=float(dock_gap.min()),
-            post_gap_m=float(shield_gap[k:].min()) if k is not None else None,
             outlets=[self.r.names[j] for j in self.outlets],
+        )
+        if steering is not None:
+            return dict(report, clear=not first and not log.incidents, exhaust=log.summary())
+        guard = int(np.argmin(abs(t - row["guard_s"])))
+        k = row["release_index"]
+        cover = (t >= row["guard_s"]) & (t <= row["guard_s"] + row["guard_hold_s"])
+        return dict(
+            report,
+            post_gap_m=float(shield_gap[k:].min()) if k is not None else None,
             clear_at_guard=mask[guard].tolist(),
             clear_at_latch=mask[k].tolist() if k is not None else None,
             guard_clear=bool(mask[cover, :2].all()),

@@ -64,3 +64,18 @@ AMBAC-twin-core.zip
 !/assets/test-MS-models/animations/*.glb
 !/assets/test-MS-models/weapons/*.glb
 *.zip
+
+# Portable analytical examples, compact data tables and numerical replay.
+!/results/twin/profiles/ms/index.html
+!/results/twin/profiles/ms/gear/**/summary.csv
+!/results/twin/profiles/ms/gear/**/summary.json
+!/results/twin/profiles/ms/gear/*/*/*.urdf
+!/results/twin/profiles/ms/gear/*/*/*.xml
+!/results/twin/profiles/ms/armed/**/summary.csv
+!/results/twin/profiles/ms/armed/**/summary.json
+!/results/twin/profiles/ms/armed/rifle/*/*.json
+!/results/twin/profiles/ms/armed/launcher/*/*.json
+!/results/twin/profiles/ms/armed/hilt/*/*.json
+!/results/twin/profiles/ms/armed/*/throw/*.urdf
+!/results/twin/profiles/ms/armed/*/throw/*.xml
+!/results/twin/profiles/ms/armed/stop/*/input.json

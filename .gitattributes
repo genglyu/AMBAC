@@ -1,0 +1,2 @@
+# Python's CSV writer uses CRLF on every platform. Keep the study tables diffable.
+results/twin/profiles/ms/**/*.csv text eol=lf

@@ -16,12 +16,16 @@ def test_case(task):
     spec, archive, folder = task
     rows = run(spec, folder, archive, save=False)
     row = compact(rows)
+    contacts = rows[-1]["surface"]["contacts"]
     row.update(
         release_s=rows[-1]["release_s"],
         carrier_x=rows[-1]["carrier_m_s"][0],
         carrier_y=rows[-1]["carrier_m_s"][1],
         carrier_z=rows[-1]["carrier_m_s"][2],
         spin_Nms=rows[-1]["mid_spin_Nms"],
+        first_contact_s=min(contacts.values(), default=None),
+        contacts=" ".join(contacts),
+        min_adapter_gap_m=min(r["surface"]["adapter_gap_m"] for r in rows),
         all_clear=all(r["surface"]["clear"] for r in rows),
         max_drift_deg=max(r["free_drift_deg"] for r in rows),
         max_final_deg=max(r["final_angle_deg"] for r in rows),

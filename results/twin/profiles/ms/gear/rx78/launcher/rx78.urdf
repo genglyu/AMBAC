@@ -1,0 +1,739 @@
+<?xml version="1.0"?>
+<robot name="rx78">
+  <mujoco>
+    <compiler strippath="false" discardvisual="true" fusestatic="false" balanceinertia="false" />
+  </mujoco>
+  <link name="hull">
+    <inertial>
+      <mass value="28799.0" />
+      <origin xyz="-0.36272092780999 0 2.5499872953754" rpy="0 0 0" />
+      <inertia ixx="173898.56641378" ixy="0" ixz="21277.326837198" iyy="177372.33751021" iyz="0" izz="46292.488279763" />
+    </inertial>
+    <visual name="visual_hull_0">
+      <origin xyz="0 0 0.37" rpy="0 0 0" />
+      <geometry>
+        <box size="2.1 3.13 2.12" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_0">
+      <origin xyz="0 0 0.37" rpy="0 0 0" />
+      <geometry>
+        <box size="2.1 3.13 2.12" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_1">
+      <origin xyz="-0.04 0 3.6044996267514" rpy="0 0 0" />
+      <geometry>
+        <box size="2.23 3.36 4.3489992535028" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_1">
+      <origin xyz="-0.04 0 3.6044996267514" rpy="0 0 0" />
+      <geometry>
+        <box size="2.23 3.36 4.3489992535028" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_2">
+      <origin xyz="-0.12 0 6.8339992535028" rpy="0 0 0" />
+      <geometry>
+        <box size="1.98 1.88 2.11" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_2">
+      <origin xyz="-0.12 0 6.8339992535028" rpy="0 0 0" />
+      <geometry>
+        <box size="1.98 1.88 2.11" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_3">
+      <origin xyz="-1.91 0 4.5655075324107" rpy="0 0 0" />
+      <geometry>
+        <box size="1.36 2.21 2.92" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_3">
+      <origin xyz="-1.91 0 4.5655075324107" rpy="0 0 0" />
+      <geometry>
+        <box size="1.36 2.21 2.92" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_l">
+    <inertial>
+      <mass value="2100.0" />
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <inertia ixx="1242.8887140627" ixy="0" ixz="0" iyy="1242.8887140627" iyz="0" izz="546.875" />
+    </inertial>
+    <visual name="visual_upper_l_0">
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <geometry>
+        <box size="1.25 1.25 2.3536612379897" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_0">
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <geometry>
+        <box size="1.25 1.25 2.3536612379897" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="fore_l">
+    <inertial>
+      <mass value="2160.0" />
+      <origin xyz="0 0 -2.03" rpy="0 0 0" />
+      <inertia ixx="3383.082" ixy="0" ixz="0" iyy="3404.232" iyz="0" izz="497.25" />
+    </inertial>
+    <visual name="visual_fore_l_0">
+      <origin xyz="0 0 -2.03" rpy="0 0 0" />
+      <geometry>
+        <box size="1.2 1.15 4.18" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_l_0">
+      <origin xyz="0 0 -2.03" rpy="0 0 0" />
+      <geometry>
+        <box size="1.2 1.15 4.18" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="thigh_l">
+    <inertial>
+      <mass value="4680.0" />
+      <origin xyz="0 0 -1.5502659032923" rpy="0 0 0" />
+      <inertia ixx="4022.4651741319" ixy="0" ixz="0" iyy="4118.5611741319" iyz="0" izz="1851.096" />
+    </inertial>
+    <visual name="visual_thigh_l_0">
+      <origin xyz="0 0 -1.5502659032923" rpy="0 0 0" />
+      <geometry>
+        <box size="1.58 1.5 2.8397206318589" />
+      </geometry>
+    </visual>
+    <collision name="collision_thigh_l_0">
+      <origin xyz="0 0 -1.5502659032923" rpy="0 0 0" />
+      <geometry>
+        <box size="1.58 1.5 2.8397206318589" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="shin_l">
+    <inertial>
+      <mass value="4920.0" />
+      <origin xyz="0 0 -2.5213301322272" rpy="0 0 0" />
+      <inertia ixx="9869.2023102451" ixy="0" ixz="0" iyy="9924.9623102451" iyz="0" izz="2370.128" />
+    </inertial>
+    <visual name="visual_shin_l_0">
+      <origin xyz="0 0 -2.5213301322272" rpy="0 0 0" />
+      <geometry>
+        <box size="1.72 1.68 4.6096447961789" />
+      </geometry>
+    </visual>
+    <collision name="collision_shin_l_0">
+      <origin xyz="0 0 -2.5213301322272" rpy="0 0 0" />
+      <geometry>
+        <box size="1.72 1.68 4.6096447961789" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="foot_l">
+    <inertial>
+      <mass value="1740.0" />
+      <origin xyz="0.952 0.09 -0.82205352841421" rpy="0 0 0" />
+      <inertia ixx="950.2285" ixy="0" ixz="0" iyy="3320.6885" iyz="0" izz="3686.161" />
+    </inertial>
+    <visual name="visual_foot_l_0">
+      <origin xyz="0.952 0.09 -0.82205352841421" rpy="0 0 0" />
+      <geometry>
+        <box size="4.57 2.13 1.42" />
+      </geometry>
+    </visual>
+    <collision name="collision_foot_l_0">
+      <origin xyz="0.952 0.09 -0.82205352841421" rpy="0 0 0" />
+      <geometry>
+        <box size="4.57 2.13 1.42" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_r">
+    <inertial>
+      <mass value="2100.0" />
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <inertia ixx="1242.8887140627" ixy="0" ixz="0" iyy="1242.8887140627" iyz="0" izz="546.875" />
+    </inertial>
+    <visual name="visual_upper_r_0">
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <geometry>
+        <box size="1.25 1.25 2.3536612379897" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_0">
+      <origin xyz="0 0 -0.86596970076981" rpy="0 0 0" />
+      <geometry>
+        <box size="1.25 1.25 2.3536612379897" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="fore_r">
+    <inertial>
+      <mass value="3660.0" />
+      <origin xyz="-0.48089316521202 -0.0086184120806259 -1.8973465046612" rpy="0 0 0" />
+      <inertia ixx="31032.693332107" ixy="-369.66455313028" ixz="4587.4045500049" iyy="32246.580850043" iyz="2382.7736724797" izz="5007.9817443376" />
+    </inertial>
+    <visual name="visual_fore_r_0">
+      <origin xyz="0 0 -2.03" rpy="0 0 0" />
+      <geometry>
+        <box size="1.2 1.15 4.18" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_0">
+      <origin xyz="0 0 -2.03" rpy="0 0 0" />
+      <geometry>
+        <box size="1.2 1.15 4.18" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_1">
+      <origin xyz="-0.3283029226008 1.4709179168794 -8.9775552241533" rpy="0 0 0" />
+      <geometry>
+        <box size="1.6714319341247 1.3260979697829 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_1">
+      <origin xyz="-0.3283029226008 1.4709179168794 -8.9775552241533" rpy="0 0 0" />
+      <geometry>
+        <box size="1.6714319341247 1.3260979697829 2.5378179276443" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_2">
+      <origin xyz="-0.274603329653 0.22194126780493 -6.439737296509" rpy="0 0 0" />
+      <geometry>
+        <box size="2.4326667415491 3.6433039685439 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_2">
+      <origin xyz="-0.274603329653 0.22194126780493 -6.439737296509" rpy="0 0 0" />
+      <geometry>
+        <box size="2.4326667415491 3.6433039685439 2.5378179276443" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_3">
+      <origin xyz="-0.64542401818088 0.039694652341541 -3.9019193688647" rpy="0 0 0" />
+      <geometry>
+        <box size="3.0111256649419 3.2788107376171 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_3">
+      <origin xyz="-0.64542401818088 0.039694652341541 -3.9019193688647" rpy="0 0 0" />
+      <geometry>
+        <box size="3.0111256649419 3.2788107376171 2.5378179276443" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_4">
+      <origin xyz="-1.5839257718667 0.43095514644319 -1.3641014412203" rpy="0 0 0" />
+      <geometry>
+        <box size="1.9259037722034 2.0537894388583 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_4">
+      <origin xyz="-1.5839257718667 0.43095514644319 -1.3641014412203" rpy="0 0 0" />
+      <geometry>
+        <box size="1.9259037722034 2.0537894388583 2.5378179276443" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_5">
+      <origin xyz="-1.7753491636644 -0.42120526505583 1.173716486424" rpy="0 0 0" />
+      <geometry>
+        <box size="2.4742328370218 3.4643895925798 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_5">
+      <origin xyz="-1.7753491636644 -0.42120526505583 1.173716486424" rpy="0 0 0" />
+      <geometry>
+        <box size="2.4742328370218 3.4643895925798 2.5378179276443" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_6">
+      <origin xyz="-2.0074284139736 -0.46666592159137 3.7115344140683" rpy="0 0 0" />
+      <geometry>
+        <box size="2.9383913376402 3.3734682795087 2.5378179276443" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_6">
+      <origin xyz="-2.0074284139736 -0.46666592159137 3.7115344140683" rpy="0 0 0" />
+      <geometry>
+        <box size="2.9383913376402 3.3734682795087 2.5378179276443" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="thigh_r">
+    <inertial>
+      <mass value="4680.0" />
+      <origin xyz="0 0 -1.5502275560191" rpy="0 0 0" />
+      <inertia ixx="4022.2882213643" ixy="0" ixz="0" iyy="4118.3842213643" iyz="0" izz="1851.096" />
+    </inertial>
+    <visual name="visual_thigh_r_0">
+      <origin xyz="0 0 -1.5502275560191" rpy="0 0 0" />
+      <geometry>
+        <box size="1.58 1.5 2.8396407417065" />
+      </geometry>
+    </visual>
+    <collision name="collision_thigh_r_0">
+      <origin xyz="0 0 -1.5502275560191" rpy="0 0 0" />
+      <geometry>
+        <box size="1.58 1.5 2.8396407417065" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="shin_r">
+    <inertial>
+      <mass value="4920.0" />
+      <origin xyz="0 0 -2.521370082116" rpy="0 0 0" />
+      <inertia ixx="9869.5042539627" ixy="0" ixz="0" iyy="9925.2642539627" iyz="0" izz="2370.128" />
+    </inertial>
+    <visual name="visual_shin_r_0">
+      <origin xyz="0 0 -2.521370082116" rpy="0 0 0" />
+      <geometry>
+        <box size="1.72 1.68 4.6097246767059" />
+      </geometry>
+    </visual>
+    <collision name="collision_shin_r_0">
+      <origin xyz="0 0 -2.521370082116" rpy="0 0 0" />
+      <geometry>
+        <box size="1.72 1.68 4.6097246767059" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="foot_r">
+    <inertial>
+      <mass value="1740.0" />
+      <origin xyz="0.952 -0.09 -0.82205352841421" rpy="0 0 0" />
+      <inertia ixx="950.2285" ixy="0" ixz="0" iyy="3320.6885" iyz="0" izz="3686.161" />
+    </inertial>
+    <visual name="visual_foot_r_0">
+      <origin xyz="0.952 -0.09 -0.82205352841421" rpy="0 0 0" />
+      <geometry>
+        <box size="4.57 2.13 1.42" />
+      </geometry>
+    </visual>
+    <collision name="collision_foot_r_0">
+      <origin xyz="0.952 -0.09 -0.82205352841421" rpy="0 0 0" />
+      <geometry>
+        <box size="4.57 2.13 1.42" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="shoulder_pitch_l_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="shoulder_out_l_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="shoulder_pitch_r_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="shoulder_out_r_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="hip_pitch_l_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="hip_out_l_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="ankle_roll_l_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="hip_pitch_r_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="hip_out_r_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="ankle_roll_r_bearing">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <joint name="shoulder_pitch_l" type="revolute">
+    <parent link="hull" />
+    <child link="shoulder_pitch_l_bearing" />
+    <origin xyz="-0.4037151795067 2.6241487052052 4.9455075324107" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.4835298641952" upper="2.2689280275926" effort="680000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="shoulder_out_l" type="revolute">
+    <parent link="shoulder_pitch_l_bearing" />
+    <child link="shoulder_out_l_bearing" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.13962634015955" upper="1.7104226669544" effort="680000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="shoulder_twist_l" type="revolute">
+    <parent link="shoulder_out_l_bearing" />
+    <child link="upper_l" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.92502450355699" upper="0.92502450355699" effort="400000.0" velocity="2.007128639793479" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="elbow_l" type="revolute">
+    <parent link="upper_l" />
+    <child link="fore_l" />
+    <origin xyz="6.5648996239176e-09 0 -2.220435130179" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.087266462599716" upper="2.2165681500328" effort="420000.0" velocity="1.9198621771937625" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="shoulder_pitch_r" type="revolute">
+    <parent link="hull" />
+    <child link="shoulder_pitch_r_bearing" />
+    <origin xyz="-0.4037151795067 -2.6241487052052 4.9455075324107" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.4835298641952" upper="2.2689280275926" effort="680000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="shoulder_out_r" type="revolute">
+    <parent link="shoulder_pitch_r_bearing" />
+    <child link="shoulder_out_r_bearing" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.13962634015955" upper="1.7104226669544" effort="680000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="shoulder_twist_r" type="revolute">
+    <parent link="shoulder_out_r_bearing" />
+    <child link="upper_r" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-0.92502450355699" upper="0.92502450355699" effort="400000.0" velocity="2.007128639793479" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="elbow_r" type="revolute">
+    <parent link="upper_r" />
+    <child link="fore_r" />
+    <origin xyz="6.5648996239176e-09 0 -2.220435130179" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.087266462599716" upper="2.2165681500328" effort="420000.0" velocity="1.9198621771937625" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_pitch_l" type="revolute">
+    <parent link="hull" />
+    <child link="hip_pitch_l_bearing" />
+    <origin xyz="0 1.110216722874 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.89011791851711" upper="1.6406094968747" effort="950000.0" velocity="1.4835298641951802" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_out_l" type="revolute">
+    <parent link="hip_pitch_l_bearing" />
+    <child link="hip_out_l_bearing" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.05235987755983" upper="1.1170107212764" effort="950000.0" velocity="1.4835298641951802" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_twist_l" type="revolute">
+    <parent link="hip_out_l_bearing" />
+    <child link="thigh_l" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.82030474843733" upper="0.82030474843733" effort="530000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="knee_l" type="revolute">
+    <parent link="thigh_l" />
+    <child link="shin_l" />
+    <origin xyz="3.8256208357121e-08 0 -3.2297206318589" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.069813170079773" upper="2.0594885173533" effort="830000.0" velocity="1.7453292519943295" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="ankle_roll_l" type="revolute">
+    <parent link="shin_l" />
+    <child link="ankle_roll_l_bearing" />
+    <origin xyz="2.5429438982332e-08 0 -5.3492265862241" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.62831853071796" upper="0.62831853071796" effort="420000.0" velocity="1.7453292519943295" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="ankle_pitch_l" type="revolute">
+    <parent link="ankle_roll_l_bearing" />
+    <child link="foot_l" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.0122909661567" upper="1.1170107212764" effort="440000.0" velocity="1.8325957145940461" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_pitch_r" type="revolute">
+    <parent link="hull" />
+    <child link="hip_pitch_r_bearing" />
+    <origin xyz="0 -1.110216722874 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.89011791851711" upper="1.6406094968747" effort="950000.0" velocity="1.4835298641951802" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_out_r" type="revolute">
+    <parent link="hip_pitch_r_bearing" />
+    <child link="hip_out_r_bearing" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.05235987755983" upper="1.1170107212764" effort="950000.0" velocity="1.4835298641951802" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="hip_twist_r" type="revolute">
+    <parent link="hip_out_r_bearing" />
+    <child link="thigh_r" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-0.82030474843733" upper="0.82030474843733" effort="530000.0" velocity="1.6580627893946132" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="knee_r" type="revolute">
+    <parent link="thigh_r" />
+    <child link="shin_r" />
+    <origin xyz="3.8262232379381e-08 0 -3.2296407417065" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.069813170079773" upper="2.0594885173533" effort="830000.0" velocity="1.7453292519943295" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="ankle_roll_r" type="revolute">
+    <parent link="shin_r" />
+    <child link="ankle_roll_r_bearing" />
+    <origin xyz="2.5435541848644e-08 0 -5.3492256236922" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.62831853071796" upper="0.62831853071796" effort="420000.0" velocity="1.7453292519943295" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="ankle_pitch_r" type="revolute">
+    <parent link="ankle_roll_r_bearing" />
+    <child link="foot_r" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.0122909661567" upper="1.1170107212764" effort="440000.0" velocity="1.8325957145940461" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <link name="jet_main_l" />
+  <joint name="mount_main_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_main_l" />
+    <origin xyz="-1.7138955277038 0.66692834880254 2.4001582409215" rpy="0 0 0" />
+  </joint>
+  <link name="jet_sole1_l" />
+  <joint name="mount_sole1_l" type="fixed">
+    <parent link="foot_l" />
+    <child link="jet_sole1_l" />
+    <origin xyz="0.74390130461641 0.080743091048013 -1.5820535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_sole2_l" />
+  <joint name="mount_sole2_l" type="fixed">
+    <parent link="foot_l" />
+    <child link="jet_sole2_l" />
+    <origin xyz="-0.1207156597682 0.080743093872528 -1.5820535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_main_r" />
+  <joint name="mount_main_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_main_r" />
+    <origin xyz="-1.7138955277038 -0.66692834880254 2.4001582409215" rpy="0 0 0" />
+  </joint>
+  <link name="jet_sole1_r" />
+  <joint name="mount_sole1_r" type="fixed">
+    <parent link="foot_r" />
+    <child link="jet_sole1_r" />
+    <origin xyz="0.74390086856816 -0.080743114557488 -1.5820535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_sole2_r" />
+  <joint name="mount_sole2_r" type="fixed">
+    <parent link="foot_r" />
+    <child link="jet_sole2_r" />
+    <origin xyz="-0.1207160530334 -0.080743101632843 -1.5820535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_rcs_chest_l" />
+  <joint name="mount_rcs_chest_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_chest_l" />
+    <origin xyz="1.32 0.78 3.47" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_pack_l" />
+  <joint name="mount_rcs_pack_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_pack_l" />
+    <origin xyz="-2.88 0.72 3.74" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_dorsal_l" />
+  <joint name="mount_rcs_dorsal_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_dorsal_l" />
+    <origin xyz="-1.96 0.77 6.1455075324107" rpy="0 3.1415926535898 0" />
+  </joint>
+  <link name="jet_rcs_waist_l" />
+  <joint name="mount_rcs_waist_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_waist_l" />
+    <origin xyz="0 1.99 2.45" rpy="0 1.5707963267949 -1.5707963267949" />
+  </joint>
+  <link name="jet_shoulder_fore_l" />
+  <joint name="mount_shoulder_fore_l" type="fixed">
+    <parent link="upper_l" />
+    <child link="jet_shoulder_fore_l" />
+    <origin xyz="0.23175909277504 0.83792675518465 0.61180710767878" rpy="0 1.0576088459303 -1.570796284248" />
+  </joint>
+  <link name="jet_shoulder_aft_l" />
+  <joint name="mount_shoulder_aft_l" type="fixed">
+    <parent link="upper_l" />
+    <child link="jet_shoulder_aft_l" />
+    <origin xyz="-0.26860816115262 0.83792675518465 0.61180714545546" rpy="0 1.0576088459303 -1.570796284248" />
+  </joint>
+  <link name="jet_rcs_knee_l" />
+  <joint name="mount_rcs_knee_l" type="fixed">
+    <parent link="shin_l" />
+    <child link="jet_rcs_knee_l" />
+    <origin xyz="0.96 0 -2.5213301322272" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_heel_l" />
+  <joint name="mount_rcs_heel_l" type="fixed">
+    <parent link="shin_l" />
+    <child link="jet_rcs_heel_l" />
+    <origin xyz="-0.96 0 -2.5213301322272" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_outside_l" />
+  <joint name="mount_rcs_outside_l" type="fixed">
+    <parent link="shin_l" />
+    <child link="jet_rcs_outside_l" />
+    <origin xyz="0 0.93 -2.5213301322272" rpy="0 1.5707963267949 -1.5707963267949" />
+  </joint>
+  <link name="jet_rcs_front_l" />
+  <joint name="mount_rcs_front_l" type="fixed">
+    <parent link="foot_l" />
+    <child link="jet_rcs_front_l" />
+    <origin xyz="3.317 0.09 -0.82205352841421" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_rear_l" />
+  <joint name="mount_rcs_rear_l" type="fixed">
+    <parent link="foot_l" />
+    <child link="jet_rcs_rear_l" />
+    <origin xyz="-1.413 0.09 -0.82205352841421" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_base_l" />
+  <joint name="mount_rcs_base_l" type="fixed">
+    <parent link="foot_l" />
+    <child link="jet_rcs_base_l" />
+    <origin xyz="0.34 0.09 -1.6120535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_rcs_chest_r" />
+  <joint name="mount_rcs_chest_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_chest_r" />
+    <origin xyz="1.32 -0.78 3.47" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_pack_r" />
+  <joint name="mount_rcs_pack_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_pack_r" />
+    <origin xyz="-2.88 -0.72 3.74" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_dorsal_r" />
+  <joint name="mount_rcs_dorsal_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_dorsal_r" />
+    <origin xyz="-1.96 -0.77 6.1455075324107" rpy="0 3.1415926535898 0" />
+  </joint>
+  <link name="jet_rcs_waist_r" />
+  <joint name="mount_rcs_waist_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_waist_r" />
+    <origin xyz="0 -1.99 2.45" rpy="0 1.5707963267949 1.5707963267949" />
+  </joint>
+  <link name="jet_shoulder_fore_r" />
+  <joint name="mount_shoulder_fore_r" type="fixed">
+    <parent link="upper_r" />
+    <child link="jet_shoulder_fore_r" />
+    <origin xyz="0.23175909277504 -0.83792675518465 0.61180710767878" rpy="0 1.0576088459303 1.570796284248" />
+  </joint>
+  <link name="jet_shoulder_aft_r" />
+  <joint name="mount_shoulder_aft_r" type="fixed">
+    <parent link="upper_r" />
+    <child link="jet_shoulder_aft_r" />
+    <origin xyz="-0.26860816115262 -0.83792675518465 0.61180714545546" rpy="0 1.0576088459303 1.570796284248" />
+  </joint>
+  <link name="jet_rcs_knee_r" />
+  <joint name="mount_rcs_knee_r" type="fixed">
+    <parent link="shin_r" />
+    <child link="jet_rcs_knee_r" />
+    <origin xyz="0.96 0 -2.521370082116" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_heel_r" />
+  <joint name="mount_rcs_heel_r" type="fixed">
+    <parent link="shin_r" />
+    <child link="jet_rcs_heel_r" />
+    <origin xyz="-0.96 0 -2.521370082116" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_outside_r" />
+  <joint name="mount_rcs_outside_r" type="fixed">
+    <parent link="shin_r" />
+    <child link="jet_rcs_outside_r" />
+    <origin xyz="0 -0.93 -2.521370082116" rpy="0 1.5707963267949 1.5707963267949" />
+  </joint>
+  <link name="jet_rcs_front_r" />
+  <joint name="mount_rcs_front_r" type="fixed">
+    <parent link="foot_r" />
+    <child link="jet_rcs_front_r" />
+    <origin xyz="3.317 -0.09 -0.82205352841421" rpy="0 1.5707963267949 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_rear_r" />
+  <joint name="mount_rcs_rear_r" type="fixed">
+    <parent link="foot_r" />
+    <child link="jet_rcs_rear_r" />
+    <origin xyz="-1.413 -0.09 -0.82205352841421" rpy="0 1.5707963267949 0" />
+  </joint>
+  <link name="jet_rcs_base_r" />
+  <joint name="mount_rcs_base_r" type="fixed">
+    <parent link="foot_r" />
+    <child link="jet_rcs_base_r" />
+    <origin xyz="0.34 -0.09 -1.6120535284142" rpy="0 0 0" />
+  </joint>
+  <link name="jet_rcs_pelvis" />
+  <joint name="mount_rcs_pelvis" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_pelvis" />
+    <origin xyz="0 0 -0.81" rpy="0 0 0" />
+  </joint>
+</robot>

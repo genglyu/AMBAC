@@ -98,3 +98,43 @@ def test_shield_trajectory_and_retention_control(item):
         assert end["right_hand"]["item"] == item
         assert ("left_shield_kg" in end) == (mode == "keep")
         assert (folder / mode / "event.json").exists() == (mode != "keep")
+
+
+def test_unlock_sensitivity_and_load_recalculation():
+    table = OUT / "timing/summary.json"
+    if not table.is_file():
+        pytest.skip("Reproduce the unlock timing study first")
+    rows = read(table)
+    assert len(rows) == 17 and all(r["pass_agreement"] for r in rows)
+    assert {r["hand_kg"] for r in rows if r["both_pass"]} == {1200, 1500, 1800}
+    assert {r["offset_ms"] for r in rows if not r["all_clear"]} == {-80, 40, 80}
+    for r in rows:
+        assert r["both_pass"] == (r["offset_ms"] == 0)
+        assert (r["first_contact_s"] is None) == r["all_clear"]
+        if abs(r["offset_ms"]) == 2:
+            assert 0.15 < r["max_final_deg"] < 0.17
+            assert r["max_velocity_error_m_s"] < 0.001
+
+
+def test_carrier_and_plate_during_braking():
+    if not (OUT / "stop/summary.json").is_file():
+        pytest.skip("Run the post-release feedback trials")
+    accepted = read(OUT / "stop/summary.json")
+    blocked = read(OUT / "unprotected/summary.json")
+    assert len(accepted) == 10 and len(blocked) == 11
+    for row in accepted:
+        assert row["coarse_pass"] and row["refined_pass"] and not row["hits"]
+        assert row["min_shield_gap_m"] > 5
+        assert row["error_m_s"] < 1e-5 and row["target_error_deg"] < 1e-4
+        assert row["final_speed_m_s"] == pytest.approx(0 if row["action"] == "stop" else 0.2, abs=1e-5)
+        assert 0 < row["fuel_kg"] < 6.4
+    for row in blocked:
+        assert not row["coarse_pass"] and not row["refined_pass"]
+        assert "measured/shoulder_fore_l/shield" in row["hits"]
+    path = OUT / "stop/rifle_throw/flight.npz"
+    if path.exists():
+        with np.load(OUT / "rifle/throw/flight.npz") as a, np.load(path) as b:
+            for key in ("shield", "twist", "qpos", "qvel"):
+                np.testing.assert_allclose(a[key][-1], b[key][0], atol=1e-8, rtol=1e-9)
+            np.testing.assert_allclose(b["twist"][:, 1], 4.1, atol=1e-6)
+            assert np.linalg.norm(b["velocity"][-1]) < 1e-5
