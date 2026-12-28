@@ -75,6 +75,9 @@ class Survey(Guard):
         dock_gap = np.full(len(t), np.inf)
         hilt_gap = np.full(len(t), np.inf)
         beam_gap = np.full(len(t), np.inf)
+        blade_to_shield = np.full(len(t), np.inf)
+        blade_external = np.full(len(t), np.inf)
+        blade_nearest = None
         lit = z.get("lit", np.zeros(len(t), bool))
         if lit.any() and self.hilt is None:
             raise ValueError("Missing left-hand socket for the beam")
@@ -126,12 +129,18 @@ class Survey(Guard):
                         hilt_gap[i] = min(hilt_gap[i], dh)
                 if lit[i]:
                     if link == "beam":
-                        beam_gap[i] = min(beam_gap[i], d)
+                        blade_to_shield[i] = db = d
                     elif link != "hilt":
                         db = max(0.0, gap(self.beam, obj))
                         if db == 0 or hits(self.beam, obj):
                             contact("beam/" + link, i)
                             db = 0.0
+                    if link != "hilt":
+                        if blade_nearest is None or db < blade_nearest[0]:
+                            name = "shield" if link == "beam" else str(link)
+                            blade_nearest = (db, name)
+                        if link != "fore_l":
+                            blade_external[i] = min(blade_external[i], db)
                         beam_gap[i] = min(beam_gap[i], db)
                 if link == "equipment":
                     gear_to_plate[i] = d
@@ -182,6 +191,9 @@ class Survey(Guard):
             report.update(
                 min_hilt_gap_m=float(hilt_gap.min()),
                 min_beam_gap_m=float(beam_gap.min()) if lit.any() else None,
+                beam_nearest=blade_nearest[1] if blade_nearest else None,
+                beam_outside_grip_m=float(blade_external.min()) if lit.any() else None,
+                beam_to_shield_m=float(blade_to_shield.min()) if lit.any() else None,
             )
         if steering is not None:
             return dict(report, clear=not first and not log.incidents, exhaust=log.summary())

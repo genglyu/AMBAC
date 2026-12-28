@@ -11,6 +11,41 @@ from ambac.twin.common import D2R, fk
 from ambac.twin.ms_rush_plan import FORWARD, TILT, ray, rig, solve_trim, target
 
 
+def test_rush_rig_exports_and_continuation(tmp_path):
+    import xml.etree.ElementTree as ET
+
+    import mujoco as mj
+
+    from ambac.twin.controller import Request
+    from ambac.twin.ms_rush import CASES, OUT, export_rigs
+    from ambac.twin.ms_trials import read
+
+    folder = tmp_path / "models"
+    export_rigs(folder)
+    masses = {"loaded": 64750.0, "retained": 61750.0, "shield": 3000.0}
+    for label, mass in masses.items():
+        model = mj.MjModel.from_xml_path(str(folder / (label + ".xml")))
+        assert model.body_mass.sum() == pytest.approx(mass)
+        if label != "shield":
+            xml = ET.parse(folder / (label + ".urdf"))
+            assert sum(float(m.get("value")) for m in xml.findall(".//inertial/mass")) == pytest.approx(
+                mass
+            )
+            data = mj.MjData(model)
+            mj.mj_forward(model, data)
+            assert model.npair > 0 and data.ncon == 0
+    if (OUT / "summary.json").exists():
+        for name, move in CASES.items():
+            state = read(OUT / name / "final_state.json")
+            req = Request.parse({"state": state})
+            assert req.craft.left_shield_kg == (masses["shield"] if move.retain else None)
+            expected = masses["loaded" if move.retain else "retained"]
+            assert req.craft.vehicle("native").mass == pytest.approx(expected)
+            axes = req.export()["state"]["nozzle_axes"]
+            for nozzle in ("main_l", "main_r"):
+                np.testing.assert_allclose(axes[nozzle], state["nozzle_axes"][nozzle], atol=1.0e-12)
+
+
 def test_retained_equipment_and_six_engine_trim(tmp_path):
     pair, (loaded, free, plate), drive = rig(tmp_path)
     assert loaded.mass == pytest.approx(64750.0)
@@ -111,3 +146,67 @@ def test_candidate_geometry_and_controls():
     assert rows["aft"]["kind"] == "proxy_body"
     assert rows["oblique"]["t60_s"] < rows["drop"]["t60_s"]
     assert rows["gentle"]["joint_work_kJ"] < rows["oblique"]["joint_work_kJ"] * 0.12
+
+
+def test_conservative_score_and_multiple_passages():
+    from ambac.twin.ms_rush_scores import crossing, rank
+
+    t = np.arange(4.0)
+    z = {k: t for k in ("t", "speed", "fuel", "cross", "error")}
+    z.update(integrals=np.tile(t[:, None] * 1000.0, (1, 10)), along=np.array([0.0, 8.0, -2.0, 9.0]))
+    a = crossing(z, 4)
+    assert a["time_s"] == a["work_kJ"] == 0.5
+    b = dict(a, time_s=1.0, fuel_kg=0.1)
+    assert rank([a, b], (0, 1, 0))[0]["time_s"] == 1.0
+    assert rank([a, b], (1, 0, 0))[0]["time_s"] == 0.5
+    assert all(r["pareto"] for r in rank([a, b]))
+    with pytest.raises(ValueError):
+        rank([a, b], (0, 0, 0))
+    with pytest.raises(ValueError):
+        rank([a, dict(b, distance_m=9.0)])
+    with pytest.raises(ValueError):
+        crossing(z, 12.0)
+
+
+def test_retaining_shield_needs_new_trim_and_no_split(tmp_path):
+    from ambac.twin.ms_rush import CASES, Move, release
+
+    with pytest.raises(ValueError):
+        Move("bad", 2.0, (0.0, 0.1, 0.0), retain=True)
+    pair, plants, drive = rig(tmp_path, retain=True)
+    assert plants[1].mass == pytest.approx(plants[0].mass)
+    move = CASES["keep"]
+    z, early, q = release(pair, plants, move, 0.002)
+    assert move.release is None and not early["release_error"]
+    assert z["t"].tolist() == [0.0]
+    np.testing.assert_allclose(z["qpos"][0, 7:], q)
+    trim = solve_trim(pair[0], plants[1], drive)
+    assert 6.78 < trim["acceleration_m_s2"] < 6.8
+    assert trim["residual_Nm"] < 1e-4
+
+
+def test_payload_trim_response_and_gate_costs():
+    from ambac.twin.ms_rush import CASES, OUT
+    from ambac.twin.ms_rush_scores import PLANES, rank
+    from ambac.twin.ms_trials import read
+
+    if not (OUT / "response.json").is_file():
+        pytest.skip("Generate the payload response table")
+    data = read(OUT / "response.json")
+    assert len(data) == 8
+    for r in data:
+        assert r["torque_ratio"] < 0.4
+        if r["attached"] == r["trim_attached"]:
+            assert r["moment_Nm"] < 0.0001 and r["angle_1s_deg"] < 1.0e-6
+            assert r["dash_boost_only_m_s2"] == pytest.approx(r["initial_accel_m_s2"])
+            assert r["dash_no_sole_m_s2"] < 2.0
+        else:
+            assert 119000.0 < r["moment_Nm"] < 123000.0
+            assert 2.7 < r["angle_1s_deg"] < 3.3
+    table = read(OUT / "crossings.json")
+    for d in PLANES:
+        rows = [r for r in table if r["distance_m"] == d]
+        assert {r["name"] for r in rows} == set(CASES)
+        assert rank(rows, (1, 0, 0))[0]["name"] == "oblique"
+        assert rank(rows, (0, 0, 1))[0]["name"] == "keep"
+        assert all(r["attitude_deg"] < 0.01 and r["speed_m_s"] > 18.0 for r in rows)

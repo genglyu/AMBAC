@@ -16,7 +16,8 @@
     "lift": [],
     "spin_weight": 0.001,
     "side_N": 0.0,
-    "side_weight": 0.25
+    "side_weight": 0.25,
+    "retain": false
   },
   "release_s": 0.56,
   "turn_start_s": 1.12,
@@ -55,6 +56,9 @@
     ],
     "min_hilt_gap_m": 0.14607527136681567,
     "min_beam_gap_m": 0.0029544441805225623,
+    "beam_nearest": "fore_l",
+    "beam_outside_grip_m": 2.0671615946627964,
+    "beam_to_shield_m": 8.166965106032853,
     "clear": false,
     "exhaust": {
       "checks": {

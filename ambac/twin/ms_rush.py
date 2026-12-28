@@ -32,6 +32,7 @@ from .ms_rush_plan import (
     GIMBAL_S,
     SETTLE_S,
     START,
+    export_rigs,
     ray,
     relaxed_throw,
     rig,
@@ -40,7 +41,7 @@ from .ms_rush_plan import (
     transition,
     valves,
 )
-from .payload import conserved, simulate, update
+from .payload import conserved, held, simulate, update
 from .slew import step
 from .state_study import write_rows
 
@@ -70,18 +71,25 @@ class Move:
     spin_weight: float | None = 0.001
     side_N: float = 0.0
     side_weight: float = 0.25
+    retain: bool = False
 
     @property
     def handoff(self):
+        if self.retain:
+            return 0.0
         return PREPARE_S if self.lift else DURATION
 
     @property
     def release(self):
+        if self.retain:
+            return None
         return PREPARE_S if self.lift else DURATION / 2
 
     def __post_init__(self):
         clocks = np.array([self.turn_s, self.gate_s]) / PERIOD
         v = np.asarray(self.reaction)
+        if self.retain and (self.lift or v.any()):
+            raise ValueError("A retained shield cannot impart a separation impulse")
         if (
             not np.isfinite(clocks).all()
             or np.max(abs(clocks - clocks.round())) > 1.0e-8
@@ -105,6 +113,7 @@ CASES = {
         Move("back", 2.0, bias(25, 0.15, True)),
         Move("gentle", 2.40, (0.0, -0.06, 0.0)),
         Move("drop", 3.16, (0.0, 0.0, 0.0), SHOULDER, 1.2, LIFT, side_N=-12000.0),
+        Move("keep", 2.72, (0.0, 0.0, 0.0), closed=(), retain=True),
     )
 }
 CONTROLS = {
@@ -122,7 +131,10 @@ def release(pair, plants, move, dt):
     """All cases start at the same configuration and with zero momentum."""
     q0 = pair[0].q.copy()
     q0[:5] = np.deg2rad(SWING)
-    if move.lift:
+    if move.retain:
+        q = q0.copy()
+        args = dict(start=0.0, duration=2 * PERIOD, rates=np.zeros_like(q))
+    elif move.lift:
         q = q0.copy()
         q[:5] = np.deg2rad(move.lift)
         # Put the latch event exactly at the end of the lift. Only use
@@ -138,13 +150,19 @@ def release(pair, plants, move, dt):
         args = dict(
             start=0.0, duration=DURATION, rates=relaxed_throw(plants, q, move.reaction, move.spin_weight)
         )
-    samples, row = simulate(plants, q=q0, mode="aimed", dt=dt, coast=dt, **args)
+    samples, row = simulate(
+        plants, q=q0, mode="keep" if move.retain else "aimed", dt=dt, coast=dt, **args
+    )
     ix = round(move.handoff / dt)
     z = {k: v[: ix + 1] for k, v in samples.items()}
-    j = int(round(move.release / dt))
+    j = int(round((move.release or 0.0) / dt))
     m = plants[2].body_mass.sum()
-    z["com"] = z.pop("retained_com")
-    z["velocity"] = (z["momentum"][:, :3] - m * z["twist"][:, :3]) / plants[1].mass
+    z.pop("retained_com")
+    # Follow the identical set of material points (including rifle and
+    # saber, excluding the shield) with and without a separation.
+    body_mass = plants[0].mass - m
+    z["com"] = (plants[0].mass * z["com"] - m * z["shield"][:, :3]) / body_mass
+    z["velocity"] = (z["momentum"][:, :3] - m * z["twist"][:, :3]) / body_mass
     np.testing.assert_allclose(
         z["velocity"][j:], np.broadcast_to(move.reaction, z["velocity"][j:].shape), atol=2.0e-5
     )
@@ -186,6 +204,7 @@ def rotate(z):
 def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
     """Feed the measured state to a free-base RK4 servo at every substep."""
     _, r, plate = plants
+    shield_mass = float(plate.body_mass.sum())
     q = np.deg2rad(trim["q_deg"])
     target = Rotation.from_quat(trim["goal_wxyz"], scalar_first=True)
     levels = np.zeros(r.ng)
@@ -231,7 +250,8 @@ def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
             mj.set_mjcb_control(None)
             for i in range(len(t)):
                 update(m, data)
-                update(plate, item)
+                if not move.retain:
+                    update(plate, item)
                 if data.nefc:
                     raise ArithmeticError("Smooth reference needs contact feedback")
                 if i % stride == 0:
@@ -245,9 +265,18 @@ def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
                 z["com"][i] = data.subtree_com[1]
                 z["spin"][i] = data.subtree_angmom[1]
                 z["velocity"][i] = data.subtree_linvel[1]
-                z["momentum"][i] = conserved(m, data) + conserved(plate, item)
+                z["momentum"][i] = conserved(m, data)
+                if move.retain:
+                    pos, vel = held(m, data)
+                    z["shield"][i], z["twist"][i] = pos, vel
+                    for name, part in (("com", pos), ("velocity", vel)):
+                        z[name][i] = (r.mass * z[name][i] - shield_mass * part[:3]) / (
+                            r.mass - shield_mass
+                        )
+                else:
+                    z["momentum"][i] += conserved(plate, item)
+                    z["shield"][i], z["twist"][i] = item.qpos, item.qvel
                 z["integrals"][i] = motor.total
-                z["shield"][i], z["twist"][i] = item.qpos, item.qvel
                 z["u"][i] = motor.levels
                 if i == len(t) - 1:
                     break
@@ -263,7 +292,8 @@ def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
                     if motor.sub != 4:
                         raise ArithmeticError("Expected RK4")
                     z["tau"][i] = motor.tau
-                mj.mj_step(plate, item)
+                if not move.retain:
+                    mj.mj_step(plate, item)
             if data.warning.number.any() or item.warning.number.any():
                 raise ArithmeticError("Integration warning")
         finally:
@@ -282,7 +312,7 @@ def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
 def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
     t = z["t"]
     dt = t[1]
-    j = round(move.release / dt)
+    j = round((move.release or 0.0) / dt)
     h = round(move.handoff / dt)
     r = plants[1]
     q = z["qpos"][:, 7:]
@@ -298,7 +328,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
     side = norm(delta - along[:, None] * FORWARD)
     speed = norm(z["velocity"])
     cost = I[:, 9] / EXHAUST_SPEED
-    held = np.arange(len(t)) < j
+    latched = (np.arange(len(t)) < j) | move.retain
     left = fk(pair[1].plant.joints, q)["fore_l"][1][:, :, 0]
     pointing = R.apply(left)
     angle = np.arctan2(norm(np.cross(pointing, FORWARD)), pointing @ FORWARD) / D2R
@@ -314,7 +344,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
         error=err,
         omega=omega,
         fuel=cost,
-        latched=held,
+        latched=latched,
         lit=lit,
         pointing_deg=angle,
     )
@@ -325,7 +355,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
         mode=mode,
         config=asdict(move),
         dt_s=dt,
-        release_s=t[j],
+        release_s=move.release,
         turn_start_s=t[h],
         turn_end_s=t[ib] - SETTLE_S,
         ignition_s=t[ib] if ic > ib else None,
@@ -404,7 +434,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
         np.testing.assert_allclose(impulses.sum() / EXHAUST_SPEED, cost[-1], atol=1.0e-7)
         metrics["numerical_pass"] = bool(
             max(metrics[k] for k in ("balance_J", "balance_Ns", "balance_Nms")) < 0.1
-            and max(early["release_error"].values()) < 1.0e-5
+            and (move.retain or max(early["release_error"].values()) < 1.0e-5)
             and reserve > 0
             and not motor.range_excess
             and metrics["peak_torque_ratio"] <= 1.0
@@ -481,10 +511,11 @@ def counterfactual(pair, plants, drive, move, dt, trim, initial, q, early, mode)
 def run(move, folder, source=UNPACKED, *, steps=(0.002, 0.001), save=True, compare=True):
     """Calibrate and independently replay one motion at each integration step."""
     folder.mkdir(parents=True, exist_ok=True)
-    pair, plants, drive = rig(folder)
+    pair, plants, drive = rig(folder, retain=move.retain)
+    active = pair[0] if move.retain else pair[1]
     if not set(move.closed).issubset(plants[1].names):
         raise ValueError("Invalid inhibit list")
-    trim = solve_trim(pair[1], plants[1], drive)
+    trim = solve_trim(active, plants[1], drive)
     write(folder / "trim.json", trim)
     write(folder / "input.json", asdict(move))
     survey = Survey(source, "rifle", pair[0], plants[0]) if source else None
@@ -492,15 +523,26 @@ def run(move, folder, source=UNPACKED, *, steps=(0.002, 0.001), save=True, compa
     for k, dt in enumerate(steps):
         initial, early, q = release(pair, plants, move, dt)
         z, motor, ib, ic = fly(plants, drive, trim, move, dt, initial, q)
-        event = check_event(pair, z, round(move.release / dt))
+        event = None if move.retain else check_event(pair, z, round(move.release / dt))
         row = measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, "hybrid")
         row.update(geometry(pair, drive, z, row, survey))
         if not k:
             path = folder / "flight.npz"
             if save and row["strict_pass"]:
                 np.savez_compressed(path, **z)
-                write(folder / "event.json", event)
-                final = record_state(pair[1], z, -1)
+                if event:
+                    write(folder / "event.json", event)
+                else:
+                    (folder / "event.json").unlink(missing_ok=True)
+                # The state solver requires the *whole* active vehicle COM.
+                # Recombine the benchmark mass and the attached plate before
+                # its independent reconstruction from qpos and qvel.
+                state = dict(z, H=z["spin"])
+                if move.retain:
+                    alpha = row["shield_kg"] / row["gross_kg"]
+                    state["com"] = (1 - alpha) * z["com"] + alpha * z["shield"][:, :3]
+                    state["velocity"] = (1 - alpha) * z["velocity"] + alpha * z["twist"][:, :3]
+                final = record_state(active, state, -1)
                 final["nozzle_axes"] = trim["axes"]
                 write(folder / "final_state.json", final)
             else:
@@ -604,12 +646,16 @@ def main():
     if opt.case:
         study((moves[opt.case], opt.output / opt.case, opt.archive))
         return
+    export_rigs(opt.output / "rigs")
     jobs = [(m, opt.output / m.name, opt.archive) for m in moves.values()]
     with ProcessPoolExecutor(opt.workers) as pool:
         rows = list(pool.map(study, jobs))
     if {row["name"] for row in rows if row["both_pass"]} != set(CASES):
         raise ArithmeticError("Recheck candidate feasibility before publishing")
     write_rows("summary", rows, opt.output)
+    from .ms_rush_scores import compare
+
+    compare(opt.output, CASES)
 
 
 if __name__ == "__main__":

@@ -45,16 +45,30 @@ def target(tilt=TILT):
 FORWARD = target().apply(ray(TILT))
 
 
-def rig(folder):
+def rig(folder, *, retain=False):
     spec = Trial()
     pair = tuple(
         assemble(SABER_PROFILE, right_hand=spec.hand, left_shield_kg=m, physical=True)
         for m in (spec.shield_kg, None)
     )
     shield = free_plate(pair[0].plant.parts["fore_l"][-1], folder)
-    retained = pair[1].vehicle("native", blocked=FLIGHT["rx78"][2])
-    drive = MainDrive(retained, validate(pair[1], {}))
+    active = pair[0] if retain else pair[1]
+    retained = active.vehicle("native", blocked=FLIGHT["rx78"][2])
+    drive = MainDrive(retained, validate(active, {}))
     return pair, (pair[0].vehicle("native"), retained, shield), drive
+
+
+def export_rigs(folder):
+    """Export the two mass distributions and the independently moving shield."""
+    from .build import urdf
+    from .ms_audit import contact_file
+
+    folder.mkdir(parents=True, exist_ok=True)
+    pair, _, _ = rig(folder)
+    for label, craft in zip(("loaded", "retained"), pair, strict=True):
+        p = craft.plant
+        urdf("rx78_" + label, p.blocks, p.ports, folder / (label + ".urdf"), table=p.joints)
+        contact_file(craft, folder / (label + ".xml"))
 
 
 def aim_hand(plant, direction):

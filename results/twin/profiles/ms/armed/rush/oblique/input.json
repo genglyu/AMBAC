@@ -13,5 +13,6 @@
   "lift": [],
   "spin_weight": 0.001,
   "side_N": 0.0,
-  "side_weight": 0.25
+  "side_weight": 0.25,
+  "retain": false
 }
