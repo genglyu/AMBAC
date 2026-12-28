@@ -68,7 +68,7 @@ def check(browser, archive=None, private=False, capture=False):
     snapshots.update(read(DATA / "retimed/samples.json"))
     assert len(variants) == 13 and len(snapshots) == len(variants) + len(ACTS)
     tasks = [(k, None, k) for k in ACTS] + [(v["name"], v["turn_s"], v["id"]) for v in variants]
-    drawing = ("draw", "powered")
+    drawing = ("draw", "powered", "quick")
     for name in drawing:
         tasks.append((name, None, name))
         snapshots[name] = read(FOLDER / name / "samples.json")
@@ -87,7 +87,7 @@ def check(browser, archive=None, private=False, capture=False):
         unlock = row["release_s"]
         z = {key: np.asarray(v) for key, v in snapshots[label].items()}
         assert len(z["t"]) == (
-            16 if name == "powered" else 15 if name == "draw" else 6 if unlock is None else 9
+            16 if "overlap" in row else 15 if name == "draw" else 6 if unlock is None else 9
         )
         if (root / "flight.npz").is_file():
             with np.load(root / "flight.npz") as raw:
@@ -102,10 +102,13 @@ def check(browser, archive=None, private=False, capture=False):
             assert item["turn"] == row["config"]["turn_s"]
             assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
             assert item["lit"] == z["lit"][i]
+            settled = row.get("overlap", {}).get("trim_s", row["ignition_s"])
+            assert item["settled"] == (t >= settled - 1e-8)
             if name in drawing:
                 assert item["grasped"] == z["grasped"][i]
                 assert item["grasped"] == (t >= row["pickup"]["grasp_s"] - 1e-9)
             assert plate["free"] != z["latched"][i]
+            assert ("盾已分离" in loc("#gear-hint").text_content()) == plate["free"]
             if not plate["free"]:
                 assert max(plate["error"], plate["turn"]) < 1.0e-5
             np.testing.assert_allclose(item["world"], z["qpos"][i, :3], atol=1.0e-6)
@@ -172,20 +175,30 @@ def check(browser, archive=None, private=False, capture=False):
             loc("#dash-compare summary").click()
             assert not loc("#dash-tune").is_visible() and loc("#dash-ready").is_visible()
             loc("#dash-distance").select_option("30")
-            assert loc("#dash-scores button").count() == 2
+            assert loc("#dash-scores button").count() == 3
+            assert "-1.140" in loc("#dash-scores [data-name=powered]").text_content()
             loc("#dash-ready").check()
             assert (
-                loc("#dash-scores button").count() == 1
-                and loc("#dash-recommend").get_attribute("data-ref") == "draw"
+                loc("#dash-scores button").count() == 2
+                and loc("#dash-recommend").get_attribute("data-ref") == "quick"
             )
+            assert "0.117" in loc("#dash-scores [data-name=quick]").text_content()
+            loc("#dash-scores [data-name=quick]").click()
+            state = json.loads(stage.get_attribute("data-rush"))
+            assert state["lit"] and state["settled"] and abs(state["distance"] - 30) < 0.03
             loc("#dash-distance").select_option("60")
-            assert loc("#dash-scores button").count() == 2
+            assert loc("#dash-scores button").count() == 3
             for other in drawing:
                 loc(f"#dash-scores button[data-name={other}]").click()
                 state = json.loads(stage.get_attribute("data-rush"))
                 assert state["lit"] and state["grasped"] and abs(state["distance"] - 60) < 0.04
             loc("#dash-ready").uncheck()
             loc("#dash-compare summary").click()
+        if name == "quick":
+            shot("rack", row["pickup"]["clear_s"], "quick_pull")
+            shot("hull", row["blade_s"], "quick_lit")
+            shot("hull", row["t30_s"], "quick_gate")
+            shot("tail", row["overlap"]["foot_time_s"], "quick_foot")
         if name == "draw":
             loc("#framing").select_option("rack")
             for t, kind in ((3.36, "reach"), (4.24, "grip"), (5.24, "pull")):
@@ -261,7 +274,7 @@ def check(browser, archive=None, private=False, capture=False):
     print(
         "Checked",
         len(checks),
-        "samples, nineteen pre-gripped and two rack trajectories, six booster valves and three crossings offline.",
+        "samples, nineteen pre-gripped and three rack trajectories, six booster valves and three crossings offline.",
     )
     page.close()
 

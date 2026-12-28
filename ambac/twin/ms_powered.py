@@ -53,6 +53,7 @@ class Powered(Draw):
     inhibit_after_grip: tuple = ("rcs_outside_r", "rcs_front_l")
     schedule: bool = True
     rebalance: bool = True
+    arm_ramp_s: float = 0.0
 
     def __post_init__(self):
         super().__post_init__()
@@ -61,12 +62,37 @@ class Powered(Draw):
             and 0 <= self.compensation <= 1.0
             and self.pull_s + self.turn_s + SETTLE_S < BURN_S
             and self.reach_s >= GIMBAL_S
+            and 0 <= 2 * self.arm_ramp_s <= self.turn_s
+            and abs(self.arm_ramp_s / PERIOD - round(self.arm_ramp_s / PERIOD)) < 1e-8
         ):
             raise ValueError("Invalid leg limits or timing for concurrent pickup")
 
 
 def case():
     return Powered("powered", 3.0, bias(42, 0.08), closed=SIDE, side_N=-1900.0, side_weight=2.2)
+
+
+def quick():
+    """Same release, reach, grip and ignition. Require trim before 30 m."""
+    return replace(case(), name="quick", pull_s=0.76, turn_s=2.04, arm_ramp_s=0.44)
+
+
+def arm_progress(t, duration, ramp):
+    """C2 arm motion with cubic velocity ramps and a constant-speed middle.
+
+    Each ramp covers half the distance of an equal interval at top speed.
+    Position, velocity and acceleration use seconds on every sampling grid.
+    """
+    if not (np.isfinite(duration) and 0 < 2 * ramp <= duration):
+        raise ValueError("An arm ramp must fit twice in the available swing")
+    x = np.clip(t, 0.0, duration)
+    s = np.minimum(x, duration - x)
+    u = np.clip(s / ramp, 0.0, 1.0)
+    speed = 1.0 / (duration - ramp)
+    y = speed * (ramp * (u**3 - 0.5 * u**4) + np.maximum(0.0, s - ramp))
+    v = speed * u**2 * (3 - 2 * u)
+    a = speed * 6 * u * (1 - u) / ramp * np.sign(0.5 * duration - x)
+    return np.where(x < 0.5 * duration, y, 1 - y), v, a
 
 
 def support(h, move):
@@ -213,6 +239,16 @@ def reference(p, q0, q, legs, move, t):
     else:
         a = path(p, q0, t, move.pull_s)
         b = transition(a.q[-1], q, move.turn_s, t - move.pull_s)
+        if move.arm_ramp_s:
+            # The path in arm joint space is unchanged. Leave the right arm
+            # and both legs on the quintic used to balance the body.
+            left = slice(0, 6)
+            start = a.q[-1, left]
+            delta = q[left] - start
+            y, v, acc = arm_progress(t - move.pull_s, move.turn_s, move.arm_ramp_s)
+            b.q[:, left] = start + y[:, None] * delta
+            b.dq[:, left] = v[:, None] * delta
+            b.ddq[:, left] = acc[:, None] * delta
         mask = t >= move.pull_s
     for field in ("q", "dq", "ddq"):
         getattr(a, field)[mask] = getattr(b, field)[mask]

@@ -194,7 +194,8 @@ async function initialize(){
   let trails,dash,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
   const allPaths=()=>mode==='turn'&&perspective==='world'
   const shieldView=()=>mode==='rush'||mode==='armed'
-  const drawing=()=>mode==='rush'&&['draw','powered'].includes(preset)
+  const hasRack=id=>Object.hasOwn(data.craft.rx78.latest.drawCosts.settled,id)
+  const drawing=()=>mode==='rush'&&hasRack(preset)
   const seconds=()=>mode==='turn'||shieldView()
   const gating=p=>mode==='rush'&&(
     (track.t[frame]>=track.summary.gate&&track.summary.closed.includes(p.name))||
@@ -498,7 +499,8 @@ async function initialize(){
     if(dash){
       const ready=activeSkin&&skin.hasGear&&skin.hasShield
       const item=drawing()?(track.grasped[frame]?'左手已握柄':'刀柄在左肩后'):'左手预握刀柄'
-      put('gear-hint',(ready?'左前臂挂盾':'力学代理')+' · '+item+' 0.25 t · 右手保留步枪 1.5 t · 亮刃无质量')
+      const shield=track.free[frame]?'盾已分离':'左前臂挂盾'
+      put('gear-hint',(ready?'':'力学代理 · ')+shield+' · '+item+' 0.25 t · 右手保留步枪 1.5 t · 亮刃无质量')
     }
     platePose=place(track,frame,pose,mode==='guard'?current.shield:null,current.shieldRig,activeSkin&&skin.hasShield?style:'mechanics')
     if(platePose){
@@ -556,7 +558,8 @@ async function initialize(){
       const lit=track.lit[frame]
       const grasped=track.grasped?.[frame]
       const jets=dash.update(pose,!!activeSkin&&(drawing()||skin.hasGear),boxes.visible,lit,markers,grasped)
-      stage.dataset.rush=JSON.stringify({lit,jets,grasped,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame],turn:track.summary.turn})
+      const settled=track.t[frame]+1e-8>=(track.summary.settled??track.summary.ignition)
+      stage.dataset.rush=JSON.stringify({lit,jets,grasped,settled,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame],turn:track.summary.turn})
     }else delete stage.dataset.rush
     refreshMeasurements()
     if(zoomOn&&chosen){
@@ -717,7 +720,7 @@ async function initialize(){
       if(!Object.hasOwn(current[mode],preset))preset=firstCase(mode)
       const choicesHere=Object.fromEntries(Object.keys(current[mode]).filter(id=>labs[mode][id]).map(id=>[id,['gear','armed'].includes(mode)?gearName(key,id):labs[mode][id]]))
       choices('variants',choicesHere,preset,id=>{
-        const sameMotion=drawing()&&['draw','powered'].includes(id)||mode==='armed'||mode==='guard'&&track.summary.route===current.guard[id].summary.route||mode==='gear'&&!track.summary.still&&id!=='chain'
+        const sameMotion=drawing()&&hasRack(id)||mode==='armed'||mode==='guard'&&track.summary.route===current.guard[id].summary.route||mode==='gear'&&!track.summary.still&&id!=='chain'
         const t=sameMotion?track.t[frame]:0
         preset=id;view()
         if(t)setFrame(timeTo(t))
@@ -932,6 +935,11 @@ async function initialize(){
   if(Object.hasOwn(names,params.get('craft')))key=params.get('craft')
   if(Object.hasOwn(scenes,params.get('view')))mode=params.get('view')
   if(params.has('case'))preset=params.get('case')
+  if(mode==='rush'&&['30','60','100'].includes(params.get('gate'))){
+    el('dash-distance').value=params.get('gate')
+    el('dash-ready').checked=drawing()&&params.get('ready')==='1'
+    el('dash-compare').open=true
+  }
   if(mode==='rush'&&params.has('turn')){
     const v=data.craft.rx78.latest.dashCosts.catalog.find(d=>d.name===preset&&d.turn_s===Number(params.get('turn')))
     if(v)timings[preset]=v.id

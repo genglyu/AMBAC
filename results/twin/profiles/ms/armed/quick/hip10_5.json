@@ -1,0 +1,151 @@
+{
+  "hip_limit_deg": 10.5,
+  "attempts": [
+    {
+      "dt_s": 0.002,
+      "strict_pass": false,
+      "first_intersection": {
+        "time_s": 4.24,
+        "kind": "exhaust",
+        "pair": "measured/main_l/foot_l"
+      },
+      "proxy": {
+        "samples": 5021,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 2120
+      },
+      "surface": {
+        "samples": 5021,
+        "contacts": {},
+        "min_gap_m": 0.24572298173232784,
+        "nearest": "fore_l",
+        "nearest_s": 0.5700000000000001,
+        "min_weapon_gap_m": 0.09814523908696385,
+        "shield_weapon_gap_m": 6.105444693514491,
+        "adapter_gap_m": 0.019989610668560854,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.021861446335202275,
+        "min_beam_gap_m": 0.2754936767926009,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2719709530870533,
+        "beam_to_shield_m": 27.16262594104125,
+        "seat_gap_m": 0.3583395194030331,
+        "seat_gap_s": 5.0,
+        "clear": false,
+        "exhaust": {
+          "checks": {
+            "measured": 343701,
+            "supplement": 144661
+          },
+          "hits": {
+            "measured/main_l/foot_l": {
+              "first_s": 4.24,
+              "samples": 623,
+              "last_s": 5.484
+            }
+          },
+          "exposure": {
+            "clear": false,
+            "brief_ok": false,
+            "core_or_protected": false,
+            "peak_fraction": 0.9760000000000003,
+            "jet_s": 1.2460000000000004,
+            "full_s": 1.0668052001299728,
+            "pairs": {
+              "main_l/foot_l": {
+                "first_s": 4.24,
+                "last_s": 5.486000000000001,
+                "seconds": 1.2460000000000004,
+                "longest_s": 1.2460000000000004,
+                "core_s": 0.0,
+                "peak_N": 187819.48251000003,
+                "valve_impulse_Ns": 205293.85310183396
+              }
+            }
+          },
+          "first_hit_s": 4.24
+        }
+      }
+    },
+    {
+      "dt_s": 0.001,
+      "strict_pass": false,
+      "first_intersection": {
+        "time_s": 4.24,
+        "kind": "exhaust",
+        "pair": "measured/main_l/foot_l"
+      },
+      "proxy": {
+        "samples": 10041,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 4240
+      },
+      "surface": {
+        "samples": 10041,
+        "contacts": {},
+        "min_gap_m": 0.245722763029919,
+        "nearest": "fore_l",
+        "nearest_s": 0.5710000000000001,
+        "min_weapon_gap_m": 0.09814523908696397,
+        "shield_weapon_gap_m": 6.10544469357513,
+        "adapter_gap_m": 0.019989374529330327,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520168,
+        "min_beam_gap_m": 0.2754936767924256,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2719709530870527,
+        "beam_to_shield_m": 27.162626075096806,
+        "seat_gap_m": 0.3583395196605555,
+        "seat_gap_s": 5.0,
+        "clear": false,
+        "exhaust": {
+          "checks": {
+            "measured": 686221,
+            "supplement": 288143
+          },
+          "hits": {
+            "measured/main_l/foot_l": {
+              "first_s": 4.24,
+              "samples": 1245,
+              "last_s": 5.484
+            }
+          },
+          "exposure": {
+            "clear": false,
+            "brief_ok": false,
+            "core_or_protected": false,
+            "peak_fraction": 0.9760000000000003,
+            "jet_s": 1.245,
+            "full_s": 1.0658292028467184,
+            "pairs": {
+              "main_l/foot_l": {
+                "first_s": 4.24,
+                "last_s": 5.485,
+                "seconds": 1.245,
+                "longest_s": 1.245,
+                "core_s": 0.0,
+                "peak_N": 187819.48251000003,
+                "valve_impulse_Ns": 205106.0341421302
+              }
+            }
+          },
+          "first_hit_s": 4.24
+        }
+      }
+    }
+  ]
+}

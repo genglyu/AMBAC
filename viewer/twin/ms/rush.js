@@ -122,7 +122,7 @@ export function rankDashes(data,labels,active,timings,play){
         (!data.draw||!ready.checked||d.time_s>=data.settled[d.name]))
       .map(d=>({...d,cost:[d.time_s,d.fuel_kg,d.work_kJ]}))
     scores.replaceChildren()
-    eligible.textContent=candidates.length+' / '+options.length+' 条轨迹符合要求。'+(data.draw?'只比较同样从背包取刀的两条轨迹。点火时刻从动作开始计时。':adjust?'每种动作只列得分最低的已验证时长。':'按各动作当前的回转时长比较。')
+    eligible.textContent=candidates.length+' / '+options.length+' 条轨迹符合要求。'+(data.draw?'同一起姿从背包取刀。余量为过线时刻减刀臂配平时刻，负值说明过线时尚未配平。':adjust?'每种动作只列得分最低的已验证时长。':'按各动作当前的回转时长比较。')
     if(data.draw&&options.some(d=>d.time_s<data.settled[d.name]))
       eligible.textContent+='边抽边冲通过 30 米时，刀臂还在前摆，光束尚未点亮。'
     if(!total||!candidates.length){
@@ -134,7 +134,7 @@ export function rankDashes(data,labels,active,timings,play){
     for(const row of candidates)row.loss=row.cost.reduce((sum,v,j)=>sum+weight[j]*(v-low[j])/data.scales[j],0)/total
     candidates.sort((a,b)=>a.loss-b.loss)
     const best=candidates[0]
-    recommend.textContent=distance.value+' 米 · '+labels[best.name]+(data.draw?' · 点火 ':' · 回转 ')+fixed(best.turn_s)+' s'
+    recommend.textContent=distance.value+' 米 · '+labels[best.name]+(data.draw?' · 配平余量 '+fixed(best.time_s-data.settled[best.name],3):' · 回转 '+fixed(best.turn_s))+' s'
     recommend.dataset.ref=best.name
     function add(row,values){
       for(const word of values){
@@ -142,7 +142,7 @@ export function rankDashes(data,labels,active,timings,play){
       }
       scores.appendChild(row)
     }
-    add(document.createElement('div'),['动作',data.draw?'点火 s':'回转 s','用时 s','kg','kJ','偏移 m','得分'])
+    add(document.createElement('div'),['动作',data.draw?'余量 s':'回转 s','用时 s','kg','kJ','偏移 m','得分'])
     const seen=new Set()
     for(const c of candidates){
       if(seen.has(c.name))continue
@@ -151,7 +151,7 @@ export function rankDashes(data,labels,active,timings,play){
       node.type='button';node.dataset.name=c.name;node.dataset.turn=fixed(c.turn_s)
       node.setAttribute('aria-pressed',c.name===active&&(timings[active]||'')===c.id)
       node.onclick=()=>play(c.name,c.id,c.time_s)
-      add(node,[labels[c.name],fixed(c.turn_s),fixed(c.time_s,3),fixed(c.fuel_kg,1),fixed(c.work_kJ,1),fixed(c.cross_m,3),fixed(c.loss,3)])
+      add(node,[labels[c.name],data.draw?fixed(c.time_s-data.settled[c.name],3):fixed(c.turn_s),fixed(c.time_s,3),fixed(c.fuel_kg,1),fixed(c.work_kJ,1),fixed(c.cross_m,3),fixed(c.loss,3)])
     }
   }
   for(const n of [...knobs,distance,remove,limit,tune,ready])n.oninput=update

@@ -500,13 +500,16 @@ def armed_samples(item, action):
     return frames
 
 
+DRAW_ACTIONS = ("draw", "powered", "quick")
+
+
 def rush_samples(name, *, variant=None):
     """Keep every valve boundary and denser launch and latch samples."""
     from .ms_armed import DURATION, local_shield
 
     src_dir = FOLDER / "armed/rush"
     root = src_dir / "retimed" / variant if variant else src_dir / name
-    if name in ("draw", "powered"):
+    if name in DRAW_ACTIONS:
         root = src_dir.parent / name
     a = read(root / "result.json")
     b = read(root / "refined.json")
@@ -735,7 +738,7 @@ def revised(key, base):
             rest=dict(rotation=R.tolist(), translation_m=x.tolist()),
             boxes={link: palm.parts[link][:1] for link in ("fore_l", "palm_l")},
         )
-        drawing = ("draw", "powered")
+        drawing = DRAW_ACTIONS
         for name in drawing:
             data["rush"][name] = rush_samples(name)
         data["drawCosts"] = dict(

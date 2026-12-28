@@ -178,3 +178,65 @@ def test_powered_counterfactuals_and_arm_timing():
         assert local["overlap"]["final_cross_speed_m_s"] > 0.11
         assert main["overlap"]["foot_gap_m"] - alternate["overlap"]["foot_gap_m"] > 0.15
         assert 0 < main["t60_s"] - alternate["t60_s"] < 0.01
+
+
+def test_arm_speed_plateau_has_continuous_derivatives_and_static_ends():
+    from ambac.twin.ms_powered import arm_progress, quick
+
+    m = quick()
+    d, r = m.turn_s, m.arm_ramp_s
+    for x in (-0.04, 0.02, d * 0.5 + 0.04, float("nan")):
+        with pytest.raises(ValueError):
+            replace(m, arm_ramp_s=x)
+    with pytest.raises(ValueError):
+        arm_progress(0, d, 0)
+    t = np.array([-0.1, 0, r, d / 2, d - r, d, d + 0.1])
+    s, v, a = arm_progress(t, d, r)
+    np.testing.assert_allclose(s + s[::-1], 1.0, atol=1e-13)
+    np.testing.assert_allclose(s[[0, 1, -2, -1]], [0, 0, 1, 1])
+    np.testing.assert_allclose(v, np.array([0, 0, 1, 1, 1, 0, 0]) / (d - r), atol=1e-13)
+    np.testing.assert_allclose(a, 0.0, atol=1e-13)
+    t = np.linspace(-0.04, d + 0.04, 21201)
+    s, v, a = arm_progress(t, d, r)
+    np.testing.assert_allclose(np.gradient(s, t), v, atol=1e-7)
+    np.testing.assert_allclose(np.gradient(v, t), a, atol=5e-4)
+
+
+def test_draw_settles_before_30_m_without_relaxing_arm_rates(tmp_path):
+    from ambac.twin.ms_powered import case, quick
+    from ambac.twin.ms_powered import simulate as overlap
+
+    h = hardware(tmp_path)
+    m = quick()
+    assert m.reaction == case().reaction and m.grasp == case().grasp
+    z, r, _ = overlap(h, m, 0.002)
+    detail = r["overlap"]
+    assert r["numerical_pass"] and r["pickup"]["passed"]
+    assert r["ignition_s"] == m.grasp < m.handoff < r["blade_s"] < detail["trim_s"]
+    assert 0.11 < r["t30_s"] - detail["trim_s"] < 0.12
+    assert r["crossings"][0]["cross_m"] < 0.001 and detail["foot_gap_m"] > 0.30
+    assert r["peak_joint_rate_ratio"] < 0.96 and r["peak_torque_ratio"] < 0.42
+    assert detail["control_intervals"] == 72 and r["balance_J"] < 0.01
+    assert z["lit"][np.searchsorted(z["t"], r["t30_s"])]
+    _, over, _ = overlap(h, replace(m, arm_ramp_s=0.0), 0.002)
+    assert not over["numerical_pass"] and over["peak_joint_rate_ratio"] > 1.4
+
+
+def test_near_draw_evidence_separates_mesh_and_rate_tests():
+    from ambac.twin.ms_quick import OUT as near
+
+    if not (near / "hip10_5.json").exists():
+        pytest.skip("Run the near-gate study first")
+    rates = read(near / "rates.json")
+    assert len(rates) == 8
+    for r in rates:
+        assert r["joint"] == "shoulder_pitch_l" and not r["mesh_checked"]
+        assert r["numerical_pass"] == (r["name"] != "compressed")
+        assert r["ready_in_time"] == (r["name"] == "quick")
+    for attempt in read(near / "hip10_5.json")["attempts"]:
+        assert not attempt["strict_pass"]
+        assert attempt["first_intersection"]["pair"] == "measured/main_l/foot_l"
+    for name in ("result", "refined"):
+        r = read(near / f"{name}.json")
+        assert r["strict_pass"] and r["surface"]["clear"] and r["proxy"]["passed"]
+        assert r["t30_s"] > r["overlap"]["trim_s"]

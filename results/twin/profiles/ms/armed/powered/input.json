@@ -25,5 +25,6 @@
     "rcs_front_l"
   ],
   "schedule": true,
-  "rebalance": true
+  "rebalance": true,
+  "arm_ramp_s": 0.0
 }

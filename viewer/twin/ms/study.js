@@ -7,7 +7,7 @@ export const labs={
   turn:{turn:'双手异向',wide:'快速转体',economy:'低耗',split:'高低分离',swap:'交叉换手',failure:'三口失效',redirect:'临时改向',inbound:'收缆改向',reserve:'反向放缆',via:'双手再展开',margin:'20 秒变向'},
   gear:{rifle:true,launcher:true,hilt:true,chain:true,axe:true},
   armed:{rifle:true,launcher:true,hilt:true},
-  rush:{oblique:'斜后抛',side:'正侧抛',back:'甩向机背',gentle:'轻推',drop:'抬臂松盾',keep:'带盾对照',draw:'先取刀',powered:'边抽边冲'},
+  rush:{oblique:'斜后抛',side:'正侧抛',back:'甩向机背',gentle:'轻推',drop:'抬臂松盾',keep:'带盾对照',draw:'先取刀',powered:'边抽边冲',quick:'近距配平'},
   trim:{screen:'复合制动',spin:'消除自旋',brief:'允许短时擦流',deployed:'展开后舱'},
   guard:{ambac:'全身补偿',isolated:'只动左臂',rcs:'姿态喷口补偿',branch:'肩甲两轴 · 全身',branch_rcs:'肩甲两轴 · 喷口'},
   tether:{dual:'双手 24 m',left:'仅左手',economy:'低耗',quick:'快速',reach:'双手 32 m'}
@@ -26,6 +26,7 @@ const trimNotes={
 }
 export function note(mode,key,id,s){
   if(mode==='rush'){
+    if(id==='quick')return ['短程冲刺，提前稳住刀臂','与边抽边冲一样在 '+fmt(s.grip)+' 秒握柄点火。刀柄出架后，左臂平滑加速、匀速前摆、减速配平。'+fmt(s.settled)+' 秒配平，比通过 30 米早 '+fmt(1000*(s.t30-s.settled),0)+' 毫秒。左脚离盾最近 '+fmt(s.footGap*100,1)+' 厘米。']
     if(id==='powered')return ['握柄点火，推进中抽刀','同样斜后甩盾，伸手时先做小回转。左髋收窄，左右膝分别屈曲约 60° 和 51°。'+fmt(s.grip)+' 秒握柄点火，背包和足底喷口每 40 毫秒调节出力。左脚离盾最近 '+fmt(s.footGap*100,1)+' 厘米。'+fmt(s.settled)+' 秒刀尖指向航线并转为满推，'+fmt(s.t60,3)+' 秒通过 60 米。选择「左肩取刀」近看抽刀。']
     if(id==='draw')return ['斜后抛盾，越肩取刀','左手起初空着。盾向左后方脱开，左腕绕过刀柄，在 '+fmt(s.grip)+' 秒握住它，再沿刀架抽出 '+fmt(s.pull*100,1)+' 厘米。选择「左肩取刀」可近看。用 '+fmt(s.turn)+' 秒转姿并亮刃，背包与足底同时满推，'+fmt(s.t60)+' 秒通过 60 米。腕关节与初始配重均已改变，单列此案。']
     const how={
