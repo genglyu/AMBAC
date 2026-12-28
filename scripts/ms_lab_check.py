@@ -56,7 +56,7 @@ def run(browser, archive=None, capture=False, private=False):
     page.goto(source.as_uri() + "#craft=rx78&view=guard&case=ambac&t=2")
     page.wait_for_selector("#stage[data-ready=true]")
     if archive and not private:
-        page.set_input_files("#zip", str(archive))
+        page.set_input_files("#folder" if archive.is_dir() else "#zip", str(archive.resolve()))
         page.wait_for_selector("#looks [data-value=skin][aria-pressed=true]")
     choose("scenes", "guard")
     for case in ("ambac", "branch", "isolated", "rcs", "branch_rcs"):

@@ -1,2 +1,5 @@
 # Python's CSV writer uses CRLF on every platform. Keep the study tables diffable.
 results/twin/profiles/ms/**/*.csv text eol=lf
+
+# Generated, self-contained offline page with embedded numerical samples and WebGL shaders.
+results/twin/profiles/ms/index.html -diff linguist-generated=true

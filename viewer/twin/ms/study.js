@@ -1,10 +1,12 @@
 import * as T from 'three'
 import {gearName} from './motion.js'
+import {testPlate} from './plate.js'
 
 
 export const labs={
   turn:{turn:'双手异向',wide:'快速转体',economy:'低耗',split:'高低分离',swap:'交叉换手',failure:'三口失效',redirect:'临时改向',inbound:'收缆改向',reserve:'反向放缆',via:'双手再展开',margin:'20 秒变向'},
   gear:{rifle:true,launcher:true,hilt:true,chain:true,axe:true},
+  armed:{rifle:true,launcher:true,hilt:true},
   trim:{screen:'复合制动',spin:'消除自旋',brief:'允许短时擦流',deployed:'展开后舱'},
   guard:{ambac:'全身补偿',isolated:'只动左臂',rcs:'姿态喷口补偿',branch:'肩甲两轴 · 全身',branch_rcs:'肩甲两轴 · 喷口'},
   tether:{dual:'双手 24 m',left:'仅左手',economy:'低耗',quick:'快速',reach:'双手 32 m'}
@@ -22,6 +24,17 @@ const trimNotes={
   ball:'炮座周围有前、后、左、右四个小圆口。后向排气受上方组件遮挡，保留其几何位置并封阀。蓝色小口为上一版的几何候选。'
 }
 export function note(mode,key,id,s){
+  if(mode==='armed'){
+    const action={
+      standard:'保留上臂 53° 内旋限制，用较短的护胸路线后大力甩盾。',
+      throw:'在甩臂中点开锁，盾牌向左飞出，机身获得向右的速度。',
+      gentle:'把机身侧移目标减半，重新求解关节速度，保持同一开锁时刻。',
+      keep:'以大力甩盾的动作挥臂，全程锁住盾。收臂后侧移速度归零。',
+      open:'手臂静止时开锁，没有额外弹射力。两者速度相同，盾仍停在接口旁。'
+    }[s.action]
+    const after=s.braking?'滑行 4 秒后启用喷口制动，避开左侧三条能扫到盾的尾流。刹停耗剂 '+fmt(s.stop.fuel,3)+' kg。':'全程不点火。'
+    return [gearName(key,id)+'与左臂抛盾',action+'右手装备按 1.5 吨估计。左前臂固定 3 吨盾，惯量按均质包围盒计算。护胸时左上臂内旋 '+fmt(-s.twist,1)+'°，盾的实测网格覆盖测试窗 '+fmt(100*s.cover,1)+'%（包围盒 '+fmt(100*s.proxyCover,1)+'%），不能用来估计防护强度。甩臂阶段关节正功 '+fmt(s.stroke,1)+' kJ，滑行时机身速度 '+fmt(s.recoil,2)+' m/s。'+after]
+  }
   if(mode==='turn'){
     const reason=s.via?s.via.direction+(id==='margin'?' 未参与调参。':' 方向。')+fmt(s.update[1])+' 秒接入，用 '+fmt(s.keys[1]-s.update[1],1)+' 秒把速度调整到（'+s.via.velocity.map(v=>fmt(v,3)).join('，')+'）m/s。两手先减速，再放缆，'+fmt(s.via.t)+' 秒通过轴向 '+s.via.offsets.map(x=>fmt(x[0],1)).join('、')+' 米的中间点。左右误差 '+s.via.error.map(e=>fmt(1000*e,2)).join('、')+' 毫米。':
       s.payout?'两手都在回收时，母机在 '+fmt(s.update[1])+' 秒接入新航向，手部关机推迟 '+fmt(s.payout.delay,1)+' 秒。左卷扬在 '+fmt(s.payout.t[0])+' 至 '+fmt(s.payout.t[2])+' 秒重新放出 '+fmt(s.payout.meters)+' 米，保持拉力。此时右侧还在收缆。':
@@ -42,13 +55,23 @@ export function note(mode,key,id,s){
   if(mode==='tether')return ['有线手部的放出与回收',
     '母机锁住双臂，缆绳只传递拉力。退销后用四个矩形口配合卷扬，沿轴向伸出 '+s.reach+' 米并横移 1 米。先回到轴线，再关手部喷口滑入导向套。最后一帧为机械锁合，随后另验了两秒无动力漂移。连线画出两个导缆点之间的弦，线宽已放大。']
   if(mode==='guard')return [id.startsWith('branch')?'肩甲随俯仰与外展，独立于上臂扭转':'肩甲随上臂旋转，盾牌跟随前臂',
-    '左前臂加装 3 吨矩形盾，先外展绕开躯干，再屈肘和转动前臂。左肩双口在 '+fmt(s.clear)+' 秒后均无遮挡。按初始正前方向投影，终点覆盖 2.7 × 4.5 米测试窗的 '+fmt(100*s.cover,1)+'%。'+
+    '这组早期对照保留 3 吨矩形载荷。新盾见「持械抛盾」。先外展绕开躯干，再屈肘和转动前臂。左肩双口在 '+fmt(s.clear)+' 秒后均无遮挡。按初始正前方向投影，终点覆盖 2.7 × 4.5 米测试窗的 '+fmt(100*s.cover,1)+'%。'+
     (id==='ambac'||id==='branch'?'按当前惯量逐步配平角动量，右臂和双腿一同作动，所有喷口关闭。':id==='isolated'?'其余关节保持原角度，机体随之转动，结束时未恢复原朝向。':'其余关节保持原角度，姿态喷口消除转动。该组采用较慢的 10 秒动作。')]
   const check=s?.intercept?'左背包尾流擦过左足。另以 5 ms 步长复算，均匀分布下回传约 '+fmt(s.intercept.uniform_2,3)+' N·s，轴心集中时约 '+fmt(s.intercept.centre_2,3)+' N·s。':''
   return ['修订后的喷口与阀控',trimNotes[key]+(id==='deployed'?'试验性地将后舱展开 48°，再前后微调 12°。':id==='brief'?'允许外缘短暂擦过机体，限制累计阀秒、等效满推时间和峰值。核心区仍禁入，未模拟热传递。'+check:'此工况要求开启的喷口尾流避开机体。')]
 }
 export function phase(mode,z,i){
   const s=z.summary,t=z.t[i]
+  if(mode==='armed'){
+    if(t<s.guard)return '屈肘转盾'
+    if(t<s.guard+s.hold)return '护住胸前'
+    if(t<s.start)return '回到预备位'
+    if(s.braking&&t>=s.end)return t>=s.stop.cut?'制动后滑行':'避盾制动'
+    if(s.action==='open')return z.free[i]?'已开锁 · 同速漂移':'静止待开锁'
+    if(t>=s.time)return s.release?'分离滑行':'带盾静止'
+    if(t===s.mid)return s.release?'开锁离手':'保持锁定'
+    return t<s.mid?'甩臂加速':s.release?'收臂配平':'带盾收臂'
+  }
   if(mode==='gear')return s.still?'静态标尺':t>=s.time?'无动力保持':t>=s.route?'停止作动':'抬起右臂'
   if(mode==='turn'){
     const a=s.schedule
@@ -95,6 +118,9 @@ export function grazing(z,i){
 }
 export function stops(mode,z){
   const s=z.summary
+  if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(s.action==='open'?[]:[[s.nearest,'最近点']]),
+    [s.mid,s.release?'开锁':'保持锁定'],[s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
+    ...(s.braking?[[s.stop.cut,'关阀'],[z.t.at(-1),'结束']]:[])].sort((a,b)=>a[0]-b[0])
   if(mode==='turn'){
     const {l,r}=s.schedule
     return [[l.start,'点火'],[r.hold,'右驻留'],[l.hold,'左驻留'],...(s.update?[[s.update[0],'新指令'],[s.update[1],'接入']]:[]),[r.retract,'右收缆'],[l.retract,'左收缆'],
@@ -112,6 +138,16 @@ export function stops(mode,z){
 }
 export function measures(mode,z,i,selected){
   const s=z.summary
+  if(mode==='armed'){
+    const signed=n=>fmt(Math.abs(n)<.0005?0:n,3)
+    return [['机身 Y 速度',signed(z.coreY[i]),'m/s'],['盾 Y 速度',signed(z.shieldY[i]),'m/s'],[
+      ['左臂锁扣',z.free[i]?'已开锁':'锁定'],['护胸投影覆盖率',fmt(100*s.cover,1)+'%'],['机身偏转 / 盾自旋',fmt(z.angle[i],2)+'° / '+fmt(z.shieldSpin[i],1)+'°/s'],
+      ['盾至机体及装备（除锁扣）',fmt(z.gap[i],3)+' m'],
+      ['肩口畅通 · 左 / 右',z.clear[i].slice(0,2).filter(Boolean).length+' / '+z.clear[i].slice(2).filter(Boolean).length+'（各 2）'],
+      ['左肘 / 前臂旋转',fmt(z.q[i][3]*180/Math.PI,1)+'° / '+fmt(z.q[i][4]*180/Math.PI,1)+'°'],
+      ['累计关节正功',fmt(z.work[i],1)+' kJ'],['累计推进剂',fmt(z.fuel[i],3)+' kg']
+    ]]
+  }
   if(mode==='turn'){
     const l=z.lines.l,r=z.lines.r
     return [['母机速度',fmt(z.speed[i],3),'m/s'],['角速度',fmt(z.spin[i],3),'°/s'],[
@@ -160,26 +196,30 @@ export function chart(mode,z,metric='force'){
   const channels=drive?[[z.lines.l.drive.map(x=>-x),'左收缆','m/s'],[z.lines.r.drive.map(x=>-x),'右收缆','m/s']]:
     bend?[[z.lines.l.bend,'左端偏角','°'],[z.lines.r.bend,'右端偏角','°']]:
     mode==='turn'?[[z.lines.l.force,'左缆张力','kN'],[z.lines.r.force,'右缆张力','kN']]:
+    mode==='armed'?[[z.coreY,'机身 Y 速度','m/s'],[z.angle,'机身偏转','°']]:
     mode==='gear'?[[z.work,'关节正功','kJ'],[z.angle,'机身偏转','°']]:
     mode==='tether'?[[z.lines.l.force,'左缆张力','kN'],[z.angle,'姿态偏差','°']]:
     mode==='guard'?[[z.work,'关节正功','kJ'],[z.angle,'机身偏转','°']]:
     [[z.speed,'质心速度','m/s'],[z.spin,'角速度','°/s']]
   const time=z.t.at(-1),d=document.querySelector('#trace')
   const colors=[green,yellow]
-  const peak=channels.map(([v])=>Math.max(...v,1e-8))
+  const peak=channels.map(([v])=>Math.max(...v.map(Math.abs),1e-8))
   const common=drive?Math.max(...channels.map(([v])=>Math.max(...v.map(Math.abs)))):bend?20:Math.max(...peak)
-  const y=(x,j)=>drive?32-27*x/common:59-54*x/(mode==='turn'?common:peak[j])
-  const hint=drive?'上收下放 · 中线为零':bend?'两端取较大值 · 上限 20°':''
+  const armed=mode==='armed'
+  const y=(x,j)=>armed?32-27*x/Math.max(j===0?.2:1,peak[j]):drive?32-27*x/common:59-54*x/(mode==='turn'?common:peak[j])
+  const hint=armed?'中线为零 · 虚线为甩臂中点':drive?'上收下放 · 中线为零':bend?'两端取较大值 · 上限 20°':''
   const band=mode==='turn'&&z.summary.payout?.t
   const region=band?'<rect x="'+band[0]*700/time+'" y="0" width="'+(band[2]-band[0])*700/time+'" height="64" fill="#ffcf8c20"/>':''
   d.innerHTML='<div>'+channels.map(([v,n,u],j)=>'<span style="--trace:'+colors[j]+'">'+n+'峰值 '+deg(peak[j])+' '+u+'</span>').join('')+(hint?'<b>'+hint+'</b>':'')+'</div>'+
    '<svg viewBox="0 0 700 64" preserveAspectRatio="none" aria-hidden="true">'+region+
    '<path d="M0,5H700M0,32H700M0,59H700" stroke="#7694a44d"/>'+
+   (armed?'<path d="M'+(z.summary.mid*700/time)+',0v64" stroke="#cad6e0" stroke-dasharray="3 3"/>':'')+
    (drive||bend?'<path d="M0,'+(drive?32:5)+'H700" stroke="'+(drive?'#d0dde2':'#ff9589')+'" stroke-dasharray="4 3"/>':'')+
    channels.map(([v],j)=>'<polyline vector-effect="non-scaling-stroke" stroke-width="1.7" fill="none" stroke="'+colors[j]+'" points="'+v.map((a,i)=>fmt(z.t[i]*700/time,2)+','+fmt(y(a,j),2)).join(' ')+'"/>').join('')+
    '<line id="needle" x1="0" x2="0" y1="0" y2="64" vector-effect="non-scaling-stroke" stroke="#fff" stroke-width="2"/></svg>'
 }
 export function accessories(hull){
+  const flying=testPlate(hull)
   const lines={}
   const lineMaterial=new T.MeshBasicMaterial({color:'#b6eaf1'})
   for (const s of ['l','r']){
@@ -192,7 +232,7 @@ export function accessories(hull){
   shield.add(plate)
   shield.matrixAutoUpdate=false
   hull.add(shield)
-  return function place(z,i,pose,pc){
+  return function place(z,i,pose,pc,rig,style){
     for(const [s,line]of Object.entries(lines)){
       const g=z?.lines?.[s]
       line.visible=!!g
@@ -209,13 +249,14 @@ export function accessories(hull){
         line.scale.x=line.scale.z=1
       }
     }
-    shield.visible=!!pc
-    if(pc){
+    shield.visible=!!pc&&!z?.plate
+    if(shield.visible){
       shield.matrix.copy(pose.get('fore_l'))
       shield.matrixWorldNeedsUpdate=true
       plate.scale.copy(vec(pc.size))
       plate.position.copy(vec(pc.center))
     }
+    return flying(z,i,pose,rig,style)
   }
 }
 

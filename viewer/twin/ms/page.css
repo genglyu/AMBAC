@@ -185,5 +185,15 @@ aside{padding:16px}
 #paths span:last-child:before{background:#ff8974}
 
 .metric{font-size:12px;display:flex;gap:6px;align-items:center}
-.metric select{color:var(--ink);font:inherit;line-height:1.4;cursor:pointer;border-radius:5px;padding:4px 6px;border:1px solid var(--stroke);background:#f5f9fa}
-.metric select:focus-visible{outline:3px solid #39a9b7;outline-offset:2px}
+.metric select,#framing{color:var(--ink);font:inherit;line-height:1.4;cursor:pointer;border-radius:5px;padding:4px 6px;border:1px solid var(--stroke);background:#f5f9fa}
+.metric select:focus-visible,#framing:focus-visible{outline:3px solid #39a9b7;outline-offset:2px}
+
+/* Study inputs and the synchronized release controls */
+.sources{gap:7px}
+#open-folder{display:flex;align-items:center;gap:7px;font-size:14px;color:#152f3d;background:#a3ebd7;border:1px solid transparent;padding:7px 14px}
+#open-folder:hover{background:#cefff0}
+#brake-label{font-size:13px;display:inline-flex;gap:5px;align-items:center;color:#335061;cursor:pointer}
+#brake-label input{accent-color:var(--accent)}
+#action button[aria-pressed=true]{color:white;background:#236f65}
+#gear-options:has(#action:not([hidden])) #gear-hint{width:100%}
+@media(max-width:550px){#open-folder,#open{font-size:12px;padding:6px 7px}#open-folder svg{display:none}.sources{gap:4px}#action{gap:3px}#action button{padding:7px 6px}#gear-options{gap:6px}}

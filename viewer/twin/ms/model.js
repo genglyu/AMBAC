@@ -95,7 +95,39 @@ export async function inflate(bytes,format) {
 }
 export const sha=async(bytes)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
 
-// Only the byte-verified body and hand equipment GLBs are read. The original animation
+// Browser folder selection returns one common root and relative member paths.
+// Only read the body, gear and shield GLBs listed in the survey.
+export async function directory(files,dataset){
+  const entries=new Map(), cache=new Map()
+  for(const f of files){
+    const name=f.webkitRelativePath.split('/').slice(1).join('/')
+    if(entries.has(name))throw Error('发现重复文件名。请直接选择 test-MS-models 文件夹。')
+    entries.set(name,f)
+  }
+  const selected=dataset.craft.rx78.latest.shieldRig
+  if(!entries.has(selected.member)&&entries.has('equipment/RX-78-2.glb')){
+    entries.set(selected.member,entries.get('equipment/RX-78-2.glb'))
+  }
+  for(const vehicle of Object.values(dataset.craft)){
+    for(const meta of [vehicle,vehicle.latest.equipment,vehicle.latest.shieldRig].filter(Boolean)){
+      if(meta===selected&&!entries.has(meta.member))continue
+      const f=entries.get(meta.member)
+      if(!f)throw Error('缺少 '+meta.member+'。请直接选择 test-MS-models 文件夹。')
+      if(f.size>90*1024*1024)throw Error('文件大小与标定不符。')
+      const buf=await f.arrayBuffer()
+      if(await sha(buf)!==(meta.sha256||meta.hash))throw Error(meta.member+' 与标定文件不符。')
+      cache.set(meta.member,buf)
+    }
+  }
+  return {folder:true,hasGear:k=>!!dataset.craft[k].latest.equipment,
+    readShield:cache.has(selected.member)?async()=>cache.get(selected.member).slice(0):null,
+    async read(k,gear=false){
+    const c=dataset.craft[k]
+    return cache.get((gear?c.latest.equipment:c).member).slice(0)
+  }}
+}
+
+// Only the byte-verified body, hand equipment and shield GLBs are read. The original animation
 // clips, separate skeletons and other archive entries are never requested.
 export async function archive(file,dataset) {
   if(file.size>90*1024*1024)throw Error("文件与标定包不符，请选原 ZIP 或其中一个 GLB。")
@@ -117,15 +149,26 @@ export async function archive(file,dataset) {
     entries.set(name,{start,size:u32(cursor+20),method:u16(cursor+10)})
     cursor+=46+u16(cursor+28)+u16(cursor+30)+u16(cursor+32)
   }
-  return {hasGear:k=>entries.has(dataset.craft[k].latest.equipment?.member),async read(k,gear=false){
-    const vehicle=dataset.craft[k]
-    const meta=gear?vehicle.latest.equipment:vehicle,item=entries.get(meta.member)
+  const shield=dataset.craft.rx78.latest.shieldRig
+  if(!entries.has(shield.member)&&entries.has('equipment/RX-78-2.glb')){
+    entries.set(shield.member,entries.get('equipment/RX-78-2.glb'))
+  }
+  const extract=async meta=>{
+    const item=entries.get(meta.member)
     if(!item)throw Error("包中没有对应的装备文件。")
     const bytes=buf.slice(item.start,item.start+item.size)
     const payload=item.method===0?bytes:await inflate(bytes,'deflate-raw')
-    if(await sha(payload)!==(gear?meta.sha256:meta.hash))throw Error("所选网格的校验值有变化。")
+    if(await sha(payload)!==(meta.sha256||meta.hash))throw Error("所选网格的校验值有变化。")
     return payload
-  }}
+  }
+  return {
+    hasGear:k=>entries.has(dataset.craft[k].latest.equipment?.member),
+    readShield:entries.has(shield.member)?()=>extract(shield):null,
+    read(k,gear=false){
+      const vehicle=dataset.craft[k]
+      return extract(gear?vehicle.latest.equipment:vehicle)
+    }
+  }
 }
 
 function linkName(k,part){
@@ -209,13 +252,45 @@ export async function bind(k,data,source){
       }
     }
   }
+  const plate=data.latest.shieldRig
+  const plateParts=new Map()
+  let shield,referencePlate,livePlate
+  if(plate&&source.readShield){
+    const bytes=await source.readShield()
+    if(await sha(bytes)!==plate.sha256)throw Error('盾牌与测绘记录不符。')
+    const glb=await new GLTFLoader().parseAsync(bytes,'')
+    shield=glb.scene
+    shield.matrixAutoUpdate=false
+    shield.visible=false
+    shield.traverse(o=>{
+      if(!o.isMesh)return
+      const id=glb.parser.associations.get(o)
+      plateParts.set(id.meshes+'-'+id.primitives,o)
+      o.frustumCulled=false
+      if('metalness'in o.material)o.material.metalness=.12
+    })
+    const socket=byId.get(plate.socket)
+    if(socket?.parent!==byId.get(plate.elbow))throw Error('左前臂挂点层级与测绘记录不符。')
+    const a=plate.scale
+    const scale=new T.Matrix4().set(0,0,a,0, a,0,0,0, 0,a,0,0, 0,0,0,1)
+    referencePlate=mul(translate(plate.mount_to_center_m.map(x=>-x)),scale,translate(plate.origin.map(x=>-x)))
+  }
   const gearPose=(pose,item)=>mul(pose.get('fore_r'),dockTransform({rotation:item.axis,translation_m:item.held_m}))
   function depth(node){let n=0;while(node.parent){node=node.parent;n++}return n}
   binds.sort((a,b)=>depth(a.node)-depth(b.node))
   // The matrices here are rest-to-measured transformations, in body
   // coordinates. Rig nodes without a measured pivot inherit their parent.
-  const rebind=(pose,cant,hands,pointing,mounts,item)=>{
+  const rebind=(pose,cant,hands,pointing,mounts,item,flight)=>{
     selected=item
+    livePlate=null
+    if(shield){
+      shield.visible=!!flight
+      if(flight){
+        livePlate=new T.Matrix4().compose(new T.Vector3().fromArray(flight),new T.Quaternion().fromArray(flight,3).normalize(),new T.Vector3(1,1,1))
+        shield.matrix.copy(mul(group.matrix.clone().invert(),livePlate,referencePlate))
+        shield.matrixWorldNeedsUpdate=true
+      }
+    }
     if(accessory){
       accessory.visible=!!item
       if(item){
@@ -253,6 +328,7 @@ export async function bind(k,data,source){
   })
   // Add the independent asset after collecting body vertex indices.
   if(accessory)group.add(accessory)
+  if(shield)group.add(shield)
   function check(markers,pose,hands){
     const fromWorld=group.parent.matrixWorld.clone().invert()
     let peak=0,count=0,handPeak=0,handCount=0,shoulderPeak=0,shoulderCount=0,roundness=0
@@ -320,7 +396,21 @@ export async function bind(k,data,source){
       peak=Math.max(peak,gripError,gearPeak)
       count+=gearCount
     }
-    return {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError}
+    let plateCount=0,platePeak=0,socketError=0
+    if(livePlate){
+      const sensor=new T.Vector3().setFromMatrixPosition(byId.get(plate.socket).matrixWorld).applyMatrix4(fromWorld)
+      socketError=sensor.distanceTo(V(plate.socket_m).applyMatrix4(pose.get('fore_l')))
+      for(const [i,j,id,x,y,z] of plate.samples){
+        const surface=plateParts.get(i+'-'+j)
+        if(!surface||!surface.visible)throw Error('未找到盾牌测量点')
+        const vertex=surface.getVertexPosition(id,new T.Vector3()).applyMatrix4(surface.matrixWorld).applyMatrix4(fromWorld)
+        platePeak=Math.max(platePeak,vertex.distanceTo(new T.Vector3(x,y,z).applyMatrix4(livePlate)))
+        plateCount++
+      }
+      peak=Math.max(peak,socketError,platePeak)
+      count+=plateCount
+    }
+    return {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError,plateCount,platePeak,socketError}
   }
-  return {group,rebind,check,hasGear:!!accessory}
+  return {group,rebind,check,hasGear:!!accessory,hasShield:!!shield}
 }

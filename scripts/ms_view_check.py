@@ -48,7 +48,7 @@ def run(browser, archive=None, mounted=None, capture=None, private=False):
         )
 
     def load(path):
-        p.set_input_files("#zip", str(path))
+        p.set_input_files("#folder" if path.is_dir() else "#zip", str(path.resolve()))
         p.wait_for_function(
             """()=>document.querySelector('#status').dataset.error==='true'||(document.querySelector('#looks [data-value=skin]').getAttribute('aria-pressed')==='true'&&document.querySelector('#status').textContent.includes('仅在本机'))"""
         )
@@ -76,8 +76,9 @@ def run(browser, archive=None, mounted=None, capture=None, private=False):
     if private:
         loaded = set(p.locator('script[id^="local-"]').evaluate_all("nodes=>nodes.map(e=>e.id)"))
         bodies = {"local-" + k for k in KEYS}
-        assert loaded == bodies or loaded == bodies | {"local-gear-zaku", "local-gear-rx78"}
-        assert "私人副本" in p.locator("#status").inner_text()
+        equipped = bodies | {"local-gear-zaku", "local-gear-rx78"}
+        assert loaded in (bodies, equipped, equipped | {"local-shield-rx78"})
+        assert "本机预载" in p.locator("#status").inner_text()
         assert p.locator('#looks [data-value="skin"]').get_attribute("aria-pressed") == "true"
         assert not p.locator("#show").is_checked()
         verify("zeong private startup")

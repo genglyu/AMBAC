@@ -64,7 +64,7 @@ def check(browser, archive=None, private=False, capture=False):
     p.wait_for_selector("#stage[data-ready=true]")
     assert loc("#stamp").inner_text().startswith("22.20")
     if archive and not private:
-        p.set_input_files("#zip", str(archive))
+        p.set_input_files("#folder" if archive.is_dir() else "#zip", str(archive.resolve()))
         p.wait_for_selector("#looks [data-value=skin][aria-pressed=true]")
     revisions = {
         "redirect": "redirect/v3_w1",
@@ -223,11 +223,16 @@ def check(browser, archive=None, private=False, capture=False):
         verify(key + "_mobile", True)
         p.set_viewport_size({"width": 1440, "height": 1080})
     if archive and not private:
-        with ZipFile(archive) as z:
-            p.set_input_files(
-                "#zip",
-                dict(name="MS-06.glb", mimeType="model/gltf-binary", buffer=z.read("models/MS-06.glb")),
-            )
+        member = "models/MS-06.glb"
+        if archive.is_dir():
+            buf = (archive / member).read_bytes()
+        else:
+            with ZipFile(archive) as z:
+                buf = z.read(member)
+        p.set_input_files(
+            "#zip",
+            dict(name="MS-06.glb", mimeType="model/gltf-binary", buffer=buf),
+        )
         p.wait_for_selector("#looks [data-value=skin][aria-pressed=true]")
         p.wait_for_function(
             "()=>document.querySelector('#status').textContent.includes('已载入本地 MS-06')"

@@ -1,4 +1,4 @@
-"""Bundle the numerical evidence and a local-only user ZIP reader. No mesh data."""
+"""Build the numerical viewer or preload local models from the supplied files."""
 
 import argparse
 import base64
@@ -16,7 +16,7 @@ from . import ROOT
 from .common import D2R, G0, ISP
 from .condition import assemble
 from .design_data import ORDER
-from .ms_inputs import TREE_ID, fingerprint, models_at
+from .ms_inputs import SHIELD_HASH, SHIELD_MEMBER, TREE_ID, WEAPONS_TREE, fingerprint, models_at
 from .ms_model import CANT_DEG, FOLDER, measurements
 from .ms_module import CAP
 from .ms_playback import revised
@@ -292,7 +292,7 @@ def private_copy(archive):
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     target = directory / "index.html"
     before, after = (FOLDER / "index.html").read_bytes().split(b"<!-- LOCAL_MODELS -->")
-    if fingerprint(archive) not in {*measurements()["source_archives"], TREE_ID}:
+    if fingerprint(archive) not in {*measurements()["source_archives"], TREE_ID, WEAPONS_TREE}:
         raise ValueError("Expected the surveyed model folder or ZIP")
     with models_at(archive) as z, TemporaryDirectory(dir=directory) as tmp:
         path = Path(tmp) / target.name
@@ -315,10 +315,32 @@ def private_copy(archive):
                 f.write(f'<script type="application/octet-stream" id="local-gear-{key}">'.encode())
                 f.write(base64.b64encode(buf))
                 f.write(b"</script>\n")
+            if SHIELD_MEMBER in z.namelist():
+                buf = z.read(SHIELD_MEMBER)
+                if hashlib.sha256(buf).hexdigest() != SHIELD_HASH:
+                    raise ValueError("Shield does not match the measured mounting")
+                f.write(b'<script type="application/octet-stream" id="local-shield-rx78">')
+                f.write(base64.b64encode(buf))
+                f.write(b"</script>\n")
             f.write(after)
         path.chmod(0o600)
         path.replace(target)
     print("Private model viewer:", target)
+
+
+def encode_path(points):
+    """Use third differences in integer nanometres for smooth recorded paths.
+
+    Each intermediate sum is an exact JS integer. Preserve every digit
+    exported by the playback sampler instead of quantizing the paths again.
+    """
+    raw = np.asarray(points)
+    fixed = np.rint(raw * 1e9).astype(np.int64)
+    if abs(fixed).max() >= 2**49 or not np.array_equal(fixed / 1e9, raw):
+        raise ValueError("Path precision would change")
+    for _ in range(3):
+        fixed = np.diff(fixed, axis=0, prepend=0)
+    return fixed.tolist()
 
 
 def encode_wire_frames(data):
@@ -333,6 +355,17 @@ def encode_wire_frames(data):
                     raise ValueError("Nozzle precision would change")
                 matrix = absolute.reshape(len(raw), -1)
                 track[field] = np.diff(matrix, axis=0, prepend=0).tolist()
+            for side, points in track.get("pods", {}).items():
+                track["pods"][side] = encode_path(points)
+            for line in track.get("lines", {}).values():
+                for field in ("start", "end"):
+                    line[field] = encode_path(line[field])
+            if "tracks" in track:
+                track["tracks"] = [encode_path(points) for points in track["tracks"]]
+    for item in data["craft"].get("rx78", {}).get("latest", {}).get("armed", {}).values():
+        for track in item.values():
+            for key in ("q", "base", "world", "plate"):
+                track[key] = encode_path(track[key])
     return data
 
 
@@ -344,7 +377,17 @@ def main():
         metavar="SOURCE",
         help="Also create a private ready-to-open page with the five local models",
     )
+    p.add_argument(
+        "--preload-only",
+        action="store_true",
+        help="Use the existing numerical viewer and the unpacked models from the checkout",
+    )
     a = p.parse_args()
+    if a.preload_only:
+        from .ms_inputs import UNPACKED
+
+        private_copy(a.local or UNPACKED)
+        return
     content = json.dumps(
         encode_wire_frames(export()), ensure_ascii=False, separators=(",", ":"), allow_nan=False
     ).encode()
