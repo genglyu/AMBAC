@@ -297,6 +297,11 @@ def test_gate_departure_constraints_and_measured_exhaust_surfaces():
             assert max(m["jet_frac"], m["speed_frac"], m["torque_frac"]) < 1.00001
             assert max(m["hold_rate_deg_s"], m["hold_error_deg"], m["joint_drift_deg"]) <= 0.001
             assert m["drift_s"] == pytest.approx(2.0)
+            c = m["exit_course"]
+            assert c["radius_normal_m_s2"] * c["min_radius_m"] == pytest.approx(
+                c["radius_speed_m_s"] ** 2
+            )
+            assert c["radius_normal_m_s2"] <= c["normal_accel_m_s2"]
         if r["case"] in FIVE:
             assert r["total_s"] == pytest.approx(25.2)
             assert r["exit_m_s"] == pytest.approx(r["half_exit_m_s"], abs=1.0e-4)
@@ -306,6 +311,23 @@ def test_gate_departure_constraints_and_measured_exhaust_surfaces():
                 np.testing.assert_allclose(z["velocity"][i], [-24, 0, 0], atol=0.00001)
                 assert not z["u"][z["t"] > 25.21].any()
                 assert np.linalg.norm(z["velocity"][-1]) == pytest.approx(r["exit_m_s"], rel=1e-6)
+                # Independently project out tangential acceleration every 40 ms.
+                t = z["t"]
+                interval = 0.04
+                idx = np.rint(np.linspace(11.2, 23.2, 301) / t[1]).astype(int)
+                v = z["velocity"][idx]
+                u = (v[:-1] + v[1:]) / 2
+                speed = np.linalg.norm(u, axis=1)
+                tangent = u / speed[:, None]
+                accel = np.diff(v, axis=0) / interval
+                transverse = accel - tangent * np.sum(accel * tangent, axis=1, keepdims=True)
+                normal = np.linalg.norm(transverse, axis=1)
+                k = np.argmax(normal / speed**2)
+                assert r["radius_time_s"] == pytest.approx(t[idx[k]] + interval / 2)
+                assert r["lateral_at_radius_m_s2"] == pytest.approx(normal[k])
+                assert r["lateral_m_s2"] == pytest.approx(normal.max())
+                assert r["lateral_peak_time_s"] == pytest.approx(t[idx[normal.argmax()]] + interval / 2)
+                assert r["lateral_m_s2"] > r["lateral_at_radius_m_s2"]
     exhaust = read("departures/exhaust")
     flange = [r for r in exhaust if r["test"] == "flange"]
     assert sum(r["fired"] for r in flange) == 43590 and sum(r["hits"] for r in flange) == 0

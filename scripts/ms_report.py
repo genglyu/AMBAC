@@ -523,7 +523,13 @@ def report():
                 NAMES[k],
                 *[
                     f"{r[f]:,.2f}"
-                    for f in ("exit_m_s", "radius_m", "speed_at_radius_m_s", "lateral_m_s2")
+                    for f in (
+                        "exit_m_s",
+                        "radius_m",
+                        "speed_at_radius_m_s",
+                        "lateral_at_radius_m_s2",
+                        "lateral_m_s2",
+                    )
                 ],
                 f"{r['fuel_kg']:,.0f}",
                 f"{r['work_kJ']:.2f}",
@@ -545,8 +551,10 @@ def report():
             marks=[(11.2, "60 m"), (25.2, "关机")],
             height=190,
         )
-        + table(["机体", "末速", "最小半径", "该时速度", "法向加速度", "耗剂 kg", "正功 kJ"], rows)
-        + '<p class="small">速度为 m/s，半径为 m，加速度为 m/s²。半径 ρ = |v|² / a⊥ 取变向段瞬时最小值，速度及法向加速度均在该时刻取样。所有表中轨迹用两档步长复算。</p>'
+        + table(
+            ["机体", "末速", "最小半径", "该时速度", "该时 a⊥", "峰值 a⊥", "耗剂 kg", "正功 kJ"], rows
+        )
+        + '<p class="small">速度为 m/s，半径为 m，加速度为 m/s²。ρ = |v|² / a⊥ 按 40 ms 区间计算。该时速度和法向加速度都取自最小半径处。峰值另取变向段最大值。各轨迹用两档步长复算。</p>'
         + place(
             "retreat",
             "图 8　RX 后退至门点，绿箭头为正在排气。",

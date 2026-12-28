@@ -259,7 +259,11 @@ def measure(plan, rig, name, resolution, *, distance=None, clock=None, output, p
             min_radius_m=float(radius[tight]),
             radius_speed_m_s=float(norm(avg[tight])),
             radius_time_s=float(z["t"][idx[tight]] + DT * 0.5),
+            radius_normal_m_s2=float(side_acc[tight]),
+            # The highest lateral acceleration can occur at a higher speed,
+            # long after the point of maximum trajectory curvature.
             normal_accel_m_s2=float(side_acc.max()),
+            normal_peak_time_s=float(z["t"][idx[side_acc.argmax()]] + DT * 0.5),
             axial_speed_min=float((-v[idx, 0]).min()),
         )
         if name in TIMING:

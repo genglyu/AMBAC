@@ -287,7 +287,10 @@ def one(case):
             exit_m_s=course["final_speed_m_s"],
             radius_m=course["min_radius_m"],
             speed_at_radius_m_s=course["radius_speed_m_s"],
-            lateral_m_s2=course["normal_accel_m_s2"],
+            lateral_at_radius_m_s2=course["radius_normal_m_s2"],
+            radius_time_s=course["radius_time_s"],
+            lateral_m_s2=course["normal_accel_m_s2"],  # peak across the turn
+            lateral_peak_time_s=course["normal_peak_time_s"],
             trim_m_s2=plan.boost,
             fuel_kg=m["fuel_kg"],
             work_kJ=m["work_kJ"],
