@@ -11,12 +11,16 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
+
+from .build import write
 from .flight import PERIOD
 from .ms_armed_mesh import Survey
 from .ms_inputs import UNPACKED
-from .ms_rush import CASES, OUT, SHOULDER, SIDE, fly, geometry, measure, release
+from .ms_rush import CASES, OUT, SHOULDER, SIDE, fly, geometry, measure, release, run, variant_path
 from .ms_rush_plan import rig, solve_trim
-from .ms_rush_scores import crossing
+from .ms_rush_scores import PLANES, crossing, samples
+from .ms_trials import read
 from .state_study import write_rows
 
 TICKS = (-3, -2, -1, 0, 1, 2, 3, 4, 6, 10)
@@ -81,16 +85,46 @@ def test_one(job):
     return row
 
 
+def replay(job):
+    """Reproduce each accepted non-default timing in the normal export path."""
+    item, folder, source = job
+    move = replace(CASES[item["name"]], turn_s=item["turn_s"])
+    dest = variant_path(folder, move)
+    a, b = run(move, dest, source, compare=False)
+    if not a["strict_pass"] or not b["strict_pass"]:
+        raise ArithmeticError(f"Retiming failed independent replay at {dest}")
+    np.testing.assert_allclose(b["t60_s"], item["t60_s"], atol=1e-8, rtol=0)
+    with np.load(dest / "flight.npz") as z:
+        values = [crossing(z, d) for d in PLANES]
+        refs = samples(z, a)
+    for row in values:
+        if abs(row["time_s"] - b[f"t{row['distance_m']}_s"]) > 2e-5:
+            raise ArithmeticError("Retimed first passage has not converged")
+    print(dest.name, round(b["t60_s"], 4), flush=True)
+    return dict(id=dest.name, name=move.name, turn_s=move.turn_s, rows=values), refs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=UNPACKED)
     parser.add_argument("--output", type=Path, default=OUT)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--replay-only", action="store_true", help="Reuse a completed window.json sweep")
     opt = parser.parse_args()
     opt.output.mkdir(exist_ok=True, parents=True)
     with ProcessPoolExecutor(opt.workers) as pool:
-        rows = list(pool.map(test_one, [(*params, opt.archive) for params in variations()]))
-    write_rows("window", rows, opt.output)
+        if opt.replay_only:
+            rows = read(opt.output / "window.json")
+        else:
+            rows = list(pool.map(test_one, [(*params, opt.archive) for params in variations()]))
+            write_rows("window", rows, opt.output)
+        jobs = [(r, opt.output, opt.archive) for r in rows if r["ticks"] and r["status"] == "clear"]
+        catalog, snapshots = zip(*pool.map(replay, jobs), strict=True)
+    write(opt.output / "retimed/catalog.json", catalog)
+    write(
+        opt.output / "retimed/samples.json",
+        {c["id"]: s for c, s in zip(catalog, snapshots, strict=True)},
+    )
 
 
 if __name__ == "__main__":

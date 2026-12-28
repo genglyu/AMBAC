@@ -64,12 +64,20 @@ def check(browser, archive=None, private=False, capture=False):
 
     snapshots = read(DATA / "samples.json")
     assert set(snapshots) == set(ACTS)
-    for name in ACTS:
+    variants = read(DATA / "retimed/catalog.json")
+    snapshots.update(read(DATA / "retimed/samples.json"))
+    assert len(variants) == 13 and len(snapshots) == len(variants) + len(ACTS)
+    tasks = [(k, None, k) for k in ACTS] + [(v["name"], v["turn_s"], v["id"]) for v in variants]
+    for name, duration, label in tasks:
         pick("variants", name)
-        root = DATA / name
+        root = DATA / name if duration is None else DATA / "retimed" / label
+        if duration is not None:
+            assert loc("#dash-turn").is_visible()
+            assert loc("#dash-turn option:disabled").count() == (2 if name == "oblique" else 3)
+            loc("#dash-turn").select_option(f"{duration:.2f}")
         row = read(root / "result.json")
         unlock = row["release_s"]
-        z = {key: np.asarray(v) for key, v in snapshots[name].items()}
+        z = {key: np.asarray(v) for key, v in snapshots[label].items()}
         assert len(z["t"]) == (6 if unlock is None else 9)
         if (root / "flight.npz").is_file():
             with np.load(root / "flight.npz") as raw:
@@ -81,6 +89,7 @@ def check(browser, archive=None, private=False, capture=False):
                     )
         for i, t in enumerate(z["t"]):
             item, plate = sample(t)
+            assert item["turn"] == row["config"]["turn_s"]
             assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
             assert item["lit"] == z["lit"][i]
             assert plate["free"] != z["latched"][i]
@@ -93,7 +102,7 @@ def check(browser, archive=None, private=False, capture=False):
                 [t, z["along"][i], z["speed"][i]],
                 atol=1.0e-5,
             )
-            record = dict(name=name, t=t)
+            record = dict(name=label, t=t)
             if actual:
                 loc("#verify").click()
                 data = loc("#fit").evaluate("n=>({...n.dataset})")
@@ -112,6 +121,8 @@ def check(browser, archive=None, private=False, capture=False):
                     record[k] = float(data[k])
                     assert record[k] < 1.0e-5, record
             checks.append(record)
+        if duration is not None:
+            continue
         shot("both", row["ignition_s"], name)
         if name == "oblique":
             for camera, t, key in (
@@ -136,6 +147,9 @@ def check(browser, archive=None, private=False, capture=False):
         if name == "keep":
             shot("nose", 4.8, "retained")
         loc("#framing").select_option("hull")
+    for name in ("keep", "oblique"):
+        pick("variants", name)
+        loc("#dash-turn").select_option(f"{read(DATA / name / 'result.json')['config']['turn_s']:.2f}")
     loc("#dash-compare summary").click()
     ranks = read(DATA / "crossings.json")
     for width, distance in ((320, 30), (390, 60), (768, 100), (1080, 60)):
@@ -157,6 +171,30 @@ def check(browser, archive=None, private=False, capture=False):
     loc("#dash-scores button[data-name=oblique]").click()
     state = json.loads(stage.get_attribute("data-rush"))
     assert abs(state["distance"] - 60.0) < 0.04
+    loc("#dash-cross").select_option("0.15")
+    assert loc("#dash-scores button").count() == 0
+    assert "没有符合" in loc("#dash-recommend").inner_text()
+    loc("#dash-cross").select_option("0.2")
+    assert loc("#dash-scores button").count() == 1
+    assert loc("#dash-recommend").get_attribute("data-ref") == "side"
+    loc("#dash-cross").select_option("")
+    loc("#dash-m").fill("0")
+    loc("#dash-w").fill("0")
+    loc("#dash-tune").check()
+    assert loc("#dash-scores button").first.get_attribute("data-turn") == "1.60"
+    loc("#dash-scores button").first.click()
+    state = json.loads(stage.get_attribute("data-rush"))
+    assert abs(state["distance"] - 60) < 0.04 and state["turn"] == 1.60
+    loc("#dash-turn").select_option("1.76")
+    assert not loc("#dash-tune").is_checked()
+    assert loc("#dash-recommend").get_attribute("data-ref") == "keep"
+    loc("#dash-must-throw").check()
+    assert loc("#dash-recommend").get_attribute("data-ref") == "oblique"
+    for distance in ("30", "100"):
+        loc("#dash-distance").select_option(distance)
+        loc("#dash-scores button").first.click()
+        state = json.loads(stage.get_attribute("data-rush"))
+        assert abs(state["distance"] - float(distance)) < 0.045
     assert not errors, errors
     pick("scenes", "armed")
     assert stage.get_attribute("data-rush") is None and loc("#dash-compare").is_hidden()
@@ -169,7 +207,7 @@ def check(browser, archive=None, private=False, capture=False):
     print(
         "Checked",
         len(checks),
-        "samples, six trajectories, two grips, six booster valves and three crossings offline.",
+        "samples, nineteen trajectories, two grips, six booster valves and three crossings offline.",
     )
     page.close()
 

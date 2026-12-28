@@ -206,7 +206,8 @@ aside{padding:16px}
 #dash-weights input{display:block;width:100%;margin:7px 0 0}
 #dash-weights output{float:right;font-weight:650;color:var(--accent)}
 #dash-hint{color:var(--muted);font-size:12px;line-height:1.7;margin:8px 0 0}
-#dash-scores>*{display:grid;grid-template-columns:22% repeat(3,16%) 15% 15%;width:100%;text-align:right;padding:7px 10px;font-size:13px;align-items:center}
+#dash-eligible{font-size:12px;color:var(--accent);margin:9px 0 0}
+#dash-scores>*{display:grid;grid-template-columns:19% 13% 14% 14% 14% 13% 13%;width:100%;text-align:right;padding:7px 10px;font-size:13px;align-items:center}
 #dash-scores>div{background:#eff3f5;color:var(--muted)}
 #dash-scores button{border-radius:0;border-bottom:1px solid var(--stroke)}
 #dash-scores button:hover{background:#e7f5f5}
@@ -218,4 +219,6 @@ aside{padding:16px}
  #dash-equal{font-size:12px;padding:6px}
  #dash-weights{gap:8px;font-size:12px}
  #dash-scores>*{font-size:11px;padding:7px 1px}
+ #dash-scores span:first-child{line-height:1.35}
+ #dash-scores button span{font-variant-numeric:tabular-nums}
 }

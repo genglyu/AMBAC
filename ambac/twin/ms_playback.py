@@ -500,14 +500,15 @@ def armed_samples(item, action):
     return frames
 
 
-def rush_samples(name):
+def rush_samples(name, *, variant=None):
     """Keep every valve boundary and denser launch and latch samples."""
     from .ms_armed import local_shield
 
-    root = FOLDER / "armed/rush" / name
+    src_dir = FOLDER / "armed/rush"
+    root = src_dir / "retimed" / variant if variant else src_dir / name
     a = read(root / "result.json")
     b = read(root / "refined.json")
-    if not (a["strict_pass"] and b["strict_pass"]):
+    if not (a["strict_pass"] and b["strict_pass"] and a["name"] == b["name"] == name):
         raise ValueError("Cannot play an unverified dash")
     dt = a["dt_s"]
     with np.load(root / "flight.npz") as src:
@@ -515,8 +516,11 @@ def rush_samples(name):
         ix = np.unique(
             np.r_[
                 np.arange(0, len(t), round(0.04 / dt)),
-                np.arange(0, round(a["turn_start_s"] / dt), round(0.01 / dt)),
-                [round(a[k] / dt) for k in ("blade_s", "ignition_s", "cut_s", "t30_s", "t60_s")],
+                np.arange(0, round(a["turn_start_s"] / dt), round((0.04 if variant else 0.01) / dt)),
+                [
+                    round(a[k] / dt)
+                    for k in ("blade_s", "ignition_s", "cut_s", "t30_s", "t60_s", "t100_s")
+                ],
                 [] if a["release_s"] is None else round(a["release_s"] / dt) + np.arange(-1, 2),
                 len(t) - 1,
             ]
@@ -546,6 +550,8 @@ def rush_samples(name):
         }
     info = dict(
         action=name,
+        turn=a["config"]["turn_s"],
+        variant=variant,
         time=a["cut_s"],
         release=a["release_s"],
         start=a["turn_start_s"],
@@ -679,7 +685,20 @@ def revised(key, base):
         sab = assemble(SABER_PROFILE).plant.data["left_hilt"]
         data["leftHilt"] = sab
         data["rush"] = {name: rush_samples(name) for name in CASES}
-        data["dashCosts"] = dict(scales=SCALES, rows=read(FOLDER / "armed/rush/crossings.json"))
+        runs = FOLDER / "armed/rush"
+        catalog = read(runs / "retimed/catalog.json")
+        data["retimed"] = {r["id"]: rush_samples(r["name"], variant=r["id"]) for r in catalog}
+        data["dashCosts"] = dict(
+            scales=SCALES,
+            rows=read(runs / "crossings.json"),
+            catalog=catalog,
+            baseline={k: track["summary"]["turn"] for k, track in data["rush"].items()},
+            unavailable=[
+                [r["name"], r["turn_s"]]
+                for r in read(runs / "window.json")
+                if r["status"] == "infeasible"
+            ],
+        )
         data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

@@ -57,49 +57,92 @@ export function dashRig(meta){
   }}
 }
 
-// Compare only accepted integrations at the same forward plane. A changing
-// weight never alters a stored trajectory, nor does it silently switch views.
-export function rankDashes(data,labels,active,play){
+// The choices are separate integrations with their own RCS and ignition schedules.
+export function turnMenu(data,active,selected,change){
+  const extra=data.catalog.filter(c=>c.name===active)
+  if(!extra.length)return
+  const menu=document.getElementById('dash-turn')
+  document.getElementById('dash-turn-label').hidden=false
+  const options=[{turn_s:data.baseline[active],id:''},...extra]
+  for(const [name,turn_s] of data.unavailable){
+    if(name===active)options.push({turn_s,disabled:true})
+  }
+  menu.replaceChildren()
+  for(const item of options.sort((a,b)=>a.turn_s-b.turn_s)){
+    const node=document.createElement('option')
+    node.disabled=!!item.disabled
+    node.value=item.turn_s.toFixed(2)
+    node.dataset.ref=item.id||''
+    node.textContent=node.value+' s'+(item.disabled?' · 推力不足':!item.id?' · 基准':'')
+    node.selected=!item.disabled&&(selected||'')===item.id
+    menu.appendChild(node)
+  }
+  menu.onchange=()=>{
+    const choice=menu.selectedOptions[0]
+    if(!choice||choice.disabled)return
+    document.getElementById('dash-tune').checked=false
+    change(choice.dataset.ref)
+  }
+}
+
+function optionsAt(data,plane,timings,tune){
+  const rows=data.rows.filter(d=>d.distance_m===plane&&(tune||!timings[d.name]))
+    .map(d=>({...d,turn_s:data.baseline[d.name],id:''}))
+  for(const {name,turn_s,rows:series,id} of data.catalog){
+    if(tune||timings[name]===id)rows.push({...series.find(r=>r.distance_m===plane),turn_s,id,name})
+  }
+  return rows
+}
+
+// Normalize after enforcing hard requirements. For each action show only
+// the best feasible timing; keep the active playback until the user chooses.
+export function rankDashes(data,labels,active,timings,play){
   const el=id=>document.getElementById(id)
   const knobs=Array.from(el('dash-weights').querySelectorAll('input'))
-  const distance=el('dash-distance'),remove=el('dash-must-throw')
-  const hint=el('dash-hint'),scores=el('dash-scores'),recommend=el('dash-recommend')
+  const distance=el('dash-distance'),remove=el('dash-must-throw'),limit=el('dash-cross'),tune=el('dash-tune')
+  const hint=el('dash-hint'),scores=el('dash-scores'),recommend=el('dash-recommend'),eligible=el('dash-eligible')
   const fixed=(x,n=2)=>Number(x).toFixed(n)
   const [t,m,w]=data.scales
-  hint.textContent='只计首次通过目标面前的消耗。各项减去当前候选中的最小值，分别除以 '+t+' 秒、'+m+' kg、'+w+' kJ，再取加权平均。得分越低越好。选一行查看通过时的状态，机体仍在运动。'
+  hint.textContent='只计首次通过目标面前的消耗。偏移取通过时离航线的距离。各项减去可行候选的最小值，分别除以 '+t+' 秒、'+m+' kg、'+w+' kJ，再取加权平均。得分越低越好。选择一行回放通过时的状态，机体仍在运动。'
   function update(){
     const weight=knobs.map(node=>Number(node.value))
     const total=weight.reduce((a,b)=>a+b)
     for(const node of knobs)node.parentNode.querySelector('output').value=node.value
-    const candidates=data.rows.filter(d=>d.distance_m===Number(distance.value)&&(!remove.checked||d.name!=='keep'))
+    const options=optionsAt(data,Number(distance.value),timings,tune.checked)
+    const candidates=options.filter(d=>(!remove.checked||d.name!=='keep')&&(!limit.value||d.cross_m<=Number(limit.value)))
       .map(d=>({...d,cost:[d.time_s,d.fuel_kg,d.work_kJ]}))
     scores.replaceChildren()
-    if(!total){
-      recommend.textContent='请设置至少一个非零权重'
+    eligible.textContent=candidates.length+' / '+options.length+' 条轨迹符合要求。'+(tune.checked?'每种动作只列得分最低的已验证时长。':'按各动作当前的回转时长比较。')
+    if(!total||!candidates.length){
+      recommend.textContent=!total?'请设置至少一个非零权重':'没有符合要求的轨迹'
       recommend.dataset.ref=''
       return
     }
     const low=data.scales.map((_,j)=>Math.min(...candidates.map(d=>d.cost[j])))
     for(const row of candidates)row.loss=row.cost.reduce((sum,v,j)=>sum+weight[j]*(v-low[j])/data.scales[j],0)/total
     candidates.sort((a,b)=>a.loss-b.loss)
-    recommend.textContent=distance.value+' 米 · '+labels[candidates[0].name]+' 得分最低'
-    recommend.dataset.ref=candidates[0].name
+    const best=candidates[0]
+    recommend.textContent=distance.value+' 米 · '+labels[best.name]+' · 回转 '+fixed(best.turn_s)+' s'
+    recommend.dataset.ref=best.name
     function add(row,values){
       for(const word of values){
         const c=document.createElement('span');c.textContent=word;row.appendChild(c)
       }
       scores.appendChild(row)
     }
-    add(document.createElement('div'),['动作','秒','kg','kJ','偏移 m','得分'])
+    add(document.createElement('div'),['动作','回转 s','用时 s','kg','kJ','偏移 m','得分'])
+    const seen=new Set()
     for(const c of candidates){
+      if(seen.has(c.name))continue
+      seen.add(c.name)
       const node=document.createElement('button')
-      node.type='button';node.dataset.name=c.name
-      node.setAttribute('aria-pressed',c.name===active)
-      node.onclick=()=>play(c.name,c.time_s)
-      add(node,[labels[c.name],fixed(c.time_s,3),fixed(c.fuel_kg,1),fixed(c.work_kJ,1),fixed(c.cross_m),fixed(c.loss,3)])
+      node.type='button';node.dataset.name=c.name;node.dataset.turn=fixed(c.turn_s)
+      node.setAttribute('aria-pressed',c.name===active&&(timings[active]||'')===c.id)
+      node.onclick=()=>play(c.name,c.id,c.time_s)
+      add(node,[labels[c.name],fixed(c.turn_s),fixed(c.time_s,3),fixed(c.fuel_kg,1),fixed(c.work_kJ,1),fixed(c.cross_m,3),fixed(c.loss,3)])
     }
   }
-  for(const n of [...knobs,distance,remove])n.oninput=update
+  for(const n of [...knobs,distance,remove,limit,tune])n.oninput=update
   el('dash-equal').onclick=()=>{for(const n of knobs)n.value=1;update()}
   update()
 }

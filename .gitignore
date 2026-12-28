@@ -100,3 +100,7 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/rush/samples.json
 !/results/twin/profiles/ms/armed/rush/window.json
 !/results/twin/profiles/ms/armed/rush/window.csv
+
+!/results/twin/profiles/ms/armed/rush/retimed/catalog.json
+!/results/twin/profiles/ms/armed/rush/retimed/samples.json
+!/results/twin/profiles/ms/armed/rush/retimed/*/*.json

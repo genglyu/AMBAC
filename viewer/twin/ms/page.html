@@ -41,6 +41,7 @@
    <div id="gear-options" class="subrow" hidden>
     <div id="strategy" class="group" role="group" aria-label="装备配平"></div>
     <div id="action" class="group" role="group" aria-label="抛盾动作" hidden></div>
+    <label class="metric" id="dash-turn-label" hidden>回转时长 <select id="dash-turn" aria-label="小回转时长"></select></label>
     <select id="framing" aria-label="盾牌视角" hidden>
      <option value="both">机盾同框</option><option value="hull">机身近景</option>
      <option value="nose" hidden>正面迎视</option><option value="tail" hidden>背包与足底</option>
@@ -69,6 +70,11 @@
     <div class="dash-menu">
      <label>首次通过 <select id="dash-distance"><option value="30">30 米</option><option value="60" selected>60 米</option><option value="100">100 米</option></select></label>
      <label><input id="dash-must-throw" type="checkbox">要求脱盾</label>
+     <label class="metric">最大偏移 <select id="dash-cross">
+      <option value="">不限</option><option value="0.15">0.15 m</option><option value="0.2">0.20 m</option>
+      <option value="0.25">0.25 m</option><option value="0.5">0.50 m</option><option value="1">1.00 m</option>
+     </select></label>
+     <label><input type="checkbox" id="dash-tune">同时优化回转时长</label>
      <button id="dash-equal" type="button">恢复等权</button>
     </div>
     <div id="dash-weights">
@@ -77,6 +83,7 @@
      <label>关节正功 <output>1</output><input type="range" id="dash-w" min="0" max="10" value="1" aria-label="冲刺关节正功权重"></label>
     </div>
     <div id="dash-scores" role="group" aria-label="冲刺方案排行"></div>
+    <div id="dash-eligible" role="status"></div>
     <p id="dash-hint"></p>
    </details>
    <details id="trade" hidden>

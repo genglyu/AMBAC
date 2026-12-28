@@ -1,0 +1,16 @@
+{
+  "name": "keep",
+  "turn_s": 2.84,
+  "reaction": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "closed": [],
+  "gate_s": 0.0,
+  "lift": [],
+  "spin_weight": 0.001,
+  "side_N": 0.0,
+  "side_weight": 0.25,
+  "retain": true
+}

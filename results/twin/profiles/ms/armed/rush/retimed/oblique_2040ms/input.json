@@ -1,0 +1,18 @@
+{
+  "name": "oblique",
+  "turn_s": 2.04,
+  "reaction": [
+    0.03462120613852895,
+    -0.12044350914459448,
+    0.12920810032830554
+  ],
+  "closed": [
+    "rcs_outside_l"
+  ],
+  "gate_s": 0.0,
+  "lift": [],
+  "spin_weight": 0.001,
+  "side_N": 0.0,
+  "side_weight": 0.25,
+  "retain": false
+}

@@ -34,7 +34,7 @@ export function note(mode,key,id,s){
       drop:'抬臂屈肘，停稳后开锁。姿态喷口使机体向右让开，随后关闭左肩两口。',
       keep:'不松盾，直接转姿。带盾质量 64.75 吨，重新求解双腿姿势和背包偏转角。'
     }
-    return [id==='keep'?'带盾冲刺':labs.rush[id]+'后冲刺',how[id]+'起姿前倾 75°，三轴合成转姿 '+fmt(s.target,1)+'°。背包和脚底共六口满推 4.8 秒，沿目标方向加速度 '+fmt(s.accel)+' m/s²。自起点计 '+fmt(s.t60)+' 秒通过 60 米。回转耗剂 '+fmt(s.turnFuel)+' kg，满推段 '+fmt(s.burstFuel,1)+' kg，按恒定质量估算。']
+    return [id==='keep'?'带盾冲刺':labs.rush[id]+'后冲刺',how[id]+'起姿前倾 75°，用 '+fmt(s.turn)+' 秒完成三轴合成转姿 '+fmt(s.target,1)+'°。背包和脚底共六口满推 4.8 秒，沿目标方向加速度 '+fmt(s.accel)+' m/s²。自起点计 '+fmt(s.t60)+' 秒通过 60 米。回转耗剂 '+fmt(s.turnFuel)+' kg，满推段 '+fmt(s.burstFuel,1)+' kg，按恒定质量估算。']
   }
   if(mode==='armed'){
     if(s.impact){

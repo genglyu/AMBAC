@@ -259,3 +259,32 @@ def test_exported_snapshots_and_timing_sweep():
         < clear["keep", 0]
         < clear["oblique", 3]
     )
+
+
+def test_retimed_flight_catalog():
+    from ambac.twin.ms_rush import OUT
+    from ambac.twin.ms_rush_scores import PLANES, rank
+    from ambac.twin.ms_trials import read
+
+    folder = OUT / "retimed"
+    if not (folder / "catalog.json").exists():
+        pytest.skip("Run the timing replay")
+    catalog = read(folder / "catalog.json")
+    snapshots = read(folder / "samples.json")
+    assert len(catalog) == len(snapshots) == 13
+    flights = read(OUT / "crossings.json")
+    for entry in catalog:
+        name = entry["id"]
+        assert len(entry["rows"]) == len(PLANES)
+        r = read(folder / name / "refined.json")
+        assert r["strict_pass"] and r["config"]["turn_s"] == entry["turn_s"]
+        assert snapshots[name]["t"][-1] == pytest.approx(r["total_s"])
+        for row in entry["rows"]:
+            assert row["time_s"] == pytest.approx(r[f"t{row['distance_m']}_s"], abs=2.0e-5)
+            flights.append(dict(name=name, **row))
+    for distance in PLANES:
+        group = [r for r in flights if r["distance_m"] == distance]
+        assert len(group) == 19
+        assert rank(group, (1, 0, 0))[0]["name"] == "oblique_1600ms"
+        if distance == 60:
+            assert [r["name"] for r in group if r["cross_m"] <= 0.20] == ["side"]

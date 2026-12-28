@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {gearName, massView, makeTracks} from './motion.js'
 import {sha,transforms,makeBlocks,positionBlocks,inflate,archive,directory,bind,handFrames,housing} from './model.js'
 import {labs,firstCase,note,phase as studyPhase,measures,accessories,chart,stops as checkpoints,grazing,trade} from './study.js'
-import {dashRig,rankDashes} from './rush.js'
+import {dashRig,rankDashes,turnMenu} from './rush.js'
 import {guardWindow} from './plate.js'
 
 const el=id=>document.getElementById(id)
@@ -157,7 +157,7 @@ async function initialize(){
   for(const item of Object.values(data.craft.rx78.latest.armed||{})){
     for(const track of Object.values(item))for(const key of ['q','base','world','plate'])restorePath(track[key])
   }
-  for(const track of Object.values(data.craft.rx78.latest.rush||{})){
+  for(const track of [...Object.values(data.craft.rx78.latest.rush||{}),...Object.values(data.craft.rx78.latest.retimed||{})]){
     for(const key of ['q','base','world','plate'])restorePath(track[key])
     for(const path of track.tracks)restorePath(path)
   }
@@ -188,6 +188,7 @@ async function initialize(){
   el('range').innerHTML=values.map(v=>'<span>'+v+'</span>').join('')
   let key='zeong',mode='trim',style='mechanics',config='_ms',assembly='mounted',selection,coord=0
   let preset='',revised=false,built
+  const timings={}
   const place=accessories(hull)
   const chest=guardWindow(hull)
   let trails,dash,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
@@ -549,7 +550,7 @@ async function initialize(){
     if(dash){
       const lit=track.lit[frame]
       const jets=dash.update(pose,!!activeSkin&&skin.hasGear,boxes.visible,lit,markers)
-      stage.dataset.rush=JSON.stringify({lit,jets,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame]})
+      stage.dataset.rush=JSON.stringify({lit,jets,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame],turn:track.summary.turn})
     }else delete stage.dataset.rush
     refreshMeasurements()
     if(zoomOn&&chosen){
@@ -591,6 +592,7 @@ async function initialize(){
   function timeline(){
     stop();frame=0
     track=revised?current[mode][preset]:current.series[mode==='hand'?assembly:mode]
+    if(mode==='rush'&&timings[preset])track=current.retimed[timings[preset]]
     dispose(trails?.group);trails=null
     dispose(dash?.group);dash=null
     dispose(gearProxy?.group);gearProxy=null;gearItem=null
@@ -708,7 +710,18 @@ async function initialize(){
       })
     }
     el('dash-compare').hidden=mode!=='rush'
-    if(mode==='rush')rankDashes(current.dashCosts,labs.rush,preset,(id,t)=>{preset=id;view();setFrame(timeTo(t))})
+    el('dash-turn-label').hidden=true
+    if(mode==='rush'){
+      const playTiming=(id,variant,t)=>{
+        const same=id===preset
+        preset=id
+        timings[id]=variant
+        view(!same)
+        setFrame(timeTo(t))
+      }
+      turnMenu(current.dashCosts,preset,timings[preset],id=>playTiming(preset,id,track.t[frame]))
+      rankDashes(current.dashCosts,labs.rush,preset,timings,playTiming)
+    }
     el('trade').hidden=mode!=='tether'
     if(mode==='tether')trade(current.trade,preset,id=>{preset=id;view()})
     sphere.visible=field;hull.visible=!field;el('fit').hidden=true
@@ -905,6 +918,10 @@ async function initialize(){
   if(Object.hasOwn(names,params.get('craft')))key=params.get('craft')
   if(Object.hasOwn(scenes,params.get('view')))mode=params.get('view')
   if(params.has('case'))preset=params.get('case')
+  if(mode==='rush'&&params.has('turn')){
+    const v=data.craft.rx78.latest.dashCosts.catalog.find(d=>d.name===preset&&d.turn_s===Number(params.get('turn')))
+    if(v)timings[preset]=v.id
+  }
   if(Object.hasOwn(actions,params.get('action')))action=params.get('action')
   if(['hull','plate','latch','front','both'].includes(params.get('camera'))||
     mode==='rush'&&['nose','tail'].includes(params.get('camera')))el('framing').value=params.get('camera')

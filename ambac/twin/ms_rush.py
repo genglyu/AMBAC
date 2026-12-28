@@ -635,6 +635,10 @@ def study(task):
     return row
 
 
+def variant_path(output, move):
+    return output / "retimed" / f"{move.name}_{round(move.turn_s * 1000)}ms"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=UNPACKED)
@@ -654,7 +658,7 @@ def main():
                 move = replace(move, turn_s=opt.turn_s)
             except ValueError as e:
                 parser.error(str(e))
-            folder = opt.output / "retimed" / f"{opt.case}_{round(move.turn_s * 1000)}ms"
+            folder = variant_path(opt.output, move)
             print("Saving retimed case to", folder)
         try:
             study((move, folder, opt.archive))
