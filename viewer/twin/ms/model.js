@@ -177,6 +177,61 @@ function linkName(k,part){
   return ({shoulder:k==='oggo'?'drum':'upper',elbow:'fore',wrist:'fore',hip:'thigh',knee:'shin',ankle:'foot',spread:'upper'})[j]+'_'+s
 }
 
+// Split only the selected rigid shaft. Keep the socket skinned to the
+// backpack and keep the original indices for every other experiment.
+function splitRack(group,mesh,rig){
+  const meta=rig.rack,g=mesh.geometry,full=g.index,ids=new Set(meta.indices)
+  if(g.getAttribute('position').count!==meta.count)throw Error('刀架顶点编号有变化')
+  const stay=[],move=[]
+  for(let i=0;i<full.count;i+=3){
+    const face=[full.getX(i),full.getX(i+1),full.getX(i+2)]
+    if(face.every(k=>ids.has(k)))move.push(...face)
+    else if(face.some(k=>ids.has(k)))throw Error('刀架与刀柄尚未分离')
+    else stay.push(...face)
+  }
+  if(move.length!==meta.faces*3)throw Error('左刀柄面数与测量不符')
+  const shaft=g.clone()
+  // All selected vertices are bound rigidly to one bone. Transform the
+  // original normals and UVs along with the calibrated rest position.
+  const bone=g.getAttribute('skinIndex').getX(meta.indices[0])
+  for(const k of ids)if(g.getAttribute('skinIndex').getX(k)!==bone||g.getAttribute('skinWeight').getX(k)<.99999)
+    throw Error('刀柄绑定不是刚体')
+  const frame=mul(mesh.matrixWorld,mesh.bindMatrixInverse,mesh.skeleton.bones[bone].matrixWorld,
+    mesh.skeleton.boneInverses[bone],mesh.bindMatrix)
+  shaft.applyMatrix4(frame)
+  shaft.setIndex(move)
+  const handle=new T.Mesh(shaft,mesh.material)
+  handle.matrixAutoUpdate=false
+  handle.frustumCulled=false
+  handle.visible=false
+  group.add(handle)
+  const inverse=dockTransform(rig.rest).invert()
+  const base=group.matrix.clone().invert()
+  const seat=new T.Uint32BufferAttribute(stay,1)
+  let held=false
+  return {
+    set(pose,active,grasped){
+      held=active&&grasped
+      handle.visible=active
+      g.setIndex(active?seat:full)
+      if(active){
+        handle.matrix.copy(base)
+        if(held)handle.matrix.multiply(pose.get('palm_l')).multiply(inverse)
+        handle.matrixWorldNeedsUpdate=true
+      }
+    },
+    check(pose,fromWorld){
+      const delta=held?mul(pose.get('palm_l'),inverse):new T.Matrix4()
+      let peak=0
+      for(const [id,x,y,z] of meta.samples){
+        const v=handle.getVertexPosition(id,new T.Vector3()).applyMatrix4(handle.matrixWorld).applyMatrix4(fromWorld)
+        peak=Math.max(peak,v.distanceTo(V([x,y,z]).applyMatrix4(delta)))
+      }
+      return [meta.samples.length,peak]
+    }
+  }
+}
+
 export async function bind(k,data,source){
   const payload=await source.read(k)
   const asset=await new GLTFLoader().parseAsync(payload,'')
@@ -230,6 +285,14 @@ export async function bind(k,data,source){
     binds.push({node,swivel:reg,rest:node.matrixWorld.clone(),pivot:reg.pivot_m})
   }
   const eq=data.latest.equipment
+  const rig=data.latest.drawRig
+  let rackHandle,drawing=false
+  if(rig){
+    const node=byId.get(rig.rack.wrist)
+    if(node?.parent!==byId.get(rig.rack.forearm)||byId.get(rig.rack.anchor)?.parent!==node)
+      throw Error('左腕与刀柄挂点层级有变化')
+    binds.push({node,link:'fore_l',leftWrist:true,rest:mul(zero.get('fore_l').clone().invert(),node.matrixWorld)})
+  }
   const parts=new Map()
   let accessory,selected=null,handle,holding=false
   const leftParts=new Map(), left=data.latest.leftHilt
@@ -304,9 +367,11 @@ export async function bind(k,data,source){
   binds.sort((a,b)=>depth(a.node)-depth(b.node))
   // The matrices here are rest-to-measured transformations, in body
   // coordinates. Rig nodes without a measured pivot inherit their parent.
-  const rebind=(pose,cant,hands,pointing,mounts,item,flight,saber=false)=>{
+  const rebind=(pose,cant,hands,pointing,mounts,item,flight,saber=false,grasped=false)=>{
     selected=item
-    holding=saber
+    drawing=!!(saber&&rig&&pose.has('palm_l'))
+    holding=saber&&!drawing
+    rackHandle?.set(pose,drawing,grasped)
     if(handle){
       handle.visible=holding
       if(holding)bindItem(handle,leftPose(pose),eq.items.hilt)
@@ -338,6 +403,7 @@ export async function bind(k,data,source){
         local=mul(translate(b.pivot),turn,translate(b.pivot.map(v=>-v)))
       }else local=b.side?hands[b.side].matrix:pose.get(mounts?.[b.cap]||b.link)
       if(b.wrist&&item)local=mul(local,translate(eq.wrist_m),rot([0,0,1],item.wrist_deg*Math.PI/180),translate(eq.wrist_m.map(v=>-v)))
+      if(b.leftWrist&&drawing)local=mul(pose.get('palm_l'),translate(rig.rack.wrist_m.map(v=>-v)))
       const transform=mul(b.node.parent.matrixWorld.clone().invert(),intoWorld,local,b.rest)
       b.node.matrixAutoUpdate=false
       b.node.matrix.copy(transform);b.node.updateMatrixWorld(true)
@@ -353,6 +419,7 @@ export async function bind(k,data,source){
     surfaces.set(tag.meshes+'-'+tag.primitives,obj)
   })
   // Add the independent asset after collecting body vertex indices.
+  if(rig)rackHandle=splitRack(group,surfaces.get(rig.rack.mesh+'-'+rig.rack.primitive),rig)
   if(accessory)group.add(accessory)
   if(handle)group.add(handle)
   if(shield)group.add(shield)
@@ -424,6 +491,15 @@ export async function bind(k,data,source){
       count+=gearCount
     }
     let hiltCount=0,hiltPeak=0,leftGrip=0
+    if(drawing){
+      const palm=new T.Vector3().setFromMatrixPosition(byId.get(rig.rack.anchor).matrixWorld).applyMatrix4(fromWorld)
+      leftGrip=palm.distanceTo(V(rig.rack.hand_m).applyMatrix4(pose.get('palm_l')))
+      const measurement=rackHandle.check(pose,fromWorld)
+      hiltCount=measurement[0]
+      hiltPeak=measurement[1]
+      peak=Math.max(peak,hiltPeak,leftGrip)
+      count+=hiltCount
+    }
     if(holding){
       const mount=leftPose(pose)
       const palm=new T.Vector3().setFromMatrixPosition(byId.get(left.socket).matrixWorld).applyMatrix4(fromWorld)

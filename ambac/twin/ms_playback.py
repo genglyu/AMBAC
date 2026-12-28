@@ -502,21 +502,26 @@ def armed_samples(item, action):
 
 def rush_samples(name, *, variant=None):
     """Keep every valve boundary and denser launch and latch samples."""
-    from .ms_armed import local_shield
+    from .ms_armed import DURATION, local_shield
 
     src_dir = FOLDER / "armed/rush"
     root = src_dir / "retimed" / variant if variant else src_dir / name
+    if name == "draw":
+        root = src_dir.parent / name
     a = read(root / "result.json")
     b = read(root / "refined.json")
     if not (a["strict_pass"] and b["strict_pass"] and a["name"] == b["name"] == name):
         raise ValueError("Cannot play an unverified dash")
     dt = a["dt_s"]
+    pickup = a.get("pickup")
+    dense = DURATION if pickup else a["turn_start_s"]
     with np.load(root / "flight.npz") as src:
         t = src["t"]
         ix = np.unique(
             np.r_[
                 np.arange(0, len(t), round(0.04 / dt)),
-                np.arange(0, round(a["turn_start_s"] / dt), round((0.04 if variant else 0.01) / dt)),
+                np.arange(0, round(dense / dt), round((0.04 if variant else 0.01) / dt)),
+                [] if not pickup else round(pickup["grasp_s"] / dt) + np.arange(-1, 2),
                 [
                     round(a[k] / dt)
                     for k in ("blade_s", "ignition_s", "cut_s", "t30_s", "t60_s", "t100_s")
@@ -548,6 +553,8 @@ def rush_samples(name, *, variant=None):
                 "shoulder_clear",
             )
         }
+        if pickup:
+            z["grasped"] = src["grasped"][ix]
     info = dict(
         action=name,
         turn=a["config"]["turn_s"],
@@ -572,6 +579,9 @@ def rush_samples(name, *, variant=None):
     )
     idx = slice(None)
     frames = coords(z, idx, info)
+    if pickup:
+        frames["grasped"] = z["grasped"].tolist()
+        info.update(reach=pickup["reach_s"], grip=pickup["grasp_s"], pull=pickup["slide_m"])
     throttle(z, idx, frames)
     center, A = local_shield(z)
     frames.update(
@@ -678,9 +688,11 @@ def revised(key, base):
             item: {mode: armed_samples(item, mode) for mode in (*MODES, "standard")} for item in ITEMS
         }
         data["armed"]["rifle"]["early"] = armed_samples("rifle", "early")
-        from .ms_model import SABER_PROFILE
+        from .common import fk
+        from .ms_model import GRIP_PROFILE, RACK_PROFILE, SABER_PROFILE
         from .ms_rush import CASES
         from .ms_rush_scores import SCALES
+        from .ms_saber import grip
 
         sab = assemble(SABER_PROFILE).plant.data["left_hilt"]
         data["leftHilt"] = sab
@@ -699,6 +711,19 @@ def revised(key, base):
                 if r["status"] == "infeasible"
             ],
         )
+        # The rack case adds a wrist and changes its initial mass distribution.
+        # Do not pair its 60 m time with the pre-gripped timing menu.
+        palm = assemble(GRIP_PROFILE).plant
+        rack = assemble(RACK_PROFILE).plant.data["rack"]
+        x, R = fk(palm.joints[:6], grip(palm))["palm_l"]
+        data["drawRig"] = dict(
+            arm=articulated(palm.joints),
+            rack=palm.data["rack"],
+            stored=rack["boxes"],
+            rest=dict(rotation=R.tolist(), translation_m=x.tolist()),
+            boxes={link: palm.parts[link][:1] for link in ("fore_l", "palm_l")},
+        )
+        data["rush"]["draw"] = rush_samples("draw")
         data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

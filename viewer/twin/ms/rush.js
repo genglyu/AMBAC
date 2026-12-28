@@ -3,15 +3,18 @@ import {makeBlocks,positionBlocks} from './model.js'
 
 // One massless, optically active extension on an existing, massive hilt.
 // Thrust indicators use a short segment; exhaust checks use the full cone.
-export function dashRig(meta){
+export function dashRig(meta,draw){
   const group=new T.Group(), beam=new T.Group(), body=new T.Group()
-  const proxy=makeBlocks({boxes:{fore_l:meta.boxes}})
-  for(const part of proxy.children[0].children)part.material.color.set('#d9729a')
+  const link=draw?'palm_l':'fore_l'
+  const proxy=makeBlocks({boxes:{[link]:meta.boxes}})
+  const seat=draw&&makeBlocks({boxes:{hull:draw.stored}})
+  if(seat)group.add(seat)
+  for(const item of [proxy,seat])if(item)for(const part of item.children[0].children)part.material.color.set('#d9729a')
   group.add(body,proxy)
   body.matrixAutoUpdate=false
   body.add(beam)
   const {length_m:length,radius_m:radius,start_m:start}=meta.beam
-  beam.position.fromArray(meta.held_m).x+=start
+  beam.position.fromArray(draw?meta.hand_m:meta.held_m).x+=start
   beam.rotation.z=-Math.PI*.5
   for(const [k,color,opacity] of [[1,0xffeffa,1],[1.46,0xff4887,.57],[2.25,0xff2677,.18],[3.1,0xff337e,.08]]){
     const mat=new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1})
@@ -36,10 +39,11 @@ export function dashRig(meta){
     jets.set(g.p.name,jet);group.add(jet)
     return jet
   }
-  return {group,update(pose,skin,boxes,lit,markers){
-    body.matrix.copy(pose.get('fore_l'))
+  return {group,update(pose,skin,boxes,lit,markers,grasped){
+    body.matrix.copy(pose.get(link))
     body.matrixWorldNeedsUpdate=true
-    proxy.visible=boxes||!skin
+    proxy.visible=(boxes||!skin)&&(!draw||grasped)
+    if(seat)seat.visible=(boxes||!skin)&&!grasped
     if(proxy.visible)positionBlocks(proxy,pose,skin,{})
     beam.visible=lit
     let count=0

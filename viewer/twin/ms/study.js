@@ -7,7 +7,7 @@ export const labs={
   turn:{turn:'双手异向',wide:'快速转体',economy:'低耗',split:'高低分离',swap:'交叉换手',failure:'三口失效',redirect:'临时改向',inbound:'收缆改向',reserve:'反向放缆',via:'双手再展开',margin:'20 秒变向'},
   gear:{rifle:true,launcher:true,hilt:true,chain:true,axe:true},
   armed:{rifle:true,launcher:true,hilt:true},
-  rush:{oblique:'斜后抛',side:'正侧抛',back:'甩向机背',gentle:'轻推',drop:'抬臂松盾',keep:'带盾对照'},
+  rush:{oblique:'斜后抛',side:'正侧抛',back:'甩向机背',gentle:'轻推',drop:'抬臂松盾',keep:'带盾对照',draw:'背包取刀'},
   trim:{screen:'复合制动',spin:'消除自旋',brief:'允许短时擦流',deployed:'展开后舱'},
   guard:{ambac:'全身补偿',isolated:'只动左臂',rcs:'姿态喷口补偿',branch:'肩甲两轴 · 全身',branch_rcs:'肩甲两轴 · 喷口'},
   tether:{dual:'双手 24 m',left:'仅左手',economy:'低耗',quick:'快速',reach:'双手 32 m'}
@@ -26,6 +26,7 @@ const trimNotes={
 }
 export function note(mode,key,id,s){
   if(mode==='rush'){
+    if(id==='draw')return ['斜后抛盾，越肩取刀','左手起初空着。盾向左后方脱开，左腕绕过刀柄，在 '+fmt(s.grip)+' 秒握住它，再沿刀架抽出 '+fmt(s.pull*100,1)+' 厘米。选择「左肩取刀」可近看。用 '+fmt(s.turn)+' 秒转姿并亮刃，背包与足底同时满推，'+fmt(s.t60)+' 秒通过 60 米。腕关节与初始配重均已改变，单列此案。']
     const how={
       oblique:'相对初始航向正后方，向左偏 42° 甩盾，避开左小腿。',
       back:'沿胸口反方向向左偏 25° 甩盾。机体已前倾，机背和航向正后方是两个方向。',
@@ -79,6 +80,7 @@ export function note(mode,key,id,s){
 }
 export function phase(mode,z,i){
   const s=z.summary,t=z.t[i]
+  if(mode==='rush'&&s.grip&&t>=s.reach&&t<s.start)return t<s.grip?'越肩取刀':'握柄抽刀'
   if(mode==='rush')return t<s.release?(s.action==='drop'?'屈肘抬盾':'预摆蓄势'):
     t<s.start?'脱盾收臂':t<s.blade?'复合回转':t<s.ignition?'转腕亮刃':t<s.time?'六口满推':'关机滑行'
   if(mode==='armed'){
@@ -142,7 +144,7 @@ export function grazing(z,i){
 }
 export function stops(mode,z){
   const s=z.summary
-  if(mode==='rush')return [...(s.release==null?[]:[[s.release,'松盾']]),[s.start+.36,'回转'],[s.blade,'亮刃'],[s.ignition,'点火'],[s.t30,'30 米'],[s.t60,'60 米'],[s.time,'关机'],[z.t.at(-1),'滑行结束']]
+  if(mode==='rush')return [...(s.release==null?[]:[[s.release,'松盾']]),...(s.grip?[[s.reach,'伸手'],[s.grip,'握柄'],[s.start,'抽出']]:[]),[s.start+.36,'回转'],[s.blade,'亮刃'],[s.ignition,'点火'],[s.t30,'30 米'],[s.t60,'60 米'],[s.time,'关机'],[z.t.at(-1),'滑行结束']]
   if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(['open','gentle'].includes(s.action)?[]:[[s.nearest,'最近点']]),
     ...(s.impact?[[s.impact.release,'早开'],[s.impact.first,'撞扣'],[s.impact.last,'脱开']]:[[s.mid,s.release?'开锁':'保持锁定']]),
     [s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
@@ -165,10 +167,10 @@ export function stops(mode,z){
 export function measures(mode,z,i,selected){
   const s=z.summary
   if(mode==='rush')return [['机身速度',fmt(z.speed[i]),'m/s'],['沿航向位移',fmt(z.along[i]),'m'],[
-    ['左臂 / 左手',(z.free[i]?'已脱盾':'锁盾')+' / '+(z.lit[i]?'亮刃':'待机')],
+    ['左臂 / 左手',(z.free[i]?'已脱盾':'锁盾')+' / '+(z.lit[i]?'亮刃':s.grip?(z.grasped[i]?'握柄':'空手'):'待机')],
     ['盾速 / 盾自旋',z.free[i]?fmt(s.shieldSpeed)+' m/s · '+fmt(s.shieldSpin,1)+'°/s':'随左臂'],
     ['盾至机体及装备（除锁扣）',fmt(z.gap[i],3)+' m'],
-    ['姿态误差 / 刀轴偏角',deg(z.error[i])+'° / '+deg(z.aim[i])+'°'],
+    ['姿态误差 / 刀轴偏角',deg(z.error[i])+'° / '+(s.grip&&!z.grasped[i]?'未握柄':deg(z.aim[i])+'°')],
     ['机身角速度',deg(z.spin[i])+' °/s'],
     ['累计推进剂 / 关节正功',fmt(z.fuel[i],1)+' kg / '+fmt(z.work[i],1)+' kJ']
   ]]

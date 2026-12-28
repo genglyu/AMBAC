@@ -194,6 +194,7 @@ async function initialize(){
   let trails,dash,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
   const allPaths=()=>mode==='turn'&&perspective==='world'
   const shieldView=()=>mode==='rush'||mode==='armed'
+  const drawing=()=>mode==='rush'&&preset==='draw'
   const seconds=()=>mode==='turn'||shieldView()
   const gating=p=>mode==='rush'&&track.t[frame]>=track.summary.gate&&track.summary.closed.includes(p.name)
   const socketView=()=>mode==='turn'&&['l','r'].includes(perspective)
@@ -225,6 +226,7 @@ async function initialize(){
       if(mode==='rush'){axis=[.54,1,.28];span=31}
       if(el('framing').value==='nose')axis=[1,.32,-.72]
       if(el('framing').value==='tail')axis=[-1,.13,-.36]
+      if(el('framing').value==='rack')axis=[-1,.76,.41]
       if(el('framing').value==='plate'){axis=[.72,1,.34];span=15}
       if(el('framing').value==='front'){axis=[1,0,0];span=13.5}
       if(el('framing').value==='latch'){axis=[1,-.065,.12];span=3.8}
@@ -269,7 +271,7 @@ async function initialize(){
     const k=el('framing').value
     const off=V(platePose.world)
     const distance=Math.max(0,off.y-5.5)
-    const attached=k==='latch'||k==='front'
+    const attached=k==='latch'||k==='front'||k==='rack'
     const center=V([0,1,-1.1])
     let shift=k==='plate'?off.sub(center):new T.Vector3(0,k==='both'?distance*.5:0,0)
     if(mode==='rush'&&!attached){
@@ -283,7 +285,7 @@ async function initialize(){
     }
     if(attached){
       const latch=k==='latch'
-      const p=latch?V(current.shieldRig.pin_m).applyMatrix4(pose.get('fore_l')):V([1.18,0,2.5])
+      const p=latch?V(current.shieldRig.pin_m).applyMatrix4(pose.get('fore_l')):k==='rack'?V([-1.12,2.35,6.68]):V([1.18,0,2.5])
       shift=p.applyQuaternion(hull.quaternion).add(hull.position).sub(center)
       // Rotate the user's current orbit with the arm or the hull.
       const a=hull.quaternion.clone()
@@ -296,7 +298,7 @@ async function initialize(){
     armShift=shift
     camera.position.add(delta);controls.target.add(delta)
     const aspect=Math.max(1.02,stage.clientWidth/Math.max(1,stage.clientHeight))
-    span=k==='latch'?3.8:k==='front'?13.5:k==='plate'?15:k==='hull'?26:Math.max(26,(24+distance)/aspect,14+distance*.4)
+    span=k==='latch'?3.8:k==='rack'?7.4:k==='front'?13.5:k==='plate'?15:k==='hull'?26:Math.max(26,(24+distance)/aspect,14+distance*.4)
     if(mode==='rush'&&!attached&&k!=='plate'){
       const delta=V(platePose.world).sub(hull.position).applyQuaternion(camera.quaternion.clone().invert())
       span=k==='both'?Math.max(27,(34+Math.abs(delta.x))/aspect,24+Math.abs(delta.y)):k==='nose'?25:k==='tail'?22:Math.max(23,33/aspect)
@@ -485,7 +487,7 @@ async function initialize(){
     boxes.visible=!activeSkin||style==='overlay'
     positionBlocks(boxes,pose,!!activeSkin,units)
     const pointing=revised?new Map(track.ids.map((j,i)=>[current.ports[j].name,track.gimbal[frame][i]])):null
-    if(activeSkin)skin.rebind(pose,aim?current.cant:0,units,pointing,track?.summary.mounts,gearItem,track?.plate?.[frame],mode==='rush')
+    if(activeSkin)skin.rebind(pose,aim?current.cant:0,units,pointing,track?.summary.mounts,gearItem,track?.plate?.[frame],mode==='rush',track?.grasped?.[frame])
     if(gearProxy){
       gearProxy.group.visible=boxes.visible||!skin?.hasGear
       gearProxy.update(pose,!!activeSkin&&skin?.hasGear)
@@ -493,7 +495,8 @@ async function initialize(){
     }
     if(dash){
       const ready=activeSkin&&skin.hasGear&&skin.hasShield
-      put('gear-hint',(ready?'左前臂挂盾':'力学代理')+' · 左手预握刀柄 0.25 t · 右手保留步枪 1.5 t · 亮刃无质量')
+      const item=drawing()?(track.grasped[frame]?'左手已握柄':'刀柄在左肩后'):'左手预握刀柄'
+      put('gear-hint',(ready?'左前臂挂盾':'力学代理')+' · '+item+' 0.25 t · 右手保留步枪 1.5 t · 亮刃无质量')
     }
     platePose=place(track,frame,pose,mode==='guard'?current.shield:null,current.shieldRig,activeSkin&&skin.hasShield?style:'mechanics')
     if(platePose){
@@ -549,8 +552,9 @@ async function initialize(){
     }
     if(dash){
       const lit=track.lit[frame]
-      const jets=dash.update(pose,!!activeSkin&&skin.hasGear,boxes.visible,lit,markers)
-      stage.dataset.rush=JSON.stringify({lit,jets,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame],turn:track.summary.turn})
+      const grasped=track.grasped?.[frame]
+      const jets=dash.update(pose,!!activeSkin&&(drawing()||skin.hasGear),boxes.visible,lit,markers,grasped)
+      stage.dataset.rush=JSON.stringify({lit,jets,grasped,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame],turn:track.summary.turn})
     }else delete stage.dataset.rush
     refreshMeasurements()
     if(zoomOn&&chosen){
@@ -601,6 +605,8 @@ async function initialize(){
     el('action').hidden=mode!=='armed'
     el('framing').hidden=!shieldView()
     el('framing').querySelector('[value="front"]').hidden=mode==='rush'
+    el('framing').querySelector('[value="rack"]').hidden=!drawing()
+    if(!drawing()&&el('framing').value==='rack')el('framing').value='hull'
     for(const id of ['nose','tail'])el('framing').querySelector('[value="'+id+'"]').hidden=mode!=='rush'
     el('brake-label').hidden=true
     if(mode==='turn'){
@@ -621,7 +627,8 @@ async function initialize(){
       hull.add(gearProxy.group)
       el('strategy').hidden=!gearItem.rigid||shieldView()
       if(mode==='rush'){
-        dash=dashRig(current.leftHilt)
+        const draw=drawing()?current.drawRig:null
+        dash=dashRig(draw?draw.rack:current.leftHilt,draw)
         hull.add(dash.group)
         trails=makeTracks(track)
         world.add(trails.group)
@@ -686,10 +693,15 @@ async function initialize(){
     if(mode==='guard'||shieldView()){
       current.joints=current.arm
       current.pose=[...root.pose.slice(0,4),0,...root.pose.slice(4)]
+      if(drawing()){
+        current.pose.splice(5,0,0)
+        current.joints=current.drawRig.arm
+        current.boxes={...current.boxes,...current.drawRig.boxes}
+      }
       const mounts=mode==='guard'&&current.guard[preset]?.summary.mounts
       if(mounts)current.ports=current.ports.map(p=>mounts[p.name]?{...p,link:mounts[p.name]}:p)
     }
-    const profile=key+'/'+measured
+    const profile=key+'/'+measured+'/'+drawing()
     if(built!==profile){
       dispose(boxes)
       boxes=makeBlocks(current);hull.add(boxes)
@@ -709,9 +721,9 @@ async function initialize(){
         if(t)setFrame(timeTo(t))
       })
     }
-    el('dash-compare').hidden=mode!=='rush'
+    el('dash-compare').hidden=mode!=='rush'||drawing()
     el('dash-turn-label').hidden=true
-    if(mode==='rush'){
+    if(mode==='rush'&&!drawing()){
       const playTiming=(id,variant,t)=>{
         const same=id===preset
         preset=id
@@ -925,6 +937,7 @@ async function initialize(){
   if(Object.hasOwn(actions,params.get('action')))action=params.get('action')
   if(['hull','plate','latch','front','both'].includes(params.get('camera'))||
     mode==='rush'&&['nose','tail'].includes(params.get('camera')))el('framing').value=params.get('camera')
+  if(drawing()&&params.get('camera')==='rack')el('framing').value='rack'
   if(mode==='rush'&&(!params.has('camera')||params.get('camera')==='front'))el('framing').value='hull'
   el('brake').checked=params.get('brake')==='1'
   if(['force','drive','bend'].includes(params.get('metric')))el('metric').value=params.get('metric')

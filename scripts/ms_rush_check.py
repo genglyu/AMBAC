@@ -68,9 +68,15 @@ def check(browser, archive=None, private=False, capture=False):
     snapshots.update(read(DATA / "retimed/samples.json"))
     assert len(variants) == 13 and len(snapshots) == len(variants) + len(ACTS)
     tasks = [(k, None, k) for k in ACTS] + [(v["name"], v["turn_s"], v["id"]) for v in variants]
+    tasks.append(("draw", None, "draw"))
+    snapshots["draw"] = read(FOLDER / "draw/samples.json")
     for name, duration, label in tasks:
         pick("variants", name)
         root = DATA / name if duration is None else DATA / "retimed" / label
+        if name == "draw":
+            root = FOLDER / "draw"
+            assert not loc("#dash-compare").is_visible()
+            assert not loc("#dash-turn").is_visible()
         if duration is not None:
             assert loc("#dash-turn").is_visible()
             assert loc("#dash-turn option:disabled").count() == (2 if name == "oblique" else 3)
@@ -78,7 +84,7 @@ def check(browser, archive=None, private=False, capture=False):
         row = read(root / "result.json")
         unlock = row["release_s"]
         z = {key: np.asarray(v) for key, v in snapshots[label].items()}
-        assert len(z["t"]) == (6 if unlock is None else 9)
+        assert len(z["t"]) == (15 if name == "draw" else 6 if unlock is None else 9)
         if (root / "flight.npz").is_file():
             with np.load(root / "flight.npz") as raw:
                 idx = np.rint(z["t"] / row["dt_s"]).astype(int)
@@ -92,6 +98,9 @@ def check(browser, archive=None, private=False, capture=False):
             assert item["turn"] == row["config"]["turn_s"]
             assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
             assert item["lit"] == z["lit"][i]
+            if name == "draw":
+                assert item["grasped"] == z["grasped"][i]
+                assert item["grasped"] == (t >= row["pickup"]["grasp_s"] - 1e-9)
             assert plate["free"] != z["latched"][i]
             if not plate["free"]:
                 assert max(plate["error"], plate["turn"]) < 1.0e-5
@@ -146,6 +155,20 @@ def check(browser, archive=None, private=False, capture=False):
             shot("both", unlock, "lift")
         if name == "keep":
             shot("nose", 4.8, "retained")
+        if name == "draw":
+            loc("#framing").select_option("rack")
+            for t, kind in ((3.36, "reach"), (4.24, "grip"), (5.24, "pull")):
+                shot("rack", t, "draw_" + kind)
+            for t, kind in ((4.24, "fold"), (6.6, "point"), (row["blade_s"], "light"), (9.8, "burn")):
+                shot("hull", t, "draw_" + kind)
+            if actual:
+                pick("looks", "mechanics")
+                shot("rack", 5.24, "draw_proxy")
+                pick("looks", "skin")
+            loc("#framing").select_option("rack")
+            pick("variants", "oblique")
+            assert loc("#framing").input_value() == "hull"
+            assert "grasped" not in sample(4.24)[0]
         loc("#framing").select_option("hull")
     for name in ("keep", "oblique"):
         pick("variants", name)
@@ -207,7 +230,7 @@ def check(browser, archive=None, private=False, capture=False):
     print(
         "Checked",
         len(checks),
-        "samples, nineteen trajectories, two grips, six booster valves and three crossings offline.",
+        "samples, nineteen pre-gripped trajectories plus a rack draw, six booster valves and three crossings offline.",
     )
     page.close()
 
