@@ -74,11 +74,13 @@ def export_rigs(folder):
 def aim_hand(plant, direction):
     """Hold elbow flexion. Point the left-hand socket using pitch and roll."""
     arm = np.array([8.0, 34.0, 1.0, 78.0, 0.0, -36.0, 28.0, 18.0, 24.0])
+    if plant.joints[5].name == "wrist_pitch_l":
+        arm = np.insert(arm, 5, 0.0)
 
     def error(y):
         q = plant.q.copy()
         arm[[0, 4]] = y
-        q[:9] = arm * D2R
+        q[: len(arm)] = arm * D2R
         return fk(plant.joints, q)["fore_l"][1][:, 0] - direction
 
     sol = least_squares(error, arm[[0, 4]], gtol=1.0e-12)
@@ -127,14 +129,22 @@ def solve_trim(craft, r, drive, tilt=TILT):
         [np.deg2rad(leg_bounds * 2), [[0.255, 0.264], [-0.043, 0.043]] * 2, [[0.55, 1.0]] * 6]
     )
     initial = np.r_[seed, seed, 0.255, 0, 0.255, 0, np.full(6, 0.94)]
-    res = minimize(
-        cost,
-        initial,
-        method="SLSQP",
-        bounds=bounds,
-        constraints=[dict(type="eq", fun=equalities), dict(type="ineq", fun=cone)],
-        options=dict(ftol=1.0e-9, maxiter=125),
-    )
+
+    def fit(factor):
+        return minimize(
+            lambda x: cost(x) * factor,
+            initial,
+            method="SLSQP",
+            bounds=bounds,
+            constraints=[dict(type="eq", fun=equalities), dict(type="ineq", fun=cone)],
+            options=dict(ftol=1.0e-9, maxiter=125),
+        )
+
+    res = fit(1.0)
+    if not res.success:
+        # Rescale the kN objective on a stalled line search at full throttle.
+        # Do not relax any cone, actuator or wrench constraint.
+        res = fit(0.01)
     if not res.success:
         raise ArithmeticError(res.message)
     # SLSQP can stop with a millinewton-metre residual. With the valves

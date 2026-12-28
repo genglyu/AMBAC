@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .common import fk
-from .ms_aperture import Audit, HullExhaust, gap, hits, load_mesh, transform
+from .ms_aperture import Audit, HullExhaust, gap, hits, load_mesh, skins, transform
 from .ms_armed import local_shield
 from .ms_cargo import OUT as GEAR
 from .ms_cargo import equipment, placed
@@ -32,7 +32,24 @@ class Survey(Guard):
         v[mask] = wrist + Rotation.from_euler("z", piece.meta["wrist_deg"], degrees=True).apply(
             v[mask] - wrist
         )
-        super().__init__((v, f, b, links), p, r)
+        self.rack = rack = p.data.get("rack")
+        body = f
+        if rack:
+            from .ms_saber import grip
+
+            links.update({k: "palm_l" for k in range(15, 20)})
+            start = rack["first"]
+            post = np.zeros(len(v), bool)
+            post[start + np.asarray(rack["indices"])] = True
+            shaft = post[f].all(1)
+            if shaft.sum() != rack["faces"] or (post[f].any(1) != shaft).any():
+                raise ValueError("Left rack no longer matches the measured triangles")
+            seat = ((f >= start) & (f < start + rack["count"])).all(1)
+            body = f[~shaft]
+            self.unseated = skins((v, f[~seat], b, links), p, split=True)["hull"]
+            self.seat = shell(v, f[seat & ~shaft], np.zeros(3))
+            self.grip_rest = fk(p.joints[:6], grip(p))["palm_l"]
+        super().__init__((v, body, b, links), p, r)
         self.registration, self.points, self.triangles = registered(source)
         np.testing.assert_allclose(self.registration["size_m"], self.pc["size"], atol=1.0e-8)
         self.shield = shell(self.points, self.triangles, np.zeros(3))
@@ -42,6 +59,14 @@ class Survey(Guard):
         self.adapter = p.parts["fore_l"][-2]
         self.objects["adapter"] = fcl.CollisionObject(fcl.Box(*self.adapter["size"]))
         self.hilt = None
+        self.gripping = "palm_l" if rack else "fore_l"
+        if rack:
+            self.hilt = self.objects["hilt"] = shell(v, f[shaft], np.zeros(3))
+            self.left_fore = shell(
+                v, f[(b[f] == rack["wrist"]).all(1)], p.pivots["elbow_l"] + rack["wrist_m"]
+            )
+            beam = rack["beam"]
+            start = np.asarray(rack["hand_m"]) + [beam["start_m"], 0, 0]
         if "left_hilt" in p.data:
             hilt = items["hilt"]
             points = placed(hilt) - hilt.meta["held_m"] + np.asarray(p.plate["palm_m"])
@@ -51,6 +76,7 @@ class Survey(Guard):
             # 2 cm gap at the emitter so a welded face is not a collision.
             beam = p.data["left_hilt"]["beam"]
             start = np.asarray(p.plate["palm_m"]) + [beam["start_m"], 0, 0]
+        if self.hilt is not None:
             self.tip = start + [beam["length_m"] / 2, 0, 0]
             self.beam = fcl.CollisionObject(fcl.Cylinder(beam["radius_m"], beam["length_m"]))
             self.axis = Rotation.from_euler("y", 90, degrees=True).as_matrix()
@@ -83,6 +109,12 @@ class Survey(Guard):
             raise ValueError("Missing left-hand socket for the beam")
         first = {}
         closest = None
+        if self.rack:
+            grasped = z["grasped"]
+            withdrawn = z["withdrawn"]
+            if (lit & ~withdrawn).any() or (withdrawn & ~grasped).any():
+                raise ValueError("Blade sequence must be grip, then pull, then light")
+            seat_gap = np.full(len(t), np.inf)
 
         def contact(pair, i):
             first.setdefault(pair, float(t[i]))
@@ -98,7 +130,18 @@ class Survey(Guard):
             transform(self.obj, *pose["fore_r"])
             transform(self.fore, *pose["fore_r"])
             transform(self.shield, center[i], R[i])
-            if self.hilt is not None:
+            if self.rack:
+                x, B = pose["palm_l"]
+                transform(self.left_fore, x, B)
+                if grasped[i]:
+                    x0, B0 = self.grip_rest
+                    delta = B @ B0.T
+                    transform(self.hilt, x - delta @ x0, delta)
+                else:
+                    transform(self.hilt, np.zeros(3), np.eye(3))
+                if withdrawn[i]:
+                    seat_gap[i] = max(0.0, gap(self.hilt, self.seat))
+            elif self.hilt is not None:
                 transform(self.hilt, x, B)
                 transform(self.left_fore, x, B)
             if lit[i]:
@@ -120,7 +163,11 @@ class Survey(Guard):
                     if closest is None or d < closest[0]:
                         closest = (float(d), str(link), float(t[i]))
                 if self.hilt is not None and link != "hilt":
-                    other = self.left_fore if link == "fore_l" else obj
+                    other = self.left_fore if link == self.gripping else obj
+                    # While the post is in its socket, keep every other
+                    # triangle on the hull in the hilt collision query.
+                    if self.rack and not withdrawn[i] and link == "hull":
+                        other = self.unseated
                     dh = max(0.0, gap(self.hilt, other))
                     if dh == 0 or hits(self.hilt, other):
                         contact("hilt/" + link, i)
@@ -139,7 +186,7 @@ class Survey(Guard):
                         if blade_nearest is None or db < blade_nearest[0]:
                             name = "shield" if link == "beam" else str(link)
                             blade_nearest = (db, name)
-                        if link != "fore_l":
+                        if link != self.gripping:
                             blade_external[i] = min(blade_external[i], db)
                         beam_gap[i] = min(beam_gap[i], db)
                 if link == "equipment":
@@ -195,6 +242,8 @@ class Survey(Guard):
                 beam_outside_grip_m=float(blade_external.min()) if lit.any() else None,
                 beam_to_shield_m=float(blade_to_shield.min()) if lit.any() else None,
             )
+        if self.rack and withdrawn.any():
+            report.update(seat_gap_m=float(seat_gap.min()), seat_gap_s=float(t[seat_gap.argmin()]))
         if steering is not None:
             return dict(report, clear=not first and not log.incidents, exhaust=log.summary())
         if detached:

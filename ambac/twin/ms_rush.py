@@ -329,7 +329,8 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
     speed = norm(z["velocity"])
     cost = I[:, 9] / EXHAUST_SPEED
     latched = (np.arange(len(t)) < j) | move.retain
-    left = fk(pair[1].plant.joints, q)["fore_l"][1][:, :, 0]
+    aim_link = "palm_l" if "rack" in pair[1].plant.data else "fore_l"
+    left = fk(pair[1].plant.joints, q)[aim_link][1][:, :, 0]
     pointing = R.apply(left)
     angle = np.arctan2(norm(np.cross(pointing, FORWARD)), pointing @ FORWARD) / D2R
     # The luminous blade is enabled only after clearing the shield, never
@@ -450,7 +451,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
     return metrics
 
 
-def geometry(pair, drive, z, row, survey):
+def geometry(pair, drive, z, row, survey, *, rack=None):
     """Reject a candidate at the first predicted intersection.
 
     A screening rollout deliberately has no contact forces on the detached
@@ -458,15 +459,33 @@ def geometry(pair, drive, z, row, survey):
     """
     y, B = local_shield(z)
     pc = pair[0].plant.parts["fore_l"][-1]
-    proxy = audit(
-        "rx78",
-        z["qpos"][:, 7:],
-        fired(z["u"]),
-        steering=dict(zip(drive.ids, z["gimbal"].transpose(1, 0, 2), strict=True)),
-        sites=dict(zip(drive.ids, z["lip"].transpose(1, 0, 2), strict=True)),
-        extra={"shield": (y, B, pc["size"])},
-        prototype=pair[1].plant,
-    )
+    shots = fired(z["u"])
+
+    def segment(s, plant):
+        return audit(
+            "rx78",
+            z["qpos"][s, 7:],
+            shots[s],
+            steering=dict(zip(drive.ids, z["gimbal"][s].transpose(1, 0, 2), strict=True)),
+            sites=dict(zip(drive.ids, z["lip"][s].transpose(1, 0, 2), strict=True)),
+            extra={"shield": (y[s], B[s], pc["size"])},
+            prototype=plant,
+        )
+
+    if rack is None:
+        proxy = segment(slice(None), pair[1].plant)
+    else:
+        # The shaft occupies one seat at a time. Test the transfer
+        # configuration in both descriptions and preserve global indices.
+        split = int(np.argmax(z["grasped"]))
+        if not split or not z["grasped"][split:].all():
+            raise ValueError("Expected one transition from the rack to the hand")
+        proxy = segment(slice(None, split + 1), rack)
+        second = segment(slice(split, None), pair[1].plant)
+        for category in ("body", "plume"):
+            for key, i in second[category].items():
+                proxy[category].setdefault(key, split + i)
+        proxy.update(samples=len(y), transfer_index=split, passed=proxy["passed"] and second["passed"])
     surface = survey.check(z, row, steering=drive.ids) if survey else None
     events = [
         (float(z["t"][i]), "proxy_" + k, name) for k in ("body", "plume") for name, i in proxy[k].items()

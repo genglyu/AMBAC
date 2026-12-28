@@ -45,9 +45,12 @@ ROLL_PROFILE = "rx78_ms_grille_roll"
 REACH_PROFILE = "rx78_ms_grille_reach"
 SABER_PROFILE = "rx78_ms_grille_saber"
 SABER_KG = 250.0
-PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE, SABER_PROFILE)
+RACK_PROFILE = "rx78_ms_grille_rack"
+GRIP_PROFILE = "rx78_ms_grille_grip"
+PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE, SABER_PROFILE, RACK_PROFILE, GRIP_PROFILE)
 SHOULDER_PROFILES = {
-    "rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll", "_reach", "_saber")
+    "rx78_ms_grille" + s: ("rx78", "ms_grille" + s)
+    for s in ("", "_cant", "_roll", "_reach", "_saber", "_rack", "_grip")
 }
 OUTER_PROFILES = {"zaku_ms_outer" + s: ("zaku", "ms_outer" + s) for s in ("", "_cant")}
 REVISIONS = WIRE_PROFILES | BARREL_PROFILES | CROWN_PROFILES | SHOULDER_PROFILES | OUTER_PROFILES
@@ -111,6 +114,10 @@ class Surveyed(Design):
             # The adapter stays with the forearm, including its mass already
             # in the forearm budget. The 20 mm latch stroke has no dynamics.
             self.plate = json.loads((FOLDER / "gear/rx78/shield.json").read_text())
+            if self.profile in (RACK_PROFILE, GRIP_PROFILE):
+                from .ms_saber import install
+
+                install(self)
             if self.profile == SABER_PROFILE:
                 # The arm bracket leaves the hand available. Carry the hilt
                 # from the first state, on the measured opposite palm socket.

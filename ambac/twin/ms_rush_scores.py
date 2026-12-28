@@ -66,10 +66,15 @@ def samples(z, row):
         row["total_s"],
     ]
     dt = row["dt_s"]
+    if grip := row.get("pickup"):
+        t = grip["grasp_s"]
+        times.extend([grip["reach_s"], t - dt, t, t + dt, t + 0.48, grip["clear_s"]])
     if (unlock := row["release_s"]) is not None:
         times.extend([unlock - dt, unlock, unlock + dt])
     idx = np.rint(np.sort(times) / dt).astype(int)
     out = {k: z[k][idx].tolist() for k in ("t", "latched", "lit", "along", "speed")}
+    if grip:
+        out["grasped"] = z["grasped"][idx].tolist()
     np.testing.assert_allclose(out["t"], sorted(times), atol=1e-9)
     for k in ("qpos", "shield"):
         out[k] = z[k][idx, :3].tolist()

@@ -104,3 +104,7 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/rush/retimed/catalog.json
 !/results/twin/profiles/ms/armed/rush/retimed/samples.json
 !/results/twin/profiles/ms/armed/rush/retimed/*/*.json
+!/results/twin/profiles/ms/gear/rx78/rack.json
+!/results/twin/profiles/ms/armed/draw/*.json
+!/results/twin/profiles/ms/armed/draw/rigs/*.urdf
+!/results/twin/profiles/ms/armed/draw/rigs/*.xml

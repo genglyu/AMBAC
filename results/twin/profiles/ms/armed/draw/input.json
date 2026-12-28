@@ -1,0 +1,21 @@
+{
+  "name": "draw",
+  "turn_s": 3.0,
+  "reaction": [
+    0.015387202728235088,
+    -0.05353044850870866,
+    0.0574258223681358
+  ],
+  "closed": [
+    "rcs_outside_l"
+  ],
+  "gate_s": 0.0,
+  "lift": [],
+  "spin_weight": 0.001,
+  "side_N": 0.0,
+  "side_weight": 0.25,
+  "retain": false,
+  "reach_s": 3.12,
+  "pull_s": 1.0,
+  "around_deg": 19.0
+}

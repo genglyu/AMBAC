@@ -39,8 +39,8 @@ def test_revisions_round_trip_through_registered_rigs(name):
     r = c.vehicle("native")
     p = c.plant
     assert r.bank + sum(r.caps[~r.aux]) == pytest.approx(template(key).thrust)
-    # Only this profile includes a fixed left-hand hilt in its base mass.
-    fixed_kg = 250.0 if name == "rx78_ms_grille_saber" else 0.0
+    # The hilt is present on the rack or in the left hand, never both.
+    fixed_kg = 250.0 if name in ("rx78_ms_grille_saber", "rx78_ms_grille_rack", "rx78_ms_grille_grip") else 0.0
     assert r.mass == pytest.approx(template(key).gross + fixed_kg - 11019.888 * len(p.released))
     assert not r.at(c.q).w.any() and r.d.ncon == 0
     assert r.m.npair > 0 and not r.m.opt.gravity.any()
