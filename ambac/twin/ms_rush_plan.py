@@ -227,7 +227,7 @@ def transition(q0, q1, duration, t):
     )
 
 
-def shoot(r, q0, q1, duration, initial, goal, spin):
+def shoot(r, q0, q1, duration, initial, goal, spin, *, ref=None, compensation=0.0):
     """Solve for the intermediate angular momentum vector in inertial axes.
 
     Re-integrate I(q) w + B(q) qdot = R^T H on SO(3). This solution only
@@ -235,11 +235,18 @@ def shoot(r, q0, q1, duration, initial, goal, spin):
     """
     n = round(duration / PERIOD)
     t = np.linspace(0, duration, 2 * n + 1)
-    ref = transition(q0, q1, duration, t)
+    if ref is None:
+        ref = transition(q0, q1, duration, t)
+    elif len(ref.q) != len(t):
+        raise ValueError("Expected a half-tick reference through the target")
     M, B = Connection(r.m).momentum(ref.q, ref.dq)
     inv = np.linalg.inv(M)
     s = t[:, None] / duration
     origin = (1 - s) * spin
+    if compensation:
+        # Carry part of the moving arm's momentum in the inertial target
+        # frame. The rest contributes to attitude through AMBAC.
+        origin += compensation * goal.apply(B)
 
     def integrate(v):
         H = origin + 4 * s * (1 - s) * (v * 1000.0)

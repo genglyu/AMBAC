@@ -194,9 +194,11 @@ async function initialize(){
   let trails,dash,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
   const allPaths=()=>mode==='turn'&&perspective==='world'
   const shieldView=()=>mode==='rush'||mode==='armed'
-  const drawing=()=>mode==='rush'&&preset==='draw'
+  const drawing=()=>mode==='rush'&&['draw','powered'].includes(preset)
   const seconds=()=>mode==='turn'||shieldView()
-  const gating=p=>mode==='rush'&&track.t[frame]>=track.summary.gate&&track.summary.closed.includes(p.name)
+  const gating=p=>mode==='rush'&&(
+    (track.t[frame]>=track.summary.gate&&track.summary.closed.includes(p.name))||
+    (track.grasped?.[frame]&&track.summary.moreClosed?.includes(p.name)))
   const socketView=()=>mode==='turn'&&['l','r'].includes(perspective)
   let current,boxes,skin,source,entry=0,span=22,frame=0,clockRun=0,playing=false,last=0
   let aim=false,track,markers=[],pose,units,chosen,zoomOn=false
@@ -715,15 +717,15 @@ async function initialize(){
       if(!Object.hasOwn(current[mode],preset))preset=firstCase(mode)
       const choicesHere=Object.fromEntries(Object.keys(current[mode]).filter(id=>labs[mode][id]).map(id=>[id,['gear','armed'].includes(mode)?gearName(key,id):labs[mode][id]]))
       choices('variants',choicesHere,preset,id=>{
-        const sameMotion=mode==='armed'||mode==='guard'&&track.summary.route===current.guard[id].summary.route||mode==='gear'&&!track.summary.still&&id!=='chain'
+        const sameMotion=drawing()&&['draw','powered'].includes(id)||mode==='armed'||mode==='guard'&&track.summary.route===current.guard[id].summary.route||mode==='gear'&&!track.summary.still&&id!=='chain'
         const t=sameMotion?track.t[frame]:0
         preset=id;view()
         if(t)setFrame(timeTo(t))
       })
     }
-    el('dash-compare').hidden=mode!=='rush'||drawing()
+    el('dash-compare').hidden=mode!=='rush'
     el('dash-turn-label').hidden=true
-    if(mode==='rush'&&!drawing()){
+    if(mode==='rush'){
       const playTiming=(id,variant,t)=>{
         const same=id===preset
         preset=id
@@ -732,7 +734,7 @@ async function initialize(){
         setFrame(timeTo(t))
       }
       turnMenu(current.dashCosts,preset,timings[preset],id=>playTiming(preset,id,track.t[frame]))
-      rankDashes(current.dashCosts,labs.rush,preset,timings,playTiming)
+      rankDashes(drawing()?current.drawCosts:current.dashCosts,labs.rush,preset,timings,playTiming)
     }
     el('trade').hidden=mode!=='tether'
     if(mode==='tether')trade(current.trade,preset,id=>{preset=id;view()})

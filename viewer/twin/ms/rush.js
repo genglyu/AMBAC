@@ -52,6 +52,7 @@ export function dashRig(meta,draw){
       const jet=jets.get(g.p.name)||plume(g)
       jet.visible=g.force>.001
       if(!jet.visible)continue
+      jet.scale.y=Math.sqrt(Math.min(1,g.force*1000/g.p.limit))
       count++
       const axis=g.axis.clone().negate()
       jet.position.copy(g.holder.position).addScaledVector(g.axis,g.m?.exit_extension_m||0)
@@ -104,19 +105,26 @@ export function rankDashes(data,labels,active,timings,play){
   const el=id=>document.getElementById(id)
   const knobs=Array.from(el('dash-weights').querySelectorAll('input'))
   const distance=el('dash-distance'),remove=el('dash-must-throw'),limit=el('dash-cross'),tune=el('dash-tune')
+  const ready=el('dash-ready')
+  ready.parentElement.hidden=!data.draw
   const hint=el('dash-hint'),scores=el('dash-scores'),recommend=el('dash-recommend'),eligible=el('dash-eligible')
   const fixed=(x,n=2)=>Number(x).toFixed(n)
   const [t,m,w]=data.scales
+  for(const field of [tune,remove])field.parentElement.hidden=!!data.draw
   hint.textContent='只计首次通过目标面前的消耗。偏移取通过时离航线的距离。各项减去可行候选的最小值，分别除以 '+t+' 秒、'+m+' kg、'+w+' kJ，再取加权平均。得分越低越好。选择一行回放通过时的状态，机体仍在运动。'
   function update(){
     const weight=knobs.map(node=>Number(node.value))
     const total=weight.reduce((a,b)=>a+b)
     for(const node of knobs)node.parentNode.querySelector('output').value=node.value
-    const options=optionsAt(data,Number(distance.value),timings,tune.checked)
-    const candidates=options.filter(d=>(!remove.checked||d.name!=='keep')&&(!limit.value||d.cross_m<=Number(limit.value)))
+    const adjust=!data.draw&&tune.checked
+    const options=optionsAt(data,Number(distance.value),timings,adjust)
+    const candidates=options.filter(d=>(!remove.checked||d.name!=='keep')&&(!limit.value||d.cross_m<=Number(limit.value))&&
+        (!data.draw||!ready.checked||d.time_s>=data.settled[d.name]))
       .map(d=>({...d,cost:[d.time_s,d.fuel_kg,d.work_kJ]}))
     scores.replaceChildren()
-    eligible.textContent=candidates.length+' / '+options.length+' 条轨迹符合要求。'+(tune.checked?'每种动作只列得分最低的已验证时长。':'按各动作当前的回转时长比较。')
+    eligible.textContent=candidates.length+' / '+options.length+' 条轨迹符合要求。'+(data.draw?'只比较同样从背包取刀的两条轨迹。点火时刻从动作开始计时。':adjust?'每种动作只列得分最低的已验证时长。':'按各动作当前的回转时长比较。')
+    if(data.draw&&options.some(d=>d.time_s<data.settled[d.name]))
+      eligible.textContent+='边抽边冲通过 30 米时，刀臂还在前摆，光束尚未点亮。'
     if(!total||!candidates.length){
       recommend.textContent=!total?'请设置至少一个非零权重':'没有符合要求的轨迹'
       recommend.dataset.ref=''
@@ -126,7 +134,7 @@ export function rankDashes(data,labels,active,timings,play){
     for(const row of candidates)row.loss=row.cost.reduce((sum,v,j)=>sum+weight[j]*(v-low[j])/data.scales[j],0)/total
     candidates.sort((a,b)=>a.loss-b.loss)
     const best=candidates[0]
-    recommend.textContent=distance.value+' 米 · '+labels[best.name]+' · 回转 '+fixed(best.turn_s)+' s'
+    recommend.textContent=distance.value+' 米 · '+labels[best.name]+(data.draw?' · 点火 ':' · 回转 ')+fixed(best.turn_s)+' s'
     recommend.dataset.ref=best.name
     function add(row,values){
       for(const word of values){
@@ -134,7 +142,7 @@ export function rankDashes(data,labels,active,timings,play){
       }
       scores.appendChild(row)
     }
-    add(document.createElement('div'),['动作','回转 s','用时 s','kg','kJ','偏移 m','得分'])
+    add(document.createElement('div'),['动作',data.draw?'点火 s':'回转 s','用时 s','kg','kJ','偏移 m','得分'])
     const seen=new Set()
     for(const c of candidates){
       if(seen.has(c.name))continue
@@ -146,7 +154,7 @@ export function rankDashes(data,labels,active,timings,play){
       add(node,[labels[c.name],fixed(c.turn_s),fixed(c.time_s,3),fixed(c.fuel_kg,1),fixed(c.work_kJ,1),fixed(c.cross_m,3),fixed(c.loss,3)])
     }
   }
-  for(const n of [...knobs,distance,remove,limit,tune])n.oninput=update
+  for(const n of [...knobs,distance,remove,limit,tune,ready])n.oninput=update
   el('dash-equal').onclick=()=>{for(const n of knobs)n.value=1;update()}
   update()
 }

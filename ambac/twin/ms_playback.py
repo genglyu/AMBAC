@@ -506,7 +506,7 @@ def rush_samples(name, *, variant=None):
 
     src_dir = FOLDER / "armed/rush"
     root = src_dir / "retimed" / variant if variant else src_dir / name
-    if name == "draw":
+    if name in ("draw", "powered"):
         root = src_dir.parent / name
     a = read(root / "result.json")
     b = read(root / "refined.json")
@@ -581,7 +581,19 @@ def rush_samples(name, *, variant=None):
     frames = coords(z, idx, info)
     if pickup:
         frames["grasped"] = z["grasped"].tolist()
-        info.update(reach=pickup["reach_s"], grip=pickup["grasp_s"], pull=pickup["slide_m"])
+        info.update(
+            reach=pickup["reach_s"],
+            grip=pickup["grasp_s"],
+            pull=pickup["slide_m"],
+            withdrawn=pickup["clear_s"],
+        )
+        if overlap := b.get("overlap"):
+            info.update(
+                settled=overlap["trim_s"],
+                moreClosed=a["config"]["inhibit_after_grip"],
+                footGap=overlap["foot_gap_m"],
+                peakError=overlap["peak_after_grip_deg"],
+            )
     throttle(z, idx, frames)
     center, A = local_shield(z)
     frames.update(
@@ -723,7 +735,24 @@ def revised(key, base):
             rest=dict(rotation=R.tolist(), translation_m=x.tolist()),
             boxes={link: palm.parts[link][:1] for link in ("fore_l", "palm_l")},
         )
-        data["rush"]["draw"] = rush_samples("draw")
+        drawing = ("draw", "powered")
+        for name in drawing:
+            data["rush"][name] = rush_samples(name)
+        data["drawCosts"] = dict(
+            draw=True,
+            scales=SCALES,
+            catalog=[],
+            baseline={k: data["rush"][k]["summary"]["ignition"] for k in drawing},
+            settled={
+                k: data["rush"][k]["summary"].get("settled", data["rush"][k]["summary"]["ignition"])
+                for k in drawing
+            },
+            rows=[
+                dict(a, name=k)
+                for k in drawing
+                for a in read(FOLDER / "armed" / k / "result.json")["crossings"]
+            ],
+        )
         data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

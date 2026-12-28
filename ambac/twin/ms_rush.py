@@ -309,11 +309,12 @@ def fly(plants, drive, trim, move, dt, initial, q0, *, mode="hybrid"):
     return z, motor, ib + n0, ic + n0
 
 
-def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
+def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode, *, overlap=None):
     t = z["t"]
     dt = t[1]
     j = round((move.release or 0.0) / dt)
-    h = round(move.handoff / dt)
+    h = round((move.handoff if overlap is None else DURATION) / dt)
+    ignition = ib if overlap is None else round(overlap / dt)
     r = plants[1]
     q = z["qpos"][:, 7:]
     R = Rotation.from_quat(z["qpos"][:, 3:7], scalar_first=True)
@@ -335,7 +336,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
     angle = np.arctan2(norm(np.cross(pointing, FORWARD)), pointing @ FORWARD) / D2R
     # The luminous blade is enabled only after clearing the shield, never
     # mid-stroke. Geometry is checked at full extension from the first sample.
-    light = h + round(0.65 * move.turn_s / PERIOD) * round(PERIOD / dt)
+    light = round(move.handoff / dt) + round(0.65 * move.turn_s / PERIOD) * round(PERIOD / dt)
     lit = (np.arange(len(t)) >= light) & (mode == "hybrid")
     z.update(
         along=along,
@@ -359,7 +360,7 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
         release_s=move.release,
         turn_start_s=t[h],
         turn_end_s=t[ib] - SETTLE_S,
-        ignition_s=t[ib] if ic > ib else None,
+        ignition_s=t[ignition] if ic > ib else None,
         blade_s=t[light] if lit.any() else None,
         cut_s=t[ic],
         total_s=t[-1],
@@ -388,8 +389,8 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
         final_error_deg=err[-1],
         final_rate_deg_s=omega[-1],
         fuel_kg=cost[-1],
-        turn_fuel_kg=cost[ib],
-        burst_fuel_kg=cost[ic] - cost[ib],
+        turn_fuel_kg=cost[ignition],
+        burst_fuel_kg=cost[ic] - cost[ignition],
         joint_work_kJ=I[-1, 7] * 0.001,
         prepare_work_kJ=I[h, 7] * 0.001,
         turn_work_kJ=(I[ib, 7] - I[h, 7]) * 0.001,
@@ -416,7 +417,9 @@ def measure(pair, plants, drive, move, trim, z, motor, early, ib, ic, mode):
 
         drift = (R[ic].inv() * R[ic:]).magnitude() / D2R
         impulses = z["u"][:-1].sum(0) * dt
-        acc = (z["velocity_along"][ic] - z["velocity_along"][ib]) / BURN_S
+        # The trim check starts once arm motion and moment corrections end.
+        duration = BURN_S if overlap is None else t[ic] - t[ib]
+        acc = (z["velocity_along"][ic] - z["velocity_along"][ib]) / duration
         metrics.update(
             t30_s=passage(30.0),
             t60_s=passage(60.0),

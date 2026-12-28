@@ -113,3 +113,68 @@ def test_draw_artifacts_match_live_state():
     request = Request.parse({"state": state})
     assert request.craft.plant.profile == GRIP_PROFILE
     assert request.craft.vehicle("native").mass == pytest.approx(61750)
+
+
+def test_powered_draw_uses_both_valve_groups_and_settles_before_gate(tmp_path):
+    from ambac.twin.ms_powered import case
+    from ambac.twin.ms_powered import simulate as powered
+    from ambac.twin.ms_rush import EXHAUST_SPEED
+    from ambac.twin.ms_rush_plan import BURN_S
+
+    h = hardware(tmp_path)
+    ready = h[1][2]
+    dt = 0.002
+    move = case()
+    z, r, event = powered(h, move, dt)
+    assert event["state"]["vehicle"] == RACK_PROFILE
+    detail = r["overlap"]
+    assert r["numerical_pass"] and r["pickup"]["passed"]
+    assert r["release_s"] < r["turn_start_s"] < r["ignition_s"] == move.grasp
+    assert move.handoff < r["t30_s"] < r["blade_s"] < detail["trim_s"] < r["t60_s"]
+    assert r["t60_s"] == pytest.approx(8.40052, abs=0.001)
+    assert r["cut_s"] - r["ignition_s"] == pytest.approx(BURN_S)
+    k, b, c = (round(t / dt) for t in [move.grasp, detail["trim_s"], r["cut_s"]])
+    u = z["u"]
+    assert not u[:k, ~ready.aux].any()
+    assert (u[k:b, ~ready.aux] > 0.0).all() and u[k:b, ready.aux].any()
+    assert not u[b:, ready.aux].any() and not u[c:].any() and not z["tau"][c:].any()
+    assert not np.any(u > ready.caps + 1.0e-5)
+    assert np.all(u[:, ready.aux].sum(1) <= ready.bank + 1.0e-5)
+    assert 0.37 < detail["foot_gap_m"] < 0.38
+    assert (detail["main_impulse_Ns"] + detail["aux_impulse_Ns"]) / EXHAUST_SPEED == pytest.approx(
+        r["fuel_kg"]
+    )
+    assert detail["peak_after_grip_deg"] < 0.002
+    assert detail["final_cross_m"] < 0.001 and detail["final_cross_speed_m_s"] < 0.0001
+    assert r["crossings"][1]["cross_m"] < 0.001 and r["max_cross_m"] > 0.30
+    assert 33.0 < r["cut_speed_m_s"] < 34.0
+    assert r["balance_J"] < 0.01 and r["balance_Nms"] < 0.01
+    np.testing.assert_allclose(z["gimbal"][k:], np.broadcast_to(z["gimbal"][-1], z["gimbal"][k:].shape))
+
+
+def test_powered_counterfactuals_and_arm_timing():
+    from ambac.twin.ms_powered import OUT as active
+    from ambac.twin.ms_powered import case
+
+    for change in ({"hip_limit_deg": 9.0}, {"turn_s": 5.0}, {"compensation": 1.1}):
+        with pytest.raises(ValueError):
+            replace(case(), **change)
+    if not (active / "controls.json").exists():
+        pytest.skip("Run the concurrent draw study first")
+    controls = read(active / "controls.json")
+    for i, name in enumerate(("result", "refined")):
+        seq = read(OUT / (name + ".json"))
+        main = read(active / (name + ".json"))
+        collision = controls["final_legs_only"][i]
+        assert (
+            not collision["strict_pass"] and collision["first_intersection"]["pair"] == "foot_l/shield"
+        )
+        assert controls["serial_strong"][i]["reason"] == "Infeasible jet demand"
+        local = controls["local"][i]
+        alternate = controls["hip12"][i]
+        assert main["strict_pass"] and local["strict_pass"] and alternate["strict_pass"]
+        assert main["config"]["reaction"] == seq["config"]["reaction"]
+        assert seq["t60_s"] - main["t60_s"] > 3.98
+        assert local["overlap"]["final_cross_speed_m_s"] > 0.11
+        assert main["overlap"]["foot_gap_m"] - alternate["overlap"]["foot_gap_m"] > 0.15
+        assert 0 < main["t60_s"] - alternate["t60_s"] < 0.01

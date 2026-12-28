@@ -125,7 +125,7 @@ def splice(model, data, initial):
     )
 
 
-def follow(rig, plate, z, ref, dt, early):
+def follow(rig, plate, z, ref, dt, early, *, controller=None, coast=0):
     model = rig.m
     model.opt.timestep = plate.opt.timestep = dt
     data = mj.MjData(model)
@@ -134,6 +134,7 @@ def follow(rig, plate, z, ref, dt, early):
     data.qpos[:], data.qvel[:] = z["qpos"][-1], z["qvel"][-1]
     item.qpos[:], item.qvel[:] = z["shield"][-1], z["twist"][-1]
     motor = Motor(rig, ref, dt)
+    motor.moment_origin = np.zeros(3)
     motor.total[:] = z["integrals"][-1]
     update(model, data)
     update(plate, item)
@@ -152,6 +153,9 @@ def follow(rig, plate, z, ref, dt, early):
                 update(plate, item)
                 if data.nefc:
                     raise ArithmeticError("Contact during pickup")
+                if controller and i % round(PERIOD / dt) == 0:
+                    motor.levels = controller(i, data)
+                w["u"][i] = motor.levels
                 w["momentum"][i] = conserved(model, data) + conserved(plate, item)
                 w["qpos"][i], w["qvel"][i] = data.qpos, data.qvel
                 w["shield"][i], w["twist"][i] = item.qpos, item.qvel
@@ -161,13 +165,18 @@ def follow(rig, plate, z, ref, dt, early):
                 w["integrals"][i] = motor.total
                 if i == n - 1:
                     break
-                motor.step, motor.sub = i, 0
-                mj.set_mjcb_control(motor)
+                if i < n - 1 - coast:
+                    motor.step, motor.sub = i, 0
+                    mj.set_mjcb_control(motor)
+                else:
+                    data.ctrl.fill(0)
+                    data.qfrc_applied.fill(0)
                 mj.mj_step(model, data)
                 mj.set_mjcb_control(None)
-                if motor.sub != 4:
+                if i < n - 1 - coast and motor.sub != 4:
                     raise ArithmeticError("Expected RK4")
-                w["tau"][i] = motor.tau
+                if i < n - 1 - coast:
+                    w["tau"][i] = motor.tau
                 mj.mj_step(plate, item)
             if data.warning.number.any() or item.warning.number.any() or motor.range_excess:
                 raise ArithmeticError("Invalid pickup integration")
@@ -179,7 +188,42 @@ def follow(rig, plate, z, ref, dt, early):
         ("peak_power_kW", motor.peak_watts * 0.001),
     ]:
         early[k] = max(early[k], v)
-    return {k: np.concatenate([z[k][:-1], v]) for k, v in w.items()}, check
+    return {k: np.concatenate([z[k][:-1], v]) for k, v in w.items()}, check, motor
+
+
+def pickup_metrics(z, p, move, dt, attach):
+    grasp = round(move.grasp / dt)
+    clear = round(move.handoff / dt)
+    end = clear + 1
+    info = p.data["rack"]
+    ax = np.array(info["axis"])
+    a = np.array(info["a"])
+    y, axis = socket(z["qpos"][grasp:end, 7:], p)
+    slip = norm(np.cross(y - a, ax))
+    pickup = dict(
+        reach_s=DURATION,
+        grasp_s=move.grasp,
+        clear_s=move.handoff,
+        grip_error_m=norm(y[0] - a - ax * info["length_m"] * SEAT),
+        grip_pose_deg=(z["qpos"][grasp, 7:13] / D2R).tolist(),
+        clear_pose_deg=(z["qpos"][clear, 7:13] / D2R).tolist(),
+        relative_rate_deg_s=norm(z["qvel"][grasp, 6:]) / D2R,
+        slide_error_m=float(np.max(slip)),
+        slide_angle_deg=float(np.rad2deg(np.arctan2(norm(np.cross(axis, ax)), -axis @ ax)).max()),
+        slide_m=float((y[-1] - y[0]) @ ax),
+        work_kJ=float(z["integrals"][clear, 7] - z["integrals"][round(DURATION / dt), 7]) * 1e-3,
+        change=attach,
+    )
+    pickup["passed"] = bool(
+        max(attach.values()) < 1.0e-5
+        and pickup["grip_error_m"] < 1.0e-6
+        and pickup["relative_rate_deg_s"] < 1.0e-5
+        and pickup["slide_error_m"] < 1.0e-6
+        and pickup["slide_angle_deg"] < 1.0e-5
+        and abs(pickup["slide_m"] - info["draw_m"]) < 1.0e-6
+        and np.diff(y @ ax).min() > -1.0e-8
+    )
+    return pickup
 
 
 def simulate(hardware, move, dt):
@@ -192,41 +236,12 @@ def simulate(hardware, move, dt):
     for model, duration, swing in ((stowed, move.reach_s, move.around_deg), (ready, move.pull_s, None)):
         t = np.arange(round(2 * duration / dt) + 1) * (0.5 * dt)
         ref = path(hand.plant, q0, t, duration, swing=swing)
-        z, attach = follow(model, plate, z, ref, dt, early)
+        z, attach, _ = follow(model, plate, z, ref, dt, early)
         q0 = ref.q[-1]
-    grasp = round(move.grasp / dt)
-    p = hand.plant
-    info = p.data["rack"]
-    ax = np.array(info["axis"])
-    a = np.array(info["a"])
-    y, axis = socket(z["qpos"][grasp:, 7:], p)
-    slip = norm(np.cross(y - a, ax))
-    pickup = dict(
-        reach_s=DURATION,
-        grasp_s=move.grasp,
-        clear_s=move.handoff,
-        grip_error_m=norm(y[0] - a - ax * info["length_m"] * SEAT),
-        grip_pose_deg=(z["qpos"][grasp, 7:13] / D2R).tolist(),
-        clear_pose_deg=(z["qpos"][-1, 7:13] / D2R).tolist(),
-        relative_rate_deg_s=norm(z["qvel"][grasp, 6:]) / D2R,
-        slide_error_m=float(np.max(slip)),
-        slide_angle_deg=float(np.rad2deg(np.arctan2(norm(np.cross(axis, ax)), -axis @ ax)).max()),
-        slide_m=float((y[-1] - y[0]) @ ax),
-        work_kJ=float(z["integrals"][-1, 7] - z["integrals"][round(DURATION / dt), 7]) * 1e-3,
-        change=attach,
-    )
-    pickup["passed"] = bool(
-        max(attach.values()) < 1.0e-5
-        and pickup["grip_error_m"] < 1.0e-6
-        and pickup["relative_rate_deg_s"] < 1.0e-5
-        and pickup["slide_error_m"] < 1.0e-6
-        and pickup["slide_angle_deg"] < 1.0e-5
-        and abs(pickup["slide_m"] - info["draw_m"]) < 1.0e-6
-        and np.diff(y @ ax).min() > -1.0e-8
-        and not z["u"].any()
-    )
     plants = (loaded, ready, plate)
     z, motor, ib, ic = fly(plants, drive, trim, move, dt, z, q0)
+    pickup = pickup_metrics(z, hand.plant, move, dt, attach)
+    pickup["passed"] &= not z["u"][: round(move.handoff / dt)].any()
     z["grasped"] = z["t"] >= move.grasp - 1e-8
     z["withdrawn"] = z["t"] >= move.handoff - 1e-8
     r = measure((first, hand), plants, drive, move, trim, z, motor, early, ib, ic, "hybrid")
@@ -298,7 +313,7 @@ def prepare(h, folder, source):
     return Survey(source, "rifle", trio[0], models[0])
 
 
-def run(folder=OUT, source=UNPACKED, *, move=None):
+def run(folder=OUT, source=UNPACKED, *, move=None, integrate=simulate):
     move = move or candidate()
     h = hardware(folder / "rigs")
     trio, _, drive, trim = h
@@ -306,7 +321,7 @@ def run(folder=OUT, source=UNPACKED, *, move=None):
     write(folder / "input.json", asdict(move))
     write(folder / "approach.json", approach(trio[1].plant, survey, move))
     for tag, dt in (("result", 0.002), ("refined", 0.001)):
-        z, row, event = simulate(h, move, dt)
+        z, row, event = integrate(h, move, dt)
         row.update(geometry((trio[0], trio[2]), drive, z, row, survey, rack=trio[1].plant))
         write(folder / (tag + ".json"), row)
         if not row["strict_pass"]:

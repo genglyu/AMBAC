@@ -68,14 +68,16 @@ def check(browser, archive=None, private=False, capture=False):
     snapshots.update(read(DATA / "retimed/samples.json"))
     assert len(variants) == 13 and len(snapshots) == len(variants) + len(ACTS)
     tasks = [(k, None, k) for k in ACTS] + [(v["name"], v["turn_s"], v["id"]) for v in variants]
-    tasks.append(("draw", None, "draw"))
-    snapshots["draw"] = read(FOLDER / "draw/samples.json")
+    drawing = ("draw", "powered")
+    for name in drawing:
+        tasks.append((name, None, name))
+        snapshots[name] = read(FOLDER / name / "samples.json")
     for name, duration, label in tasks:
         pick("variants", name)
         root = DATA / name if duration is None else DATA / "retimed" / label
-        if name == "draw":
-            root = FOLDER / "draw"
-            assert not loc("#dash-compare").is_visible()
+        if name in drawing:
+            root = FOLDER / name
+            assert loc("#dash-compare").is_visible()
             assert not loc("#dash-turn").is_visible()
         if duration is not None:
             assert loc("#dash-turn").is_visible()
@@ -84,7 +86,9 @@ def check(browser, archive=None, private=False, capture=False):
         row = read(root / "result.json")
         unlock = row["release_s"]
         z = {key: np.asarray(v) for key, v in snapshots[label].items()}
-        assert len(z["t"]) == (15 if name == "draw" else 6 if unlock is None else 9)
+        assert len(z["t"]) == (
+            16 if name == "powered" else 15 if name == "draw" else 6 if unlock is None else 9
+        )
         if (root / "flight.npz").is_file():
             with np.load(root / "flight.npz") as raw:
                 idx = np.rint(z["t"] / row["dt_s"]).astype(int)
@@ -98,7 +102,7 @@ def check(browser, archive=None, private=False, capture=False):
             assert item["turn"] == row["config"]["turn_s"]
             assert item["jets"] == int(np.count_nonzero(z["u"][i, :6] > 1.0)), (item, name, t)
             assert item["lit"] == z["lit"][i]
-            if name == "draw":
+            if name in drawing:
                 assert item["grasped"] == z["grasped"][i]
                 assert item["grasped"] == (t >= row["pickup"]["grasp_s"] - 1e-9)
             assert plate["free"] != z["latched"][i]
@@ -155,6 +159,33 @@ def check(browser, archive=None, private=False, capture=False):
             shot("both", unlock, "lift")
         if name == "keep":
             shot("nose", 4.8, "retained")
+        if name == "powered":
+            for camera, t, kind in (
+                ("hull", 4.24, "grip"),
+                ("rack", 5.24, "pull"),
+                ("both", 5.56, "foot"),
+                ("hull", 6.68, "swing"),
+                ("tail", 6.68, "tail"),
+                ("hull", row["t60_s"], "gate"),
+            ):
+                shot(camera, t, "powered_" + kind)
+            loc("#dash-compare summary").click()
+            assert not loc("#dash-tune").is_visible() and loc("#dash-ready").is_visible()
+            loc("#dash-distance").select_option("30")
+            assert loc("#dash-scores button").count() == 2
+            loc("#dash-ready").check()
+            assert (
+                loc("#dash-scores button").count() == 1
+                and loc("#dash-recommend").get_attribute("data-ref") == "draw"
+            )
+            loc("#dash-distance").select_option("60")
+            assert loc("#dash-scores button").count() == 2
+            for other in drawing:
+                loc(f"#dash-scores button[data-name={other}]").click()
+                state = json.loads(stage.get_attribute("data-rush"))
+                assert state["lit"] and state["grasped"] and abs(state["distance"] - 60) < 0.04
+            loc("#dash-ready").uncheck()
+            loc("#dash-compare summary").click()
         if name == "draw":
             loc("#framing").select_option("rack")
             for t, kind in ((3.36, "reach"), (4.24, "grip"), (5.24, "pull")):
@@ -230,7 +261,7 @@ def check(browser, archive=None, private=False, capture=False):
     print(
         "Checked",
         len(checks),
-        "samples, nineteen pre-gripped trajectories plus a rack draw, six booster valves and three crossings offline.",
+        "samples, nineteen pre-gripped and two rack trajectories, six booster valves and three crossings offline.",
     )
     page.close()
 

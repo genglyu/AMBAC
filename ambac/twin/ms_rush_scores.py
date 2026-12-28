@@ -69,6 +69,9 @@ def samples(z, row):
     if grip := row.get("pickup"):
         t = grip["grasp_s"]
         times.extend([grip["reach_s"], t - dt, t, t + dt, t + 0.48, grip["clear_s"]])
+        if power := row.get("overlap"):
+            times.extend([power["trim_s"], grip["clear_s"] + 0.32])
+            times = sorted(set(times))
     if (unlock := row["release_s"]) is not None:
         times.extend([unlock - dt, unlock, unlock + dt])
     idx = np.rint(np.sort(times) / dt).astype(int)

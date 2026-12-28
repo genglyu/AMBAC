@@ -108,3 +108,6 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/draw/*.json
 !/results/twin/profiles/ms/armed/draw/rigs/*.urdf
 !/results/twin/profiles/ms/armed/draw/rigs/*.xml
+!/results/twin/profiles/ms/armed/powered/*.json
+!/results/twin/profiles/ms/armed/powered/rigs/*.xml
+!/results/twin/profiles/ms/armed/powered/rigs/*.urdf

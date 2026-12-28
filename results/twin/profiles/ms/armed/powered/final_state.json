@@ -1,0 +1,197 @@
+{
+  "vehicle": "rx78_ms_grille_grip",
+  "joints": {
+    "shoulder_pitch_l": {
+      "state": "active",
+      "angle_deg": -17.547891000000046,
+      "rate_deg_s": -1.6490931746436757e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "shoulder_out_l": {
+      "state": "active",
+      "angle_deg": 34.00000000000007,
+      "rate_deg_s": -8.394146519152779e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "shoulder_twist_l": {
+      "state": "active",
+      "angle_deg": 1.0000000000001712,
+      "rate_deg_s": 4.0291236468620413e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "elbow_l": {
+      "state": "active",
+      "angle_deg": 77.99999999999987,
+      "rate_deg_s": 1.6974728880009315e-12,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "elbow_roll_l": {
+      "state": "active",
+      "angle_deg": 33.27449900000015,
+      "rate_deg_s": -1.4641204112330613e-12,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "wrist_pitch_l": {
+      "state": "active",
+      "angle_deg": -3.661217110026883e-13,
+      "rate_deg_s": -5.697523508761994e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "shoulder_pitch_r": {
+      "state": "active",
+      "angle_deg": -36.000000000000085,
+      "rate_deg_s": 6.841769325403909e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "shoulder_out_r": {
+      "state": "active",
+      "angle_deg": 27.999999999999996,
+      "rate_deg_s": 4.902825982597309e-14,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "shoulder_twist_r": {
+      "state": "active",
+      "angle_deg": 18.000000000000057,
+      "rate_deg_s": -4.865563915709561e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "elbow_r": {
+      "state": "active",
+      "angle_deg": 24.000000000000767,
+      "rate_deg_s": 1.1871171221827669e-12,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_pitch_l": {
+      "state": "active",
+      "angle_deg": 1.0000000000004499,
+      "rate_deg_s": 4.153745778531857e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_out_l": {
+      "state": "active",
+      "angle_deg": 22.00000000000004,
+      "rate_deg_s": -3.7786799352571277e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_twist_l": {
+      "state": "active",
+      "angle_deg": 1.218333796541849,
+      "rate_deg_s": 1.3888907241975384e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "knee_l": {
+      "state": "active",
+      "angle_deg": 46.05274538417042,
+      "rate_deg_s": 5.775890493093329e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "ankle_roll_l": {
+      "state": "active",
+      "angle_deg": 2.999999999999985,
+      "rate_deg_s": -2.9875163353806156e-14,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "ankle_pitch_l": {
+      "state": "active",
+      "angle_deg": 32.679980227951695,
+      "rate_deg_s": -1.712393992090584e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_pitch_r": {
+      "state": "active",
+      "angle_deg": 1.0000000000006601,
+      "rate_deg_s": 9.072808291301641e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_out_r": {
+      "state": "active",
+      "angle_deg": 29.19406026576961,
+      "rate_deg_s": 4.79169807643304e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "hip_twist_r": {
+      "state": "active",
+      "angle_deg": 4.999999999999628,
+      "rate_deg_s": -5.174518104956827e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "knee_r": {
+      "state": "active",
+      "angle_deg": 48.740994253543015,
+      "rate_deg_s": 4.0727984176854677e-13,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "ankle_roll_r": {
+      "state": "active",
+      "angle_deg": -2.9999999999999427,
+      "rate_deg_s": 7.690157375561552e-14,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    },
+    "ankle_pitch_r": {
+      "state": "active",
+      "angle_deg": 33.99999999999993,
+      "rate_deg_s": -1.9049609049518136e-14,
+      "effort_scale": 1.0,
+      "speed_scale": 1.0
+    }
+  },
+  "ports": {},
+  "right_hand": {
+    "item": "rifle",
+    "mass_kg": 1500.0
+  },
+  "com_m": [
+    113.06610216030072,
+    -8.151971323539879,
+    -0.019036991031076686
+  ],
+  "velocity_m_s": [
+    33.366705515549846,
+    -2.333207564248424,
+    -2.028274175838589e-05
+  ],
+  "attitude_wxyz": [
+    0.8523053293772286,
+    0.04053619524980538,
+    0.521223573362242,
+    -0.01607572584175252
+  ],
+  "omega_body_deg_s": [
+    4.713555601802362e-13,
+    3.1507402953749942e-12,
+    -4.4718377432213506e-12
+  ],
+  "nozzle_axes": {
+    "main_l": [
+      0.24971453296434012,
+      0.022241372007214495,
+      0.9680640337279544
+    ],
+    "main_r": [
+      0.25483494076341506,
+      0.017654693807183718,
+      0.9668233886044966
+    ]
+  }
+}

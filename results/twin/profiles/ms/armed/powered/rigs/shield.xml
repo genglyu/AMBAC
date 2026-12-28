@@ -1,0 +1,9 @@
+<mujoco model="discarded">
+  <option gravity="0 0 0" integrator="RK4" />
+  <worldbody>
+    <body name="shield">
+      <freejoint />
+      <geom name="shield" type="box" size="2.3569909229566 0.77953962338109 5.0053406949552" mass="3000.0" />
+    </body>
+  </worldbody>
+</mujoco>

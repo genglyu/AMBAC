@@ -1,0 +1,622 @@
+{
+  "final_legs_only": [
+    {
+      "dt_s": 0.002,
+      "strict_pass": false,
+      "first_intersection": {
+        "time_s": 5.5200000000000005,
+        "kind": "proxy_body",
+        "pair": "foot_l/shield"
+      },
+      "proxy": {
+        "samples": 5021,
+        "body": {
+          "foot_l/shield": 2760
+        },
+        "plume": {},
+        "passed": false,
+        "transfer_index": 2120
+      },
+      "surface": {
+        "samples": 5021,
+        "contacts": {},
+        "min_gap_m": 0.24572298173232784,
+        "nearest": "fore_l",
+        "nearest_s": 0.5700000000000001,
+        "min_weapon_gap_m": 0.09814523908696385,
+        "shield_weapon_gap_m": 6.12960227753139,
+        "adapter_gap_m": 0.019989610668560854,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520119,
+        "min_beam_gap_m": 0.27549367679247205,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223582055,
+        "beam_to_shield_m": 40.456977658632056,
+        "seat_gap_m": 0.35833951955248233,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 372218,
+            "supplement": 110500
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      }
+    },
+    {
+      "dt_s": 0.001,
+      "strict_pass": false,
+      "first_intersection": {
+        "time_s": 5.5200000000000005,
+        "kind": "proxy_body",
+        "pair": "foot_l/shield"
+      },
+      "proxy": {
+        "samples": 10041,
+        "body": {
+          "foot_l/shield": 5520
+        },
+        "plume": {},
+        "passed": false,
+        "transfer_index": 4240
+      },
+      "surface": {
+        "samples": 10041,
+        "contacts": {},
+        "min_gap_m": 0.245722763029919,
+        "nearest": "fore_l",
+        "nearest_s": 0.5710000000000001,
+        "min_weapon_gap_m": 0.09814523908696397,
+        "shield_weapon_gap_m": 6.129602277177134,
+        "adapter_gap_m": 0.019989374529330327,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520168,
+        "min_beam_gap_m": 0.27549367679241016,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223542375,
+        "beam_to_shield_m": 40.45697775923957,
+        "seat_gap_m": 0.3583395196703348,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 743238,
+            "supplement": 220780
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      }
+    }
+  ],
+  "local": [
+    {
+      "dt_s": 0.002,
+      "strict_pass": true,
+      "first_intersection": null,
+      "proxy": {
+        "samples": 5021,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 2120
+      },
+      "surface": {
+        "samples": 5021,
+        "contacts": {},
+        "min_gap_m": 0.24572298173232784,
+        "nearest": "fore_l",
+        "nearest_s": 0.5700000000000001,
+        "min_weapon_gap_m": 0.09814523908696385,
+        "shield_weapon_gap_m": 6.1055703318602665,
+        "adapter_gap_m": 0.019989610668560854,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520119,
+        "min_beam_gap_m": 0.27549367679247205,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223582055,
+        "beam_to_shield_m": 44.370691330671576,
+        "seat_gap_m": 0.35833951955248233,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 338076,
+            "supplement": 175215
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      },
+      "overlap": {
+        "legs_deg": [
+          10.227276922356511,
+          10.999999999995033,
+          -9.13939147460744,
+          59.66078270586797,
+          2.499695118547839,
+          35.207916763311246,
+          12.13226235601693,
+          28.746025072668377,
+          0.29661224081104565,
+          50.984581905054,
+          -2.5234469497170737,
+          31.25144579015075
+        ],
+        "trim_s": 8.32,
+        "grip_error_deg": 0.0007931037182485755,
+        "peak_after_grip_deg": 0.0015256585769335839,
+        "peak_RCS_N": 45975.58326718112,
+        "main_impulse_Ns": 2257129.985938613,
+        "aux_impulse_Ns": 117583.40057972308,
+        "control_intervals": 102,
+        "mean_boost_m_s2": 6.916144837412161,
+        "final_cross_m": 0.6528388328893227,
+        "final_cross_speed_m_s": 0.11722317730494643,
+        "foot_gap_m": 0.26789150879896245,
+        "foot_time_s": 5.550000000000001,
+        "moving_propellant_kg": 920.8717367611395,
+        "locked_propellant_kg": 163.47272727270763
+      },
+      "t60_s": 8.411599000357953,
+      "cut_speed_m_s": 33.354318786337736,
+      "max_cross_m": 0.6528388328893227,
+      "joint_work_kJ": 316.6463416290898,
+      "fuel_kg": 1100.6971551856423,
+      "crossings": [
+        {
+          "distance_m": 30,
+          "time_s": 7.189180308381412,
+          "fuel_kg": 676.1614010006892,
+          "work_kJ": 285.37399888535674,
+          "speed_m_s": 20.164484964599616,
+          "cross_m": 0.31782573974672723,
+          "attitude_deg": 0.001136868808770898
+        },
+        {
+          "distance_m": 60,
+          "time_s": 8.411599000357953,
+          "fuel_kg": 958.0215645851131,
+          "work_kJ": 316.64634162906736,
+          "speed_m_s": 28.874567606886718,
+          "cross_m": 0.468145334197571,
+          "attitude_deg": 0.0003756649623441813
+        },
+        {
+          "distance_m": 100,
+          "time_s": 9.653051670091402,
+          "fuel_kg": 1100.6971551856423,
+          "work_kJ": 316.6463416290898,
+          "speed_m_s": 33.354318786337736,
+          "cross_m": 0.6086044199200273,
+          "attitude_deg": 0.00037566495798190203
+        }
+      ],
+      "peak_joint_rate_ratio": 0.9575519834113514,
+      "peak_torque_ratio": 0.41047159267833677
+    },
+    {
+      "dt_s": 0.001,
+      "strict_pass": true,
+      "first_intersection": null,
+      "proxy": {
+        "samples": 10041,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 4240
+      },
+      "surface": {
+        "samples": 10041,
+        "contacts": {},
+        "min_gap_m": 0.245722763029919,
+        "nearest": "fore_l",
+        "nearest_s": 0.5710000000000001,
+        "min_weapon_gap_m": 0.09814523908696397,
+        "shield_weapon_gap_m": 6.1055702121209485,
+        "adapter_gap_m": 0.019989374529330327,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520168,
+        "min_beam_gap_m": 0.27549367679241016,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223542375,
+        "beam_to_shield_m": 44.370691438731306,
+        "seat_gap_m": 0.3583395196703348,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 675856,
+            "supplement": 349955
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      },
+      "overlap": {
+        "legs_deg": [
+          10.227276922356511,
+          10.999999999995033,
+          -9.13939147460744,
+          59.66078270586797,
+          2.499695118547839,
+          35.207916763311246,
+          12.13226235601693,
+          28.746025072668377,
+          0.29661224081104565,
+          50.984581905054,
+          -2.5234469497170737,
+          31.25144579015075
+        ],
+        "trim_s": 8.32,
+        "grip_error_deg": 0.0007931098886231094,
+        "peak_after_grip_deg": 0.001525675793051744,
+        "peak_RCS_N": 45975.58324593169,
+        "main_impulse_Ns": 2257129.9857965526,
+        "aux_impulse_Ns": 117583.40042303986,
+        "control_intervals": 102,
+        "mean_boost_m_s2": 6.916144836936592,
+        "final_cross_m": 0.65283884177749,
+        "final_cross_speed_m_s": 0.11722317981709951,
+        "foot_gap_m": 0.2678915525705223,
+        "foot_time_s": 5.550000000000001,
+        "moving_propellant_kg": 920.8717367338896,
+        "locked_propellant_kg": 163.4727272725853
+      },
+      "t60_s": 8.41159905046134,
+      "cut_speed_m_s": 33.35431878234973,
+      "max_cross_m": 0.65283884177749,
+      "joint_work_kJ": 316.6452842533278,
+      "fuel_kg": 1100.6971550470544,
+      "crossings": [
+        {
+          "distance_m": 30,
+          "time_s": 7.189180454357636,
+          "fuel_kg": 676.1614365088453,
+          "work_kJ": 285.3729761712386,
+          "speed_m_s": 20.164486014005515,
+          "cross_m": 0.31782583271842246,
+          "attitude_deg": 0.0011367980959286173
+        },
+        {
+          "distance_m": 60,
+          "time_s": 8.41159905046134,
+          "fuel_kg": 958.0215758223937,
+          "work_kJ": 316.6452842533278,
+          "speed_m_s": 28.874567960070785,
+          "cross_m": 0.4681453440590862,
+          "attitude_deg": 0.00037566453734951493
+        },
+        {
+          "distance_m": 100,
+          "time_s": 9.653051670759815,
+          "fuel_kg": 1100.6971550470544,
+          "work_kJ": 316.6452842533278,
+          "speed_m_s": 33.35431878234973,
+          "cross_m": 0.6086044273434498,
+          "attitude_deg": 0.00037566453387527027
+        }
+      ],
+      "peak_joint_rate_ratio": 0.9575519230389451,
+      "peak_torque_ratio": 0.41041738026285596
+    }
+  ],
+  "hip12": [
+    {
+      "dt_s": 0.002,
+      "strict_pass": true,
+      "first_intersection": null,
+      "proxy": {
+        "samples": 5021,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 2120
+      },
+      "surface": {
+        "samples": 5021,
+        "contacts": {},
+        "min_gap_m": 0.24572298173232784,
+        "nearest": "fore_l",
+        "nearest_s": 0.5700000000000001,
+        "min_weapon_gap_m": 0.09814523908696385,
+        "shield_weapon_gap_m": 6.105832524956964,
+        "adapter_gap_m": 0.019989610668560854,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520119,
+        "min_beam_gap_m": 0.27549367679247205,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223582055,
+        "beam_to_shield_m": 44.734523147122,
+        "seat_gap_m": 0.35833951955248233,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 366649,
+            "supplement": 148484
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      },
+      "overlap": {
+        "legs_deg": [
+          9.903894920444607,
+          11.999999999999464,
+          -9.126526628875569,
+          58.975290846817146,
+          2.5657544489136024,
+          35.09837719383096,
+          11.709631187089284,
+          29.665376494816567,
+          0.355735676697707,
+          50.8360083151135,
+          -2.5609877574432343,
+          31.308182537902624
+        ],
+        "trim_s": 8.32,
+        "grip_error_deg": 0.00078121982793039,
+        "peak_after_grip_deg": 0.0014236404530631325,
+        "peak_RCS_N": 45884.00734768598,
+        "main_impulse_Ns": 2257027.0809489754,
+        "aux_impulse_Ns": 131129.67081924956,
+        "control_intervals": 102,
+        "mean_boost_m_s2": 6.948373477109988,
+        "final_cross_m": 0.00014227658708632367,
+        "final_cross_speed_m_s": 2.7336770047230737e-05,
+        "foot_gap_m": 0.21980786904326186,
+        "foot_time_s": 5.542,
+        "moving_propellant_kg": 927.3897893236713,
+        "locked_propellant_kg": 163.47272727270752
+      },
+      "t60_s": 8.393866369644467,
+      "cut_speed_m_s": 33.507388630953145,
+      "max_cross_m": 0.3933846961989866,
+      "joint_work_kJ": 313.4873871090114,
+      "fuel_kg": 1106.9282540503198,
+      "crossings": [
+        {
+          "distance_m": 30,
+          "time_s": 7.174186480630718,
+          "fuel_kg": 680.5497691309216,
+          "work_kJ": 282.77207203426997,
+          "speed_m_s": 20.275937564781234,
+          "cross_m": 0.09234173747992616,
+          "attitude_deg": 0.0010948761549170929
+        },
+        {
+          "distance_m": 60,
+          "time_s": 8.393866369644467,
+          "fuel_kg": 960.2265502491608,
+          "work_kJ": 313.4873871089759,
+          "speed_m_s": 28.901192069730772,
+          "cross_m": 0.00010672324693314853,
+          "attitude_deg": 0.0003084025019593541
+        },
+        {
+          "distance_m": 100,
+          "time_s": 9.632044330901213,
+          "fuel_kg": 1106.9282540503198,
+          "work_kJ": 313.4873871090114,
+          "speed_m_s": 33.50738863095314,
+          "cross_m": 0.000132029686620192,
+          "attitude_deg": 0.0003084024983838165
+        }
+      ],
+      "peak_joint_rate_ratio": 0.9575519834113514,
+      "peak_torque_ratio": 0.41047159267833677
+    },
+    {
+      "dt_s": 0.001,
+      "strict_pass": true,
+      "first_intersection": null,
+      "proxy": {
+        "samples": 10041,
+        "body": {},
+        "plume": {},
+        "passed": true,
+        "transfer_index": 4240
+      },
+      "surface": {
+        "samples": 10041,
+        "contacts": {},
+        "min_gap_m": 0.245722763029919,
+        "nearest": "fore_l",
+        "nearest_s": 0.5710000000000001,
+        "min_weapon_gap_m": 0.09814523908696397,
+        "shield_weapon_gap_m": 6.105831841234344,
+        "adapter_gap_m": 0.019989374529330327,
+        "outlets": [
+          "shoulder_fore_l",
+          "shoulder_aft_l",
+          "shoulder_fore_r",
+          "shoulder_aft_r"
+        ],
+        "min_hilt_gap_m": 0.02186144633520168,
+        "min_beam_gap_m": 0.27549367679241016,
+        "beam_nearest": "palm_l",
+        "beam_outside_grip_m": 1.2806970223542378,
+        "beam_to_shield_m": 44.73452325409048,
+        "seat_gap_m": 0.35833951967033717,
+        "seat_gap_s": 5.24,
+        "clear": true,
+        "exhaust": {
+          "checks": {
+            "measured": 732227,
+            "supplement": 296564
+          },
+          "hits": {},
+          "exposure": {
+            "clear": true,
+            "brief_ok": true,
+            "core_or_protected": false,
+            "peak_fraction": 0.0,
+            "jet_s": 0.0,
+            "full_s": 0.0,
+            "pairs": {}
+          },
+          "first_hit_s": null
+        }
+      },
+      "overlap": {
+        "legs_deg": [
+          9.903894920444607,
+          11.999999999999464,
+          -9.126526628875569,
+          58.975290846817146,
+          2.5657544489136024,
+          35.09837719383096,
+          11.709631187089284,
+          29.665376494816567,
+          0.355735676697707,
+          50.8360083151135,
+          -2.5609877574432343,
+          31.308182537902624
+        ],
+        "trim_s": 8.32,
+        "grip_error_deg": 0.0007812261705447566,
+        "peak_after_grip_deg": 0.001423656967954096,
+        "peak_RCS_N": 45884.007344177604,
+        "main_impulse_Ns": 2257027.080036804,
+        "aux_impulse_Ns": 131129.6701980436,
+        "control_intervals": 102,
+        "mean_boost_m_s2": 6.948373474076818,
+        "final_cross_m": 0.0001422769690109929,
+        "final_cross_speed_m_s": 2.7336899583420742e-05,
+        "foot_gap_m": 0.21980791196831773,
+        "foot_time_s": 5.542,
+        "moving_propellant_kg": 927.3897887244219,
+        "locked_propellant_kg": 163.47272727257928
+      },
+      "t60_s": 8.393866387233158,
+      "cut_speed_m_s": 33.50738861466774,
+      "max_cross_m": 0.3933848057286235,
+      "joint_work_kJ": 313.4863250019472,
+      "fuel_kg": 1106.928253339479,
+      "crossings": [
+        {
+          "distance_m": 30,
+          "time_s": 7.174186514160891,
+          "fuel_kg": 680.549776632169,
+          "work_kJ": 282.77101726823963,
+          "speed_m_s": 20.27593779207367,
+          "cross_m": 0.09234170351082018,
+          "attitude_deg": 0.0010948851833754026
+        },
+        {
+          "distance_m": 60,
+          "time_s": 8.393866387233158,
+          "fuel_kg": 960.2265535318808,
+          "work_kJ": 313.4863250019472,
+          "speed_m_s": 28.901192178832204,
+          "cross_m": 0.00010672338736476719,
+          "attitude_deg": 0.00030840216659998765
+        },
+        {
+          "distance_m": 100,
+          "time_s": 9.632044332457264,
+          "fuel_kg": 1106.928253339479,
+          "work_kJ": 313.4863250019472,
+          "speed_m_s": 33.50738861466774,
+          "cross_m": 0.00013203000756231923,
+          "attitude_deg": 0.0003084021640603491
+        }
+      ],
+      "peak_joint_rate_ratio": 0.9575519230389451,
+      "peak_torque_ratio": 0.41041738026285596
+    }
+  ],
+  "serial_strong": [
+    {
+      "dt_s": 0.002,
+      "reason": "Infeasible jet demand",
+      "reaction": [
+        0.03462120613852895,
+        -0.12044350914459448,
+        0.12920810032830554
+      ]
+    },
+    {
+      "dt_s": 0.001,
+      "reason": "Infeasible jet demand",
+      "reaction": [
+        0.03462120613852895,
+        -0.12044350914459448,
+        0.12920810032830554
+      ]
+    }
+  ]
+}
