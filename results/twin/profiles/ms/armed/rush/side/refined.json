@@ -1,0 +1,250 @@
+{
+  "name": "side",
+  "mode": "hybrid",
+  "config": {
+    "name": "side",
+    "turn_s": 3.2,
+    "reaction": [
+      0.0,
+      -0.2,
+      0.0
+    ],
+    "closed": [
+      "shoulder_fore_l",
+      "shoulder_aft_l",
+      "rcs_outside_l"
+    ],
+    "gate_s": 0.0,
+    "lift": [],
+    "spin_weight": 0.001,
+    "side_N": 0.0,
+    "side_weight": 0.25
+  },
+  "dt_s": 0.001,
+  "release_s": 0.56,
+  "turn_start_s": 1.12,
+  "turn_end_s": 4.32,
+  "ignition_s": 4.4,
+  "blade_s": 3.2,
+  "cut_s": 9.2,
+  "total_s": 10.2,
+  "closed_from_s": 1.12,
+  "gross_kg": 64750.0,
+  "retained_kg": 61750.0,
+  "shield_kg": 3000.0,
+  "release_error": {
+    "linear_Ns": 1.3849532728494287e-10,
+    "angular_Nms": 9.74009379686705e-10,
+    "kinetic_J": 3.637978807091713e-12,
+    "com_m": 2.9058859108544558e-15
+  },
+  "input_rate_deg_s": [
+    54.64367031714744,
+    86.45,
+    -40.01754071042452,
+    -77.9424306278171,
+    10.245129169484775,
+    -5.233322749171011,
+    -7.383305677874873,
+    -6.871584183783096,
+    -23.11721889673652,
+    24.954164828019366,
+    55.858477798181255,
+    -22.324207826137677,
+    41.31498027555943,
+    -4.977270297314402,
+    -16.077870583881378,
+    -13.400867529741049,
+    -49.75114735369439,
+    21.319555353937577,
+    6.824497596038146,
+    2.818111605865467,
+    -5.829250758096953
+  ],
+  "actual_carrier_m_s": [
+    6.807406040897738e-12,
+    -0.19999999986774372,
+    1.281674016455012e-10
+  ],
+  "reaction_m_s": 0.19999999986774372,
+  "delta_along_m_s": 0.013951294746390149,
+  "shield_m_s": [
+    1.3197760405009711e-10,
+    4.116666664679677,
+    4.553522835075116e-10
+  ],
+  "shield_speed_m_s": 4.116666664679677,
+  "shield_spin_deg_s": 53.58064063495383,
+  "release_spin_Nms": 10657.224116390642,
+  "throw_rotation_deg": [
+    0.0011030774830480376,
+    -0.2224322618141006,
+    -0.6689421911943467
+  ],
+  "requested_deg": 13.09267755793885,
+  "requested_rotvec_deg": [
+    4.81708391153661,
+    -12.097096369732464,
+    1.3690024276006523
+  ],
+  "turn_from_handoff_deg": 12.975070464916993,
+  "turned_deg": 12.975148744901961,
+  "end_rotvec_deg": [
+    4.888517750774426,
+    -11.846984633734085,
+    2.0262858240541446
+  ],
+  "peak_rate_deg_s": 33.94961152871117,
+  "error_deg": 0.0007731008427012486,
+  "blade_error_deg": 0.0006645169110349582,
+  "final_error_deg": 0.0007731007357649216,
+  "final_rate_deg_s": 4.7904257078153814e-11,
+  "fuel_kg": 1102.1967827738633,
+  "turn_fuel_kg": 12.378600955779305,
+  "burst_fuel_kg": 1089.818181818084,
+  "joint_work_kJ": 288.36496692295555,
+  "prepare_work_kJ": 270.34516738221015,
+  "turn_work_kJ": 18.019799540717795,
+  "jet_work_MJ": 36.26900023709251,
+  "peak_torque_ratio": 0.6482087203865148,
+  "peak_joint_rate_ratio": 0.9100002629195578,
+  "peak_power_kW": 1033.0352843020048,
+  "reserve": 0.11275563495087643,
+  "track_deg": 3.769650658454826e-09,
+  "steer_deg_s": 27.292356818333115,
+  "balance_J": 0.0004846155643463135,
+  "balance_Ns": 1.9027733188607787e-05,
+  "balance_Nms": 6.49656626063519e-05,
+  "turn_end_velocity_m_s": [
+    0.09442386520977805,
+    0.04461455228509993,
+    -0.03884824631729913
+  ],
+  "turn_end_spin_Nms": 1.1749819315627512e-12,
+  "t30_s": 7.281242580489506,
+  "t60_s": 8.486050979082773,
+  "t100_s": 9.706045314685225,
+  "acceleration_m_s2": 7.121601326725379,
+  "cut_speed_m_s": 34.274828620191485,
+  "cut_along_m_s": 34.27476806785659,
+  "cut_velocity_m_s": [
+    34.19486717291457,
+    -2.3395373072592998,
+    -0.03874478247103435
+  ],
+  "coast_drift_deg": 4.7911271073576846e-11,
+  "cut_distance_m": 82.6554142073358,
+  "final_distance_m": 116.93018227519757,
+  "max_cross_m": 0.3406974637656524,
+  "closing_velocity_m_s": 34.799037513266505,
+  "impulse_Ns": {
+    "main_l": 923702.3729999625,
+    "sole1_l": 125959.41449998973,
+    "sole2_l": 125959.41449998973,
+    "main_r": 923702.3729999625,
+    "sole1_r": 125959.41449998973,
+    "sole2_r": 125959.41449998973,
+    "rcs_pack_l": 213.59435542524065,
+    "rcs_front_l": 1082.156520270338,
+    "rcs_base_l": 1913.5762157781235,
+    "shoulder_fore_r": 7429.460891094636,
+    "shoulder_aft_r": 21.842638736718776,
+    "rcs_outside_r": 7952.402889815135,
+    "rcs_front_r": 4265.979358322421,
+    "rcs_rear_r": 97.67794184655784,
+    "rcs_base_r": 3729.682742569526
+  },
+  "numerical_pass": true,
+  "proxy": {
+    "samples": 10201,
+    "body": {},
+    "plume": {},
+    "passed": true
+  },
+  "surface": {
+    "samples": 10201,
+    "contacts": {},
+    "min_gap_m": 0.24555578699991973,
+    "nearest": "fore_l",
+    "nearest_s": 0.584,
+    "min_weapon_gap_m": 0.09814523908696397,
+    "shield_weapon_gap_m": 6.038094317679882,
+    "adapter_gap_m": 0.019812512873003726,
+    "outlets": [
+      "shoulder_fore_l",
+      "shoulder_aft_l",
+      "shoulder_fore_r",
+      "shoulder_aft_r"
+    ],
+    "min_hilt_gap_m": 0.3323355884928238,
+    "min_beam_gap_m": 0.0029544442916928826,
+    "clear": true,
+    "exhaust": {
+      "checks": {
+        "supplement": 152865,
+        "measured": 549024
+      },
+      "hits": {},
+      "exposure": {
+        "clear": true,
+        "brief_ok": true,
+        "core_or_protected": false,
+        "peak_fraction": 0.0,
+        "jet_s": 0.0,
+        "full_s": 0.0,
+        "pairs": {}
+      },
+      "first_hit_s": null
+    }
+  },
+  "first_intersection": null,
+  "strict_pass": true,
+  "ablation": {
+    "fixed": {
+      "mode": "fixed",
+      "error_deg": 13.084138442410802,
+      "blade_error_deg": 50.178023715599714,
+      "turned_deg": 4.262102534549226,
+      "final_rate_deg_s": 1.2992398683470185,
+      "turn_work_kJ": 8.149072527885437e-13,
+      "turn_fuel_kg": 0.0,
+      "end_rotvec_deg": [
+        0.03960474599816175,
+        -1.320073684579382,
+        -4.052327102590113
+      ],
+      "peak_torque_ratio": 0.6482087203865148,
+      "peak_joint_rate_ratio": 0.9100002629195578,
+      "reserve": 0.11275563495087643,
+      "proxy": {
+        "samples": 4401,
+        "body": {},
+        "plume": {},
+        "passed": true
+      }
+    },
+    "ambac": {
+      "mode": "ambac",
+      "error_deg": 5.915192497693108,
+      "blade_error_deg": 5.547732315560321,
+      "turned_deg": 15.238273078834592,
+      "final_rate_deg_s": 0.9944565088311349,
+      "turn_work_kJ": 14.76304725085682,
+      "turn_fuel_kg": 0.0,
+      "end_rotvec_deg": [
+        0.8343567194690957,
+        -14.101309603149772,
+        5.7150575470355305
+      ],
+      "peak_torque_ratio": 0.6482087203865148,
+      "peak_joint_rate_ratio": 0.9100002629195578,
+      "reserve": 0.11275563495087643,
+      "proxy": {
+        "samples": 4401,
+        "body": {},
+        "plume": {},
+        "passed": true
+      }
+    }
+  }
+}

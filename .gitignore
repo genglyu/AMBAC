@@ -90,3 +90,4 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/recontact/feedback/*/input.json
 !/assets/test-MS-models/equipment/RX-78-2-shield.glb
 !/results/twin/profiles/ms/gear/rx78/shield.json
+!/results/twin/profiles/ms/armed/rush/*/*.json

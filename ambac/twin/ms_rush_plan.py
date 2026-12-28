@@ -6,19 +6,23 @@ of the left handle is a pointing constraint, not a fictitious thrust vector.
 All rotations mapping body vectors to the launch frame are active rotations.
 """
 
+from types import SimpleNamespace
 
 import numpy as np
-from scipy.optimize import least_squares, minimize
+from scipy.optimize import least_squares, minimize, root
 from scipy.spatial.transform import Rotation
 
+from ..spatial import Connection
 from .common import D2R, fk
 from .condition import assemble
 from .flight import PERIOD, norm
-from .ms_armed import Trial
+from .impulse import Throw
+from .ms_armed import DURATION, Trial
 from .ms_model import SABER_PROFILE
 from .ms_trim import FLIGHT
 from .ms_vector import MainDrive, degrees, validate
 from .payload import free_plate
+from .slew import step
 
 START = Rotation.from_euler("y", 75.0, degrees=True)
 YAW, ROLL, TILT = -4.0, 3.0, 27.0
@@ -161,3 +165,101 @@ def solve_trim(craft, r, drive, tilt=TILT):
         direction=direction.tolist(),
         goal_wxyz=target(tilt).as_quat(scalar_first=True).tolist(),
     )
+
+
+def relaxed_throw(plants, q, velocity, spin_weight=0.001):
+    """Request a COM reaction, allowing some rotation for the upcoming turn.
+
+    Penalize kinetic energy and the squared angular momentum of the retained
+    craft. The velocity constraint is hard, with finite speed and travel.
+    """
+    planner = Throw(plants, q, DURATION, 0.0, 0.0, margin=0.02, regularizer=5000.0)
+    v = np.asarray(velocity)
+    if spin_weight is None:
+        return planner.rates(v, np.zeros(3))
+    D = planner.delta
+    W = planner.cost * 1.0e-5 + spin_weight * planner.spin.T @ planner.spin
+    K = np.linalg.solve(W, D.T)
+    initial = K @ np.linalg.solve(D @ K, v)
+    b = np.minimum(0.91 * plants[0].speed, planner.bounds)
+    sol = minimize(
+        lambda x: (0.5 * x @ W @ x, W @ x),
+        initial,
+        method="SLSQP",
+        jac=True,
+        bounds=np.c_[-b, b],
+        constraints=dict(type="eq", fun=lambda x: 50 * (D @ x - v), jac=lambda x: 50 * D),
+        options=dict(ftol=1.0e-10, maxiter=80),
+    )
+    if not sol.success or norm(D @ sol.x - v) > 1.0e-7:
+        raise ValueError("Requested throw exceeds travel or speed limits")
+    return sol.x
+
+
+def transition(q0, q1, duration, t):
+    s, v, a = step(np.clip(t / duration, 0, 1)[:, None])
+    return SimpleNamespace(
+        q=q0 + s * (q1 - q0), dq=v * ((q1 - q0) / duration), ddq=a * ((q1 - q0) / duration**2)
+    )
+
+
+def shoot(r, q0, q1, duration, initial, goal, spin):
+    """Solve for the intermediate angular momentum vector in inertial axes.
+
+    Re-integrate I(q) w + B(q) qdot = R^T H on SO(3). This solution only
+    supplies setpoints for the 25 Hz controller. It never sets a body pose.
+    """
+    n = round(duration / PERIOD)
+    t = np.linspace(0, duration, 2 * n + 1)
+    ref = transition(q0, q1, duration, t)
+    M, B = Connection(r.m).momentum(ref.q, ref.dq)
+    inv = np.linalg.inv(M)
+    s = t[:, None] / duration
+    origin = (1 - s) * spin
+
+    def integrate(v):
+        H = origin + 4 * s * (1 - s) * (v * 1000.0)
+        angles = np.zeros((len(t), 3))
+        for _ in range(6):
+            R = initial * Rotation.from_rotvec(angles)
+            omega = (inv @ (R.inv().apply(H) - B)[..., None])[..., 0]
+            current = Rotation.identity()
+            for j, increment in enumerate((omega[1:] + omega[:-1]) * (PERIOD / 4), 1):
+                current = current * Rotation.from_rotvec(increment)
+                angles[j] = current.as_rotvec()
+        return initial * Rotation.from_rotvec(angles), H, omega
+
+    sol = root(lambda v: (goal.inv() * integrate(v)[0][-1]).as_rotvec(), np.zeros(3), tol=1.0e-7)
+    if not np.isfinite(sol.x).all() or norm(sol.fun) > 1.0e-7:
+        raise ArithmeticError("Failed to target the ignition attitude")
+    R, H, w = integrate(sol.x)
+    return SimpleNamespace(ref=ref, rotation=R, momentum=H, omega=w)
+
+
+def valves(r, state, permitted, side_weight=0.25, side_N=0.0):
+    """Match the moment exactly. Penalize translation without forcing pure couples.
+
+    A nonnegative pair of slack variables per force axis gives an L1 penalty
+    in kN. These six variables never reach the propulsion or fuel integrators.
+    """
+    ids = np.flatnonzero(permitted & r.aux & r.usable)
+    if not len(ids):
+        raise ValueError("No attitude jets available")
+    slack = np.eye(6, 3)
+    A = np.column_stack([state.B[:, ids], -slack, slack])
+    A = np.vstack([A, np.r_[np.ones(len(ids)), np.zeros(6)]])
+    rhs = np.r_[0.0, side_N, 0.0, state.w[3:]] * 0.001
+    weight = 0.25 if side_N == 0 else 0.14
+    costs = np.r_[r.cost[ids], np.tile([weight, side_weight, weight], 2)]
+    cap = np.r_[r.cap[ids] * MARGIN, np.full(6, np.inf)]
+    u = r.lp.solve(costs, A, np.r_[rhs, -np.inf], np.r_[rhs, r.bank * MARGIN * 0.001], cap)
+    levels = np.zeros(r.ng)
+    levels[ids] = np.maximum(0, u[:-6] * 1000)
+    if (
+        not np.isfinite(levels).all()
+        or np.any(levels > r.caps * MARGIN + 1.0e-5)
+        or levels.sum() > r.bank * MARGIN + 1.0e-5
+        or norm(state.B[3:] @ levels - state.w[3:]) > 1.0e-4
+    ):
+        raise ArithmeticError("RCS moment allocation violates a physical bound")
+    return levels

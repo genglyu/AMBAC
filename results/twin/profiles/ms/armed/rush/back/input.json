@@ -1,0 +1,17 @@
+{
+  "name": "back",
+  "turn_s": 2.0,
+  "reaction": [
+    0.13594616805549747,
+    -0.06339273926110492,
+    0.0
+  ],
+  "closed": [
+    "rcs_outside_l"
+  ],
+  "gate_s": 0.0,
+  "lift": [],
+  "spin_weight": 0.001,
+  "side_N": 0.0,
+  "side_weight": 0.25
+}

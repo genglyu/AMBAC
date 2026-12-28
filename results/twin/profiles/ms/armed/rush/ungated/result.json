@@ -1,0 +1,89 @@
+{
+  "name": "ungated",
+  "dt_s": 0.002,
+  "config": {
+    "name": "ungated",
+    "turn_s": 2.24,
+    "reaction": [
+      0.0,
+      -0.2,
+      0.0
+    ],
+    "closed": [],
+    "gate_s": 0.0,
+    "lift": [],
+    "spin_weight": 0.001,
+    "side_N": 0.0,
+    "side_weight": 0.25
+  },
+  "release_s": 0.56,
+  "turn_start_s": 1.12,
+  "proxy": {
+    "samples": 4621,
+    "body": {},
+    "plume": {
+      "shoulder_fore_l/shield": 696,
+      "shoulder_aft_l/shield": 570,
+      "rcs_outside_l/shield": 1140
+    },
+    "passed": false
+  },
+  "surface": {
+    "samples": 4621,
+    "contacts": {},
+    "min_gap_m": 0.24555578615421253,
+    "nearest": "fore_l",
+    "nearest_s": 0.584,
+    "min_weapon_gap_m": 0.09814523908696385,
+    "shield_weapon_gap_m": 6.038094314616191,
+    "adapter_gap_m": 0.019813425971294197,
+    "outlets": [
+      "shoulder_fore_l",
+      "shoulder_aft_l",
+      "shoulder_fore_r",
+      "shoulder_aft_r"
+    ],
+    "min_hilt_gap_m": 0.33233558670340674,
+    "min_beam_gap_m": 0.0029544441805225623,
+    "clear": false,
+    "exhaust": {
+      "checks": {
+        "supplement": 63121,
+        "measured": 283355
+      },
+      "hits": {
+        "supplement/rcs_outside_l/shield": {
+          "first_s": 2.2800000000000002,
+          "samples": 561,
+          "last_s": 3.4000000000000004
+        }
+      },
+      "exposure": {
+        "clear": false,
+        "brief_ok": false,
+        "core_or_protected": true,
+        "peak_fraction": 0.875731744435542,
+        "jet_s": 1.12,
+        "full_s": 0.4962020345731235,
+        "pairs": {
+          "rcs_outside_l/shield": {
+            "first_s": 2.2800000000000002,
+            "last_s": 3.4000000000000004,
+            "seconds": 1.12,
+            "longest_s": 1.12,
+            "core_s": 1.12,
+            "peak_N": 7943.895108201148,
+            "valve_impulse_Ns": 4501.123706170543
+          }
+        }
+      },
+      "first_hit_s": 2.2800000000000002
+    }
+  },
+  "first_intersection": {
+    "time_s": 1.1400000000000001,
+    "kind": "proxy_plume",
+    "pair": "shoulder_aft_l/shield"
+  },
+  "strict_pass": false
+}

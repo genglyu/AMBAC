@@ -1,0 +1,113 @@
+{
+  "name": "aft",
+  "dt_s": 0.002,
+  "config": {
+    "name": "aft",
+    "turn_s": 2.24,
+    "reaction": [
+      0.05176380902050415,
+      0.0,
+      0.19318516525781368
+    ],
+    "closed": [
+      "rcs_outside_l"
+    ],
+    "gate_s": 0.0,
+    "lift": [],
+    "spin_weight": 0.001,
+    "side_N": 0.0,
+    "side_weight": 0.25
+  },
+  "release_s": 0.56,
+  "turn_start_s": 1.12,
+  "proxy": {
+    "samples": 4621,
+    "body": {
+      "hull/shield": 579,
+      "thigh_l/shield": 616,
+      "shin_l/shield": 769,
+      "foot_l/shield": 1035
+    },
+    "plume": {
+      "main_l/shield": 1720,
+      "sole1_l/shield": 1720,
+      "rcs_base_l/shield": 1380
+    },
+    "passed": false
+  },
+  "surface": {
+    "samples": 4621,
+    "contacts": {
+      "shield/shin_l": 2.116,
+      "shield/foot_l": 2.14
+    },
+    "min_gap_m": 0.0,
+    "nearest": "shin_l",
+    "nearest_s": 2.116,
+    "min_weapon_gap_m": 0.09814523908696407,
+    "shield_weapon_gap_m": 5.397036193334257,
+    "adapter_gap_m": 0.020000000000033453,
+    "outlets": [
+      "shoulder_fore_l",
+      "shoulder_aft_l",
+      "shoulder_fore_r",
+      "shoulder_aft_r"
+    ],
+    "min_hilt_gap_m": 0.14607527136681567,
+    "min_beam_gap_m": 0.0029544441805225623,
+    "clear": false,
+    "exhaust": {
+      "checks": {
+        "supplement": 47083,
+        "measured": 279882
+      },
+      "hits": {
+        "supplement/rcs_base_l/shield": {
+          "first_s": 2.7600000000000002,
+          "samples": 145,
+          "last_s": 3.282
+        },
+        "measured/main_l/shield": {
+          "first_s": 3.584,
+          "samples": 576,
+          "last_s": 4.734
+        }
+      },
+      "exposure": {
+        "clear": false,
+        "brief_ok": false,
+        "core_or_protected": true,
+        "peak_fraction": 1.0,
+        "jet_s": 1.4460000000000002,
+        "full_s": 1.1880582720973167,
+        "pairs": {
+          "rcs_base_l/shield": {
+            "first_s": 2.7600000000000002,
+            "last_s": 3.2840000000000003,
+            "seconds": 0.2919999999999998,
+            "longest_s": 0.18199999999999994,
+            "core_s": 0.2799999999999998,
+            "peak_N": 1965.200494740448,
+            "valve_impulse_Ns": 308.94773750841193
+          },
+          "main_l/shield": {
+            "first_s": 3.5820000000000003,
+            "last_s": 4.736000000000001,
+            "seconds": 1.1540000000000004,
+            "longest_s": 1.1540000000000004,
+            "core_s": 0.0,
+            "peak_N": 192437.99437499998,
+            "valve_impulse_Ns": 222073.44550875126
+          }
+        }
+      },
+      "first_hit_s": 2.7600000000000002
+    }
+  },
+  "first_intersection": {
+    "time_s": 1.1580000000000001,
+    "kind": "proxy_body",
+    "pair": "hull/shield"
+  },
+  "strict_pass": false
+}

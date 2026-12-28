@@ -1,0 +1,17 @@
+{
+  "name": "gentle",
+  "turn_s": 2.4,
+  "reaction": [
+    0.0,
+    -0.06,
+    0.0
+  ],
+  "closed": [
+    "rcs_outside_l"
+  ],
+  "gate_s": 0.0,
+  "lift": [],
+  "spin_weight": 0.001,
+  "side_N": 0.0,
+  "side_weight": 0.25
+}
