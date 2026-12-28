@@ -118,7 +118,7 @@ export function grazing(z,i){
 }
 export function stops(mode,z){
   const s=z.summary
-  if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(s.action==='open'?[]:[[s.nearest,'最近点']]),
+  if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(['open','gentle'].includes(s.action)?[]:[[s.nearest,'最近点']]),
     [s.mid,s.release?'开锁':'保持锁定'],[s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
     ...(s.braking?[[s.stop.cut,'关阀'],[z.t.at(-1),'结束']]:[])].sort((a,b)=>a[0]-b[0])
   if(mode==='turn'){

@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {gearName, massView, makeTracks} from './motion.js'
 import {sha,transforms,makeBlocks,positionBlocks,inflate,archive,directory,bind,handFrames,housing} from './model.js'
 import {labs,firstCase,note,phase as studyPhase,measures,accessories,chart,stops as checkpoints,grazing,trade} from './study.js'
+import {guardWindow} from './plate.js'
 
 const el=id=>document.getElementById(id)
 const V=v=>new T.Vector3(...v)
@@ -183,13 +184,14 @@ async function initialize(){
   let key='zeong',mode='trim',style='mechanics',config='_ms',assembly='mounted',selection,coord=0
   let preset='',revised=false,built
   const place=accessories(hull)
+  const chest=guardWindow(hull)
   let trails,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
   const allPaths=()=>mode==='turn'&&perspective==='world'
   const seconds=()=>mode==='turn'||mode==='armed'
   const socketView=()=>mode==='turn'&&['l','r'].includes(perspective)
   let current,boxes,skin,source,entry=0,span=22,frame=0,clockRun=0,playing=false,last=0
   let aim=false,track,markers=[],pose,units,chosen,zoomOn=false
-  let armShift=new T.Vector3()
+  let armShift=new T.Vector3(),priorAnchor=null
   const cameraDefault=()=>{
     const target={rx78:[0,0,-1.4],zaku:[0,0,-1.4],ball:[3.65,0,.7],zeong:[1.1,0,0],oggo:[.5,0,0]}[key]
     let axis={rx78:[-1,-.62,-.33],zaku:[-1,-.57,-.27],ball:[-.87,-1,-.33],zeong:[1,.64,.32],oggo:[-1,.64,.19]}[key]
@@ -211,7 +213,10 @@ async function initialize(){
     if(mode==='armed'){
       center=[0,1,-1.1];axis=[1,-.39,.26];span=26
       armShift.set(0,0,0)
+      priorAnchor=null
       if(el('framing').value==='plate'){axis=[.72,1,.34];span=15}
+      if(el('framing').value==='front'){axis=[1,0,0];span=13.5}
+      if(el('framing').value==='latch'){axis=[1,-.065,.12];span=3.8}
     }
     if(mode==='tether'){
       const far=preset==='reach'
@@ -253,12 +258,25 @@ async function initialize(){
     const k=el('framing').value
     const off=V(platePose.world)
     const distance=Math.max(0,off.y-5.5)
-    const shift=k==='plate'?off.sub(V([0,1,-1.1])):new T.Vector3(0,k==='both'?distance*.5:0,0)
+    const attached=k==='latch'||k==='front'
+    const center=V([0,1,-1.1])
+    let shift=k==='plate'?off.sub(center):new T.Vector3(0,k==='both'?distance*.5:0,0)
+    if(attached){
+      const latch=k==='latch'
+      const p=latch?V(current.shieldRig.pin_m).applyMatrix4(pose.get('fore_l')):V([1.18,0,2.5])
+      shift=p.applyQuaternion(hull.quaternion).add(hull.position).sub(center)
+      // Rotate the user's current orbit with the arm or the hull.
+      const a=hull.quaternion.clone()
+      if(latch)a.multiply(new T.Quaternion().setFromRotationMatrix(pose.get('fore_l')).normalize())
+      const turn=priorAnchor?a.clone().multiply(priorAnchor.invert()):a
+      camera.position.sub(controls.target).applyQuaternion(turn).add(controls.target)
+      priorAnchor=a
+    }
     const delta=shift.clone().sub(armShift)
     armShift=shift
     camera.position.add(delta);controls.target.add(delta)
     const aspect=Math.max(1.02,stage.clientWidth/Math.max(1,stage.clientHeight))
-    span=k==='plate'?15:k==='hull'?26:Math.max(26,(24+distance)/aspect,14+distance*.4)
+    span=k==='latch'?3.8:k==='front'?13.5:k==='plate'?15:k==='hull'?26:Math.max(26,(24+distance)/aspect,14+distance*.4)
     projection()
     controls.update()
   }
@@ -271,6 +289,7 @@ async function initialize(){
     draw()
   }
   function draw(){
+    chest.visible=mode==='armed'&&el('framing').value==='front'&&!zoomOn
     keyLight.position.copy(camera.position).add(new T.Vector3(-6,-8,20))
     renderer.render(world,camera)
     const rot=mode==='field'?new T.Quaternion():hull.quaternion
@@ -447,6 +466,8 @@ async function initialize(){
     platePose=place(track,frame,pose,mode==='guard'?current.shield:null,current.shieldRig,activeSkin&&skin.hasShield?style:'mechanics')
     if(platePose){
       frameShield()
+      if(el('framing').value==='front')el('gear-hint').textContent+=' 绿框标出 2.7 × 4.5 米测试窗，覆盖率取护胸保持段。'
+      if(el('framing').value==='latch')el('gear-hint').textContent+=' 镜头跟随左前臂，支架留在臂上。锁扣行程按 20 毫米预留。'
       stage.dataset.plate=JSON.stringify(platePose)
     }else delete stage.dataset.plate
     chosen=null
@@ -775,7 +796,7 @@ async function initialize(){
     }catch(e){out.textContent=e.message;out.dataset.ok='false';console.error(e)}
   }
   el('reset').onclick=cameraDefault
-  el('framing').onchange=cameraDefault
+  el('framing').onchange=()=>{cameraDefault();updatePose()}
   el('focus').onclick=()=>{el('show').checked=true;updateLegend();updatePose();focus()}
   el('time').oninput=e=>{stop();setFrame(seconds()?timeTo(+e.target.value):+e.target.value)}
   el('play').onclick=run
@@ -830,7 +851,7 @@ async function initialize(){
   if(Object.hasOwn(scenes,params.get('view')))mode=params.get('view')
   if(params.has('case'))preset=params.get('case')
   if(Object.hasOwn(actions,params.get('action')))action=params.get('action')
-  if(['hull','plate'].includes(params.get('camera')))el('framing').value=params.get('camera')
+  if(['hull','plate','latch','front'].includes(params.get('camera')))el('framing').value=params.get('camera')
   el('brake').checked=params.get('brake')==='1'
   if(['force','drive','bend'].includes(params.get('metric')))el('metric').value=params.get('metric')
   if(['l','r','follow'].includes(params.get('camera')))perspective=params.get('camera')

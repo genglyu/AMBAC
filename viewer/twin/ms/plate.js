@@ -1,5 +1,25 @@
 import * as T from 'three'
 
+// The rectangle is a measurement overlay on the carrier's frontal plane.
+// Its depth is deliberately ignored so that the obscured edges remain visible.
+export function guardWindow(hull){
+  const group=new T.Group()
+  for(const [thickness,color,order] of [[.082,0x0b263b,30],[.039,0x64ffdb,31]]){
+    const mat=new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true})
+    for(const sign of [-1,1]){
+      for(const [y,z,w,h] of [[0,sign*2.25,2.7+thickness,thickness],[sign*1.35,0,thickness,4.5]]){
+        const line=new T.Mesh(new T.BoxGeometry(.01,w,h),mat)
+        line.position.set(1.18,y,2.5+z)
+        line.renderOrder=order
+        group.add(line)
+      }
+    }
+  }
+  group.visible=false
+  hull.add(group)
+  return group
+}
+
 // Only the carrier side of the lock follows fore_l. The independent box
 // shares the detailed skin's measured centre and recorded orientation.
 export function testPlate(hull){
@@ -10,10 +30,19 @@ export function testPlate(hull){
   proxy.add(new T.LineSegments(new T.EdgesGeometry(proxy.geometry),new T.LineBasicMaterial({color:0xafefe5})))
   group.add(proxy)
   const block=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x336577}))
-  const ring=new T.Mesh(new T.CylinderGeometry(.5,.5,1,24),new T.MeshStandardMaterial({color:0x4a5661,metalness:.48}))
-  const lip=new T.Mesh(new T.CylinderGeometry(.5,.5,.12,24),new T.MeshStandardMaterial({color:0xdbaa59}))
-  lip.position.y=.33
-  mount.add(block,ring,lip)
+  const clamp=new T.Group()
+  mount.add(block,clamp)
+  function collar(bottom,top,height,y,color){
+    const part=new T.Mesh(new T.CylinderGeometry(top,bottom,height,32),new T.MeshStandardMaterial({color,metalness:.4,roughness:.55,flatShading:true}))
+    part.position.y=y;clamp.add(part)
+    return part
+  }
+  collar(.5,.45,.32,-.34,0x60738a)
+  collar(.41,.41,.68,.16,0x3d4b5d)
+  collar(.465,.465,.12,-.095,0x192c40)
+  collar(.45,.45,.115,.257,0xe0a535)
+  collar(.47,.45,.15,.425,0x697685)
+  const bolt=collar(.345,.345,1,.5,0x94a3a9)
   mount.matrixAutoUpdate=false
   return (z,i,pose,rig,style)=>{
     group.visible=mount.visible=!!z?.plate
@@ -25,7 +54,11 @@ export function testPlate(hull){
     proxy.scale.fromArray(rig.size_m)
     material.opacity=style==='overlay'?.18:.72
     block.visible=style!=='skin'
-    ring.visible=lip.visible=style==='skin'
+    clamp.visible=style==='skin'
+    // Visual pin fills the reserved latch stroke only while locked.
+    bolt.visible=!z.free[i]
+    bolt.scale.y=rig.gap_m/adapter.size[1]
+    bolt.position.y=.5+bolt.scale.y/2
     const joint=pose.get('fore_l')
     mount.matrix.copy(joint).multiply(new T.Matrix4().makeTranslation(...adapter.center)).scale(new T.Vector3(...adapter.size))
     mount.matrixWorldNeedsUpdate=true

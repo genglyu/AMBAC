@@ -5,6 +5,7 @@ import json
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import numpy as np
 from playwright.sync_api import sync_playwright
@@ -41,7 +42,9 @@ def check(browser, archive=None, private=False, capture=False):
                 assert "缺少" in loc("#status").inner_text() or "不符" in loc("#status").inner_text()
                 assert loc("#looks [data-value=mechanics]").get_attribute("aria-pressed") == "true"
         page.set_input_files("#folder" if archive.is_dir() else "#zip", str(archive.resolve()))
-        page.wait_for_selector("#looks [data-value=skin][aria-pressed=true]")
+        page.wait_for_function("""()=>document.querySelector('#status').dataset.error==='true'
+            || document.querySelector('#looks [data-value=skin]').getAttribute('aria-pressed')==='true'""")
+        assert loc("#status").get_attribute("data-error") != "true", loc("#status").inner_text()
         if archive.is_dir():
             assert "文件夹" in loc("#status").inner_text()
     assert loc("#stamp").inner_text().startswith("7.600 /")
@@ -49,8 +52,13 @@ def check(browser, archive=None, private=False, capture=False):
     has_plate = (
         mesh and "盾牌" in loc("#status").inner_text() and "缺少盾牌" not in loc("#status").inner_text()
     )
-    if archive and archive.is_dir() and (archive / "equipment").is_dir():
-        assert has_plate, loc("#status").inner_text()
+    if archive:
+        if archive.is_dir():
+            members = {p.relative_to(archive).as_posix() for p in archive.glob("equipment/*.glb")}
+        else:
+            with ZipFile(archive) as z:
+                members = set(z.namelist())
+        assert has_plate == bool({"equipment/RX-78-2.glb", "equipment/RX-78-2-shield.glb"} & members)
     if capture:
         (OUT / "figures").mkdir(exist_ok=True, parents=True)
     if not private:
@@ -162,9 +170,20 @@ def check(browser, archive=None, private=False, capture=False):
     shot("boxes")
     if mesh:
         pick("looks", "skin")
-    for v in ("plate", "hull", "both"):
+    for v in ("plate", "hull", "latch", "front", "both"):
         loc("#framing").select_option(v)
         inspect("rifle", "throw", 10.2, optional("rifle/throw"))
+        if v == "latch":
+            for name, t in (("latch", 0), ("free", 7.75)):
+                inspect("rifle", "throw", t, optional("rifle/throw"))
+                shot(name)
+            assert "支架留在臂上" in loc("#gear-hint").inner_text()
+        if v == "front":
+            for action, root in (("standard", "standard/rifle"), ("throw", "rifle/throw")):
+                pick("action", action)
+                inspect("rifle", action, 3.2, optional(root))
+                shot("front_" + action)
+            assert "测试窗" in loc("#gear-hint").inner_text()
     for width in (320, 390, 768, 1080):
         page.set_viewport_size({"width": width, "height": 950})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), width
@@ -173,6 +192,8 @@ def check(browser, archive=None, private=False, capture=False):
     assert not issues, issues
     if mesh:
         name = "private" if private else "folder" if archive.is_dir() else "zip"
+        if not has_plate:
+            name += "_proxy"
         (FOLDER / f"skin_{name}.json").write_text(
             json.dumps(results, ensure_ascii=False, indent=2) + "\n"
         )
