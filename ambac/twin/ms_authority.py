@@ -43,7 +43,7 @@ CASES.update(
 
 
 class Station:
-    def __init__(self, path, key, mode):
+    def __init__(self, path, key, mode, *, supply_scale=1.0):
         suffix, vector, blocked = FLIGHT[key]
         if mode == "duct":
             suffix = "_ms_duct"
@@ -63,6 +63,13 @@ class Station:
                 if mode == "plate"
                 else np.array(read(FOLDER / "results.json")[which]["end_deg"]) * D2R
             )
+        # Rescale the individual valve limits AND the shared RCS manifold
+        # before constructing the steering LP. Geometry and joint ratings stay fixed.
+        if not np.isfinite(supply_scale) or supply_scale <= 0:
+            raise ValueError("Supply scale must be positive and finite")
+        r.caps *= supply_scale
+        r.cap = r.caps * 0.001
+        r.bank *= supply_scale
         self.q = q
         self.pose = fk(p.joints, q)
         self.streams = e = Streams(p)

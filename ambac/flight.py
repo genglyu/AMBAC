@@ -7,7 +7,16 @@ import numpy as np
 
 from .dynamics import MAX_THRUST, Controller, motor_effort
 from .simulate import simulate
-from .spatial import Connection, cross_inertia, model, path, pod_names, profile, rotation
+from .spatial import (
+    Connection,
+    cross_inertia,
+    model,
+    path,
+    pod_names,
+    profile,
+    rotation,
+    set_motor_limits,
+)
 
 
 class PodCluster:
@@ -166,7 +175,7 @@ def fly(
     m = model(dt, cap) if plant is None else plant
     if plant is not None:
         m.opt.timestep = dt
-        m.actuator_ctrlrange[:] = [-cap, cap]
+        set_motor_limits(m, cap)
     flight = FlightController(m, plan, steps * plan.cycles) if controller is None else controller
     if flight.steps != steps * plan.cycles:
         raise ValueError("Controller and integration horizon do not match")

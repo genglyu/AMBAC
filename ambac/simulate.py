@@ -36,6 +36,8 @@ class Run:
             "energy_rel": 2e-5,
             "joint_limit_overrun_deg": 1e-5,
         }
+        if "peak_utilization" in s:
+            bounds["peak_utilization"] = 1 + 1e-8
         if target is not None:
             bounds["yaw_error"] = 1e-3
         if closed:
@@ -229,7 +231,7 @@ def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None):
         duration_s=plan.duration,
         dt_s=dt,
         mass_kg=mass,
-        torque_cap_Nm=float(control.limits[0]),
+        torque_cap_Nm=float(np.max(control.limits)),
         rate_cap_deg_s=np.rad2deg(rate_limit),
         yaw_deg=a["yaw"][-1],
         pitch_deg=a["pitch"][-1],
@@ -269,4 +271,10 @@ def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None):
         peak_tip_acc_g=a["tip_acc"].max() / G0,
         peak_root_acc_g=_norm(a["base_acc"]).max() / G0,
     )
+    if np.ptp(control.limits) > 0:
+        # Peak demand includes every RK substage, even if clipped by a motor.
+        load = control.peak_request / control.limits
+        stats.update(
+            peak_utilization=float(load.max()), limiting_motor=m.actuator(int(load.argmax())).name
+        )
     return Run(plan, a, stats)

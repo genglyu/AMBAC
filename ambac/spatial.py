@@ -28,12 +28,21 @@ HIGH = np.deg2rad([85, 78, 116] * 2 + [85, 60, 108] * 2)
 _PULSE = BSpline(np.r_[np.zeros(5), np.linspace(0, 1, 6), np.ones(5)], [0, 0, 0, 1, 1, 0, 0, 0, 0, 0], 5)
 
 
+def set_motor_limits(m, cap):
+    """Accept one symmetric torque rating, or one per motor in MJCF order."""
+    limits = np.asarray(cap, dtype=float)
+    if limits.shape not in ((), (m.nu,)) or not np.all(np.isfinite(limits) & (limits > 0)):
+        raise ValueError("Expected a positive finite rating for each motor")
+    m.actuator_ctrlrange[:, 0] = -limits
+    m.actuator_ctrlrange[:, 1] = limits
+
+
 def model(dt=0.004, cap=100_000.0):
-    if not 0 < dt or not 0 < cap or not np.isfinite(dt + cap):
-        raise ValueError("Time step and motor limits must be positive and finite")
+    if not 0 < dt or not np.isfinite(dt):
+        raise ValueError("Time step must be positive and finite")
     m = mj.MjModel.from_xml_path(str(XML.with_name("articulated.xml")))
     m.opt.timestep = dt
-    m.actuator_ctrlrange[:] = [-cap, cap]
+    set_motor_limits(m, cap)
     assert m.nu == NQ and all(m.joint(i + 1).name == m.actuator(i).name for i in range(NQ))
     return m
 
@@ -314,10 +323,10 @@ class Arc:
             tau[j] = motor_effort(m, d, self.a[i], mass)
         return tau, thrust, ix
 
-    def measures(self, moment, *, fixed_axes=False):
+    def measures(self, moment, *, fixed_axes=False, ratings=None):
         tau, thrust, ix = self.effort(moment, edges=True, fixed_axes=fixed_axes)
         power = np.maximum(tau * self.v[ix], 0).sum(axis=-1)
-        return dict(
+        result = dict(
             torque=np.abs(tau).max(),
             rate=np.abs(self.v).max(),
             force=thrust.max(),
@@ -325,3 +334,6 @@ class Arc:
             work=np.trapezoid(power, ix / self.n),
             peak_power=power.max(),
         )
+        if ratings is not None:
+            result["utilization"] = np.max(np.abs(tau) / ratings)
+        return result

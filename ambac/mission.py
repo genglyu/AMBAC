@@ -106,12 +106,22 @@ class Candidate:
 
 
 class Mission:
-    def __init__(self, goal, start=None, options=Options(), *, vehicle=None):
+    def __init__(self, goal, start=None, options=Options(), *, vehicle=None, motor_caps=None):
         self.start = Rot.identity() if start is None else start
         self.goal = goal
         self.relative = self.start.inv() * goal
         self.options = options
         self.conn = Connection(vehicle)
+        self.ratings = options.cap
+        if motor_caps is not None:
+            names = [self.conn.m.actuator(i).name for i in range(self.conn.m.nu)]
+            if set(motor_caps) != set(names):
+                raise ValueError("Supply one torque rating for every named motor")
+            self.ratings = np.asarray([motor_caps[name] for name in names], dtype=float)
+            if self.ratings.shape != (len(names),) or not np.all(
+                np.isfinite(self.ratings) & (self.ratings > 0)
+            ):
+                raise ValueError("Motor ratings must be finite and positive")
         self.candidates = []
         self.rejections = []
         self.selected = None
@@ -130,10 +140,10 @@ class Mission:
         else:
             target = Rot.from_rotvec(self.relative.as_rotvec() / count)
             moment = arc.correction(target, guess=guess)
-        est = arc.measures(moment, fixed_axes=opts.fixed_axes)
+        est = arc.measures(moment, fixed_axes=opts.fixed_axes, ratings=self.ratings)
         # Include reserve for between-sample maxima and servo corrections.
         floor = max(
-            np.sqrt(est["torque"] / opts.cap),
+            np.sqrt(est["utilization"]),
             est["rate"] / np.deg2rad(opts.rate),
             np.sqrt(est["force"] / opts.pod_limit),
             np.cbrt(est["peak_power"] / opts.power_limit) if opts.power_limit else 0.0,
@@ -355,7 +365,7 @@ class Mission:
         plan = replace(candidate.plan, name=name)
         result = fly(
             plan,
-            opts.cap,
+            self.ratings,
             opts.rate,
             steps=steps,
             dwell=dwell,

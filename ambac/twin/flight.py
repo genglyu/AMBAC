@@ -48,6 +48,7 @@ class Motor:
         self.weights = np.array([1.0, 2.0, 2.0, 1.0]) * dt / 6
         self.sub = 0
         self.effort_frac = 0.0
+        self.motor_peaks = np.zeros(rig.m.nu)
         self.peak_watts = 0.0
         self.peak_rate = 0.0
         self.range_excess = 0.0
@@ -76,6 +77,7 @@ class Motor:
         tau = motor_effort(m, d, acc, self.mass)
         d.ctrl[:] = tau
         self.effort_frac = max(self.effort_frac, float(np.max(abs(tau) / self.rig.effort, initial=0.0)))
+        np.maximum(self.motor_peaks, abs(tau), out=self.motor_peaks)
         self.peak_rate = max(
             self.peak_rate, float(np.max(abs(d.qvel[6:]) / self.rig.speed, initial=0.0))
         )
@@ -100,7 +102,7 @@ class Motor:
             self.tau = tau.copy()
 
 
-def servo(rig, d, now, mid, *, reserve=1.0, permitted=None, minimum=None):
+def servo(rig, d, now, mid, *, reserve=1.0, permitted=None, minimum=None, allocator=None):
     R = rotation(d.qpos[3:7])
     dr = R.inv() * now.R
     w = d.qvel[3:6]
@@ -110,7 +112,8 @@ def servo(rig, d, now, mid, *, reserve=1.0, permitted=None, minimum=None):
     A = R * now.R.inv() * mid.R
     acc = mid.a + 16.0 * (now.p - d.subtree_com[1]) + 8.0 * (now.v - d.subtree_linvel[1])
     x = rig.at(mid.q, mid.dq, mid.ddq, mid.w, alpha, A.inv().apply(acc))
-    return rig.allocate(x, reserve=reserve, permitted=permitted, minimum=minimum)[0]
+    allocate = rig.allocate if allocator is None else allocator
+    return allocate(x, reserve=reserve, permitted=permitted, minimum=minimum)[0]
 
 
 def flight(
@@ -126,6 +129,8 @@ def flight(
     passive=False,
     reserve=1.0,
     gates=None,
+    allocator=None,
+    diagnostics=None,
 ):
     """Continuous integration, followed by unpowered free drift. No resets."""
     m = rig.m
@@ -218,6 +223,7 @@ def flight(
                             ref[2 * i],
                             ref[2 * i + stride],
                             reserve=reserve,
+                            allocator=allocator,
                             permitted=gates[i // stride] if gates is not None else None,
                             minimum=path.minimum.get(i // stride) if hasattr(path, "minimum") else None,
                         )
@@ -270,6 +276,8 @@ def flight(
         update_ms=float(1.0e3 * np.median(times)) if times else 0.0,
         p95_ms=float(1.0e3 * np.quantile(times, 0.95)) if times else 0.0,
     )
+    if diagnostics is not None:
+        diagnostics.update(motor_peak_Nm=motor.motor_peaks.copy())
     return z, summary
 
 

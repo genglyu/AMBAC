@@ -115,3 +115,13 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/report.pdf
 !/results/twin/profiles/ms/armed/quick/*.json
 !/results/twin/profiles/ms/armed/quick/rates.csv
+
+# Compact reproducible comparisons and transcript. Keep NLE rushes and model caches local.
+!/results/film/experiment/*/experiment.json
+!/results/film/experiment/*/winners.csv
+!/results/film/fleet/*.csv
+!/results/film/fleet/*.json
+!/results/film/*.srt
+!/results/film/*.vtt
+!/results/film/chapters.json
+!/results/film/edit/*.mlt

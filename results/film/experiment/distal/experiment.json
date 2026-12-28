@@ -1,0 +1,3660 @@
+{
+  "goal_zyx_deg": [
+    17,
+    -21,
+    33
+  ],
+  "deadline_s": 18.0,
+  "dwell_s": 2.0,
+  "profile": "distal",
+  "ratings_Nm": {
+    "shoulder_pitch_l": 79120.87912087912,
+    "shoulder_spread_l": 79120.87912087912,
+    "elbow_l": 87032.96703296703,
+    "shoulder_pitch_r": 79120.87912087912,
+    "shoulder_spread_r": 79120.87912087912,
+    "elbow_r": 87032.96703296703,
+    "hip_pitch_l": 112087.91208791209,
+    "hip_spread_l": 112087.91208791209,
+    "knee_l": 130549.45054945054,
+    "hip_pitch_r": 112087.91208791209,
+    "hip_spread_r": 112087.91208791209,
+    "knee_r": 130549.45054945054
+  },
+  "screen_count": 378,
+  "attempts": [
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 11.658023213859902,
+      "index": 1
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 11.65933078536123,
+      "index": 2
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 12.0831368056083,
+      "index": 3
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 15.223754885139748,
+      "index": 4
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 15.549604292410946,
+      "index": 5
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 15.599099065370446,
+      "index": 6
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "fixed",
+      "floor_s": 15.688862771925201,
+      "index": 7
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "fixed",
+      "floor_s": 15.832485450248152,
+      "index": 8
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 15.862842757934441,
+      "index": 9
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 15.941498208411298,
+      "index": 10
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 16.313185959315103,
+      "index": 11
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 16.59772860835512,
+      "index": 12
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 16.670887319937872,
+      "index": 13
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 16.67098208523217,
+      "index": 14
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "fixed",
+      "floor_s": 16.807840223223405,
+      "index": 15
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 16.950511660056552,
+      "index": 16
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 17.10370939212545,
+      "index": 17
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 17.892988482082625,
+      "index": 18
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 18.15881538925638,
+      "index": 19,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 20.138499320365337,
+      "index": 20,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "fixed",
+      "floor_s": 21.435334732249117,
+      "index": 21,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 21.444321550188562,
+      "index": 22,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 21.954435949700752,
+      "index": 23,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network",
+      "floor_s": 23.915615051495372,
+      "index": 24,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 22.944831012585798,
+      "index": 25,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network+pods",
+      "floor_s": 22.959686062234077,
+      "index": 26,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "network",
+      "floor_s": 28.06324016803098,
+      "index": 27,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "floor_s": 32.497193054314344,
+      "index": 28,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "floor_s": 32.49860803190271,
+      "index": 29,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "floor_s": 32.503593098889965,
+      "index": 30,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "floor_s": 32.52995454125025,
+      "index": 31,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.954757531937219,
+      "index": 32
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.094714175983624,
+      "index": 33
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.887932944686707,
+      "index": 34
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.887129098808833,
+      "index": 35
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.331975574041945,
+      "index": 36
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.416682605291964,
+      "index": 37
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.521104911909127,
+      "index": 38
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.257076673679345,
+      "index": 39
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.638826210153413,
+      "index": 40
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.771482732753956,
+      "index": 41
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 10.88663937041196,
+      "index": 42
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 10.93934962389534,
+      "index": 43
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.185754178733546,
+      "index": 44
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.357073971425724,
+      "index": 45
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.509834792157363,
+      "index": 46
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.260200869413529,
+      "index": 47
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.33575307674276,
+      "index": 48
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.394332807684618,
+      "index": 49
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.045594614942768,
+      "index": 50
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.044981219377831,
+      "index": 51
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.778851952149193,
+      "index": 52
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.655947244870962,
+      "index": 53
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.785269281133038,
+      "index": 54
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.802092382528546,
+      "index": 55
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.432535396127765,
+      "index": 56
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.753847474431343,
+      "index": 57
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.928976572673694,
+      "index": 58
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.931772268552724,
+      "index": 59
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 18.3238447756339,
+      "index": 60,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.15927913908793,
+      "index": 61
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.225600468966181,
+      "index": 62
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.667871999543683,
+      "index": 63
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.92048507157917,
+      "index": 64
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.878947850697317,
+      "index": 65
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.23473752298306,
+      "index": 66
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.820528929546319,
+      "index": 67
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.25422119936706,
+      "index": 68
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 10.916898832290395,
+      "index": 69
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 10.354853745763105,
+      "index": 70
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 10.131948250725625,
+      "index": 71
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.054901314619702,
+      "index": 72
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.278677097226753,
+      "index": 73
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.314744367336333,
+      "index": 74
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.343945281743336,
+      "index": 75
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.022912834310034,
+      "index": 76
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.858526925938829,
+      "index": 77
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.85485698351722,
+      "index": 78
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.853960929545543,
+      "index": 79
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.813643410045895,
+      "index": 80
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.619131331093227,
+      "index": 81
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.312247202976785,
+      "index": 82
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.248546195369899,
+      "index": 83
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.09367483002445,
+      "index": 84
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.117181393251148,
+      "index": 85
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.121770601945101,
+      "index": 86
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.123011349190135,
+      "index": 87
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.577371261756095,
+      "index": 88
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.987554646586068,
+      "index": 89
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.007168002437052,
+      "index": 90
+    },
+    {
+      "source_profile": "graded",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.231106983649804,
+      "index": 91
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.25,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "floor_s": 17.989616818268104,
+      "index": 92
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 69,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.2577211783641,
+      "index": 93
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.35,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 60,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 16.779685917181293,
+      "index": 94
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 74,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 16.56965479197679,
+      "index": 95
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.425,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "floor_s": 16.5882514430146,
+      "index": 96
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "floor_s": 16.918146525945428,
+      "index": 97
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 61,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 16.980785387089824,
+      "index": 98
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 73,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.054306313997472,
+      "index": 99
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.25,
+      "nit": 47,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 16.72033602137031,
+      "index": 100
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.7,
+      "nit": 46,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 16.720336016985488,
+      "index": 101
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 71,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 56,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 12.359397421678429,
+      "index": 102
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 62,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 55,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 49,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.802749004598798,
+      "index": 103
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 56,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.923372947222417,
+      "index": 104
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 55,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.9231045706781,
+      "index": 105
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.5,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.0,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.35,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 0.5,
+      "nit": 62,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.675429762971829,
+      "index": 106
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.0,
+      "nit": 54,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.675431092630273,
+      "index": 107
+    },
+    {
+      "source_profile": "graded",
+      "profile": "graded",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.35,
+      "nit": 64,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.675430963721423,
+      "index": 108
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 12.127703246247007,
+      "index": 109
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 12.406898144009107,
+      "index": 110
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 13.352348911841041,
+      "index": 111
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 17.477999785377854,
+      "index": 112
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 17.472053471460878,
+      "index": 113
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "network",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.587503187045147,
+      "index": 114
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.580846761670673,
+      "index": 115
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.659646526806183,
+      "index": 116
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.205973086100443,
+      "index": 117
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.340327372011398,
+      "index": 118
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.229411349556452,
+      "index": 119
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.290912215026417,
+      "index": 120
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.075719427359056,
+      "index": 121
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.277292951801915,
+      "index": 122
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.421130281207953,
+      "index": 123
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.561055620052665,
+      "index": 124
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.310527335081444,
+      "index": 125
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.85849478402662,
+      "index": 126
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.878738412733245,
+      "index": 127
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.996896364983707,
+      "index": 128
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.732593685712866,
+      "index": 129
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.339165297138484,
+      "index": 130
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.682728171806696,
+      "index": 131
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.895851960406791,
+      "index": 132
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.900280103655478,
+      "index": 133
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.91762842702044,
+      "index": 134
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.273669382354106,
+      "index": 135
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.905357926369103,
+      "index": 136
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.864515621867222,
+      "index": 137
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.12151274893645,
+      "index": 138
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.20342812772521,
+      "index": 139
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.326975594965422,
+      "index": 140
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.401638292318154,
+      "index": 141
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.388057847031007,
+      "index": 142
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.657740568922524,
+      "index": 143
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.66066681929421,
+      "index": 144
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.661468388024115,
+      "index": 145
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.25,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 81,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.989588392522062,
+      "index": 146
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 77,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.639111790598335,
+      "index": 147
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.35,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 68,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.758322364065023,
+      "index": 148
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 76,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.36086925112897,
+      "index": 149
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.425,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 58,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.378850232190644,
+      "index": 150
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 75,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.4452540823495,
+      "index": 151
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 58,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.54591817088468,
+      "index": 152
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 59,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.389183399247,
+      "index": 153
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.25,
+      "nit": 72,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.389183399245653,
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.7,
+      "nit": 60,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.389183398578652,
+      "index": 154
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 69,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 61,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 66,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 66,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 11.813240874415618,
+      "index": 155
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 72,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 67,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 50,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 77,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 73,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 74,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 63,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 75,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 61,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.5,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.0,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.35,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 0.5,
+      "nit": 29,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 18.770544712275484,
+      "index": 156,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.0,
+      "nit": 52,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "equal",
+      "profile": "equal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.35,
+      "nit": 49,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 11.513041265698947,
+      "index": 157
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 11.676488327007785,
+      "index": 158
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 12.578196383874628,
+      "index": 159
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 16.493584143765986,
+      "index": 160
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "local",
+      "floor_s": 20.17824544078912,
+      "index": 161,
+      "rejection": "deadline"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "fixed",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "network",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "baseline",
+      "source": "repeat+pods",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.002903914574286,
+      "index": 162
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.147675859012342,
+      "index": 163
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.26861493651157,
+      "index": 164
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.01005667413609,
+      "index": 165
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 15.774330091194896,
+      "index": 166
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.978544745058503,
+      "index": 167
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.114302650705588,
+      "index": 168
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.552394000609107,
+      "index": 169
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.2143887923431,
+      "index": 170
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.38035479095313,
+      "index": 171
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.532305254513611,
+      "index": 172
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 11.282243934874943,
+      "index": 173
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 17.671326785480034,
+      "index": 174
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.684714709492667,
+      "index": 175
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.774480996175827,
+      "index": 176
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.53762275015433,
+      "index": 177
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 16.294887406566136,
+      "index": 178
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 12.589551101480213,
+      "index": 179
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.0716631276509,
+      "index": 180
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 14.043191173020427,
+      "index": 181
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.884744127538172,
+      "index": 182
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.902075743193482,
+      "index": 183
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.905622831694322,
+      "index": 184
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "floor_s": 13.906623048185855,
+      "index": 185
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "objective": "local",
+      "source": "local",
+      "rejection": "duplicate"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.25,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 79,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.98966945461596,
+      "index": 186
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 68,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.989853258340435,
+      "index": 187
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.35,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 65,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.62784575740184,
+      "index": 188
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 63,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.808357473362214,
+      "index": 189
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.425,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 65,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.967731237001612,
+      "index": 190
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 70,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.989588249634256,
+      "index": 191
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 59,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.997699315102334,
+      "index": 192
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 63,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.989559611500574,
+      "index": 193
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.25,
+      "nit": 64,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.9895596114856,
+      "index": 194
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "load",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.7,
+      "nit": 65,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 17.989561272841602,
+      "index": 195
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 68,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 72,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.3,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "floor_s": 11.622317241651748,
+      "index": 196
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.4,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 54,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.691463548578247,
+      "index": 197
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.45,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 43,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.691463478327135,
+      "index": 198
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 51,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.643315555283808,
+      "index": 199
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.475,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 45,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.643315542372912,
+      "index": 200
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.0,
+      "nit": 85,
+      "converged": false,
+      "solver": "Iteration limit reached",
+      "rejection": "interference"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.45,
+      "nit": 53,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.633760139831614,
+      "index": 201
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "time",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.9,
+      "nit": 45,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 10.633760119010502,
+      "index": 202
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 0.5,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.0,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 1,
+      "seed": 1.35,
+      "rejection": "Unreachable with this shape seed"
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 0.5,
+      "nit": 56,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.586436435030373,
+      "index": 203
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.0,
+      "nit": 49,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.586436359932016,
+      "index": 204
+    },
+    {
+      "source_profile": "distal",
+      "profile": "distal",
+      "objective": "fuel",
+      "duty": 0.5,
+      "cycles": 2,
+      "seed": 1.35,
+      "nit": 66,
+      "converged": true,
+      "solver": "Optimization terminated successfully",
+      "floor_s": 15.586436428238306,
+      "index": 205
+    }
+  ],
+  "winners": [
+    {
+      "priority": "time",
+      "id": "071-fast",
+      "kind": "hybrid",
+      "source": "local",
+      "cycles": 1,
+      "duty": 0.5,
+      "name": "071-fast",
+      "duration_s": 10.131948250725625,
+      "dt_s": 0.001583116914175879,
+      "mass_kg": 60000.0,
+      "torque_cap_Nm": 130549.45054945054,
+      "rate_cap_deg_s": 90.0,
+      "yaw_deg": 16.99999999804181,
+      "pitch_deg": -21.000000010396203,
+      "roll_deg": 33.0000000521249,
+      "yaw_min_deg": -15.954286797483011,
+      "yaw_max_deg": 17.000116643335677,
+      "final_omega_deg_s": 6.590087265862005e-11,
+      "peak_omega_deg_s": 21.12065871727335,
+      "final_joint_rate_deg_s": 1.574816194932275e-10,
+      "joint_closure_deg": 3.758696390609282e-11,
+      "tracking_error_deg": 4.429359720206648e-11,
+      "joint_limit_overrun_deg": 0.0,
+      "peak_rate_deg_s": 48.89658852506668,
+      "peak_torque_Nm": 103178.3150718761,
+      "requested_torque_Nm": 103178.65876699038,
+      "peak_gimbal_deg": 54.377315664483746,
+      "positive_work_J": 313477.3111518687,
+      "net_work_J": 1231.2781167179658,
+      "jet_work_J": -1231.2781179692868,
+      "peak_power_W": 119068.65101148833,
+      "stage_peak_power_W": 119068.97986083844,
+      "peak_kinetic_J": 133078.66257727204,
+      "impulse_Ns": 24536.5148309499,
+      "propellant_kg": 11.372855446860457,
+      "min_clearance_m": 0.016991149564215435,
+      "peak_trunk_H_Nms": 72972.03172217529,
+      "peak_H_Nms": 61748.65770597329,
+      "H_error_Nms": 6.256226556094574e-07,
+      "P_error_Ns": 7.355847025785754e-08,
+      "energy_error_J": 1.2513210094766691e-06,
+      "momentum_rel": 2.621964728063727e-12,
+      "linear_impulse_rel": 3.082812182985012e-13,
+      "energy_rel": 3.991743469020787e-12,
+      "max_com_drift_m": 7.653695066118417e-12,
+      "final_com_speed_m_s": 1.0309789067401527e-12,
+      "peak_tip_speed_m_s": 3.976805694048297,
+      "peak_tip_acc_g": 0.39632875570500276,
+      "peak_root_acc_g": 0.10253620481205994,
+      "peak_utilization": 0.9205154850780515,
+      "limiting_motor": "hip_pitch_r",
+      "target_angle_deg": 44.73607028116062,
+      "attitude_error_deg": 5.249530859971253e-08,
+      "peak_jet_N": 986.1776282573884,
+      "fixed_axes_demand_N": 1548.3611882532691,
+      "fixed_axes": false,
+      "elbow_l_deg": 71.41272551375295,
+      "elbow_r_deg": 94.30104291780759,
+      "knee_l_deg": 88.68687079205603,
+      "knee_r_deg": 88.67027477711184,
+      "simultaneous_xyz_fraction": 0.9359375,
+      "integrated_rotation_deg": 99.73562075081904,
+      "initial_H_Nms": 0.0,
+      "final_H_Nms": 6.027717502627524e-07,
+      "hold_s": 2.0,
+      "hold_error_deg": 5.251486554694578e-08,
+      "hold_omega_deg_s": 6.59008726587145e-11,
+      "hold_joint_drift_deg": 3.1496323898645257e-10,
+      "heaviest_motor": "hip_pitch_r",
+      "shoulder_pitch_l_Nm": 40136.759987965466,
+      "shoulder_spread_l_Nm": 9863.956648683457,
+      "elbow_l_Nm": 16038.15376855853,
+      "shoulder_pitch_r_Nm": 66742.27437926152,
+      "shoulder_spread_r_Nm": 34662.20442461568,
+      "elbow_r_Nm": 28173.018232832866,
+      "hip_pitch_l_Nm": 95554.68710818837,
+      "hip_spread_l_Nm": 93959.67362621057,
+      "knee_l_Nm": 47608.32995797122,
+      "hip_pitch_r_Nm": 103178.65876699038,
+      "hip_spread_r_Nm": 68966.45431825984,
+      "knee_r_Nm": 50140.05388425346,
+      "at_deadline_load": 0.2916590040861201,
+      "at_deadline_work_J": 99322.37178714482,
+      "at_deadline_fuel_kg": 6.401621269472806
+    },
+    {
+      "priority": "fuel",
+      "id": "204-fast",
+      "kind": "ambac",
+      "source": "fuel-1",
+      "cycles": 2,
+      "duty": 0.5,
+      "name": "204-fast",
+      "duration_s": 15.586436359932016,
+      "dt_s": 0.0012176903406196887,
+      "mass_kg": 60000.0,
+      "torque_cap_Nm": 130549.45054945054,
+      "rate_cap_deg_s": 90.0,
+      "yaw_deg": 17.000000059291605,
+      "pitch_deg": -21.00000005809504,
+      "roll_deg": 33.00000002136947,
+      "yaw_min_deg": -22.689972400156815,
+      "yaw_max_deg": 17.000000059291605,
+      "final_omega_deg_s": 9.238701331579657e-11,
+      "peak_omega_deg_s": 33.17684568602987,
+      "final_joint_rate_deg_s": 1.9344785567928873e-10,
+      "joint_closure_deg": 3.55296175138093e-11,
+      "tracking_error_deg": 4.431049389881176e-11,
+      "joint_limit_overrun_deg": 0.0,
+      "peak_rate_deg_s": 61.026012843351225,
+      "peak_torque_Nm": 107669.75228774475,
+      "requested_torque_Nm": 107670.12800229114,
+      "peak_gimbal_deg": 0.0,
+      "positive_work_J": 841854.6422067938,
+      "net_work_J": -3.4015790486912987e-06,
+      "jet_work_J": 0.0,
+      "peak_power_W": 269168.73157435394,
+      "stage_peak_power_W": 269169.1849959402,
+      "peak_kinetic_J": 194715.3302583372,
+      "impulse_Ns": 0.0,
+      "propellant_kg": 0.0,
+      "min_clearance_m": 0.02440086887803461,
+      "peak_trunk_H_Nms": 118575.118050017,
+      "peak_H_Nms": 1.2627730553422561e-06,
+      "H_error_Nms": 1.2627730553422561e-06,
+      "P_error_Ns": 1.8630753315040272e-07,
+      "energy_error_J": 3.4015790486933244e-06,
+      "momentum_rel": 3.6346416231896862e-12,
+      "linear_impulse_rel": 5.362492585959647e-13,
+      "energy_rel": 4.0405776462509044e-12,
+      "max_com_drift_m": 2.7860279301010228e-11,
+      "final_com_speed_m_s": 2.882675215070568e-12,
+      "peak_tip_speed_m_s": 4.873454702590365,
+      "peak_tip_acc_g": 0.6603068598024497,
+      "peak_root_acc_g": 0.15126668270437604,
+      "peak_utilization": 0.9862190832410421,
+      "limiting_motor": "shoulder_pitch_r",
+      "target_angle_deg": 44.73607028116062,
+      "attitude_error_deg": 9.085873228832135e-08,
+      "peak_jet_N": 0.0,
+      "fixed_axes_demand_N": 0.0,
+      "fixed_axes": false,
+      "elbow_l_deg": 4.2174492400880833e-16,
+      "elbow_r_deg": 69.70061265077268,
+      "knee_l_deg": 90.46723803165835,
+      "knee_r_deg": 99.13130468588683,
+      "simultaneous_xyz_fraction": 0.95109375,
+      "integrated_rotation_deg": 202.83438086242683,
+      "initial_H_Nms": 0.0,
+      "final_H_Nms": 1.2454446734782938e-06,
+      "hold_s": 2.0,
+      "hold_error_deg": 9.101096132306555e-08,
+      "hold_omega_deg_s": 9.238701331585139e-11,
+      "hold_joint_drift_deg": 3.868957113585331e-10,
+      "heaviest_motor": "hip_spread_l",
+      "shoulder_pitch_l_Nm": 76122.90842944806,
+      "shoulder_spread_l_Nm": 35511.47950842154,
+      "elbow_l_Nm": 29579.762107064482,
+      "shoulder_pitch_r_Nm": 78030.52087181872,
+      "shoulder_spread_r_Nm": 67848.43633107067,
+      "elbow_r_Nm": 35241.5933362486,
+      "hip_pitch_l_Nm": 106237.11828128467,
+      "hip_spread_l_Nm": 107670.12800229114,
+      "knee_l_Nm": 62591.94011908925,
+      "hip_pitch_r_Nm": 106221.96243432467,
+      "hip_spread_r_Nm": 107392.7738216913,
+      "knee_r_Nm": 57749.17299279466,
+      "at_deadline_load": 0.7394764992512021,
+      "at_deadline_work_J": 631227.2440280804,
+      "at_deadline_fuel_kg": 0.0
+    },
+    {
+      "priority": "load",
+      "id": "192-full",
+      "kind": "hybrid",
+      "source": "load-0",
+      "cycles": 1,
+      "duty": 0.475,
+      "name": "192-full",
+      "duration_s": 18.0,
+      "dt_s": 0.0028125,
+      "mass_kg": 60000.0,
+      "torque_cap_Nm": 130549.45054945054,
+      "rate_cap_deg_s": 90.0,
+      "yaw_deg": 17.0000000032136,
+      "pitch_deg": -20.999999994279513,
+      "roll_deg": 33.00000000019055,
+      "yaw_min_deg": 0.0,
+      "yaw_max_deg": 17.0000000032136,
+      "final_omega_deg_s": 4.627801615593378e-12,
+      "peak_omega_deg_s": 4.953799705114979,
+      "final_joint_rate_deg_s": 8.007488947913574e-11,
+      "joint_closure_deg": 3.397316342591093e-11,
+      "tracking_error_deg": 4.4397164013881636e-11,
+      "joint_limit_overrun_deg": 0.0,
+      "peak_rate_deg_s": 26.591452352107122,
+      "peak_torque_Nm": 3383.9155927026995,
+      "requested_torque_Nm": 3383.929125545798,
+      "peak_gimbal_deg": 53.99668794306044,
+      "positive_work_J": 11680.814141270543,
+      "net_work_J": 957.8013839968244,
+      "jet_work_J": -957.8013840177463,
+      "peak_power_W": 2632.895259177649,
+      "stage_peak_power_W": 2632.897314464957,
+      "peak_kinetic_J": 4049.705343093332,
+      "impulse_Ns": 37404.36401373363,
+      "propellant_kg": 17.337198373151075,
+      "min_clearance_m": 0.09999999999999676,
+      "peak_trunk_H_Nms": 25819.934050162563,
+      "peak_H_Nms": 82997.7635394469,
+      "H_error_Nms": 1.607381049481038e-08,
+      "P_error_Ns": 1.670372894205545e-08,
+      "energy_error_J": 2.092190243274672e-08,
+      "momentum_rel": 1.9366558578618658e-13,
+      "linear_impulse_rel": 3.219929574201761e-13,
+      "energy_rel": 1.7911339209503942e-12,
+      "max_com_drift_m": 2.881431914861913e-12,
+      "final_com_speed_m_s": 2.427354483725384e-13,
+      "peak_tip_speed_m_s": 0.5494208220654688,
+      "peak_tip_acc_g": 0.026825290456156115,
+      "peak_root_acc_g": 0.00836934443744467,
+      "peak_utilization": 0.025920669227665626,
+      "limiting_motor": "knee_r",
+      "target_angle_deg": 44.73607028116062,
+      "attitude_error_deg": 6.597453180090581e-09,
+      "peak_jet_N": 985.8935659730049,
+      "fixed_axes_demand_N": 1389.0484463817795,
+      "fixed_axes": false,
+      "elbow_l_deg": 97.33681783830805,
+      "elbow_r_deg": 14.796040003724388,
+      "knee_l_deg": 99.28755637655563,
+      "knee_r_deg": 105.66542914341217,
+      "simultaneous_xyz_fraction": 0.97421875,
+      "integrated_rotation_deg": 46.37386036584687,
+      "initial_H_Nms": 0.0,
+      "final_H_Nms": 1.5051208666266518e-08,
+      "hold_s": 2.0,
+      "hold_error_deg": 6.597453180090581e-09,
+      "hold_omega_deg_s": 4.627801615593632e-12,
+      "hold_joint_drift_deg": 1.6014977895826995e-10,
+      "heaviest_motor": "knee_r",
+      "shoulder_pitch_l_Nm": 2036.1872873732555,
+      "shoulder_spread_l_Nm": 2027.9951729681575,
+      "elbow_l_Nm": 1644.4025444732454,
+      "shoulder_pitch_r_Nm": 2026.4157905371535,
+      "shoulder_spread_r_Nm": 2027.6533631999387,
+      "elbow_r_Nm": 899.0053606497383,
+      "hip_pitch_l_Nm": 2898.936351640883,
+      "hip_spread_l_Nm": 1576.4713903675072,
+      "knee_l_Nm": 3340.3679496480318,
+      "hip_pitch_r_Nm": 2880.6920664179725,
+      "hip_spread_r_Nm": 1736.423375549582,
+      "knee_r_Nm": 3383.929125545798,
+      "at_deadline_load": 0.02592094262866965,
+      "at_deadline_work_J": 11680.814542661366,
+      "at_deadline_fuel_kg": 17.33719837315324
+    },
+    {
+      "priority": "work",
+      "id": "007-fast",
+      "kind": "jets",
+      "source": "fixed",
+      "cycles": 1,
+      "duty": 0.5,
+      "name": "007-fast",
+      "duration_s": 15.688862771925201,
+      "dt_s": 0.002451384808113313,
+      "mass_kg": 60000.0,
+      "torque_cap_Nm": 130549.45054945054,
+      "rate_cap_deg_s": 90.0,
+      "yaw_deg": 16.999999999999797,
+      "pitch_deg": -21.000000000000384,
+      "roll_deg": 33.000000000000135,
+      "yaw_min_deg": 0.0,
+      "yaw_max_deg": 16.999999999999797,
+      "final_omega_deg_s": 2.709761107324698e-15,
+      "peak_omega_deg_s": 5.702907971279606,
+      "final_joint_rate_deg_s": 5.681079184943308e-17,
+      "joint_closure_deg": 3.6751455845286304e-17,
+      "tracking_error_deg": 6.86698448882638e-17,
+      "joint_limit_overrun_deg": 0.0,
+      "peak_rate_deg_s": 8.864757584511268e-17,
+      "peak_torque_Nm": 4291.631371068742,
+      "requested_torque_Nm": 4292.242963027675,
+      "peak_gimbal_deg": 51.87191779666222,
+      "positive_work_J": 3.4894651496979485e-14,
+      "net_work_J": 2.6974961142158723e-15,
+      "jet_work_J": -5.0290780926906e-12,
+      "peak_power_W": 7.066841445952996e-15,
+      "stage_peak_power_W": 7.369459036774265e-15,
+      "peak_kinetic_J": 5655.195662511423,
+      "impulse_Ns": 48689.69577678807,
+      "propellant_kg": 22.56803281297898,
+      "min_clearance_m": 0.09999999999999665,
+      "peak_trunk_H_Nms": 36285.01935959957,
+      "peak_H_Nms": 123378.49604684356,
+      "H_error_Nms": 5.224057763914266e-09,
+      "P_error_Ns": 1.3429070640230853e-10,
+      "energy_error_J": 4.4019492969640993e-10,
+      "momentum_rel": 4.234172024540508e-14,
+      "linear_impulse_rel": 2.248645411379578e-15,
+      "energy_rel": 7.783902732393228e-14,
+      "max_com_drift_m": 5.930857355716447e-15,
+      "final_com_speed_m_s": 1.822084144364013e-16,
+      "peak_tip_speed_m_s": 0.3287277339151167,
+      "peak_tip_acc_g": 0.005421045904915444,
+      "peak_root_acc_g": 0.0008810055686729018,
+      "peak_utilization": 0.054249181893821996,
+      "limiting_motor": "shoulder_spread_r",
+      "target_angle_deg": 44.73607028116062,
+      "attitude_error_deg": 4.269902063384147e-13,
+      "peak_jet_N": 986.145639904978,
+      "fixed_axes_demand_N": 1666.361608450805,
+      "fixed_axes": false,
+      "elbow_l_deg": 4.759074123390899e-17,
+      "elbow_r_deg": 2.7098860521756305e-17,
+      "knee_l_deg": 1.816220135694996e-17,
+      "knee_r_deg": 2.2017525535373827e-17,
+      "simultaneous_xyz_fraction": 0.97453125,
+      "integrated_rotation_deg": 44.73607028116075,
+      "initial_H_Nms": 0.0,
+      "final_H_Nms": 6.775726121037196e-11,
+      "hold_s": 2.0,
+      "hold_error_deg": 4.269902063384147e-13,
+      "hold_omega_deg_s": 2.709761107324698e-15,
+      "hold_joint_drift_deg": 1.1362158369886556e-16,
+      "heaviest_motor": "shoulder_spread_r",
+      "shoulder_pitch_l_Nm": 3813.215162342175,
+      "shoulder_spread_l_Nm": 3597.315308020415,
+      "elbow_l_Nm": 1957.4550748166055,
+      "shoulder_pitch_r_Nm": 2277.437120614134,
+      "shoulder_spread_r_Nm": 4292.242963027675,
+      "elbow_r_Nm": 1115.1788095754166,
+      "hip_pitch_l_Nm": 1721.1083138761646,
+      "hip_spread_l_Nm": 2395.0438381082226,
+      "knee_l_Nm": 1204.4438368547235,
+      "hip_pitch_r_Nm": 2418.112622821781,
+      "hip_spread_r_Nm": 2362.0485955757736,
+      "knee_r_Nm": 1638.3606888591255,
+      "at_deadline_load": 0.04121270416325624,
+      "at_deadline_work_J": 3.405187014090673e-14,
+      "at_deadline_fuel_kg": 19.670376101951657
+    }
+  ],
+  "plans": {
+    "time": {
+      "name": "071-fast",
+      "duration": 10.131948250725625,
+      "keys": [
+        -0.2895089528361252,
+        0.04088356270808176,
+        1.518493463865888,
+        -0.8728958184331539,
+        1.2459276795891705,
+        0.05607888610743139,
+        1.4835298641951802,
+        0.0,
+        1.8849555921538759,
+        1.1074677089119729,
+        1.0471975511965976,
+        0.003963445323149185,
+        1.4835298641951802,
+        0.002500077361169417,
+        0.0,
+        -1.4835298641951802,
+        0.0,
+        1.9981088439382053,
+        1.4835298641951802,
+        1.0471975511965976,
+        0.006779269864543647,
+        1.4835298641951802,
+        0.2812645640398256,
+        1.8849555921538759,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moment": [
+        265620.4105816303,
+        -1400.3816345639952,
+        -165222.20144836852
+      ],
+      "goal": [
+        0.9247584858521386,
+        0.3020189461128169,
+        -0.1315345693433241,
+        0.190538594780768
+      ],
+      "start": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cycles": 1,
+      "duty": 0.5,
+      "spin": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "fuel": {
+      "name": "204-fast",
+      "duration": 15.586436359932016,
+      "keys": [
+        -1.0137673295639145,
+        0.4305678706613021,
+        0.0,
+        -1.006845617913613,
+        1.361356816555577,
+        0.0,
+        1.4835112606165353,
+        5.1423316672194684e-05,
+        1.8849555921538759,
+        1.4835298641951802,
+        0.9995043310563881,
+        1.3399055367251487,
+        1.3610845195644328,
+        6.947570439420462e-05,
+        0.0,
+        -0.8643257687995358,
+        8.605964159974573e-06,
+        1.4820877368313565,
+        1.4835298641951802,
+        0.7919072102928132,
+        0.29472852341805417,
+        1.0631919017292875,
+        4.802135584890216e-05,
+        1.8849555921538759,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moment": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "goal": [
+        0.9247584858521386,
+        0.3020189461128169,
+        -0.1315345693433241,
+        0.190538594780768
+      ],
+      "start": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cycles": 2,
+      "duty": 0.5,
+      "spin": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "load": {
+      "name": "192-full",
+      "duration": 18.0,
+      "keys": [
+        0.686333640037127,
+        0.0,
+        1.777685133549103,
+        0.09066732186733299,
+        0.004830746987963005,
+        0.31461745613429587,
+        -0.49922999585120303,
+        0.0008635553412220204,
+        1.6216242896751327,
+        -0.6651833407724078,
+        0.0,
+        1.8849555921538759,
+        0.487231945929933,
+        0.0793522237012315,
+        1.5602886889236902,
+        0.1058910889407086,
+        0.0,
+        0.0,
+        -0.7650876688541918,
+        3.0388019003618527e-17,
+        1.8013986662241928,
+        -0.9044938581551126,
+        0.04620050987446897,
+        1.793165992806091,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moment": [
+        722003.2126989939,
+        -251194.43704665243,
+        175455.07921874226
+      ],
+      "goal": [
+        0.9247584858521386,
+        0.3020189461128169,
+        -0.1315345693433241,
+        0.190538594780768
+      ],
+      "start": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cycles": 1,
+      "duty": 0.475,
+      "spin": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "work": {
+      "name": "007-fast",
+      "duration": 15.688862771925201,
+      "keys": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moment": [
+        899587.6811549179,
+        -335110.08212288143,
+        123069.78660519324
+      ],
+      "goal": [
+        0.9247584858521386,
+        0.3020189461128169,
+        -0.1315345693433241,
+        0.190538594780768
+      ],
+      "start": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cycles": 1,
+      "duty": 0.5,
+      "spin": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}
