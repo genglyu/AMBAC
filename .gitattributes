@@ -6,3 +6,6 @@ results/film/**/*.csv text eol=lf
 results/twin/profiles/ms/index.html -diff linguist-generated=true
 results/twin/profiles/ms/armed/report.html -diff linguist-generated=true
 results/twin/profiles/ms/armed/report.pdf -diff linguist-generated=true
+results/film/replay/*.json -diff linguist-generated=true
+results/film/*.html -diff linguist-generated=true
+results/film/*.pdf -diff linguist-generated=true

@@ -143,3 +143,13 @@ AMBAC-twin-core.zip
 !/results/film/propulsion/*.json
 !/results/film/hoist/*.csv
 !/results/film/hoist/*.json
+!/results/film/flare/*.csv
+!/results/film/flare/*.json
+!/results/film/delivery.json
+
+# Exact sampled states for rerendering without rerunning long trajectory searches.
+!/results/film/replay/*.json
+!/results/film/README.md
+!/results/film/report.html
+!/results/film/report.pdf
+!/results/film/index.html
