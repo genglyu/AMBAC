@@ -43,16 +43,18 @@ CASES.update(
 
 
 class Station:
-    def __init__(self, path, key, mode, *, supply_scale=1.0):
+    def __init__(self, path, key, mode, *, supply_scale=1.0, posture=None):
         suffix, vector, blocked = FLIGHT[key]
         if mode == "duct":
             suffix = "_ms_duct"
         c = assemble(key + suffix, physical=True)
         self.r = r = c.vehicle("native")
         self.p = p = c.plant
-        q = c.q
+        q = c.q if posture is None else np.asarray(posture)
         armed = mode in ("plate", "cover", "holding", "sealed", "branch")
         if armed:
+            if posture is not None:
+                raise ValueError("Shield trials specify their own stance")
             with TemporaryDirectory() as tmp:
                 self.p, pair = setup(Path(tmp), shared_only=mode == "branch")
             p = self.p

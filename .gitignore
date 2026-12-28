@@ -133,3 +133,13 @@ AMBAC-twin-core.zip
 !/results/film/balance/*.json
 !/results/film/steps/*.csv
 !/results/film/steps/*.json
+!/results/film/lift/*.csv
+!/results/film/lift/*.json
+!/results/film/bound/*.csv
+!/results/film/bound/*.json
+!/results/film/crouch/*.csv
+!/results/film/crouch/*.json
+!/results/film/propulsion/*.csv
+!/results/film/propulsion/*.json
+!/results/film/hoist/*.csv
+!/results/film/hoist/*.json

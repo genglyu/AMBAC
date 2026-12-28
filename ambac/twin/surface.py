@@ -155,7 +155,7 @@ class LegCurve:
         self.height = CubicSpline(x[::-1, 2] / D2R, H[::-1])
         self.interval = H[[0, -1]]
 
-    def at(self, y):
+    def at(self, y, *, sagittal=False):
         m, d = self.m, self.d
         angles = self.base + self.S @ y
         d.qpos[3:7] = Rotation.from_rotvec([0.0, angles[0], 0.0]).as_quat(scalar_first=True)
@@ -168,7 +168,8 @@ class LegCurve:
         mj.mj_jac(m, d, J, None, p, foot)
         mj.mj_fullM(m, d, self.mass)
         L = self.mass[4] - (self.mass[4, :3] / m.body_mass.sum()) @ self.mass[:3]
-        return d.subtree_com[1] - p, np.vstack([(A - J)[0], L]) @ self.B
+        rows = (A - J)[[0, 2]] if sagittal else (A - J)[0]
+        return d.subtree_com[1] - p, np.vstack([rows, L]) @ self.B
 
     def evaluate(self, h, v=0.0, a=0.0):
         x = np.asarray(h)
@@ -273,26 +274,31 @@ def loop(c, spec, n=160, *, yaw_bias=0.0):
     of a scissoring motion therefore need not cancel. Prescribe only
     the relative rotation, never the actual base trajectory.
     """
-    from scipy.optimize import root
-
-    from ..spatial import Connection, integrate
-    from .slew import omega
-
     if not spec.yaw and not yaw_bias:
         return np.zeros((2, 20))
-    conn = Connection(c.m)
     T = spec.airtime
     s = np.linspace(0.0, 1.0, n + 1)
     (x, dx, _), *_rest = linkage(c, spec, spec.launch + s * T)
     u = np.clip((s * T - spec.delay_air) / (T - 2.0 * spec.delay_air), 0.0, 1.0)
     f, df = stroke(u), stroke(u, 1) * T / (T - 2.0 * spec.delay_air)
+    return fit_loop(c.m, x, dx * T, f, df, spec.amplitude, spec.yaw + yaw_bias)
+
+
+def fit_loop(m, x, dx_ds, f, df, amplitude, yaw_deg):
+    """Solve a closed shape change over a normalized time grid."""
+    from scipy.optimize import root
+
+    from ..spatial import Connection, integrate
+    from .slew import omega
+
+    conn = Connection(m)
     shape = (
         np.array([12.0, 18.0, 0.0, 16.0] * 2 + [14.0, 20.0, 0.0, 22.0, -12.0, -5.0] * 2)
         * D2R
-        * spec.amplitude
+        * amplitude
     )
     q = x[:, 1:] + f[:, :1] * shape
-    dq = dx[:, 1:] * T + df[:, :1] * shape
+    dq = dx_ds[:, 1:] + df[:, :1] * shape
     rel = Rotation.from_rotvec([0.0, x[0, 0], 0.0])
 
     def net(v):
@@ -302,7 +308,7 @@ def loop(c, spec, n=160, *, yaw_bias=0.0):
     C = np.array([net(e).as_rotvec() for e in 1.0e-4 * np.eye(20)]).T * 1.0e4
     weights = np.array([1.0, 0.5, 0.75, 0.7] * 2 + [1.0, 0.3, 0.7, 0.25, 0.15, 0.45] * 2)
     K = weights[:, None] * np.linalg.pinv(C * weights)
-    target = Rotation.from_rotvec([0.0, 0.0, (spec.yaw + yaw_bias) * D2R])
+    target = Rotation.from_rotvec([0.0, 0.0, yaw_deg * D2R])
 
     def residual(y):
         return (target.inv() * net(K @ y)).as_rotvec()
@@ -432,6 +438,7 @@ def run(
     motor_scale=1.0,
     servo_rate=1.0,
     contact_rate=1.0,
+    guidance=None,
 ):
     from ..dynamics import motor_effort
     from .mechanical import limits
@@ -439,7 +446,12 @@ def run(
     R = spec
     if isinstance(R, Jump) and (R.airtime <= 2.0 * R.delay_air or R.delay_air < 0):
         raise ValueError("Invalid stroke delay")
-    if not all(np.isfinite(v) and v > 0 for v in (motor_scale, servo_rate)):
+    scale = np.asarray(motor_scale)
+    if (
+        scale.shape not in ((), (20,))
+        or not np.all(np.isfinite(scale) & (scale > 0))
+        or not (np.isfinite(servo_rate) and servo_rate > 0)
+    ):
         raise ValueError("Invalid motor or servo scale")
     m = mj.MjModel.from_xml_string(xml(R.g, R.mu, dt, source=source, contact_rate=contact_rate))
     d = mj.MjData(m)
@@ -448,12 +460,15 @@ def run(
     n = len(t)
     mass = m.body_mass.sum()
     if isinstance(R, Transfer):
+        if guidance is not None:
+            raise ValueError("Jump guidance cannot drive a support transfer")
         q, dq, support, loads, h = transfer(curve, R, t)
         air = np.zeros(n, bool)
         coeff = np.zeros((2, 20))
         pose(d, m, 0.0, q[0], curve.soles[0])
     else:
-        (x, dx, ddx), h, _, ddh = linkage(curve, R, t)
+        generator = linkage if guidance is None else guidance.motion
+        (x, dx, ddx), h, _, ddh = generator(curve, R, t)
         air = (t >= R.launch) & (t < R.land)
         q = x[:, 1:]
         dq = dx[:, 1:]
@@ -466,6 +481,10 @@ def run(
         for j, data in enumerate([q, dq, ddq]):
             data += stroke(phase, j) @ coeff / pulse_sec**j
         pose(d, m, x[0, 0], q[0], curve.soles[0])
+        if guidance is not None and hasattr(guidance, "initial_velocity"):
+            # At the start of a running plant the feet are stationary and the
+            # torso is already moving. Match the nominal *velocity* once.
+            guidance.initial_velocity(m, d, curve, dx[0])
         loads = np.broadcast_to(0.5 * np.where(air, 0.0, mass * (R.g + ddh))[:, None], (n, 2)).copy()
         if loads.min() < -1.0e-6:
             raise ValueError("The stance would require downward contact force")
@@ -475,7 +494,7 @@ def run(
     M = np.empty((m.nv, m.nv))
     _, cap, _ = limits()
     cap = cap * motor_scale
-    m.actuator_ctrlrange[:] *= motor_scale
+    m.actuator_ctrlrange[:] *= scale[..., None]
     if source is not None:
         cap = m.actuator_ctrlrange[:, 1].copy()
     kp = np.array([2.0, 2.0, 1.5, 1.8] * 2 + [6.0, 7.0, 3.0, 6.0, 5.0, 6.0] * 2) * 1.0e6
@@ -512,9 +531,13 @@ def run(
     z["energy"] = np.zeros(n)
     temp = np.zeros(6)
     peak = np.zeros(20)
+    if guidance is not None:
+        guidance.setup(z, curve, R)
     for i, clock in enumerate(t):
         mj.mj_step1(m, d)
         mj.mj_subtreeVel(m, d)
+        if guidance is not None:
+            guidance.apply(z, m, d, i)
         if isinstance(R, Transfer):
             mj.mj_fullM(m, d, M)
             u = support[i] + kp * (q[i] - d.qpos[7:]) + kd * (dq[i] - d.qvel[6:])
@@ -530,6 +553,13 @@ def run(
             alpha[1] = ddx[i, 0]
             rhs = d.qfrc_bias + M[:, 3:6] @ alpha + M[:, 6:] @ ddq[i]
             f[2] = 0.5 * z["normal_cmd"][i]
+            if guidance is not None:
+                f[:2] = [0.5 * mass * guidance.horizontal[i, 2], 0.0]
+            if guidance is not None and "support_jet" in z and z["support_jet"][i]:
+                # Only the residual wrench must come from the floor. A jet
+                # acts at its own moving site, not at the support centre.
+                rhs -= d.qfrc_applied
+                f -= 0.5 * z["thrust"][i]
             rhs += M[:, :3] @ ((2.0 * f - rhs[:3]) / mass)
             tau_ref.fill(0.0)
             center = pads(d, foot, curve.soles).mean(axis=0)
@@ -537,12 +567,19 @@ def run(
                 R.support_pos * (d.subtree_com[1, :2] - center[:2])
                 + R.support_vel * d.subtree_linvel[1, :2]
             )
+            if guidance is not None:
+                sx, sv, _ = guidance.horizontal[i]
+                shift[0] -= R.support_pos * sx + R.support_vel * sv
             shift += (
                 R.support_momentum
                 * np.array([d.subtree_angmom[1, 1], -d.subtree_angmom[1, 0]])
                 / (mass * R.g)
             )
             shift *= min(1.0, 0.9 / max(1.0e-9, np.linalg.norm(shift)))
+            if guidance is not None:
+                shift[0] += guidance.pressure[i]
+                if "support_jet" in z and z["support_jet"][i]:
+                    shift += guidance.residual_pressure(z, i, mass)
             for b, p in zip(foot, pads(d, foot, curve.soles), strict=True):
                 p[:2] += shift
                 mj.mj_applyFT(m, d, f, zero, p, b, tau_ref)
