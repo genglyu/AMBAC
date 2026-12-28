@@ -1,6 +1,5 @@
 """Solid finite exhaust volumes and rigid shell transformations for MS studies."""
 
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,6 +11,7 @@ from .clearance import RADII, frames, funnel, obj
 from .common import D2R, fk, unit
 from .ms_audit import mesh_data
 from .ms_exhaust import exit_cone
+from .ms_inputs import models_at
 from .ms_model import measurements
 from .ms_release import components
 from .ms_separation import shell
@@ -19,7 +19,7 @@ from .plume import CORE_DEG, Exposure
 
 
 def load_mesh(path, key):
-    with zipfile.ZipFile(path) as z, TemporaryDirectory() as tmp:
+    with models_at(path) as z, TemporaryDirectory() as tmp:
         file = Path(tmp) / (key + ".glb")
         file.write_bytes(z.read(measurements()["models"][key]["member"]))
         return mesh_data(file, key)

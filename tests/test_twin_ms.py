@@ -2,7 +2,6 @@
 
 # ruff: noqa: E402
 import os
-import zipfile
 from copy import deepcopy
 from pathlib import Path
 
@@ -22,6 +21,7 @@ from ambac.twin.design_data import DATA, ORDER
 from ambac.twin.feedback import Feedback
 from ambac.twin.feedback_flight import rollout
 from ambac.twin.ms_ambac import initial
+from ambac.twin.ms_inputs import models_at
 from ambac.twin.ms_model import CANT_DEG, FOLDER, PROFILES, measurements
 from ambac.twin.ms_mount import rebake
 from ambac.twin.ms_release import components, release
@@ -53,7 +53,7 @@ def test_optional_source_round_trip(tmp_path):
     assert scan(path) == measurements()
     base = measurements()["models"]["zeong"]
     original = tmp_path / "original.glb"
-    with zipfile.ZipFile(path) as files:
+    with models_at(path) as files:
         original.write_bytes(files.read(base["member"]))
     fixed = rebake(original, base, tmp_path / "mounted.glb")
     assert fixed["vertices"] == 22971 and fixed["texture_count"] == 21

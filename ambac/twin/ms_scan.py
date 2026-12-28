@@ -1,4 +1,4 @@
-"""Recover geometric landmarks from the supplied five-model ZIP, offline.
+"""Recover geometric landmarks from the supplied model directory or ZIP, offline.
 
 Seeds are approximate hand-picked regions on the resting skinned meshes.
 The accepted vertices supply the fitted centre, plane and radius. The sign of
@@ -9,7 +9,6 @@ The GLBs and their animation clips are never copied into the result tree.
 import argparse
 import hashlib
 import json
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -18,6 +17,7 @@ import numpy as np
 from .asset import Source
 from .build import write
 from .design_data import DATA, ORDER
+from .ms_inputs import TREE_ID, fingerprint, models_at
 
 DEFAULT = Path(__file__).with_name("ms_points.json")
 FILES = dict(rx78="RX-78-2", zaku="MS-06", ball="RB-79", zeong="MSN-02", oggo="MP-02A")
@@ -591,15 +591,16 @@ def read_model(key, path):
 
 
 def scan(archive):
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    digest = fingerprint(archive)
+    registered = digest in ARCHIVES or digest == TREE_ID
     data = dict(
         format=2,
-        sha256=CALIBRATION if digest in ARCHIVES else digest,
-        source_archives=ARCHIVES if digest in ARCHIVES else {digest: "new survey"},
+        sha256=CALIBRATION if registered else digest,
+        source_archives=ARCHIVES if registered else {digest: "new survey"},
         coordinates="body_xyz_m = scale * (glb_m - origin_glb_m)[2,0,1]; axis is reaction",
         models={},
     )
-    with zipfile.ZipFile(archive) as z, TemporaryDirectory() as folder:
+    with models_at(archive) as z, TemporaryDirectory() as folder:
         for key in ORDER:
             name = FILES[key] + ".glb"
             path = Path(folder) / name
@@ -615,7 +616,10 @@ def main():
     cli.add_argument("--check", action="store_true")
     args = cli.parse_args()
     data = scan(args.archive)
-    print("Input ZIP SHA256", hashlib.sha256(args.archive.read_bytes()).hexdigest())
+    print(
+        "Input manifest SHA256" if args.archive.is_dir() else "Input ZIP SHA256",
+        fingerprint(args.archive),
+    )
     if args.check:
         if json.loads(args.output.read_text()) != data:
             raise ValueError(

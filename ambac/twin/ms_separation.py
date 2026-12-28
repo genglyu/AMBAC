@@ -10,7 +10,6 @@ clip from the supplied archive.
 """
 
 import argparse
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -27,6 +26,7 @@ from .controller import Request, Snapshot, record_state
 from .feedback_flight import rollout
 from .impact import event
 from .ms_audit import mesh_data
+from .ms_inputs import models_at
 from .ms_model import FOLDER, measurements
 from .ms_release import OUT as RELEASE
 from .ms_release import components, release
@@ -400,7 +400,7 @@ def main():
         default="all",
     )
     a = p.parse_args()
-    with zipfile.ZipFile(a.archive) as archive, TemporaryDirectory() as tmp:
+    with models_at(a.archive) as archive, TemporaryDirectory() as tmp:
         path = Path(tmp) / "zeong.glb"
         path.write_bytes(archive.read(measurements()["models"]["zeong"]["member"]))
         mesh = mesh_data(path, "zeong")

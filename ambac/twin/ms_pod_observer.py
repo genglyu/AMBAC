@@ -9,7 +9,6 @@ an arbitrary 3x3 inertia tensor is assumed.
 
 import argparse
 import hashlib
-import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +20,7 @@ from scipy.spatial.transform import Rotation
 from .build import write
 from .condition import assemble
 from .ms_audit import mesh_data
+from .ms_inputs import models_at
 from .ms_model import measurements
 from .ms_module import (
     BLOCKED,
@@ -176,7 +176,7 @@ def worker(args):
     archive, case = args
     folder = ROOT / case["id"]
     folder.mkdir(exist_ok=True, parents=True)
-    with TemporaryDirectory() as tmp, zipfile.ZipFile(archive) as z:
+    with TemporaryDirectory() as tmp, models_at(archive) as z:
         src = measurements()["models"]["zeong"]
         buf = z.read(src["member"])
         if hashlib.sha256(buf).hexdigest() != src["sha256"]:

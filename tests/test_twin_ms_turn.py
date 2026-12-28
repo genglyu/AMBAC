@@ -5,7 +5,6 @@ import json
 import os
 from dataclasses import replace
 from pathlib import Path
-from zipfile import ZipFile
 
 import mujoco as mj
 import numpy as np
@@ -19,6 +18,7 @@ from ambac.twin.common import D2R
 from ambac.twin.ms_cargo import GROUPS, MASS, equipment, proxies
 from ambac.twin.ms_cargo import OUT as GEAR
 from ambac.twin.ms_flex import Span
+from ambac.twin.ms_inputs import models_at
 from ambac.twin.ms_lines import RoutingError, audit, margin_bound, segment_gap, slack_bound, unroll
 from ambac.twin.ms_rendezvous import Moving, body_rates, rotation_boundary
 from ambac.twin.ms_tether import stats
@@ -314,7 +314,7 @@ def test_local_equipment_registration_round_trip(key):
     if not archive:
         pytest.skip("Set AMBAC_MS_ARCHIVE to remeasure the supplied handheld objects")
     saved = read(GEAR / key / "registration.json")
-    with ZipFile(archive) as z:
+    with models_at(archive) as z:
         if saved["member"] not in z.namelist():
             pytest.skip("The original body-only archive lacks the two gear collections")
     reg, items = equipment(Path(archive), key)

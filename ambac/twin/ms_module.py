@@ -8,7 +8,6 @@ plume impact. Zero supply remains the default in the carrier experiments.
 """
 
 import argparse
-import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
@@ -26,6 +25,7 @@ from .condition import assemble
 from .controller import Request
 from .feedback_flight import rollout
 from .ms_audit import mesh_data
+from .ms_inputs import models_at
 from .ms_model import FOLDER, measurements
 from .ms_pod_control import solve as stop
 from .ms_release import components
@@ -516,7 +516,7 @@ def worker(args):
     archive, test = args
     root = OUT / test["id"]
     root.mkdir(exist_ok=True, parents=True)
-    with zipfile.ZipFile(archive) as z, TemporaryDirectory() as tmp:
+    with models_at(archive) as z, TemporaryDirectory() as tmp:
         path = Path(tmp) / "zeong.glb"
         path.write_bytes(z.read(measurements()["models"]["zeong"]["member"]))
         mesh = mesh_data(path, "zeong")

@@ -8,7 +8,6 @@ hypothesis from a bell rotating with the plume.
 """
 
 import argparse
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -21,6 +20,7 @@ from .common import fk
 from .condition import assemble
 from .design_data import ORDER
 from .ms_audit import mesh_data
+from .ms_inputs import models_at
 from .ms_model import FOLDER, measurements
 from .ms_trials import read
 from .state_study import write_rows
@@ -178,7 +178,7 @@ def main():
     p.add_argument("archive", type=Path)
     a = p.parse_args()
     rows = []
-    with zipfile.ZipFile(a.archive) as archive, TemporaryDirectory() as tmp:
+    with models_at(a.archive) as archive, TemporaryDirectory() as tmp:
         for key in ORDER:
             path = Path(tmp) / (key + ".glb")
             path.write_bytes(archive.read(measurements()["models"][key]["member"]))

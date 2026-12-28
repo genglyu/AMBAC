@@ -10,7 +10,6 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from zipfile import ZipFile
 
 import mujoco as mj
 import numpy as np
@@ -25,6 +24,7 @@ from .effort import Vehicle
 from .flight import flight
 from .mechanical import box
 from .ms_aperture import gap, hits, load_mesh, skins, transform
+from .ms_inputs import models_at
 from .ms_model import FOLDER, Surveyed, measurements
 from .ms_scan import FILES, ROT
 from .ms_separation import shell
@@ -65,7 +65,7 @@ def binary(z, member):
 def equipment(archive, key):
     spec = measurements()["models"][key]
     member = "weapons/" + FILES[key] + ".glb"
-    with ZipFile(archive) as z:
+    with models_at(archive) as z:
         base, source = binary(z, spec["member"])
         gear, digest = binary(z, member)
     if spec["sha256"] != source:

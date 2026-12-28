@@ -6,7 +6,6 @@ included or retimed. The physical shoulder still has three controlled DOFs.
 
 import argparse
 import hashlib
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,6 +15,7 @@ from scipy.spatial.transform import Rotation
 from .asset import Source
 from .build import write
 from .common import D2R
+from .ms_inputs import models_at
 from .ms_model import measurements
 from .ms_scan import ARMOUR, FILES
 from .ms_trim import OUT
@@ -46,7 +46,7 @@ def channel(src, clip, node):
 
 def survey(path):
     output = {}
-    with zipfile.ZipFile(path) as archive, TemporaryDirectory() as tmp:
+    with models_at(path) as archive, TemporaryDirectory() as tmp:
         for key in ARMOUR:
             entry = measurements()["models"][key]
             branches = entry["armour"]

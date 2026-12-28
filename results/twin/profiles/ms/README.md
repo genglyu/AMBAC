@@ -210,7 +210,7 @@
 # 在项目根目录，使用已激活的虚拟环境
 python -m pip install -r requirements-dev.txt -r requirements-twin.txt
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-zipfile="${AMBAC_MS_ARCHIVE:-$PWD/test-MS-models.zip}"
+zipfile="${AMBAC_MS_ARCHIVE:-$PWD/assets/test-MS-models}"
 ms=results/twin/profiles/ms
 
 # 校对绑定姿势，生成私有装配件、接触模型和安装表

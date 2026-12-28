@@ -6,7 +6,6 @@ import gzip
 import hashlib
 import json
 import subprocess
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -17,6 +16,7 @@ from . import ROOT
 from .common import D2R, G0, ISP
 from .condition import assemble
 from .design_data import ORDER
+from .ms_inputs import TREE_ID, fingerprint, models_at
 from .ms_model import CANT_DEG, FOLDER, measurements
 from .ms_module import CAP
 from .ms_playback import revised
@@ -292,9 +292,9 @@ def private_copy(archive):
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     target = directory / "index.html"
     before, after = (FOLDER / "index.html").read_bytes().split(b"<!-- LOCAL_MODELS -->")
-    if hashlib.sha256(archive.read_bytes()).hexdigest() not in measurements()["source_archives"]:
-        raise ValueError("Expected the surveyed local ZIP")
-    with zipfile.ZipFile(archive) as z, TemporaryDirectory(dir=directory) as tmp:
+    if fingerprint(archive) not in {*measurements()["source_archives"], TREE_ID}:
+        raise ValueError("Expected the surveyed model folder or ZIP")
+    with models_at(archive) as z, TemporaryDirectory(dir=directory) as tmp:
         path = Path(tmp) / target.name
         with path.open("wb") as f:
             f.write(before)
@@ -341,7 +341,7 @@ def main():
     p.add_argument(
         "--local",
         type=Path,
-        metavar="ZIP",
+        metavar="SOURCE",
         help="Also create a private ready-to-open page with the five local models",
     )
     a = p.parse_args()

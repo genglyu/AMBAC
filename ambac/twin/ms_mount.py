@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 import struct
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,6 +23,7 @@ from .clearance import obj
 from .common import D2R, fk
 from .condition import template
 from .ms_audit import mesh_data, transformed
+from .ms_inputs import models_at
 from .ms_model import FOLDER, measurements
 from .ms_scan import ROT
 from .ms_trials import archive, load
@@ -198,7 +198,7 @@ def main():
     base = measurements()["models"]["zeong"]
     if a.archive.resolve() == a.output.resolve() or a.output.suffix.lower() != ".glb":
         raise ValueError("Use a separate .glb destination")
-    with zipfile.ZipFile(a.archive) as z, TemporaryDirectory() as tmp:
+    with models_at(a.archive) as z, TemporaryDirectory() as tmp:
         path = Path(tmp) / "MSN-02.glb"
         path.write_bytes(z.read(base["member"]))
         out = rebake(path, base, a.output)

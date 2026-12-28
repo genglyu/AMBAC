@@ -7,7 +7,6 @@ dynamics continues to use only analytical proxies, even if checks fail.
 """
 
 import argparse
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -21,6 +20,7 @@ from .condition import assemble
 from .controller import Request
 from .feedback import Feedback
 from .ms_audit import mesh_data
+from .ms_inputs import models_at
 from .ms_model import FOLDER, measurements
 from .ms_placement import EXTENDED, GUIDANCE, PORTS, VARIANTS
 from .ms_placement import OUT as BRACKET
@@ -241,7 +241,7 @@ def main():
     )
     group.add_argument("--guidance", action="store_true", help="Check Ball valve-loss comparison")
     a = p.parse_args()
-    with zipfile.ZipFile(a.archive) as z, TemporaryDirectory() as tmp:
+    with models_at(a.archive) as z, TemporaryDirectory() as tmp:
         for key in ["ball"] if a.guidance else [a.key] if a.key else ["zeong", "ball"]:
             path = Path(tmp) / (key + ".glb")
             path.write_bytes(z.read(measurements()["models"][key]["member"]))

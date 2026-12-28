@@ -7,7 +7,6 @@ separate from the MuJoCo dynamics. No animation clips or textures are needed.
 
 import argparse
 import hashlib
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
@@ -24,6 +23,7 @@ from .common import D2R, fk
 from .condition import assemble
 from .controller import Request
 from .design_data import ORDER
+from .ms_inputs import models_at
 from .ms_model import FOLDER, PROFILES, Surveyed, measurements
 from .ms_scan import PIVOTS, ROT
 from .ms_trials import archive, load
@@ -277,7 +277,7 @@ def transformed(mesh, p, q):
 
 def mesh_diagnostic(archive_path):
     cfg = measurements()
-    with zipfile.ZipFile(archive_path) as z, TemporaryDirectory() as tmp:
+    with models_at(archive_path) as z, TemporaryDirectory() as tmp:
         for key in ORDER:
             base = cfg["models"][key]
             path = Path(tmp) / f"{key}.glb"
