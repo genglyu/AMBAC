@@ -17,7 +17,7 @@ import numpy as np
 from .asset import Source
 from .build import write
 from .design_data import DATA, ORDER
-from .ms_inputs import TREE_ID, fingerprint, models_at
+from .ms_inputs import TREE_ID, WEAPONS_TREE, fingerprint, models_at
 
 DEFAULT = Path(__file__).with_name("ms_points.json")
 FILES = dict(rx78="RX-78-2", zaku="MS-06", ball="RB-79", zeong="MSN-02", oggo="MP-02A")
@@ -592,7 +592,7 @@ def read_model(key, path):
 
 def scan(archive):
     digest = fingerprint(archive)
-    registered = digest in ARCHIVES or digest == TREE_ID
+    registered = digest in ARCHIVES or digest in (TREE_ID, WEAPONS_TREE)
     data = dict(
         format=2,
         sha256=CALIBRATION if registered else digest,

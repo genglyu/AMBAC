@@ -10,7 +10,7 @@ for dep in ("highspy", "fcl", "clarabel"):
     pytest.importorskip(dep, reason="Install requirements-twin.txt")
 
 from ambac.twin.ms_cargo import OUT, equipment, proxies
-from ambac.twin.ms_inputs import TREE_ID, UNPACKED, fingerprint, models_at
+from ambac.twin.ms_inputs import SHIELD_HASH, SHIELD_MEMBER, TREE_ID, UNPACKED, fingerprint, models_at
 from ambac.twin.ms_model import measurements
 from ambac.twin.ms_scan import scan
 from ambac.twin.ms_trials import read
@@ -41,7 +41,8 @@ def test_unpacked_checkout_round_trip():
     assert fingerprint(UNPACKED) == TREE_ID
     assert scan(UNPACKED) == measurements()
     with models_at(UNPACKED) as src:
-        assert len(src.namelist()) == 22
+        assert len(src.namelist()) == 23
+        assert sha256(src.read(SHIELD_MEMBER)).hexdigest() == SHIELD_HASH
         for name in ("rx78", "zaku"):
             saved = read(OUT / name / "registration.json")
             assert sha256(src.read(saved["member"])).hexdigest() == saved["sha256"]

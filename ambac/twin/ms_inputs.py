@@ -8,8 +8,11 @@ from zipfile import ZipFile
 from . import ROOT
 
 UNPACKED = ROOT / "assets" / "test-MS-models"
-# Digest of sorted, relative SHA-256 lines for the 22 supplied files.
-TREE_ID = "dbc915c3ac667deaee06c8d0be4348b7e8566f53d2e5d37d5c212a2711c1b058"
+# Sorted relative SHA-256 lines. Keep older five-body studies reproducible.
+SHIELD_MEMBER = "equipment/RX-78-2-shield.glb"
+SHIELD_HASH = "34539fd3f16e3da0272b61402d983165c13a8eecf9ea0a3259f611be07052829"
+TREE_ID = "5199d1511042de1a0933de35a02044d79f4fdde9a5c471fd9ac6f082489e7c94"
+WEAPONS_TREE = "dbc915c3ac667deaee06c8d0be4348b7e8566f53d2e5d37d5c212a2711c1b058"
 
 
 class Directory:
