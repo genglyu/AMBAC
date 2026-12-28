@@ -41,6 +41,19 @@ class Survey(Guard):
         self.objects["equipment"] = self.obj
         self.adapter = p.parts["fore_l"][-2]
         self.objects["adapter"] = fcl.CollisionObject(fcl.Box(*self.adapter["size"]))
+        self.hilt = None
+        if "left_hilt" in p.data:
+            hilt = items["hilt"]
+            points = placed(hilt) - hilt.meta["held_m"] + np.asarray(p.plate["palm_m"])
+            self.hilt = self.objects["hilt"] = shell(points, hilt.faces, np.zeros(3))
+            self.left_fore = shell(v, f[(b[f] == p.plate["elbow"]).all(1)], p.pivots["elbow_l"])
+            # The luminous extension is a massless clearance envelope. Leave a
+            # 2 cm gap at the emitter so a welded face is not a collision.
+            beam = p.data["left_hilt"]["beam"]
+            start = np.asarray(p.plate["palm_m"]) + [beam["start_m"], 0, 0]
+            self.tip = start + [beam["length_m"] / 2, 0, 0]
+            self.beam = fcl.CollisionObject(fcl.Cylinder(beam["radius_m"], beam["length_m"]))
+            self.axis = Rotation.from_euler("y", 90, degrees=True).as_matrix()
         self.outlets = [
             *self.left,
             *(r.names.index(n[:-1] + "r") for n in ("shoulder_fore_l", "shoulder_aft_l")),
@@ -60,6 +73,11 @@ class Survey(Guard):
         gear_gap = np.full(len(t), np.inf)
         gear_to_plate = np.full(len(t), np.inf)
         dock_gap = np.full(len(t), np.inf)
+        hilt_gap = np.full(len(t), np.inf)
+        beam_gap = np.full(len(t), np.inf)
+        lit = z.get("lit", np.zeros(len(t), bool))
+        if lit.any() and self.hilt is None:
+            raise ValueError("Missing left-hand socket for the beam")
         first = {}
         closest = None
 
@@ -77,6 +95,12 @@ class Survey(Guard):
             transform(self.obj, *pose["fore_r"])
             transform(self.fore, *pose["fore_r"])
             transform(self.shield, center[i], R[i])
+            if self.hilt is not None:
+                transform(self.hilt, x, B)
+                transform(self.left_fore, x, B)
+            if lit[i]:
+                transform(self.beam, x + B @ self.tip, B @ self.axis)
+                self.objects["beam"] = self.beam
             for left, right in self.checks:
                 if hits(self.objects[left], self.objects[right]):
                     contact(left + "/" + right, i)
@@ -92,6 +116,23 @@ class Survey(Guard):
                     shield_gap[i] = d
                     if closest is None or d < closest[0]:
                         closest = (float(d), str(link), float(t[i]))
+                if self.hilt is not None and link != "hilt":
+                    other = self.left_fore if link == "fore_l" else obj
+                    dh = max(0.0, gap(self.hilt, other))
+                    if dh == 0 or hits(self.hilt, other):
+                        contact("hilt/" + link, i)
+                        dh = 0.0
+                    if link != "beam":
+                        hilt_gap[i] = min(hilt_gap[i], dh)
+                if lit[i]:
+                    if link == "beam":
+                        beam_gap[i] = min(beam_gap[i], d)
+                    elif link != "hilt":
+                        db = max(0.0, gap(self.beam, obj))
+                        if db == 0 or hits(self.beam, obj):
+                            contact("beam/" + link, i)
+                            db = 0.0
+                        beam_gap[i] = min(beam_gap[i], db)
                 if link == "equipment":
                     gear_to_plate[i] = d
                     continue
@@ -116,6 +157,8 @@ class Survey(Guard):
                     engine.audit(i, log)
                 finally:
                     del self.objects["shield"]
+            if lit[i]:
+                del self.objects["beam"]
         z.update(
             shoulder_clear=mask,
             shield_gap=shield_gap,
@@ -134,6 +177,12 @@ class Survey(Guard):
             adapter_gap_m=float(dock_gap.min()),
             outlets=[self.r.names[j] for j in self.outlets],
         )
+        if self.hilt is not None:
+            z.update(hilt_gap=hilt_gap, beam_gap=np.where(lit, beam_gap, -1.0))
+            report.update(
+                min_hilt_gap_m=float(hilt_gap.min()),
+                min_beam_gap_m=float(beam_gap.min()) if lit.any() else None,
+            )
         if steering is not None:
             return dict(report, clear=not first and not log.incidents, exhaust=log.summary())
         if detached:

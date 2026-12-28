@@ -43,9 +43,11 @@ BARREL_PROFILES = {"oggo_ms_rcs": ("oggo", "ms_rcs"), "oggo_ms_duct": ("oggo", "
 CROWN_PROFILES = {"ball_ms_crown": ("ball", "ms_crown")}
 ROLL_PROFILE = "rx78_ms_grille_roll"
 REACH_PROFILE = "rx78_ms_grille_reach"
-PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE)
+SABER_PROFILE = "rx78_ms_grille_saber"
+SABER_KG = 250.0
+PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE, SABER_PROFILE)
 SHOULDER_PROFILES = {
-    "rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll", "_reach")
+    "rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll", "_reach", "_saber")
 }
 OUTER_PROFILES = {"zaku_ms_outer" + s: ("zaku", "ms_outer" + s) for s in ("", "_cant")}
 REVISIONS = WIRE_PROFILES | BARREL_PROFILES | CROWN_PROFILES | SHOULDER_PROFILES | OUTER_PROFILES
@@ -109,6 +111,38 @@ class Surveyed(Design):
             # The adapter stays with the forearm, including its mass already
             # in the forearm budget. The 20 mm latch stroke has no dynamics.
             self.plate = json.loads((FOLDER / "gear/rx78/shield.json").read_text())
+            if self.profile == SABER_PROFILE:
+                # The arm bracket leaves the hand available. Carry the hilt
+                # from the first state, on the measured opposite palm socket.
+                reg = json.loads((FOLDER / "gear/rx78/registration.json").read_text())
+                shaft = reg["items"]["hilt"]
+                offset = vector(self.plate["palm_m"]) - shaft["held_m"]
+                boxes = [
+                    box(
+                        SABER_KG * b["mass"] / reg["load_kg"], (offset + b["center"]).tolist(), b["size"]
+                    )
+                    for b in shaft["boxes"]
+                ]
+                self.parts["fore_l"].extend(boxes)
+                self.gross += SABER_KG
+                # The beam has no mass or contact response. Its radius and
+                # length are study parameters used in the geometry audit.
+                beam = dict(
+                    length_m=10.0,
+                    radius_m=0.11,
+                    start_m=boxes[-1]["center"][0]
+                    + boxes[-1]["size"][0] / 2
+                    - self.plate["palm_m"][0]
+                    + 0.02,
+                )
+                self.data["left_hilt"] = dict(
+                    mass_kg=SABER_KG,
+                    boxes=boxes,
+                    axis=shaft["axis"],
+                    beam=beam,
+                    held_m=self.plate["palm_m"],
+                    socket=self.plate["palm"],
+                )
             self.parts["fore_l"].append(self.plate["adapter"])
         self.blocks = aggregate(self.parts, self.joints, self.gross)
         self.major()
