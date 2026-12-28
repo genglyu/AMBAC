@@ -37,6 +37,7 @@ BODY = (
     "limbs",
     "ports",
     "right_hand",
+    "left_shield_kg",
     "nozzle_axes",
     "rear_deploy",
     "plume_used",
@@ -172,12 +173,18 @@ class Request:
             raise ValueError("Torque saturation is available only for a physical emergency recovery")
         if "right_hand" in state and not isinstance(state["right_hand"], dict):
             raise ValueError("right_hand must specify an item and its mass")
+        if "left_shield_kg" in state and state["left_shield_kg"] is None:
+            raise ValueError("Omit left_shield_kg after releasing the shield")
         c = assemble(
             state.get("vehicle"),
             physical=contact == "allow",
             emergency=emergency,
             contact_law=o.get("contact_law"),
-            **{k: state[k] for k in ("joints", "limbs", "ports", "right_hand") if k in state},
+            **{
+                k: state[k]
+                for k in ("joints", "limbs", "ports", "right_hand", "left_shield_kg")
+                if k in state
+            },
         )
         start = rotation(state, Rotation.identity())
         target = rotation(goal, Rotation.identity())

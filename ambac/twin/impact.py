@@ -11,6 +11,7 @@ from pathlib import Path
 
 import mujoco as mj
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from .build import write
 from .common import D2R
@@ -85,6 +86,36 @@ def common_indices(before, after):
     return np.array(list(range(6)) + [6 + idx[j.name] for j in after.table])
 
 
+def shield_state(craft, d, origin):
+    """Subtract only the plate. Its mount stays on the moving left arm."""
+    m = craft.plant.model
+    mass = craft.left_shield_kg
+    g = m.geom("shield").id
+    half = m.geom_size[g]
+    I = mass * (half @ half - half**2) / 3.0
+    position = d.geom_xpos[g]
+    frame = d.geom_xmat[g].reshape(3, 3)
+
+    # Evaluate the material-point Jacobian, independently of payload.split.
+    jp, jw = np.empty((2, 3, m.nv))
+    mj.mj_jac(m, d, jp, jw, position, m.geom_bodyid[g])
+    v = jp @ d.qvel
+    w = frame.T @ (jw @ d.qvel)
+    P = mass * v
+    H = np.cross(position - origin, P) + frame @ (I * w)
+    return dict(
+        mass_kg=mass,
+        size_m=(2 * half).tolist(),
+        com_m=position.tolist(),
+        attitude_wxyz=Rotation.from_matrix(frame).as_quat(scalar_first=True).tolist(),
+        velocity_m_s=v.tolist(),
+        omega_body_deg_s=(w / D2R).tolist(),
+        P_Ns=P.tolist(),
+        H_Nms=H.tolist(),
+        energy_J=float(0.5 * (P @ v + w @ (I * w))),
+    )
+
+
 def event(state, change):
     """Return a new public state and an independently checked impulse budget.
 
@@ -92,7 +123,10 @@ def event(state, change):
     just that hinge. A joint name in 'missing' releases its descendants too.
     Impulse components are in world axes, the point is in its link's axes.
     """
-    checked(change, ("missing", "locked", "passive", "ports", "impulse"), "event")
+    checked(change, ("missing", "locked", "passive", "ports", "impulse", "release_shield"), "event")
+    release = change.get("release_shield", False)
+    if type(release) is not bool:
+        raise ValueError("release_shield must be a boolean")
     req = Request.parse(dict(state=state, options=dict(self_contact="allow", emergency=True)))
     c = req.craft
     drop = selections(c, change.get("missing", []), detach=True)
@@ -125,8 +159,24 @@ def event(state, change):
     # The payload belongs to the forearm. Its lost mass and momenta are
     # already accounted for by subset() if the forearm separates.
     hand = None if "fore_r" in detached else c.right_hand
+    plate = None if "fore_l" in detached else c.left_shield_kg
+    if release:
+        if not plate:
+            raise ValueError("Releasing a shield requires a retained left forearm and attached shield")
+        shield = shield_state(c, data, origin)
+        released_P += shield["P_Ns"]
+        released_H += shield["H_Nms"]
+        mass += plate
+        energy += shield["energy_J"]
+        plate = None
     survivor = assemble(
-        c.name, joints=joints, ports=capacities, right_hand=hand, physical=True, emergency=True
+        c.name,
+        joints=joints,
+        ports=capacities,
+        right_hand=hand,
+        left_shield_kg=plate,
+        physical=True,
+        emergency=True,
     )
     keep = common_indices(c, survivor)
     pos = np.r_[x.pos[:7], survivor.q]
@@ -157,7 +207,13 @@ def event(state, change):
         joints[k].pop("damping_Nm_s", None)
         joints[k].update(state="locked", rate_deg_s=0.0)
     post = assemble(
-        c.name, joints=joints, ports=capacities, right_hand=hand, physical=True, emergency=True
+        c.name,
+        joints=joints,
+        ports=capacities,
+        right_hand=hand,
+        left_shield_kg=plate,
+        physical=True,
+        emergency=True,
     )
     axes = common_indices(survivor, post)
     qpos = np.r_[x.pos[:7], post.q]
@@ -196,6 +252,7 @@ def event(state, change):
         state=state_out,
         event=change,
         starting_state=req.export()["state"],
+        **({"shield": shield} if release else {}),
         dropped_links=sorted(detached),
         latched_joints=sorted(latch),
         disconnected_joints=sorted(free),

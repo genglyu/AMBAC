@@ -25,8 +25,8 @@ from .design import NAMES, Design
 from .effort import Vehicle
 from .envelope import safe_limits
 from .ms_model import FOLDER as MS_FOLDER
+from .ms_model import ROLL_PROFILE, calibrated_design
 from .ms_model import SURVEYED as MS_PROFILES
-from .ms_model import calibrated_design
 
 PROFILES = {
     key if mode == "nominal" else f"{key}_{mode}": (key, mode)
@@ -62,11 +62,16 @@ def template(name):
         return calibrated_design(*AVAILABLE[name]).compile(Path(dest))
 
 
-def carrying(name, hand):
-    """Use the same registered forearm sections as the two-clock grip study."""
-    if name not in ("rx78_ms_grille", "zaku_ms_outer"):
-        raise ValueError("No registered right-hand solids for this profile")
+def loaded_plant(name, hand=None, left_shield_kg=None):
+    """Assemble both forearm loads before compiling either topology."""
+    if name not in ("rx78_ms_grille", "zaku_ms_outer", ROLL_PROFILE):
+        raise ValueError("No registered hand solids for this profile")
     key, mode = MS_PROFILES[name]
+    plant = calibrated_design(key, mode)
+    if left_shield_kg is not None:
+        plant.attach_shield(number(left_shield_kg, "left_shield_kg", 0.0))
+    if hand is None:
+        return plant
     checked(hand, ("item", "mass_kg"), "right_hand")
     item = hand.get("item")
     mass = number(hand.get("mass_kg"), "right_hand.mass_kg", 0.0)
@@ -76,10 +81,14 @@ def carrying(name, hand):
     gear = reg["items"][item]
     if not gear["rigid"] or not mass:
         raise ValueError("The right hand needs a rigid item and a positive mass")
-    plant = calibrated_design(key, mode)
     ratio = mass / reg["load_kg"]
     plant.carry([dict(b, mass=b["mass"] * ratio) for b in gear["boxes"]])
     plant.data["right_hand"] = dict(item=item, mass_kg=mass)
+    return plant
+
+
+def carrying(name, hand, left_shield_kg=None):
+    plant = loaded_plant(name, hand, left_shield_kg)
     with TemporaryDirectory() as dest:
         return plant.compile(Path(dest))
 
@@ -128,6 +137,10 @@ class Craft:
     @property
     def right_hand(self):
         return self.spec.get("right_hand")
+
+    @property
+    def left_shield_kg(self):
+        return self.spec.get("left_shield_kg")
 
     @property
     def q(self):
@@ -191,6 +204,7 @@ class Craft:
                 max(0, template(self.name).gross + self.spec.get("payload_kg", 0) - rig.mass)
             ),
             **({"right_hand": self.right_hand.copy()} if self.right_hand else {}),
+            **({"left_shield_kg": self.left_shield_kg} if self.left_shield_kg else {}),
             initial_com_m=state.c.tolist(),
             inertia=B[:, :3].tolist(),
             coupling=B[:, 3:].tolist(),
@@ -214,6 +228,8 @@ class Craft:
         state = dict(vehicle=self.name, joints=snapshot, ports=self.fractions.copy())
         if self.right_hand:
             state["right_hand"] = self.right_hand.copy()
+        if self.left_shield_kg:
+            state["left_shield_kg"] = self.left_shield_kg
         return state
 
 
@@ -224,13 +240,18 @@ def assemble(
     limbs=None,
     ports=None,
     right_hand=None,
+    left_shield_kg=None,
     physical=False,
     emergency=False,
     contact_law=None,
 ):
     if contact_law is not None and not physical:
         raise ValueError("contact_law requires physical self-contact")
-    source = template(name) if right_hand is None else carrying(name, right_hand)
+    source = (
+        template(name)
+        if right_hand is None and left_shield_kg is None
+        else carrying(name, right_hand, left_shield_kg)
+    )
     p = copy(source)
     roots = limb_roots(source)
     joint_map = {j.name: j for j in source.joints}
@@ -331,6 +352,8 @@ def assemble(
             mask.append(i)
     if right_hand is not None and "fore_r" in absent:
         raise ValueError("A missing forearm cannot hold equipment")
+    if left_shield_kg is not None and "fore_l" in absent:
+        raise ValueError("A missing forearm cannot hold a shield")
     p.xml = ET.tostring(xml, encoding="unicode")
     p.model = mj.MjModel.from_xml_string(p.xml)
     p.parts = {k: b for k, b in source.parts.items() if k not in absent}

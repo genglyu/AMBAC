@@ -100,6 +100,11 @@ def models(load=Load(), output=FOLDER, *, roll=False, rating=1.0):
         )
         path.with_suffix(".xml").write_text(xml)
         vehicles.append(Vehicle("rx78", model=mj.MjModel.from_xml_string(xml), table=table))
+    return *vehicles, free_plate(plate, output)
+
+
+def free_plate(plate, output):
+    """The detached plate is an independent six-DOF, zero-gravity body."""
     root = ET.fromstring(
         '<mujoco model="discarded"><option gravity="0 0 0" integrator="RK4"/><worldbody><body name="shield"><freejoint/></body></worldbody></mujoco>'
     )
@@ -115,7 +120,7 @@ def models(load=Load(), output=FOLDER, *, roll=False, rating=1.0):
     ET.indent(root)
     xml = ET.tostring(root, encoding="unicode") + "\n"
     (output / "shield.xml").write_text(xml)
-    return *vehicles, mj.MjModel.from_xml_string(xml)
+    return mj.MjModel.from_xml_string(xml)
 
 
 def freedom(rig, q):

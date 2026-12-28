@@ -17,7 +17,7 @@ from .common import Jet, articulated, unit
 from .design import FOLDER as OLD
 from .design import Design
 from .design_data import ORDER
-from .mechanical import aggregate, box
+from .mechanical import SLEEVE, aggregate, box
 from .ms_scan import DEFAULT
 
 FOLDER = OLD / "ms"
@@ -40,7 +40,8 @@ WIRE_PROFILES = {
 }
 BARREL_PROFILES = {"oggo_ms_rcs": ("oggo", "ms_rcs"), "oggo_ms_duct": ("oggo", "ms_duct")}
 CROWN_PROFILES = {"ball_ms_crown": ("ball", "ms_crown")}
-SHOULDER_PROFILES = {"rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant")}
+ROLL_PROFILE = "rx78_ms_grille_roll"
+SHOULDER_PROFILES = {"rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll")}
 OUTER_PROFILES = {"zaku_ms_outer" + s: ("zaku", "ms_outer" + s) for s in ("", "_cant")}
 REVISIONS = WIRE_PROFILES | BARREL_PROFILES | CROWN_PROFILES | SHOULDER_PROFILES | OUTER_PROFILES
 SURVEYED = PROFILES | REVISIONS
@@ -86,6 +87,16 @@ class Surveyed(Design):
                 self.humanoid()
             else:
                 getattr(self, "resize_" + key)()
+        if self.profile == ROLL_PROFILE:
+            from .payload import articulated_elbow, with_roll
+
+            self.joints = articulated_elbow(self.joints)
+            self.q = with_roll(self.q)
+            self.pose.insert(4, 0.0)
+            self.parts["hull"][0]["mass"] -= SLEEVE
+            # The adapter stays with the forearm, including its mass already
+            # in the forearm budget. The 20 mm latch stroke has no dynamics.
+            self.parts["fore_l"].append(box(0.0, [0.0, 1.0, -0.62], [0.54, 0.88, 1.25]))
         self.blocks = aggregate(self.parts, self.joints, self.gross)
         self.major()
         self.attitude_ports([p for p in old if p.group == "rcs"])
@@ -142,13 +153,31 @@ class Surveyed(Design):
 
     def carry(self, boxes):
         """Add the gripped rigid solids before importing the multibody model."""
-        if self.profile not in ("rx78_ms_grille", "zaku_ms_outer") or "payload_kg" in self.data:
+        if (
+            self.profile not in ("rx78_ms_grille", "zaku_ms_outer", ROLL_PROFILE)
+            or "right_hand" in self.data
+            or len(self.parts["fore_r"]) != 1
+        ):
             raise ValueError("Expected an unladen registered arm")
-        self.parts["fore_r"].extend(boxes)
+        self._add_load("fore_r", boxes)
+
+    def attach_shield(self, mass):
+        """The removable plate and its permanently installed latch are distinct."""
+        from .payload import Load
+
+        if self.profile != ROLL_PROFILE or "left_shield_kg" in self.data:
+            raise ValueError("Supply one left shield on the RX roll bearing")
+        self._add_load("fore_l", [Load(shield_kg=mass).pieces()[0]])
+        self.data["left_shield_kg"] = mass
+
+    def _add_load(self, link, boxes):
+        self.parts[link].extend(boxes)
         mass = sum(b["mass"] for b in boxes)
         self.gross += mass
         self.blocks = aggregate(self.parts, self.joints, self.gross)
-        self.data.update(links=self.blocks, mass_kg=self.gross, payload_kg=mass)
+        self.data.update(
+            links=self.blocks, mass_kg=self.gross, payload_kg=self.data.get("payload_kg", 0.0) + mass
+        )
 
     def resize(self, name, i, center, size):
         if np.min(size) <= 0:
@@ -727,6 +756,9 @@ class Surveyed(Design):
         path = dest / (self.name + ".urdf")
         urdf(self.name, self.blocks, self.ports, path, table=self.joints)
         self.xml = compile_urdf(path)
+        if "left_shield_kg" in self.data:
+            plate = len(self.parts["fore_l"]) - 1
+            self.xml = self.xml.replace(f'name="collision_fore_l_{plate}"', 'name="shield"')
         path.with_suffix(".xml").write_text(self.xml)
         self.model = mj.MjModel.from_xml_string(self.xml)
         self.data.update(
