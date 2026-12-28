@@ -1,8 +1,17 @@
 # AMBAC 空间与低重力机动实验
 
-此私有仓库备份源代码、轻量训练权重、测试和用户提供的[五机与武器](assets/test-MS-models)。五机外观、骨架、动作及高达、扎古两套武器按解压后的原始目录保存，仅供项目内研究。旧外观模型、预载页及完整实验数据留在本机。下列报告与回放链接对应本地生成文件。
+此私有仓库备份源代码、轻量训练权重、测试和用户提供的[五机与装备](assets/test-MS-models)。23 个解压文件包括五机外观、骨架、动作、高达与扎古的武器，以及[高达盾牌](assets/test-MS-models/equipment/RX-78-2-shield.glb)。盾牌文件加了 `-shield` 后缀，内容未改。旧外观模型、预载页、早期报告和完整轨迹留在本机。
 
 从仓库根目录执行 `sha256sum -c assets/test-MS-models.sha256` 可核对输入。配好 `requirements-twin.txt` 后，运行 `python -m ambac.twin.ms_scan assets/test-MS-models --check` 复核五机标定。
+
+## RX-78-2 甩盾、小回转与推进中取刀
+
+[20 页中文报告](results/twin/profiles/ms/armed/report.pdf) · [离线阅读版](results/twin/profiles/ms/armed/report.html) · [试验条件、数据与复算命令](results/twin/profiles/ms/armed/README.md) · [不含外观的交互回放](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)
+
+从仓库运行 `python -m ambac.twin.ms_view --preload-only`，用浏览器打开[前臂解锁](.local-study/registered/index.html#craft=rx78&view=armed&case=rifle&action=throw&camera=latch&t=7.6)、[斜后甩盾](.local-study/registered/index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=both&t=0.56)、[左肩握柄](.local-study/registered/index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.24)、[推进中抽刀](.local-study/registered/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)或[先取刀再加速](.local-study/registered/index.html#craft=rx78&view=rush&case=draw&camera=hull&t=6.68)。查看器支持外观、力学模型和叠加显示。
+
+- 盾装在左前臂，右手始终持步枪。预先握刀时，19 条通过检查的轨迹里，斜后甩盾最快，用 6.864 秒通过 60 米，领先保盾 0.126 秒。计入关节正功、时间和推进剂并采用默认等权设置时，轻侧甩得分最好。
+- 从背包取刀时，左手握柄后启动背包双口与足底四口，边抽边冲将 60 米用时从 12.387 秒缩至 8.401 秒，多用 26.35 千克等效推进剂与 130.2 千焦关节正功。30 米处刀臂还未配平。两组均从预摆前计时，过线后继续飞行。
 
 ## 吉翁号机动回收，及高达、扎古持械后的配平与恢复
 

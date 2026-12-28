@@ -10,13 +10,19 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 TRIALS = ROOT / "results/twin/profiles"
 DEST = ROOT / "AMBAC-state-solver.zip"
-README = """# AMBAC 五机转姿、恢复与有线回收
+README = """# AMBAC 五机转姿、恢复、有线回收与持械机动
+
+## 第四轮　RX-78-2 甩盾、复合回转和推进中取刀
+
+[20 页研究报告](results/twin/profiles/ms/armed/report.pdf) · [离线阅读版](results/twin/profiles/ms/armed/report.html) · [参数、验收和复算](results/twin/profiles/ms/armed/README.md)
+
+从[开锁与回撞](results/twin/profiles/ms/index.html#craft=rx78&view=armed&case=rifle&action=early&camera=latch&brake=1&t=7.58)、[最快的预握方案](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=hull&t=4.8)、[左肩握柄](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.24)或[推进中抽刀](results/twin/profiles/ms/index.html#craft=rx78&view=rush&case=powered&camera=hull&t=6.68)进入回放。可比较 30、60 和 100 米处的用时、耗剂、正功与偏移。数值包已含简化模型、轨迹、图表与报告插图。重新检查原始外观或生成新的外观截图，需要在本机另备用户提供的 23 个解压文件。
 
 ## 第三轮　双手放出后的母机变向、机动回收与持械配平
 
 [21 页研究报告](results/twin/profiles/ms/turn/report.pdf) · [离线阅读版](results/twin/profiles/ms/turn/report.html) · [参数、判据和复算命令](results/twin/profiles/ms/turn/README.md)
 
-从[吉翁号机动回收](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=turn&t=22.2)、[临时改向](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=redirect&t=32)、[右手捕获](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=turn&camera=r&t=56.36)、[高达持握步枪](results/twin/profiles/ms/index.html#craft=rx78&view=gear&case=rifle&t=3)或[扎古持握火箭筒](results/twin/profiles/ms/index.html#craft=zaku&view=gear&case=launcher&t=3)进入回放。表格和轨迹可直接使用。网格检查和外观显示需要本地另备含两个装备集合的新版压缩包。
+从[吉翁号机动回收](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=turn&t=22.2)、[临时改向](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=redirect&t=32)、[右手捕获](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=turn&camera=r&t=56.36)、[高达持握步枪](results/twin/profiles/ms/index.html#craft=rx78&view=gear&case=rifle&t=3)或[扎古持握火箭筒](results/twin/profiles/ms/index.html#craft=zaku&view=gear&case=launcher&t=3)进入回放。表格和轨迹可直接使用。
 
 [收缆改向](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=inbound&metric=drive&t=26.8) · [左放右收](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=reserve&metric=drive&t=39.52) · [双手再展开](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=via&metric=bend&t=38.8) · [U15 的 20 秒变向](results/twin/profiles/ms/index.html#craft=zeong&view=turn&case=margin&metric=drive&t=38.8)
 
@@ -41,6 +47,7 @@ python -m pip install -r requirements-dev.txt -r requirements-twin.txt
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python -m pytest -q
 ms=results/twin/profiles/ms
+python -m ambac.twin.ms_armed --input "$ms/armed/rifle/throw/input.json" --output results/twin/custom/throw --numerical-only
 python -m ambac.twin.ms_turn --input "$ms/turn/reserve/large_308/input.json" --output results/twin/custom/turn --follow
 python -m ambac.twin.feedback_flight "$ms/gear/recovery/rx78/rifle/lock/low/input.json" --output results/twin/custom/grip
 python -m ambac.twin.feedback_flight "$ms/trim/zaku_reverse_brief/input.json" --output results/twin/custom/brief
@@ -70,6 +77,7 @@ def members():
         "scripts/ms_report.css",
         "scripts/ms_wire_report.css",
         "scripts/ms_turn_report.css",
+        "scripts/ms_armed_report.css",
         "scripts/state_bundle.py",
         "tests/test_twin_state*.py",
         "tests/test_twin_ms*.py",
@@ -91,6 +99,8 @@ def members():
         "ms/tether/report.html",
         "ms/turn/report.pdf",
         "ms/turn/report.html",
+        "ms/armed/report.pdf",
+        "ms/armed/report.html",
     ):
         yield TRIALS / name
     yield from (TRIALS / "ms/figures").glob("*.png")

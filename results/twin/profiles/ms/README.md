@@ -1,5 +1,9 @@
 # 换装五机后的 AMBAC 复验
 
+**第四轮**　[甩盾、回转与取刀 · 20 页 PDF](armed/report.pdf) · [离线阅读版](armed/report.html) · [试验与复算](armed/README.md) · [解锁碰撞](index.html#craft=rx78&view=armed&case=rifle&action=early&camera=latch&brake=1&t=7.58) · [斜后甩盾冲刺](index.html#craft=rx78&view=rush&case=oblique&turn=1.6&camera=hull&t=4.8) · [从背包抽刀](index.html#craft=rx78&view=rush&case=powered&camera=rack&t=4.72)
+
+新增独立盾牌和左肩取刀试验。通过同一距离时比较姿态、偏移、速度、耗剂、关节正功和刀臂就绪状态。可分别选择 19 条左手预握刀柄的轨迹和两条从背包取刀的轨迹。[六组基准](armed/rush/crossings.csv)与[变时长结果](armed/rush/retimed/catalog.json)保留独立记录。
+
 **第三轮**　[机动中的双手回收与载荷配平 · 21 页 PDF](turn/report.pdf) · [离线阅读版](turn/report.html) · [复算说明](turn/README.md) · [吉翁号变向](index.html#craft=zeong&view=turn&case=turn&t=22.2) · [右手捕获](index.html#craft=zeong&view=turn&case=turn&camera=r&t=56.36) · [高达持械](index.html#craft=rx78&view=gear&case=rifle&t=3) · [扎古持械](index.html#craft=zaku&view=gear&case=launcher&t=3)
 
 [收缆改向](index.html#craft=zeong&view=turn&case=inbound&metric=drive&t=26.8) · [左放右收](index.html#craft=zeong&view=turn&case=reserve&metric=drive&t=39.52) · [双手再展开](index.html#craft=zeong&view=turn&case=via&metric=bend&t=38.8) · [U15 的 20 秒变向](index.html#craft=zeong&view=turn&case=margin&metric=drive&t=38.8) · [变向与收缆联合改期](turn/reserve/summary.csv) · [直接收回](turn/via/direct/summary.csv) · [二次展开的三组方向复核](turn/via/margin/summary.csv) · [危险路径预检](turn/via/guard/summary.csv)
@@ -25,7 +29,7 @@
 ## 1　打开回放或直接读数
 
 - 在当前研究工作区可打开[预载五机的本地版](../../../../.local-study/registered/index.html#craft=zeong&view=ready)、[分解接口](../../../../.local-study/registered/index.html#craft=zeong&view=hand&assembly=apart)或[双手分离、点火与减旋](../../../../.local-study/registered/index.html#craft=zeong&view=hand&assembly=free_lr_power)。[已安装的独立 GLB](../../../../.local-study/registered/MSN-02-mounted.glb)按准备姿势保存。以上四个链接只在本地生成后可用，不进入数值资料包。
-- [不含网格的离线页](index.html)可直接查看力学模型。选择 `test-MS-models.zip`、压缩包里的单台 GLB 或本次修复的独立 GLB 可核对外观。文件在浏览器内解析，校验匹配后可随时切换外观、力学、叠加。原始装配缺陷仅在主动切换到“原文件”时复现。页面使用计算轨迹，外观按主骨骼驱动，未使用素材中的动画。
+- [不含网格的离线页](index.html)可直接查看力学模型。导入解压目录 `test-MS-models` 或对应 ZIP 可核对整套装备。也可单独导入机体 GLB。文件在浏览器内解析，校验匹配后可随时切换外观、力学、叠加。原始装配缺陷仅在主动切换到“原文件”时复现。页面使用计算轨迹，外观按主骨骼驱动，未使用素材中的动画。
 - 在“手部装配”中可点选矩形口，查看推力、排气和遮挡。“全向加速度”显示预备姿势的零合矩平移能力，可在多个布局间比较。单台原始网格能显示的外观仅限对应机体。
 - [构型目录](plants/)的每个目录均有 `rig.json`、URDF、用于规划的同名 XML 和可直接打开的 `physical.xml`。**做自碰撞时用 physical.xml**，它以准备角复位，显式启用接触对。规划 XML 的零角仅用于定义坐标。首轮喷口的位置、反力轴和限额见 [valves.csv](valves.csv)，供给与调节由求解器执行。纯 XML 没有外部控制策略。
 - [左右手的独立 URDF/MJCF](module/plants/)坐标原点在释放单元质心。MJCF 有四台独立的单向 site motor，控制量为 N。调用 `mj_resetDataKeyframe(m,d,m.key("released").id)` 载入双手同时弹出的初态。此文件只模拟单手自由飞行，分离后的原网格防碰核对由程序另外执行。

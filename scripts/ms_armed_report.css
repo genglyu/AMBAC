@@ -1,0 +1,7 @@
+.title h1 {font-size:38px}
+.title .nav {grid-template-columns:repeat(5,minmax(0,1fr));margin-top:20px;border-top:1px solid var(--rule);padding-top:12px;column-gap:5px}
+.title .nav b {margin-right:5px}
+.cite {color:var(--pine);text-decoration:underline}
+#p7 table :nth-child(2),#p12 table:first-of-type :nth-child(3) {text-align:left}
+:is(#p5,#p9,#p11,#p13,#p15,#p16) :is(.box,table,.chart,.pair,.math) {margin-top:21px}
+:is(#p5,#p9,#p13,#p15,#p16) tr :is(th,td) {padding-block:7.8px}
