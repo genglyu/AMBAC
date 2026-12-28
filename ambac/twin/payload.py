@@ -274,6 +274,7 @@ def simulate(
     penalty=80000.0,
     trajectory=None,
     rates=None,
+    release_offset_s=0.0,
 ):
     """Hold, sweep, change topology once if requested, recover, float freely."""
     loaded, core, plate = plants
@@ -287,8 +288,14 @@ def simulate(
     if min(clocks) < 0 or abs(clocks - clocks.round()).max() > 1.0e-7 or min(duration, coast, dt) <= 0:
         raise ValueError("Choose a step that divides all clocks")
     n0, half, nb, nf, period, nw = clocks.round().astype(int)
-    event = n0 + half
-    end = event + half
+    offset = release_offset_s / dt
+    if not np.isfinite(offset) or abs(offset - round(offset)) > 1.0e-7 or abs(offset) >= half:
+        raise ValueError("Release must be inside the swing and on the integration clock")
+    if not do_split and offset:
+        raise ValueError("A retained shield has no release time")
+    mid = n0 + half
+    event = mid + round(offset)
+    end = mid + half
     cut = end + nw + nb
     N = cut + nf + 1
     t = np.arange(N) * dt
@@ -401,7 +408,7 @@ def simulate(
         mode=mode,
         step_s=dt,
         release_s=float(t[event]) if do_split else None,
-        mid_s=float(t[event]),
+        mid_s=float(t[mid]),
         start_s=start,
         sweep_end_s=float(t[end]),
         brake_s=brake,
@@ -462,7 +469,7 @@ def inspect(z, d, load=Load()):
 
 def verification(z, d, load):
     checked = inspect(z, d, load)
-    event = round(d["mid_s"] / d["step_s"])
+    event = round((d["release_s"] if d["release_s"] is not None else d["mid_s"]) / d["step_s"])
     fall = d["release_error"]
     # Angular momentum about the retained COM, decomposed at the latch.
     m = load.shield_kg
