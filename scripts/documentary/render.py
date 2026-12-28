@@ -32,6 +32,8 @@ class Source(http.server.SimpleHTTPRequestHandler):
         home, name = (
             (ASSETS, url[len("/assets/") :]) if url.startswith("/assets/") else (WEB, url.lstrip("/"))
         )
+        if home == WEB and name.endswith(".json"):
+            home = OUTPUT / "replay"
         file = (home / name).resolve()
         return str(file if file.is_relative_to(home) and file.is_file() else WEB / "404")
 

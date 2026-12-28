@@ -188,7 +188,7 @@ def xml(shots, file):
             "shotcut:projectFolder": 0,
             "shotcut:skipConvert": 1,
             "shotcut:scaleFactor": 0.03125,
-            "shotcut:trackHeight": 72,
+            "shotcut:trackHeight": 26,
         },
     )
     ET.SubElement(tr, "track", producer="background")
@@ -235,14 +235,14 @@ def export(project, out, nvenc):
             "vcodec=h264_nvenc",
             "preset=p7",
             "rc=vbr",
-            "cq=16",
+            "cq=19",
             "b=0",
             "bf=3",
             "spatial_aq=1",
             "aq-strength=7",
         ]
         if nvenc
-        else ["vcodec=libx264", "preset=medium", "crf=16", "threads=12"]
+        else ["vcodec=libx264", "preset=fast", "crf=17", "threads=8"]
     )
     args = [
         melt,

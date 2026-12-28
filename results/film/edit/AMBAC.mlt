@@ -1,0 +1,2354 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mlt LC_NUMERIC="C" version="7.43.0" title="Shotcut" producer="main_bin">
+  <profile description="HD 1080p 30 fps" width="1920" height="1080" progressive="1" sample_aspect_num="1" sample_aspect_den="1" display_aspect_num="16" display_aspect_den="9" frame_rate_num="30" frame_rate_den="1" colorspace="709" />
+  <playlist id="main_bin">
+    <property name="xml_retain">1</property>
+  </playlist>
+  <producer id="black" out="47061" in="0">
+    <property name="length">47062</property>
+    <property name="eof">pause</property>
+    <property name="resource">0x000000ff</property>
+    <property name="aspect_ratio">1</property>
+    <property name="mlt_service">color</property>
+  </producer>
+  <playlist id="background">
+    <entry producer="black" out="47061" in="0" />
+  </playlist>
+  <chain id="shot0_00" out="641" in="0">
+    <property name="length">642</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/open.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">靠摆动手脚，能在太空转身吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_01" out="598" in="0">
+    <property name="length">599</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/origin.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">AMBAC 的来历</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_02" out="728" in="0">
+    <property name="length">729</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/momentum.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机身和手臂，谁在转？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_03" out="542" in="0">
+    <property name="length">543</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/reverse.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">原路摆回去，转角还剩多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_04" out="617" in="0">
+    <property name="length">618</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/loop.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">改变回程，留下净转角</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_05" out="606" in="0">
+    <property name="length">607</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/analog.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机械臂和反作用轮</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_06" out="735" in="0">
+    <property name="length">736</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/target.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从单轴演示到任意朝向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_07" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/solver.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从目标朝向求出关节动作</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_08" out="698" in="0">
+    <property name="length">699</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/verify.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎样才算停稳？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_09" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/coverage.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换一个方向，结论还成立吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_10" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/exhaust.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">喷速和推力，分别决定什么？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_11" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/flow.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一股推力，需要多少推进剂？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_12" out="580" in="0">
+    <property name="length">581</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/scores.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">四种任务，四种计分方式</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_13" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/limits.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">哪个关节最吃力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_14" out="676" in="0">
+    <property name="length">677</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/race.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一起点，同一目标</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_15" out="627" in="0">
+    <property name="length">628</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/scoresheet.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">时间、燃料、峰值与正功</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_16" out="665" in="0">
+    <property name="length">666</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/holding.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">不动，也要出力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_17" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/strength.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果把关节做得更强</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_18" out="663" in="0">
+    <property name="length">664</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/fleet.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">五种不同的身体</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_19" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/method.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从外观到动力学模型</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_20" out="742" in="0">
+    <property name="length">743</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/transfer.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换了几何，动作还能照搬吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_21" out="646" in="0">
+    <property name="length">647</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/envelope.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">推力怎样变成加速度？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_22" out="659" in="0">
+    <property name="length">660</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/rx78.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达　肩甲、手臂和背包</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_23" out="709" in="0">
+    <property name="length">710</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/zaku.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">扎古　总推力的两种记录</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_24" out="651" in="0">
+    <property name="length">652</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/ball.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">铁球　用短臂换推进剂</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_25" out="679" in="0">
+    <property name="length">680</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/zeong.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号　裙底的七个喷口</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_26" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/oggo.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">食人魔机动舱　喷流与遮挡</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_27" out="681" in="0">
+    <property name="length">682</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/dryfleet.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一个转身，五种耗时</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_28" out="655" in="0">
+    <property name="length">656</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/decisions.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一时限，重新选择策略</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_29" out="678" in="0">
+    <property name="length">679</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/maps.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最强方向与最弱方向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_30" out="631" in="0">
+    <property name="length">632</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/strong.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">提高关节上限，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_31" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/retreat.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">后撤六十米，然后变向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_32" out="621" in="0">
+    <property name="length">622</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/radius.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从轨迹读出回转半径</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_33" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/spin.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到冲击，如何停止自旋？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_34" out="707" in="0">
+    <property name="length">708</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/impact.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">自碰撞和关节故障</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_35" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/recovery.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">故障恢复从改变姿势开始</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_36" out="888" in="0">
+    <property name="length">889</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/uniform.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">失重、月面与地球</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_37" out="689" in="0">
+    <property name="length">690</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/stance.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">脚踩在地上，哪一侧在出力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_38" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/lunar.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面起跳，空中转向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_39" out="782" in="0">
+    <property name="length">783</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/gravity.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">地球上还能照做吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_40" out="668" in="0">
+    <property name="length">669</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/walk.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">两条腿如何协调？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_41" out="749" in="0">
+    <property name="length">750</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/pivot.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">弯道与原地转身</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_42" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/tipping.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">十八米高，倒得更慢吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_43" out="755" in="0">
+    <property name="length">756</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/push.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到推力后，还来得及站稳吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_44" out="841" in="0">
+    <property name="length">842</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/hoist.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">用单手举重校准出力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_45" out="688" in="0">
+    <property name="length">689</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/fixed.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">锁住双腿，能直接起飞吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_46" out="714" in="0">
+    <property name="length">715</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/range.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让腿和喷口一起工作</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_47" out="744" in="0">
+    <property name="length">745</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/lowjump.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面上的距离与代价</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_48" out="797" in="0">
+    <property name="length">798</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/runup.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">能跳过两台高达的高度吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_49" out="825" in="0">
+    <property name="length">826</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/wall.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高三十六米，厚一米</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_50" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/pulse.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">极限动作的代价</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_51" out="757" in="0">
+    <property name="length">758</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/store.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">先蹲下，能多蓄多少力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_52" out="727" in="0">
+    <property name="length">728</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/charge.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">一次起跳需要多少储能？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_53" out="759" in="0">
+    <property name="length">760</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/apex.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最高点附近，关掉喷口</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_54" out="820" in="0">
+    <property name="length">821</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/brake.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">没法悬停，也能减轻着陆冲击</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_55" out="664" in="0">
+    <property name="length">665</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/reach.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把计划触地时刻提前八毫秒</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_56" out="764" in="0">
+    <property name="length">765</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/retime.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果下降时少了一成推力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_57" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/deploy.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号的两只有线手</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_58" out="686" in="0">
+    <property name="length">687</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/wire.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让母机边转向，边收缆</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_59" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/winding.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎么判断线缆会不会缠绕？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_60" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/guard.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达的三吨盾牌</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_61" out="693" in="0">
+    <property name="length">694</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/throw.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把盾牌甩出去，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_62" out="657" in="0">
+    <property name="length">658</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/draw.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">取刀、转身和点火能否并行？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_63" out="715" in="0">
+    <property name="length">716</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/readiness.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">到达时，手臂准备好了吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_64" out="788" in="0">
+    <property name="length">789</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/boundaries.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">这些数字能说明什么？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_65" out="829" in="0">
+    <property name="length">830</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/close.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">回到最初的问题</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <chain id="shot0_66" out="400" in="0">
+    <property name="length">401</property>
+    <property name="eof">pause</property>
+    <property name="resource">audio/credits.wav</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">研究资料与复现</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+  </chain>
+  <playlist id="playlist0">
+    <property name="shotcut:audio">1</property>
+    <property name="shotcut:name">中文旁白</property>
+    <entry producer="shot0_00" out="641" in="0" />
+    <entry producer="shot0_01" out="598" in="0" />
+    <entry producer="shot0_02" out="728" in="0" />
+    <entry producer="shot0_03" out="542" in="0" />
+    <entry producer="shot0_04" out="617" in="0" />
+    <entry producer="shot0_05" out="606" in="0" />
+    <entry producer="shot0_06" out="735" in="0" />
+    <entry producer="shot0_07" out="752" in="0" />
+    <entry producer="shot0_08" out="698" in="0" />
+    <entry producer="shot0_09" out="685" in="0" />
+    <entry producer="shot0_10" out="720" in="0" />
+    <entry producer="shot0_11" out="736" in="0" />
+    <entry producer="shot0_12" out="580" in="0" />
+    <entry producer="shot0_13" out="700" in="0" />
+    <entry producer="shot0_14" out="676" in="0" />
+    <entry producer="shot0_15" out="627" in="0" />
+    <entry producer="shot0_16" out="665" in="0" />
+    <entry producer="shot0_17" out="700" in="0" />
+    <entry producer="shot0_18" out="663" in="0" />
+    <entry producer="shot0_19" out="695" in="0" />
+    <entry producer="shot0_20" out="742" in="0" />
+    <entry producer="shot0_21" out="646" in="0" />
+    <entry producer="shot0_22" out="659" in="0" />
+    <entry producer="shot0_23" out="709" in="0" />
+    <entry producer="shot0_24" out="651" in="0" />
+    <entry producer="shot0_25" out="679" in="0" />
+    <entry producer="shot0_26" out="667" in="0" />
+    <entry producer="shot0_27" out="681" in="0" />
+    <entry producer="shot0_28" out="655" in="0" />
+    <entry producer="shot0_29" out="678" in="0" />
+    <entry producer="shot0_30" out="631" in="0" />
+    <entry producer="shot0_31" out="667" in="0" />
+    <entry producer="shot0_32" out="621" in="0" />
+    <entry producer="shot0_33" out="695" in="0" />
+    <entry producer="shot0_34" out="707" in="0" />
+    <entry producer="shot0_35" out="778" in="0" />
+    <entry producer="shot0_36" out="888" in="0" />
+    <entry producer="shot0_37" out="689" in="0" />
+    <entry producer="shot0_38" out="685" in="0" />
+    <entry producer="shot0_39" out="782" in="0" />
+    <entry producer="shot0_40" out="668" in="0" />
+    <entry producer="shot0_41" out="749" in="0" />
+    <entry producer="shot0_42" out="720" in="0" />
+    <entry producer="shot0_43" out="755" in="0" />
+    <entry producer="shot0_44" out="841" in="0" />
+    <entry producer="shot0_45" out="688" in="0" />
+    <entry producer="shot0_46" out="714" in="0" />
+    <entry producer="shot0_47" out="744" in="0" />
+    <entry producer="shot0_48" out="797" in="0" />
+    <entry producer="shot0_49" out="825" in="0" />
+    <entry producer="shot0_50" out="778" in="0" />
+    <entry producer="shot0_51" out="757" in="0" />
+    <entry producer="shot0_52" out="727" in="0" />
+    <entry producer="shot0_53" out="759" in="0" />
+    <entry producer="shot0_54" out="820" in="0" />
+    <entry producer="shot0_55" out="664" in="0" />
+    <entry producer="shot0_56" out="764" in="0" />
+    <entry producer="shot0_57" out="695" in="0" />
+    <entry producer="shot0_58" out="686" in="0" />
+    <entry producer="shot0_59" out="752" in="0" />
+    <entry producer="shot0_60" out="736" in="0" />
+    <entry producer="shot0_61" out="693" in="0" />
+    <entry producer="shot0_62" out="657" in="0" />
+    <entry producer="shot0_63" out="715" in="0" />
+    <entry producer="shot0_64" out="788" in="0" />
+    <entry producer="shot0_65" out="829" in="0" />
+    <entry producer="shot0_66" out="400" in="0" />
+  </playlist>
+  <chain id="shot1_00" out="641" in="0">
+    <property name="length">642</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/open.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">靠摆动手脚，能在太空转身吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_01" out="598" in="0">
+    <property name="length">599</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/origin.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">AMBAC 的来历</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_02" out="728" in="0">
+    <property name="length">729</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/momentum.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机身和手臂，谁在转？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_03" out="542" in="0">
+    <property name="length">543</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/reverse.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">原路摆回去，转角还剩多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_04" out="617" in="0">
+    <property name="length">618</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/loop.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">改变回程，留下净转角</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_05" out="606" in="0">
+    <property name="length">607</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/analog.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机械臂和反作用轮</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_06" out="735" in="0">
+    <property name="length">736</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/target.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从单轴演示到任意朝向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_07" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/solver.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从目标朝向求出关节动作</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_08" out="698" in="0">
+    <property name="length">699</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/verify.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎样才算停稳？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_09" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/coverage.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换一个方向，结论还成立吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_10" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/exhaust.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">喷速和推力，分别决定什么？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_11" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/flow.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一股推力，需要多少推进剂？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_12" out="580" in="0">
+    <property name="length">581</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/scores.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">四种任务，四种计分方式</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_13" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/limits.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">哪个关节最吃力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_14" out="676" in="0">
+    <property name="length">677</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/race.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一起点，同一目标</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_15" out="627" in="0">
+    <property name="length">628</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/scoresheet.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">时间、燃料、峰值与正功</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_16" out="665" in="0">
+    <property name="length">666</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/holding.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">不动，也要出力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_17" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/strength.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果把关节做得更强</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_18" out="663" in="0">
+    <property name="length">664</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/fleet.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">五种不同的身体</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_19" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/method.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从外观到动力学模型</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_20" out="742" in="0">
+    <property name="length">743</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/transfer.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换了几何，动作还能照搬吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_21" out="646" in="0">
+    <property name="length">647</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/envelope.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">推力怎样变成加速度？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_22" out="659" in="0">
+    <property name="length">660</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/rx78.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达　肩甲、手臂和背包</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_23" out="709" in="0">
+    <property name="length">710</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/zaku.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">扎古　总推力的两种记录</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_24" out="651" in="0">
+    <property name="length">652</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/ball.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">铁球　用短臂换推进剂</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_25" out="679" in="0">
+    <property name="length">680</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/zeong.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号　裙底的七个喷口</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_26" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/oggo.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">食人魔机动舱　喷流与遮挡</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_27" out="681" in="0">
+    <property name="length">682</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/dryfleet.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一个转身，五种耗时</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_28" out="655" in="0">
+    <property name="length">656</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/decisions.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一时限，重新选择策略</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_29" out="678" in="0">
+    <property name="length">679</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/maps.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最强方向与最弱方向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_30" out="631" in="0">
+    <property name="length">632</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/strong.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">提高关节上限，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_31" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/retreat.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">后撤六十米，然后变向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_32" out="621" in="0">
+    <property name="length">622</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/radius.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从轨迹读出回转半径</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_33" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/spin.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到冲击，如何停止自旋？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_34" out="707" in="0">
+    <property name="length">708</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/impact.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">自碰撞和关节故障</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_35" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/recovery.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">故障恢复从改变姿势开始</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_36" out="888" in="0">
+    <property name="length">889</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/uniform.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">失重、月面与地球</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_37" out="689" in="0">
+    <property name="length">690</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/stance.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">脚踩在地上，哪一侧在出力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_38" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/lunar.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面起跳，空中转向</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_39" out="782" in="0">
+    <property name="length">783</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/gravity.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">地球上还能照做吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_40" out="668" in="0">
+    <property name="length">669</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/walk.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">两条腿如何协调？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_41" out="749" in="0">
+    <property name="length">750</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/pivot.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">弯道与原地转身</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_42" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/tipping.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">十八米高，倒得更慢吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_43" out="755" in="0">
+    <property name="length">756</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/push.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到推力后，还来得及站稳吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_44" out="841" in="0">
+    <property name="length">842</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/hoist.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">用单手举重校准出力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_45" out="688" in="0">
+    <property name="length">689</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/fixed.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">锁住双腿，能直接起飞吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_46" out="714" in="0">
+    <property name="length">715</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/range.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让腿和喷口一起工作</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_47" out="744" in="0">
+    <property name="length">745</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/lowjump.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面上的距离与代价</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_48" out="797" in="0">
+    <property name="length">798</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/runup.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">能跳过两台高达的高度吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_49" out="825" in="0">
+    <property name="length">826</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/wall.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高三十六米，厚一米</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_50" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/pulse.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">极限动作的代价</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_51" out="757" in="0">
+    <property name="length">758</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/store.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">先蹲下，能多蓄多少力？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_52" out="727" in="0">
+    <property name="length">728</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/charge.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">一次起跳需要多少储能？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_53" out="759" in="0">
+    <property name="length">760</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/apex.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最高点附近，关掉喷口</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_54" out="820" in="0">
+    <property name="length">821</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/brake.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">没法悬停，也能减轻着陆冲击</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_55" out="664" in="0">
+    <property name="length">665</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/reach.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把计划触地时刻提前八毫秒</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_56" out="764" in="0">
+    <property name="length">765</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/retime.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果下降时少了一成推力</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_57" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/deploy.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号的两只有线手</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_58" out="686" in="0">
+    <property name="length">687</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/wire.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让母机边转向，边收缆</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_59" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/winding.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎么判断线缆会不会缠绕？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_60" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/guard.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达的三吨盾牌</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_61" out="693" in="0">
+    <property name="length">694</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/throw.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把盾牌甩出去，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_62" out="657" in="0">
+    <property name="length">658</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/draw.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">取刀、转身和点火能否并行？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_63" out="715" in="0">
+    <property name="length">716</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/readiness.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">到达时，手臂准备好了吗？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_64" out="788" in="0">
+    <property name="length">789</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/boundaries.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">这些数字能说明什么？</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_65" out="829" in="0">
+    <property name="length">830</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/close.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">回到最初的问题</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <chain id="shot1_66" out="400" in="0">
+    <property name="length">401</property>
+    <property name="eof">pause</property>
+    <property name="resource">media/credits.mp4</property>
+    <property name="mlt_service">avformat</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">研究资料与复现</property>
+    <property name="aspect_ratio">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+  </chain>
+  <playlist id="playlist1">
+    <property name="shotcut:video">1</property>
+    <property name="shotcut:name">仿真与分析</property>
+    <entry producer="shot1_00" out="641" in="0" />
+    <entry producer="shot1_01" out="598" in="0" />
+    <entry producer="shot1_02" out="728" in="0" />
+    <entry producer="shot1_03" out="542" in="0" />
+    <entry producer="shot1_04" out="617" in="0" />
+    <entry producer="shot1_05" out="606" in="0" />
+    <entry producer="shot1_06" out="735" in="0" />
+    <entry producer="shot1_07" out="752" in="0" />
+    <entry producer="shot1_08" out="698" in="0" />
+    <entry producer="shot1_09" out="685" in="0" />
+    <entry producer="shot1_10" out="720" in="0" />
+    <entry producer="shot1_11" out="736" in="0" />
+    <entry producer="shot1_12" out="580" in="0" />
+    <entry producer="shot1_13" out="700" in="0" />
+    <entry producer="shot1_14" out="676" in="0" />
+    <entry producer="shot1_15" out="627" in="0" />
+    <entry producer="shot1_16" out="665" in="0" />
+    <entry producer="shot1_17" out="700" in="0" />
+    <entry producer="shot1_18" out="663" in="0" />
+    <entry producer="shot1_19" out="695" in="0" />
+    <entry producer="shot1_20" out="742" in="0" />
+    <entry producer="shot1_21" out="646" in="0" />
+    <entry producer="shot1_22" out="659" in="0" />
+    <entry producer="shot1_23" out="709" in="0" />
+    <entry producer="shot1_24" out="651" in="0" />
+    <entry producer="shot1_25" out="679" in="0" />
+    <entry producer="shot1_26" out="667" in="0" />
+    <entry producer="shot1_27" out="681" in="0" />
+    <entry producer="shot1_28" out="655" in="0" />
+    <entry producer="shot1_29" out="678" in="0" />
+    <entry producer="shot1_30" out="631" in="0" />
+    <entry producer="shot1_31" out="667" in="0" />
+    <entry producer="shot1_32" out="621" in="0" />
+    <entry producer="shot1_33" out="695" in="0" />
+    <entry producer="shot1_34" out="707" in="0" />
+    <entry producer="shot1_35" out="778" in="0" />
+    <entry producer="shot1_36" out="888" in="0" />
+    <entry producer="shot1_37" out="689" in="0" />
+    <entry producer="shot1_38" out="685" in="0" />
+    <entry producer="shot1_39" out="782" in="0" />
+    <entry producer="shot1_40" out="668" in="0" />
+    <entry producer="shot1_41" out="749" in="0" />
+    <entry producer="shot1_42" out="720" in="0" />
+    <entry producer="shot1_43" out="755" in="0" />
+    <entry producer="shot1_44" out="841" in="0" />
+    <entry producer="shot1_45" out="688" in="0" />
+    <entry producer="shot1_46" out="714" in="0" />
+    <entry producer="shot1_47" out="744" in="0" />
+    <entry producer="shot1_48" out="797" in="0" />
+    <entry producer="shot1_49" out="825" in="0" />
+    <entry producer="shot1_50" out="778" in="0" />
+    <entry producer="shot1_51" out="757" in="0" />
+    <entry producer="shot1_52" out="727" in="0" />
+    <entry producer="shot1_53" out="759" in="0" />
+    <entry producer="shot1_54" out="820" in="0" />
+    <entry producer="shot1_55" out="664" in="0" />
+    <entry producer="shot1_56" out="764" in="0" />
+    <entry producer="shot1_57" out="695" in="0" />
+    <entry producer="shot1_58" out="686" in="0" />
+    <entry producer="shot1_59" out="752" in="0" />
+    <entry producer="shot1_60" out="736" in="0" />
+    <entry producer="shot1_61" out="693" in="0" />
+    <entry producer="shot1_62" out="657" in="0" />
+    <entry producer="shot1_63" out="715" in="0" />
+    <entry producer="shot1_64" out="788" in="0" />
+    <entry producer="shot1_65" out="829" in="0" />
+    <entry producer="shot1_66" out="400" in="0" />
+  </playlist>
+  <producer id="shot2_00" out="641" in="0">
+    <property name="length">642</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/open.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">靠摆动手脚，能在太空转身吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_01" out="598" in="0">
+    <property name="length">599</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/origin.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">AMBAC 的来历</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_02" out="728" in="0">
+    <property name="length">729</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/momentum.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机身和手臂，谁在转？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_03" out="542" in="0">
+    <property name="length">543</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/reverse.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">原路摆回去，转角还剩多少？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_04" out="617" in="0">
+    <property name="length">618</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/loop.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">改变回程，留下净转角</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_05" out="606" in="0">
+    <property name="length">607</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/analog.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">机械臂和反作用轮</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_06" out="735" in="0">
+    <property name="length">736</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/target.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从单轴演示到任意朝向</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_07" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/solver.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从目标朝向求出关节动作</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_08" out="698" in="0">
+    <property name="length">699</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/verify.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎样才算停稳？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_09" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/coverage.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换一个方向，结论还成立吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_10" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/exhaust.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">喷速和推力，分别决定什么？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_11" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/flow.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一股推力，需要多少推进剂？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_12" out="580" in="0">
+    <property name="length">581</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/scores.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">四种任务，四种计分方式</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_13" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/limits.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">哪个关节最吃力？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_14" out="676" in="0">
+    <property name="length">677</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/race.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一起点，同一目标</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_15" out="627" in="0">
+    <property name="length">628</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/scoresheet.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">时间、燃料、峰值与正功</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_16" out="665" in="0">
+    <property name="length">666</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/holding.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">不动，也要出力</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_17" out="700" in="0">
+    <property name="length">701</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/strength.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果把关节做得更强</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_18" out="663" in="0">
+    <property name="length">664</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/fleet.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">五种不同的身体</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_19" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/method.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从外观到动力学模型</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_20" out="742" in="0">
+    <property name="length">743</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/transfer.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">换了几何，动作还能照搬吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_21" out="646" in="0">
+    <property name="length">647</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/envelope.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">推力怎样变成加速度？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_22" out="659" in="0">
+    <property name="length">660</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/rx78.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达　肩甲、手臂和背包</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_23" out="709" in="0">
+    <property name="length">710</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/zaku.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">扎古　总推力的两种记录</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_24" out="651" in="0">
+    <property name="length">652</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/ball.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">铁球　用短臂换推进剂</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_25" out="679" in="0">
+    <property name="length">680</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/zeong.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号　裙底的七个喷口</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_26" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/oggo.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">食人魔机动舱　喷流与遮挡</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_27" out="681" in="0">
+    <property name="length">682</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/dryfleet.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一个转身，五种耗时</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_28" out="655" in="0">
+    <property name="length">656</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/decisions.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">同一时限，重新选择策略</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_29" out="678" in="0">
+    <property name="length">679</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/maps.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最强方向与最弱方向</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_30" out="631" in="0">
+    <property name="length">632</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/strong.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">提高关节上限，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_31" out="667" in="0">
+    <property name="length">668</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/retreat.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">后撤六十米，然后变向</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_32" out="621" in="0">
+    <property name="length">622</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/radius.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">从轨迹读出回转半径</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_33" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/spin.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到冲击，如何停止自旋？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_34" out="707" in="0">
+    <property name="length">708</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/impact.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">自碰撞和关节故障</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_35" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/recovery.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">故障恢复从改变姿势开始</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_36" out="888" in="0">
+    <property name="length">889</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/uniform.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">失重、月面与地球</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_37" out="689" in="0">
+    <property name="length">690</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/stance.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">脚踩在地上，哪一侧在出力？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_38" out="685" in="0">
+    <property name="length">686</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/lunar.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面起跳，空中转向</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_39" out="782" in="0">
+    <property name="length">783</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/gravity.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">地球上还能照做吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_40" out="668" in="0">
+    <property name="length">669</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/walk.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">两条腿如何协调？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_41" out="749" in="0">
+    <property name="length">750</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/pivot.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">弯道与原地转身</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_42" out="720" in="0">
+    <property name="length">721</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/tipping.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">十八米高，倒得更慢吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_43" out="755" in="0">
+    <property name="length">756</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/push.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">受到推力后，还来得及站稳吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_44" out="841" in="0">
+    <property name="length">842</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/hoist.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">用单手举重校准出力</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_45" out="688" in="0">
+    <property name="length">689</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/fixed.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">锁住双腿，能直接起飞吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_46" out="714" in="0">
+    <property name="length">715</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/range.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让腿和喷口一起工作</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_47" out="744" in="0">
+    <property name="length">745</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/lowjump.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">月面上的距离与代价</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_48" out="797" in="0">
+    <property name="length">798</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/runup.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">能跳过两台高达的高度吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_49" out="825" in="0">
+    <property name="length">826</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/wall.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高三十六米，厚一米</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_50" out="778" in="0">
+    <property name="length">779</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/pulse.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">极限动作的代价</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_51" out="757" in="0">
+    <property name="length">758</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/store.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">先蹲下，能多蓄多少力？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_52" out="727" in="0">
+    <property name="length">728</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/charge.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">一次起跳需要多少储能？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_53" out="759" in="0">
+    <property name="length">760</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/apex.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">最高点附近，关掉喷口</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_54" out="820" in="0">
+    <property name="length">821</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/brake.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">没法悬停，也能减轻着陆冲击</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_55" out="664" in="0">
+    <property name="length">665</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/reach.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把计划触地时刻提前八毫秒</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_56" out="764" in="0">
+    <property name="length">765</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/retime.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">如果下降时少了一成推力</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_57" out="695" in="0">
+    <property name="length">696</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/deploy.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">吉翁号的两只有线手</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_58" out="686" in="0">
+    <property name="length">687</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/wire.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">让母机边转向，边收缆</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_59" out="752" in="0">
+    <property name="length">753</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/winding.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">怎么判断线缆会不会缠绕？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_60" out="736" in="0">
+    <property name="length">737</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/guard.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">高达的三吨盾牌</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_61" out="693" in="0">
+    <property name="length">694</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/throw.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">把盾牌甩出去，能快多少？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_62" out="657" in="0">
+    <property name="length">658</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/draw.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">取刀、转身和点火能否并行？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_63" out="715" in="0">
+    <property name="length">716</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/readiness.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">到达时，手臂准备好了吗？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_64" out="788" in="0">
+    <property name="length">789</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/boundaries.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">这些数字能说明什么？</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_65" out="829" in="0">
+    <property name="length">830</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/close.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">回到最初的问题</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <producer id="shot2_66" out="400" in="0">
+    <property name="length">401</property>
+    <property name="eof">pause</property>
+    <property name="resource">titles/credits.png</property>
+    <property name="mlt_service">qimage</property>
+    <property name="seekable">1</property>
+    <property name="shotcut:caption">研究资料与复现</property>
+    <property name="aspect_ratio">1</property>
+  </producer>
+  <playlist id="playlist2">
+    <property name="shotcut:video">1</property>
+    <property name="shotcut:name">章节标识</property>
+    <entry producer="shot2_00" out="641" in="0" />
+    <entry producer="shot2_01" out="598" in="0" />
+    <entry producer="shot2_02" out="728" in="0" />
+    <entry producer="shot2_03" out="542" in="0" />
+    <entry producer="shot2_04" out="617" in="0" />
+    <entry producer="shot2_05" out="606" in="0" />
+    <entry producer="shot2_06" out="735" in="0" />
+    <entry producer="shot2_07" out="752" in="0" />
+    <entry producer="shot2_08" out="698" in="0" />
+    <entry producer="shot2_09" out="685" in="0" />
+    <entry producer="shot2_10" out="720" in="0" />
+    <entry producer="shot2_11" out="736" in="0" />
+    <entry producer="shot2_12" out="580" in="0" />
+    <entry producer="shot2_13" out="700" in="0" />
+    <entry producer="shot2_14" out="676" in="0" />
+    <entry producer="shot2_15" out="627" in="0" />
+    <entry producer="shot2_16" out="665" in="0" />
+    <entry producer="shot2_17" out="700" in="0" />
+    <entry producer="shot2_18" out="663" in="0" />
+    <entry producer="shot2_19" out="695" in="0" />
+    <entry producer="shot2_20" out="742" in="0" />
+    <entry producer="shot2_21" out="646" in="0" />
+    <entry producer="shot2_22" out="659" in="0" />
+    <entry producer="shot2_23" out="709" in="0" />
+    <entry producer="shot2_24" out="651" in="0" />
+    <entry producer="shot2_25" out="679" in="0" />
+    <entry producer="shot2_26" out="667" in="0" />
+    <entry producer="shot2_27" out="681" in="0" />
+    <entry producer="shot2_28" out="655" in="0" />
+    <entry producer="shot2_29" out="678" in="0" />
+    <entry producer="shot2_30" out="631" in="0" />
+    <entry producer="shot2_31" out="667" in="0" />
+    <entry producer="shot2_32" out="621" in="0" />
+    <entry producer="shot2_33" out="695" in="0" />
+    <entry producer="shot2_34" out="707" in="0" />
+    <entry producer="shot2_35" out="778" in="0" />
+    <entry producer="shot2_36" out="888" in="0" />
+    <entry producer="shot2_37" out="689" in="0" />
+    <entry producer="shot2_38" out="685" in="0" />
+    <entry producer="shot2_39" out="782" in="0" />
+    <entry producer="shot2_40" out="668" in="0" />
+    <entry producer="shot2_41" out="749" in="0" />
+    <entry producer="shot2_42" out="720" in="0" />
+    <entry producer="shot2_43" out="755" in="0" />
+    <entry producer="shot2_44" out="841" in="0" />
+    <entry producer="shot2_45" out="688" in="0" />
+    <entry producer="shot2_46" out="714" in="0" />
+    <entry producer="shot2_47" out="744" in="0" />
+    <entry producer="shot2_48" out="797" in="0" />
+    <entry producer="shot2_49" out="825" in="0" />
+    <entry producer="shot2_50" out="778" in="0" />
+    <entry producer="shot2_51" out="757" in="0" />
+    <entry producer="shot2_52" out="727" in="0" />
+    <entry producer="shot2_53" out="759" in="0" />
+    <entry producer="shot2_54" out="820" in="0" />
+    <entry producer="shot2_55" out="664" in="0" />
+    <entry producer="shot2_56" out="764" in="0" />
+    <entry producer="shot2_57" out="695" in="0" />
+    <entry producer="shot2_58" out="686" in="0" />
+    <entry producer="shot2_59" out="752" in="0" />
+    <entry producer="shot2_60" out="736" in="0" />
+    <entry producer="shot2_61" out="693" in="0" />
+    <entry producer="shot2_62" out="657" in="0" />
+    <entry producer="shot2_63" out="715" in="0" />
+    <entry producer="shot2_64" out="788" in="0" />
+    <entry producer="shot2_65" out="829" in="0" />
+    <entry producer="shot2_66" out="400" in="0" />
+  </playlist>
+  <tractor id="tractor0" out="47061" in="0">
+    <property name="shotcut">1</property>
+    <property name="shotcut:projectAudioChannels">2</property>
+    <property name="shotcut:projectFolder">0</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="shotcut:scaleFactor">0.03125</property>
+    <property name="shotcut:trackHeight">26</property>
+    <track producer="background" />
+    <track producer="playlist0" hide="video" />
+    <track producer="playlist1" />
+    <track producer="playlist2" />
+    <transition id="mix1">
+      <property name="a_track">0</property>
+      <property name="b_track">1</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="mix2">
+      <property name="a_track">0</property>
+      <property name="b_track">2</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="mix3">
+      <property name="a_track">0</property>
+      <property name="b_track">3</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="blend2">
+      <property name="a_track">0</property>
+      <property name="b_track">2</property>
+      <property name="mlt_service">qtblend</property>
+      <property name="always_active">1</property>
+      <property name="disable">1</property>
+    </transition>
+    <transition id="blend3">
+      <property name="a_track">2</property>
+      <property name="b_track">3</property>
+      <property name="mlt_service">qtblend</property>
+      <property name="always_active">1</property>
+      <property name="disable">0</property>
+    </transition>
+  </tractor>
+</mlt>

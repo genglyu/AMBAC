@@ -447,3 +447,7 @@ export function mapSphere(data, craft, mode = 'swing') {
   }
   return { ball, indices }
 }
+
+// Isolated, unshaded background for compositing the report cover.
+// webgl contains just the lit geometry of the latest camera, before any text.
+export const transparentView = () => webgl.domElement.toDataURL('image/webp', 0.97)

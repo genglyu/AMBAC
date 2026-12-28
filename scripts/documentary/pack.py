@@ -16,7 +16,7 @@ from ambac.twin.ms_view import export
 ROOT = Path(__file__).resolve().parents[2]
 R = ROOT / "results"
 MS = R / "twin/profiles/ms"
-DEST = ROOT / ".local-study/film/web"
+DEST = R / "film/replay"
 E = R / "film/experiment/graded"
 F = R / "film/fleet"
 

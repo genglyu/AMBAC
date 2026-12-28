@@ -47,6 +47,8 @@ export const earthshots = {
   charge: solo,
   apex: duo,
   brake: duo,
+  reach: solo,
+  retime: solo,
 }
 export async function preload(id, models, data) {
   if (!earthshots[id]) return

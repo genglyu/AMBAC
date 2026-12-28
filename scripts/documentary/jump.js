@@ -13,6 +13,7 @@ import {
   arrow,
   point,
   timer,
+  axisChart,
   dial,
   paper,
   teal,
@@ -475,5 +476,118 @@ export const jumps = {
     })
     small('两台机体的着陆吸收功均降低约 15%。', 958, 864, 29, teal)
     small('接触峰值随步长变化，表中为 0.05 ms 复算值。', 958, 925, 26, mute)
+  },
+  reach({ m, d, t, u }) {
+    stage(t, { focus: 439, stars: 0.13 })
+    title('触地计划提前 8 毫秒，双腿多出约 20 厘米行程')
+    const a = view(m, 'rx78', 'reach'),
+      b = view(m, 'rx78', 'catch')
+    const offset = clock(u, [
+      [0, -350],
+      [0.16, -76],
+      [0.38, -18],
+      [0.48, 0],
+      [0.732, 101],
+      [0.84, 160],
+      [1, 1803],
+    ])
+    const s = a.summary.touchdown + 0.001 * offset
+    const q = onFloor(m, 'rx78', 'reach', s, {
+      axis: [0.29, -1, 0.19],
+      span: 36,
+      target: [0, 0, 9 + Math.max(0, -0.024 * offset - 1)],
+    })
+    caption(484, 886, '高达   /   屈膝 ' + ((val(q.a, 'q')[11] * 180) / PI).toFixed(1) + '°', teal, 30)
+    const x = 977,
+      w = 827
+    small('支撑力与自重之比   /   高达   /   10 毫秒滑动平均', x, 264, 29, pale)
+    axisChart(x + 45, 375, w - 45, 217, {
+      times: a.window.map((_, i) => 0.5 * i - 20),
+      values: [b.window, a.window],
+      names: ['原缓冲曲线', '提前触地并分散负荷'],
+      min: 0,
+      max: 51,
+      labels: [0, 15, 30, 45],
+      colors: [orange, teal],
+      time: offset,
+      xticks: 0,
+    })
+    for (let i of [0, 40, 80, 120, 160])
+      num(
+        i + (i === 160 ? ' ms' : ''),
+        x + 45 + ((w - 45) * (i + 20)) / 180,
+        629,
+        24,
+        mute,
+        i === 160 ? 'right' : 'center',
+      )
+    small('各自首次接触为零点', x, 681, 25, mute)
+    small('瞬时峰值   /   倍自重', x, 748, 27, pale)
+    for (const [i, k] of duo.entries()) {
+      const old = winner(d, 'crouch', k),
+        newer = winner(d, 'flare', k, 'reach')
+      const y = 816 + 79 * i
+      tx(names[i], x, y, 33, paper, 550)
+      num(old.landing_g.toFixed(2), x + 478, y, 43, orange, 'right')
+      arrow([x + 521, y - 14], [x + 627, y - 14], mute, 3, 14)
+      num(newer.landing_g.toFixed(2), x + w, y, 43, teal, 'right')
+    }
+  },
+  retime({ m, d, t, u }) {
+    stage(t, { focus: 460, stars: 0.18 })
+    title('如果下降推力少了 10%')
+    const measured = u >= 0.646
+    const label = measured ? 'retime10' : 'fixed10'
+    const z = view(m, 'rx78', label),
+      r = z.summary
+    const elapsed = measured
+      ? clock(u, [
+          [0.646, -68],
+          [0.752, -20],
+          [0.85, 70],
+          [0.92, 180],
+          [1, 2213],
+        ])
+      : clock(u, [
+          [0, -940],
+          [0.23, -68],
+          [0.34, -66],
+          [0.48, -17],
+          [0.55, 8],
+          [0.64, 250],
+        ])
+    const a = onFloor(m, 'rx78', label, r.planned_contact_s + 0.001 * elapsed, {
+      axis: [0.16, -1, 0.1],
+      span: 39,
+      target: [0, 0, 8.8 + Math.max(0, -0.023 * elapsed - 1.5)],
+    })
+    const x = 938,
+      w = 875
+    const c = measured ? teal : orange
+    caption(478, 887, '高达  /  ' + (measured ? '关阀后重新计算' : '沿用原定腿部动作'), c, 29)
+    tag('同一推力偏差    /    两组均有姿态反馈', x, 271, pale, 26)
+    readout('相对计划触地时刻', (elapsed > 0 ? '+' : '') + Math.round(elapsed), 'ms', x, 385, c, 60)
+    readout('质心竖直速率', Math.abs(val(a.a, 'vz')).toFixed(2), 'm/s', x + 477, 385, paper, 60)
+    const p = [x + 530, x + w]
+    small('足部水平位移', x, 592, 29, pale)
+    small('原计划', p[0], 592, 29, orange, 'right')
+    small('重新计算', p[1], 592, 29, measured ? teal : mute, 'right')
+    for (const [i, k] of duo.entries()) {
+      const b = winner(d, 'flare', k, 'fixed10'),
+        a = winner(d, 'flare', k, 'retime10'),
+        y = 682 + i * 94
+      line([x, y + 25], [x + w, y + 25], rule)
+      tx(names[i], x, y, 32, paper, 530)
+      num((100 * b.landing_drift_m).toFixed(1) + ' cm', p[0], y, 41, orange, 'right')
+      num(
+        measured ? (100 * a.landing_drift_m).toFixed(1) + ' cm' : '—',
+        p[1],
+        y,
+        41,
+        measured ? teal : mute,
+        'right',
+      )
+    }
+    small('验收上限 10 cm   /   关阀时读取质心高度与竖直速度', x, 897, 28, measured ? teal : pale)
   },
 }

@@ -51,6 +51,7 @@ def prepare(root, clip, read, save, arr, table, indexes):
     long = read(root / "lift/jump.json")
     bound = read(root / "bound/clearance.json")
     crouch = read(root / "crouch/catch.json")
+    flare = read(root / "flare/approach.json")
     hoist = table(root / "hoist/lift.csv")
     factors = read(root / "balance/brackets.json")
 
@@ -150,6 +151,14 @@ def prepare(root, clip, read, save, arr, table, indexes):
             a["yaw"] = arr(angles[:, 0])
             a["pitch"] = arr(angles[:, 1])
             a["weight"] = DATA[k]["gross_kg"] * G0 * 0.001
+            if label in ("catch", "reach"):
+                # Compare 10 ms centred averages drawn from the full log,
+                # not the sparser animated samples.
+                index = np.searchsorted(t, meta["touchdown"] + np.linspace(-0.02, 0.16, 361))
+                force = z["force_l"][:, 2] + z["force_r"][:, 2]
+                h = round(0.005 / t[1])
+                prefix = np.r_[0.0, np.cumsum(force)]
+                a["window"] = arr((prefix[index + h] - prefix[index - h]) / (2 * h * a["weight"] * 1000))
             films[target or label] = a
 
         for label in ("lunar", "earth", "earth_stance"):
@@ -167,6 +176,8 @@ def prepare(root, clip, read, save, arr, table, indexes):
         for name in ("catch", "coast", "shallower", "straight"):
             add("crouch", name, select(crouch, k, case=name, dt_s=0.0001), fast=True)
         if k == "rx78":
+            for name in ("reach", "fixed10", "retime10"):
+                add("flare", name, select(flare, k, case=name, dt_s=0.0001), fast=True)
             for name in ("x1_delay10", "x4_delay10"):
                 add("balance", name)
             add("hoist", "lift_3", hoist[0], prefix="")
@@ -180,5 +191,6 @@ def prepare(root, clip, read, save, arr, table, indexes):
             hoist=table(root / "hoist/static.csv"),
             bound=subset(bound, "rx78", dt_s=0.00005) + subset(bound, "zaku", dt_s=0.00005),
             crouch=subset(crouch, "rx78", dt_s=0.00005) + subset(crouch, "zaku", dt_s=0.00005),
+            flare=[x for x in flare if x["dt_s"] == 0.00005],
         ),
     )

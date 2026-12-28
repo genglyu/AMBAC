@@ -1,4 +1,15 @@
-import { g, clamp, file, jpeg, machine, rigid, mapSphere, phase } from './studio.js'
+import {
+  draw3,
+  transparentView,
+  g,
+  clamp,
+  file,
+  jpeg,
+  machine,
+  rigid,
+  mapSphere,
+  phase,
+} from './studio.js'
 import { box, strap, keys, strains } from './draw.js'
 import { principle } from './principle.js'
 import { methods } from './methods.js'
@@ -105,3 +116,11 @@ window.shoot = (t, q) => {
   return jpeg(q)
 }
 window.strap = strap
+
+// Same asset registration as the film. These illustrations do not drive the dynamics.
+window.portrait = async ({ key, opts, pose = [] }) => {
+  const actor = await machine(key)
+  const view = actor.pose(...pose)
+  draw3(view.object, { y: 540, ...opts })
+  return transparentView()
+}
