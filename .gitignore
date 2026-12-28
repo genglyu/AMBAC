@@ -52,3 +52,15 @@ AMBAC-twin-core.zip
 /results/twin/custom/
 .env
 .env.*
+
+# Only the supplied, unpacked study assets. Keep generated archives local.
+!/assets/test-MS-models/
+!/assets/test-MS-models.sha256
+/assets/test-MS-models/**
+!/assets/test-MS-models/**/
+!/assets/test-MS-models/models/*.glb
+!/assets/test-MS-models/skeletons/*.glb
+!/assets/test-MS-models/skeletons/*.fbx
+!/assets/test-MS-models/animations/*.glb
+!/assets/test-MS-models/weapons/*.glb
+*.zip
