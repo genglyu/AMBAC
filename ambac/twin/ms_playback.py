@@ -345,6 +345,106 @@ def equipment_samples(key, reg):
     return out
 
 
+def armed_samples(item, action):
+    """Replay the integrated split in a common frame and optionally append braking."""
+    from .ms_armed import OUT, local_shield
+
+    standard = action == "standard"
+    root = OUT / "standard" / item if standard else OUT / item / action
+    row = read(root / "result.json")
+    final = read(root / "refined.json")
+    if not row["strict_pass"] or not final["strict_pass"]:
+        raise ValueError("Unverified shield move")
+    info = dict(
+        action=action,
+        time=row["cut_s"],
+        end=row["total_s"],
+        start=row["start_s"],
+        guard=row["guard_s"],
+        hold=row["guard_hold_s"],
+        mid=round(row["mid_s"], 4),
+        release=row["release_s"] is not None,
+        proxyCover=row["cover"],
+        cover=final["surface"]["mesh_cover_half"],
+        twist=final["guard_deg"][2],
+        peak=final["peak_angle_deg"],
+        work=final["work_kJ"],
+        stroke=final["stroke_work_kJ"],
+        recoil=final["carrier_speed_m_s"],
+        gap=row["surface"]["min_gap_m"],
+        nearest=round(row["surface"]["nearest_s"], 4),
+        carrier_kg=final["gross_kg"] - final["shield_kg"],
+        plate_kg=final["shield_kg"],
+    )
+    keys = ("t", "qpos", "shield", "twist", "shoulder_clear", "shield_gap", "integrals", "u", "qvel")
+    with np.load(root / "flight.npz") as a:
+        dt = row["step_s"]
+        t = a["t"]
+        mid = round(info["mid"] / dt)
+        ix = np.unique(
+            np.r_[
+                np.arange(0, len(t), round(0.04 / dt)),
+                np.arange(round(info["start"] / dt), round(info["time"] / dt), round(0.01 / dt)),
+                mid - 1,
+                mid + 1,
+                np.argmin(a["shield_gap"]),
+                len(t) - 1,
+            ]
+        )
+        z = {k: a[k][ix] for k in keys}
+        z["velocity"] = a["core_velocity"][ix]
+        z["latched"] = a["latched"][ix]
+    if z["u"].any():
+        raise ValueError("The first stage must have zero thrust")
+    ids = []
+    if action in ("throw", "gentle"):
+        folder = OUT / "stop" / (item + "_" + action)
+        stop = read(folder / "result.json")
+        if not stop["strict_pass"] or not read(folder / "refined.json")["strict_pass"]:
+            raise ValueError("Unverified braking")
+        info["stop"] = dict(
+            cut=round(info["end"] + stop["cutoff_s"], 4),
+            fuel=stop["fuel_kg"],
+            blocked=list(stop["request"]["state"]["ports"]),
+        )
+        ids = stop["gimbal"]["ids"]
+        with np.load(folder / "flight.npz") as b:
+            for key in ("qpos", "qvel", "shield", "twist"):
+                np.testing.assert_allclose(z[key][-1], b[key][0], atol=1e-8, rtol=1e-9)
+            ix = np.arange(0, len(b["t"]), round(stop["control_s"] / stop["step_s"]))
+            if ix[-1] != len(b["t"]) - 1:
+                raise ValueError("Off-clock coast")
+            for key in ("lip", "gimbal"):
+                z[key] = np.repeat(b[key][:1], len(z["t"]), axis=0)
+            for key in z:
+                if key == "latched":
+                    tail = np.zeros(len(ix), bool)
+                else:
+                    tail = b[key][ix]
+                    if key in ("integrals", "t"):
+                        tail += z[key][-1]
+                z[key] = np.concatenate([z[key][:-1], tail])
+    ix = slice(None)
+    frames = coords(z, ix, info)
+    throttle(z, ix, frames)
+    center, U = local_shield(z)
+    frames.update(
+        world=tidy(z["qpos"][:, :3], 9),
+        plate=tidy(np.c_[center, Rotation.from_matrix(U).as_quat()], 9),
+        free=(~z["latched"]).tolist(),
+        clear=z["shoulder_clear"].tolist(),
+        gap=tidy(z["shield_gap"], 6),
+        shieldY=tidy(z["twist"][:, 1], 7),
+        coreY=tidy(z["velocity"][:, 1], 7),
+        shieldSpin=tidy(np.linalg.norm(z["twist"][:, 3:], axis=1) / D2R, 5),
+        ids=ids,
+    )
+    if ids:
+        for key in ("lip", "gimbal"):
+            frames[key] = tidy(z[key], 8)
+    return frames
+
+
 def revised(key, base):
     p = assemble(key + FLIGHT[key][0]).plant
     data = prepare(base, p)
@@ -425,5 +525,11 @@ def revised(key, base):
         data["guard"] = {k: guard(k) for k in ("ambac", "isolated", "rcs")}
         data["guard"].update(branch=guard("ambac", True), branch_rcs=guard("rcs", True))
         data["arm"] = articulated(articulated_elbow(p.joints))
+        from .ms_armed import ITEMS, MODES
+
+        data["armed"] = {
+            item: {mode: armed_samples(item, mode) for mode in (*MODES, "standard")} for item in ITEMS
+        }
+        data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

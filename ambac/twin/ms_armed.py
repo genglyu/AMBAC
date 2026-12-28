@@ -23,9 +23,9 @@ from .flight import norm
 from .impact import event
 from .impulse import Throw
 from .ms_cargo import MASS
-from .ms_guard import GOAL, cover
+from .ms_guard import cover
 from .ms_inputs import UNPACKED
-from .ms_model import FOLDER, ROLL_PROFILE
+from .ms_model import FOLDER, REACH_PROFILE, ROLL_PROFILE
 from .ms_trials import read
 from .payload import free_plate, motion, simulate
 from .state_study import write_rows
@@ -34,7 +34,9 @@ OUT = FOLDER / "armed"
 ITEMS = ("rifle", "launcher", "hilt")
 MODES = ("throw", "gentle", "keep", "open")
 SWING = (-13.0, 26.0, 0.0, 59.0, 71.0)
-VIA = (60.0, 62.0, -8.0, 92.0, 90.0)
+VIA = (14.0, 41.0, -27.0, 73.0, 62.0)
+GOAL = (54.3, -2.4, -89.2, 49.3, 47.3)
+STANDARD = (30.4, 7.5, -50.8, 72.9, 32.6)
 GUARD_S = 3.2
 HOLD_S = 0.64
 START = 2 * GUARD_S + HOLD_S
@@ -53,10 +55,13 @@ class Trial:
     shield_kg: float = 3000.0
     offset_ms: int = 0
     speed_m_s: float = 0.2
+    extended: bool = True
 
     def __post_init__(self):
         if self.item not in ITEMS or self.mode not in MODES:
             raise ValueError("Select a rigid RX item and a shield action")
+        if type(self.extended) is not bool:
+            raise ValueError("extended must be a boolean")
         for field in ("hand_kg", "shield_kg", "speed_m_s"):
             if not number(getattr(self, field), field, 0.0):
                 raise ValueError("Mass and reference speed must be positive")
@@ -64,6 +69,10 @@ class Trial:
             raise ValueError("Use an even release offset in milliseconds inside the stroke")
         if self.mode in ("keep", "open") and self.offset_ms:
             raise ValueError("Timing perturbations require a moving release")
+
+    @property
+    def profile(self):
+        return REACH_PROFILE if self.extended else ROLL_PROFILE
 
     @property
     def hand(self):
@@ -81,7 +90,7 @@ class Trial:
 def rig(spec, folder):
     """Use exactly the hardware accepted by the general state solver."""
     loaded, retained = (
-        assemble(ROLL_PROFILE, right_hand=spec.hand, left_shield_kg=m, physical=True)
+        assemble(spec.profile, right_hand=spec.hand, left_shield_kg=m, physical=True)
         for m in (spec.shield_kg, None)
     )
     for label, craft in (("loaded", loaded), ("retained", retained)):
@@ -105,10 +114,11 @@ def controller(plants, ready, spec):
     def prefer(x):
         a = 0.12 * (ready - x)
         a[[10, 16]] += 0.3 * np.exp(-x[[10, 16]] / (8.0 * D2R))
-        a[6] += 0.1
+        a[6] += 0.50 if spec.extended else 0.10
         return a
 
-    corridor = Manipulation(plants[0], q, np.arange(5), np.deg2rad([VIA, GOAL]), weights, bias=prefer)
+    poses = [VIA, GOAL] if spec.extended else [STANDARD]
+    corridor = Manipulation(plants[0], q, np.arange(5), np.deg2rad(poses), weights, bias=prefer)
     planner = Throw(plants, q, DURATION, 0.0, 0.0, margin=0.025, regularizer=5000.0)
     target = np.array(RIGHT) * spec.speed
     rates, _ = planner.plan(target)
@@ -229,8 +239,11 @@ def measure(crafts, z, row, spec):
         config=asdict(spec),
         guard_s=GUARD_S,
         guard_hold_s=HOLD_S,
-        via_deg=list(VIA),
-        guard_deg=list(GOAL),
+        profile=spec.profile,
+        via_deg=list(VIA) if spec.extended else None,
+        guard_deg=list(GOAL if spec.extended else STANDARD),
+        plate=pc,
+        adapter=attached.plant.plate["adapter"],
         proxy=proxy,
         hardware_pass=reserved,
         tracking_pass=track,
@@ -313,6 +326,8 @@ def compact(rows):
     return dict(
         **r["config"],
         **{k: r[k] for k in keys},
+        box_cover=r["cover"],
+        mesh_cover=r["surface"]["mesh_cover"] if r["surface"] else None,
         min_shield_gap_m=min(a["surface"]["min_gap_m"] for a in rows) if r["surface"] else None,
         all_numerical=all(a["numerical_pass"] for a in rows),
         all_target=all(a["target_pass"] for a in rows),
@@ -351,6 +366,9 @@ def main():
             "For a numerical-only study select --output or pass --archive assets/test-MS-models"
         )
     tasks = [(Trial(item, mode), folder / item / mode, opt.archive) for item in ITEMS for mode in MODES]
+    tasks.extend(
+        (Trial(item, extended=False), folder / "standard" / item, opt.archive) for item in ITEMS
+    )
     with ProcessPoolExecutor(opt.workers) as pool:
         rows = list(pool.map(study, tasks))
     write_rows("summary", rows, folder)

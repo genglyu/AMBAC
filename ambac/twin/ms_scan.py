@@ -21,13 +21,14 @@ from .ms_inputs import TREE_ID, WEAPONS_TREE, fingerprint, models_at
 
 DEFAULT = Path(__file__).with_name("ms_points.json")
 FILES = dict(rx78="RX-78-2", zaku="MS-06", ball="RB-79", zeong="MSN-02", oggo="MP-02A")
-# Two supplied containers have identical calibration inputs. Keep the first
+# All supplied containers have identical calibration inputs. Keep the first
 # digest as the dataset identity on previously published rigs. Check the
 # actual container separately, then verify the model members independently.
 CALIBRATION = "af8b173d52d38111f952b125e829c9f8a37413aa980f774059702b3d56326d51"
 ARCHIVES = {
     CALIBRATION: "five-model survey",
     "2c62da4b0b72544d051f7ff69c6cda5ae35e1bd089d9368283e8766fd96c2a97": "same five models plus two weapon collections",
+    "54bdff9f3134096ed1190148744dcf72fd46377b250ba937a166ba8b337aeada": "same five models and weapons plus the separate RX shield",
 }
 # A cyclic coordinate permutation, not a reflection. GLB +Z is forward, +X
 # is the vehicle's left, +Y is up, including on the MS-06.

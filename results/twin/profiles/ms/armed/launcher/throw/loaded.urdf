@@ -80,8 +80,8 @@
   <link name="fore_l">
     <inertial>
       <mass value="5160.0" />
-      <origin xyz="0 1.046511627907 -1.2102325581395" rpy="0 0 0" />
-      <inertia ixx="40314.202930233" ixy="0" ixz="0" iyy="41673.41572093" iyz="-3187.2558139535" izz="10204.187209302" />
+      <origin xyz="-1.3407765392676e-08 0.95380284582683 -2.0803909658894" rpy="0 0 0" />
+      <inertia ixx="32433.498876749" ixy="4.7511332859312e-05" ixz="-2.5101014994354e-06" iyy="34022.507503006" iyz="178.56383098584" izz="10040.203795543" />
     </inertial>
     <visual name="visual_fore_l_0">
       <origin xyz="0 0 -2.03" rpy="0 0 0" />
@@ -96,27 +96,27 @@
       </geometry>
     </collision>
     <visual name="visual_fore_l_1">
-      <origin xyz="0 1 -0.62" rpy="0 0 0" />
+      <origin xyz="5.7501276311703e-08 0.70050063572053 -1.7157891488412" rpy="0 0 0" />
       <geometry>
-        <box size="0.54 0.88 1.25" />
+        <box size="0.65029952961432 0.28100127144106 0.65029952961432" />
       </geometry>
     </visual>
     <collision name="collision_fore_l_1">
-      <origin xyz="0 1 -0.62" rpy="0 0 0" />
+      <origin xyz="5.7501276311703e-08 0.70050063572053 -1.7157891488412" rpy="0 0 0" />
       <geometry>
-        <box size="0.54 0.88 1.25" />
+        <box size="0.65029952961432 0.28100127144106 0.65029952961432" />
       </geometry>
     </collision>
     <visual name="visual_fore_l_2">
-      <origin xyz="0 1.8 -0.62" rpy="0 0 0" />
+      <origin xyz="-2.3061356475403e-08 1.6405408948222 -2.1166724613298" rpy="0 0 0" />
       <geometry>
-        <box size="4.7 0.68 11" />
+        <box size="4.7139818459132 1.5590792467622 10.01068138991" />
       </geometry>
     </visual>
     <collision name="collision_fore_l_2">
-      <origin xyz="0 1.8 -0.62" rpy="0 0 0" />
+      <origin xyz="-2.3061356475403e-08 1.6405408948222 -2.1166724613298" rpy="0 0 0" />
       <geometry>
-        <box size="4.7 0.68 11" />
+        <box size="4.7139818459132 1.5590792467622 10.01068138991" />
       </geometry>
     </collision>
   </link>
@@ -442,7 +442,7 @@
     <child link="upper_l" />
     <origin xyz="0 0 0" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-0.92502450355699" upper="0.92502450355699" effort="400000.0" velocity="2.007128639793479" />
+    <limit lower="-1.7453292519943" upper="0.92502450355699" effort="400000.0" velocity="2.007128639793479" />
     <dynamics damping="0" friction="0" />
   </joint>
   <joint name="elbow_l" type="revolute">

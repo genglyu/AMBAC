@@ -25,7 +25,7 @@ from .design import NAMES, Design
 from .effort import Vehicle
 from .envelope import safe_limits
 from .ms_model import FOLDER as MS_FOLDER
-from .ms_model import ROLL_PROFILE, calibrated_design
+from .ms_model import PLATE_PROFILES, calibrated_design
 from .ms_model import SURVEYED as MS_PROFILES
 
 PROFILES = {
@@ -64,7 +64,7 @@ def template(name):
 
 def loaded_plant(name, hand=None, left_shield_kg=None):
     """Assemble both forearm loads before compiling either topology."""
-    if name not in ("rx78_ms_grille", "zaku_ms_outer", ROLL_PROFILE):
+    if name not in ("rx78_ms_grille", "zaku_ms_outer", *PLATE_PROFILES):
         raise ValueError("No registered hand solids for this profile")
     key, mode = MS_PROFILES[name]
     plant = calibrated_design(key, mode)

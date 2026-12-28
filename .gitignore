@@ -76,7 +76,9 @@ AMBAC-twin-core.zip
 !/results/twin/profiles/ms/armed/rifle/*/*.json
 !/results/twin/profiles/ms/armed/launcher/*/*.json
 !/results/twin/profiles/ms/armed/hilt/*/*.json
+!/results/twin/profiles/ms/armed/standard/*/*.json
 !/results/twin/profiles/ms/armed/*/throw/*.urdf
 !/results/twin/profiles/ms/armed/*/throw/*.xml
 !/results/twin/profiles/ms/armed/stop/*/input.json
 !/assets/test-MS-models/equipment/RX-78-2-shield.glb
+!/results/twin/profiles/ms/gear/rx78/shield.json

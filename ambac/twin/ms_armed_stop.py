@@ -18,7 +18,6 @@ from .feedback_flight import rollout
 from .ms_armed import ITEMS, OUT, Trial
 from .ms_armed_mesh import Survey
 from .ms_inputs import UNPACKED
-from .ms_model import ROLL_PROFILE
 from .ms_trials import read
 from .ms_trim import FLIGHT
 from .payload import free_plate
@@ -66,7 +65,7 @@ def evaluate(task):
     initial = read(root / "final_state.json")
     if "left_shield_kg" in initial or initial["right_hand"] != spec.hand:
         raise ValueError("Wrong post-release payload")
-    armed = assemble(ROLL_PROFILE, physical=True, right_hand=spec.hand, left_shield_kg=spec.shield_kg)
+    armed = assemble(spec.profile, physical=True, right_hand=spec.hand, left_shield_kg=spec.shield_kg)
     survey = Survey(source, spec.item, armed, armed.vehicle("native"))
     plate = armed.plant.parts["fore_l"][-1]
     elapsed = primary["total_s"] - primary["release_s"]

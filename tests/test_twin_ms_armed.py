@@ -24,6 +24,7 @@ from ambac.twin.payload import simulate
         dict(offset_ms=1),
         dict(offset_ms=500),
         dict(hand_kg=True),
+        dict(extended=1),
         dict(speed_m_s=0),
         dict(shield_kg=np.inf),
     ],
@@ -55,7 +56,14 @@ def test_solver_on_new_rig_without_stored_trajectories(tmp_path):
 def test_action_summary(item):
     if not (OUT / "summary.json").exists():
         pytest.skip("Run python -m ambac.twin.ms_armed to generate the action table")
-    rows = {r["mode"]: r for r in read(OUT / "summary.json") if r["item"] == item}
+    results = [r for r in read(OUT / "summary.json") if r["item"] == item]
+    rows = {r["mode"]: r for r in results if r["extended"]}
+    (standard,) = (r for r in results if not r["extended"])
+    assert standard["mode"] == "throw" and standard["both_pass"]
+    assert standard["carrier_speed_m_s"] == pytest.approx(0.2, abs=1e-6)
+    assert 0.63 < standard["mesh_cover"] < 0.65
+    assert 0.87 < rows["throw"]["mesh_cover"] < 0.89
+    assert standard["guard_work_kJ"] < rows["throw"]["guard_work_kJ"]
     assert set(rows) == set(MODES)
     for mode, speed in dict(throw=0.2, gentle=0.1, keep=0.0, open=0.0).items():
         r = rows[mode]
@@ -107,12 +115,12 @@ def test_unlock_sensitivity_and_load_recalculation():
     rows = read(table)
     assert len(rows) == 17 and all(r["pass_agreement"] for r in rows)
     assert {r["hand_kg"] for r in rows if r["both_pass"]} == {1200, 1500, 1800}
-    assert {r["offset_ms"] for r in rows if not r["all_clear"]} == {-80, 40, 80}
+    assert {r["offset_ms"] for r in rows if not r["all_clear"]} == {-80}
     for r in rows:
         assert r["both_pass"] == (r["offset_ms"] == 0)
         assert (r["first_contact_s"] is None) == r["all_clear"]
         if abs(r["offset_ms"]) == 2:
-            assert 0.15 < r["max_final_deg"] < 0.17
+            assert 0.11 < r["max_final_deg"] < 0.12
             assert r["max_velocity_error_m_s"] < 0.001
 
 
@@ -129,8 +137,14 @@ def test_carrier_and_plate_during_braking():
         assert row["final_speed_m_s"] == pytest.approx(0 if row["action"] == "stop" else 0.2, abs=1e-5)
         assert 0 < row["fuel_kg"] < 6.4
     for row in blocked:
-        assert not row["coarse_pass"] and not row["refined_pass"]
-        assert "measured/shoulder_fore_l/shield" in row["hits"]
+        # The launcher changes the post-release attitude enough for one
+        # unmasked solution to miss the moving shield on both grids.
+        clear = row["item"] == "launcher" and row["mode"] == "throw"
+        assert row["coarse_pass"] == row["refined_pass"] == clear
+        if clear:
+            assert not row["hits"]
+        else:
+            assert "measured/shoulder_fore_l/shield" in row["hits"]
     path = OUT / "stop/rifle_throw/flight.npz"
     if path.exists():
         with np.load(OUT / "rifle/throw/flight.npz") as a, np.load(path) as b:

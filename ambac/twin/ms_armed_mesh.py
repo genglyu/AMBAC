@@ -11,6 +11,7 @@ from .ms_cargo import OUT as GEAR
 from .ms_cargo import equipment, placed
 from .ms_guard import Survey as Guard
 from .ms_separation import shell
+from .ms_shield import projected, registered
 from .ms_trials import read
 
 
@@ -32,6 +33,9 @@ class Survey(Guard):
             v[mask] - wrist
         )
         super().__init__((v, f, b, links), p, r)
+        self.registration, self.points, self.triangles = registered(source)
+        np.testing.assert_allclose(self.registration["size_m"], self.pc["size"], atol=1.0e-8)
+        self.shield = shell(self.points, self.triangles, np.zeros(3))
         self.fore = shell(v, f[(b[f] == reg["elbow"]).all(1)], p.pivots["elbow_r"])
         self.obj = shell(placed(piece), piece.faces, np.zeros(3))
         self.objects["equipment"] = self.obj
@@ -133,10 +137,13 @@ class Survey(Guard):
         if steering is not None:
             return dict(report, clear=not first and not log.incidents, exhaust=log.summary())
         guard = int(np.argmin(abs(t - row["guard_s"])))
+        shape = self.points @ R[guard].T + center[guard]
         k = row["release_index"]
         cover = (t >= row["guard_s"]) & (t <= row["guard_s"] + row["guard_hold_s"])
         return dict(
             report,
+            mesh_cover=float(projected(shape, self.triangles).mean()),
+            mesh_cover_half=float(projected(shape, self.triangles, step=0.005).mean()),
             post_gap_m=float(shield_gap[k:].min()) if k is not None else None,
             clear_at_guard=mask[guard].tolist(),
             clear_at_latch=mask[k].tolist() if k is not None else None,

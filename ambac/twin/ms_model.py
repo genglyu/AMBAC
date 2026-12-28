@@ -6,6 +6,7 @@ original models and their recorded experiments are left intact.
 """
 
 import json
+from dataclasses import replace
 from functools import lru_cache
 
 import mujoco as mj
@@ -41,7 +42,11 @@ WIRE_PROFILES = {
 BARREL_PROFILES = {"oggo_ms_rcs": ("oggo", "ms_rcs"), "oggo_ms_duct": ("oggo", "ms_duct")}
 CROWN_PROFILES = {"ball_ms_crown": ("ball", "ms_crown")}
 ROLL_PROFILE = "rx78_ms_grille_roll"
-SHOULDER_PROFILES = {"rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll")}
+REACH_PROFILE = "rx78_ms_grille_reach"
+PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE)
+SHOULDER_PROFILES = {
+    "rx78_ms_grille" + s: ("rx78", "ms_grille" + s) for s in ("", "_cant", "_roll", "_reach")
+}
 OUTER_PROFILES = {"zaku_ms_outer" + s: ("zaku", "ms_outer" + s) for s in ("", "_cant")}
 REVISIONS = WIRE_PROFILES | BARREL_PROFILES | CROWN_PROFILES | SHOULDER_PROFILES | OUTER_PROFILES
 SURVEYED = PROFILES | REVISIONS
@@ -87,16 +92,24 @@ class Surveyed(Design):
                 self.humanoid()
             else:
                 getattr(self, "resize_" + key)()
-        if self.profile == ROLL_PROFILE:
+        if self.profile in PLATE_PROFILES:
             from .payload import articulated_elbow, with_roll
 
             self.joints = articulated_elbow(self.joints)
+            if self.profile == REACH_PROFILE:
+                # Study a wider left axial bearing separately. Do not raise
+                # its speed or torque ratings or change the standard rig.
+                self.joints = tuple(
+                    replace(j, limits=[-100.0, j.limits[1]]) if j.name == "shoulder_twist_l" else j
+                    for j in self.joints
+                )
             self.q = with_roll(self.q)
             self.pose.insert(4, 0.0)
             self.parts["hull"][0]["mass"] -= SLEEVE
             # The adapter stays with the forearm, including its mass already
             # in the forearm budget. The 20 mm latch stroke has no dynamics.
-            self.parts["fore_l"].append(box(0.0, [0.0, 1.0, -0.62], [0.54, 0.88, 1.25]))
+            self.plate = json.loads((FOLDER / "gear/rx78/shield.json").read_text())
+            self.parts["fore_l"].append(self.plate["adapter"])
         self.blocks = aggregate(self.parts, self.joints, self.gross)
         self.major()
         self.attitude_ports([p for p in old if p.group == "rcs"])
@@ -154,7 +167,7 @@ class Surveyed(Design):
     def carry(self, boxes):
         """Add the gripped rigid solids before importing the multibody model."""
         if (
-            self.profile not in ("rx78_ms_grille", "zaku_ms_outer", ROLL_PROFILE)
+            self.profile not in ("rx78_ms_grille", "zaku_ms_outer", *PLATE_PROFILES)
             or "right_hand" in self.data
             or len(self.parts["fore_r"]) != 1
         ):
@@ -163,11 +176,11 @@ class Surveyed(Design):
 
     def attach_shield(self, mass):
         """The removable plate and its permanently installed latch are distinct."""
-        from .payload import Load
-
-        if self.profile != ROLL_PROFILE or "left_shield_kg" in self.data:
+        if not np.isfinite(mass) or mass <= 0:
+            raise ValueError("The attached shield must have a positive mass")
+        if self.profile not in PLATE_PROFILES or "left_shield_kg" in self.data:
             raise ValueError("Supply one left shield on the RX roll bearing")
-        self._add_load("fore_l", [Load(shield_kg=mass).pieces()[0]])
+        self._add_load("fore_l", [box(mass, self.plate["center_m"], self.plate["size_m"])])
         self.data["left_shield_kg"] = mass
 
     def _add_load(self, link, boxes):

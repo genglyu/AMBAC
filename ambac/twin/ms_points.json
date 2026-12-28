@@ -3,7 +3,8 @@
   "sha256": "af8b173d52d38111f952b125e829c9f8a37413aa980f774059702b3d56326d51",
   "source_archives": {
     "af8b173d52d38111f952b125e829c9f8a37413aa980f774059702b3d56326d51": "five-model survey",
-    "2c62da4b0b72544d051f7ff69c6cda5ae35e1bd089d9368283e8766fd96c2a97": "same five models plus two weapon collections"
+    "2c62da4b0b72544d051f7ff69c6cda5ae35e1bd089d9368283e8766fd96c2a97": "same five models plus two weapon collections",
+    "54bdff9f3134096ed1190148744dcf72fd46377b250ba937a166ba8b337aeada": "same five models and weapons plus the separate RX shield"
   },
   "coordinates": "body_xyz_m = scale * (glb_m - origin_glb_m)[2,0,1]; axis is reaction",
   "models": {

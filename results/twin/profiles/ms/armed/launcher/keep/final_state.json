@@ -1,150 +1,150 @@
 {
-  "vehicle": "rx78_ms_grille_roll",
+  "vehicle": "rx78_ms_grille_reach",
   "joints": {
     "shoulder_pitch_l": {
       "state": "active",
-      "angle_deg": -13.000002350742221,
-      "rate_deg_s": -5.928586598651761e-07,
+      "angle_deg": -13.000001931794658,
+      "rate_deg_s": -4.871998500966731e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "shoulder_out_l": {
       "state": "active",
-      "angle_deg": 25.999994017481406,
-      "rate_deg_s": -1.5087944562699948e-06,
+      "angle_deg": 25.999994457019913,
+      "rate_deg_s": -1.3979422622948062e-06,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "shoulder_twist_l": {
       "state": "active",
-      "angle_deg": 4.899688256250274e-07,
-      "rate_deg_s": 1.2357030767750848e-07,
+      "angle_deg": 2.5002219689953898e-06,
+      "rate_deg_s": 6.305573612736117e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "elbow_l": {
       "state": "active",
-      "angle_deg": 59.000003647212424,
-      "rate_deg_s": 9.198312697626833e-07,
+      "angle_deg": 59.00000198122109,
+      "rate_deg_s": 4.996675780112235e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "elbow_roll_l": {
       "state": "active",
-      "angle_deg": 71.00000170927294,
-      "rate_deg_s": 4.3108171441583774e-07,
+      "angle_deg": 71.0000015594014,
+      "rate_deg_s": 3.9328219721251656e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "shoulder_pitch_r": {
       "state": "active",
-      "angle_deg": -7.999999733008062,
-      "rate_deg_s": 6.733537608084358e-08,
+      "angle_deg": -7.999998396109424,
+      "rate_deg_s": 4.045023285320713e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "shoulder_out_r": {
       "state": "active",
-      "angle_deg": 25.999999666011043,
-      "rate_deg_s": -8.423298934789316e-08,
+      "angle_deg": 26.000001093120808,
+      "rate_deg_s": 2.7568564391927657e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "shoulder_twist_r": {
       "state": "active",
-      "angle_deg": 2.1903599890106403e-06,
-      "rate_deg_s": 5.524100459313575e-07,
+      "angle_deg": -2.9074076326484453e-07,
+      "rate_deg_s": -7.332501599217889e-08,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "elbow_r": {
       "state": "active",
-      "angle_deg": 44.000001623012295,
-      "rate_deg_s": 4.093258977590593e-07,
+      "angle_deg": 44.00000066036075,
+      "rate_deg_s": 1.6654494423303533e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_pitch_l": {
       "state": "active",
-      "angle_deg": 13.999997623972304,
-      "rate_deg_s": -5.992357410379414e-07,
+      "angle_deg": 13.999997782851493,
+      "rate_deg_s": -5.591664632768993e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_out_l": {
       "state": "active",
-      "angle_deg": 11.999994951868064,
-      "rate_deg_s": -1.2731421199806367e-06,
+      "angle_deg": 11.999995514107347,
+      "rate_deg_s": -1.1313449411022781e-06,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_twist_l": {
       "state": "active",
-      "angle_deg": 2.489087273743275e-06,
-      "rate_deg_s": 6.277492128274148e-07,
+      "angle_deg": 2.1530663497900386e-06,
+      "rate_deg_s": 5.430045465604911e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "knee_l": {
       "state": "active",
-      "angle_deg": 33.99999520915249,
-      "rate_deg_s": -1.2082538680201629e-06,
+      "angle_deg": 33.99999653182586,
+      "rate_deg_s": -8.746764212475569e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "ankle_roll_l": {
       "state": "active",
-      "angle_deg": -2.2869269300834404e-07,
-      "rate_deg_s": -5.7676453563578356e-08,
+      "angle_deg": 5.524936813628023e-07,
+      "rate_deg_s": 1.393392212251157e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "ankle_pitch_l": {
       "state": "active",
-      "angle_deg": 25.00000199959568,
-      "rate_deg_s": 5.042994373310744e-07,
+      "angle_deg": 25.000001195662545,
+      "rate_deg_s": 3.015472152046734e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_pitch_r": {
       "state": "active",
-      "angle_deg": 14.00000129380931,
-      "rate_deg_s": 3.2629914494286003e-07,
+      "angle_deg": 14.000001447344463,
+      "rate_deg_s": 3.650214362419739e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_out_r": {
       "state": "active",
-      "angle_deg": 12.000004368778647,
-      "rate_deg_s": 1.101808688044638e-06,
+      "angle_deg": 12.000003977840578,
+      "rate_deg_s": 1.0032139730905738e-06,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "hip_twist_r": {
       "state": "active",
-      "angle_deg": -2.356051641549693e-06,
-      "rate_deg_s": -5.941976110363769e-07,
+      "angle_deg": -2.0466442379381554e-06,
+      "rate_deg_s": -5.161648830732383e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "knee_r": {
       "state": "active",
-      "angle_deg": 33.99999930416383,
-      "rate_deg_s": -1.7548928654298456e-07,
+      "angle_deg": 33.99999932340855,
+      "rate_deg_s": -1.706358562359717e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "ankle_roll_r": {
       "state": "active",
-      "angle_deg": 4.6725615589490475e-07,
-      "rate_deg_s": 1.1784226899164147e-07,
+      "angle_deg": -3.746510969915662e-07,
+      "rate_deg_s": -9.448723485117231e-08,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     },
     "ankle_pitch_r": {
       "state": "active",
-      "angle_deg": 25.00000041726712,
-      "rate_deg_s": 1.0523494865556754e-07,
+      "angle_deg": 25.00000060510482,
+      "rate_deg_s": 1.5260719779286798e-07,
       "effort_scale": 1.0,
       "speed_scale": 1.0
     }
@@ -156,24 +156,24 @@
   },
   "left_shield_kg": 3000.0,
   "com_m": [
-    -3.558543161940291e-08,
-    -5.7421249469251235e-09,
-    1.232993912877688e-08
+    -3.4631612504742305e-08,
+    -1.5357245290435328e-09,
+    1.0322414180886562e-08
   ],
   "velocity_m_s": [
-    -6.7923184133196455e-09,
-    -1.0349903314482582e-09,
-    1.8879533764601145e-09
+    -6.967179206797843e-09,
+    -3.3618271520624e-10,
+    1.5292602249756313e-09
   ],
   "attitude_wxyz": [
     1.0000000000000002,
-    2.402763778641662e-08,
-    7.704073493237154e-09,
-    -5.565033306295326e-09
+    2.138216305390525e-08,
+    6.713274289076742e-09,
+    -1.1735069232983424e-08
   ],
   "omega_body_deg_s": [
-    6.870492491351127e-07,
-    2.146376912343172e-07,
-    -1.9823113198255633e-07
+    6.122172990022246e-07,
+    1.8523323802742687e-07,
+    -3.501567405157312e-07
   ]
 }
