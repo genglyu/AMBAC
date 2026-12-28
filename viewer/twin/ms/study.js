@@ -7,6 +7,7 @@ export const labs={
   turn:{turn:'双手异向',wide:'快速转体',economy:'低耗',split:'高低分离',swap:'交叉换手',failure:'三口失效',redirect:'临时改向',inbound:'收缆改向',reserve:'反向放缆',via:'双手再展开',margin:'20 秒变向'},
   gear:{rifle:true,launcher:true,hilt:true,chain:true,axe:true},
   armed:{rifle:true,launcher:true,hilt:true},
+  rush:{oblique:'斜后抛',side:'正侧抛',back:'甩向机背',gentle:'轻推',drop:'抬臂松盾',keep:'带盾对照'},
   trim:{screen:'复合制动',spin:'消除自旋',brief:'允许短时擦流',deployed:'展开后舱'},
   guard:{ambac:'全身补偿',isolated:'只动左臂',rcs:'姿态喷口补偿',branch:'肩甲两轴 · 全身',branch_rcs:'肩甲两轴 · 喷口'},
   tether:{dual:'双手 24 m',left:'仅左手',economy:'低耗',quick:'快速',reach:'双手 32 m'}
@@ -24,6 +25,17 @@ const trimNotes={
   ball:'炮座周围有前、后、左、右四个小圆口。后向排气受上方组件遮挡，保留其几何位置并封阀。蓝色小口为上一版的几何候选。'
 }
 export function note(mode,key,id,s){
+  if(mode==='rush'){
+    const how={
+      oblique:'相对初始航向正后方，向左偏 42° 甩盾，避开左小腿。',
+      back:'沿胸口反方向向左偏 25° 甩盾。机体已前倾，机背和航向正后方是两个方向。',
+      side:'向左甩盾，关闭会扫到盾的左肩两口及左侧辅助口。',
+      gentle:'向左轻推，降低甩臂速度，给盾留出离开脚底尾流的时间。',
+      drop:'抬臂屈肘，停稳后开锁。姿态喷口使机体向右让开，随后关闭左肩两口。',
+      keep:'不松盾，直接转姿。带盾质量 64.75 吨，重新求解双腿姿势和背包偏转角。'
+    }
+    return [id==='keep'?'带盾冲刺':labs.rush[id]+'后冲刺',how[id]+'起姿前倾 75°，三轴合成转姿 '+fmt(s.target,1)+'°。背包和脚底共六口满推 4.8 秒，沿目标方向加速度 '+fmt(s.accel)+' m/s²。自起点计 '+fmt(s.t60)+' 秒通过 60 米。回转耗剂 '+fmt(s.turnFuel)+' kg，满推段 '+fmt(s.burstFuel,1)+' kg，按恒定质量估算。']
+  }
   if(mode==='armed'){
     if(s.impact){
       const a=s.impact
@@ -67,6 +79,8 @@ export function note(mode,key,id,s){
 }
 export function phase(mode,z,i){
   const s=z.summary,t=z.t[i]
+  if(mode==='rush')return t<s.release?(s.action==='drop'?'屈肘抬盾':'预摆蓄势'):
+    t<s.start?'脱盾收臂':t<s.blade?'复合回转':t<s.ignition?'转腕亮刃':t<s.time?'六口满推':'关机滑行'
   if(mode==='armed'){
     if(t<s.guard)return '屈肘转盾'
     if(t<s.guard+s.hold)return '护住胸前'
@@ -128,6 +142,7 @@ export function grazing(z,i){
 }
 export function stops(mode,z){
   const s=z.summary
+  if(mode==='rush')return [...(s.release==null?[]:[[s.release,'松盾']]),[s.start+.36,'回转'],[s.blade,'亮刃'],[s.ignition,'点火'],[s.t30,'30 米'],[s.t60,'60 米'],[s.time,'关机'],[z.t.at(-1),'滑行结束']]
   if(mode==='armed')return [[s.guard,'护胸'],[s.start,'预备'],...(['open','gentle'].includes(s.action)?[]:[[s.nearest,'最近点']]),
     ...(s.impact?[[s.impact.release,'早开'],[s.impact.first,'撞扣'],[s.impact.last,'脱开']]:[[s.mid,s.release?'开锁':'保持锁定']]),
     [s.time,'断力'],[s.end,s.braking?'制动开始':'滑行结束'],
@@ -149,6 +164,14 @@ export function stops(mode,z){
 }
 export function measures(mode,z,i,selected){
   const s=z.summary
+  if(mode==='rush')return [['机身速度',fmt(z.speed[i]),'m/s'],['沿航向位移',fmt(z.along[i]),'m'],[
+    ['左臂 / 左手',(z.free[i]?'已脱盾':'锁盾')+' / '+(z.lit[i]?'亮刃':'待机')],
+    ['盾速 / 盾自旋',z.free[i]?fmt(s.shieldSpeed)+' m/s · '+fmt(s.shieldSpin,1)+'°/s':'随左臂'],
+    ['盾至机体及装备（除锁扣）',fmt(z.gap[i],3)+' m'],
+    ['姿态误差 / 刀轴偏角',deg(z.error[i])+'° / '+deg(z.aim[i])+'°'],
+    ['机身角速度',deg(z.spin[i])+' °/s'],
+    ['累计推进剂 / 关节正功',fmt(z.fuel[i],1)+' kg / '+fmt(z.work[i],1)+' kJ']
+  ]]
   if(mode==='armed'){
     const signed=n=>fmt(Math.abs(n)<.0005?0:n,3)
     return [['机身 Y 速度',signed(z.coreY[i]),'m/s'],['盾 Y 速度',signed(z.shieldY[i]),'m/s'],[
@@ -208,6 +231,7 @@ export function chart(mode,z,metric='force'){
   const channels=drive?[[z.lines.l.drive.map(x=>-x),'左收缆','m/s'],[z.lines.r.drive.map(x=>-x),'右收缆','m/s']]:
     bend?[[z.lines.l.bend,'左端偏角','°'],[z.lines.r.bend,'右端偏角','°']]:
     mode==='turn'?[[z.lines.l.force,'左缆张力','kN'],[z.lines.r.force,'右缆张力','kN']]:
+    mode==='rush'?[[z.speed,'机身速度','m/s'],[z.error,'姿态误差','°']]:
     mode==='armed'?[[z.coreY,'机身 Y 速度','m/s'],[z.angle,'机身偏转','°']]:
     mode==='gear'?[[z.work,'关节正功','kJ'],[z.angle,'机身偏转','°']]:
     mode==='tether'?[[z.lines.l.force,'左缆张力','kN'],[z.angle,'姿态偏差','°']]:
@@ -219,8 +243,8 @@ export function chart(mode,z,metric='force'){
   const common=drive?Math.max(...channels.map(([v])=>Math.max(...v.map(Math.abs)))):bend?20:Math.max(...peak)
   const armed=mode==='armed'
   const y=(x,j)=>armed?32-27*x/Math.max(j===0?.2:1,peak[j]):drive?32-27*x/common:59-54*x/(mode==='turn'?common:peak[j])
-  const hint=armed?'中线为零 · 虚线为甩臂中点':drive?'上收下放 · 中线为零':bend?'两端取较大值 · 上限 20°':''
-  const band=mode==='turn'&&z.summary.payout?.t
+  const hint=mode==='rush'?'色带为满推段':armed?'中线为零 · 虚线为甩臂中点':drive?'上收下放 · 中线为零':bend?'两端取较大值 · 上限 20°':''
+  const band=mode==='rush'?[z.summary.ignition,0,z.summary.time]:mode==='turn'&&z.summary.payout?.t
   const region=band?'<rect x="'+band[0]*700/time+'" y="0" width="'+(band[2]-band[0])*700/time+'" height="64" fill="#ffcf8c20"/>':''
   d.innerHTML='<div>'+channels.map(([v,n,u],j)=>'<span style="--trace:'+colors[j]+'">'+n+'峰值 '+deg(peak[j])+' '+u+'</span>').join('')+(hint?'<b>'+hint+'</b>':'')+'</div>'+
    '<svg viewBox="0 0 700 64" preserveAspectRatio="none" aria-hidden="true">'+region+

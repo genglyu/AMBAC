@@ -41,7 +41,12 @@
    <div id="gear-options" class="subrow" hidden>
     <div id="strategy" class="group" role="group" aria-label="装备配平"></div>
     <div id="action" class="group" role="group" aria-label="抛盾动作" hidden></div>
-    <select id="framing" aria-label="盾牌视角" hidden><option value="both">机盾同框</option><option value="hull">机身近景</option><option value="plate">跟随盾牌</option><option value="latch">左臂挂点</option><option value="front">正面测试窗</option></select>
+    <select id="framing" aria-label="盾牌视角" hidden>
+     <option value="both">机盾同框</option><option value="hull">机身近景</option>
+     <option value="nose" hidden>正面迎视</option><option value="tail" hidden>背包与足底</option>
+     <option value="plate">跟随盾牌</option><option value="latch">左臂挂点</option>
+     <option value="front">正面测试窗</option>
+    </select>
     <label id="brake-label" hidden><input id="brake" type="checkbox">接续制动</label>
     <span id="gear-hint" role="status"></span>
    </div>
@@ -59,6 +64,21 @@
     <button id="verify" hidden type="button">核对挂点</button><span>拖动旋转 · 滚轮缩放</span>
    </div>
    <div role="status" id="fit" hidden></div>
+   <details id="dash-compare" hidden>
+    <summary>比较冲刺代价<span id="dash-recommend" role="status"></span></summary>
+    <div class="dash-menu">
+     <label>首次通过 <select id="dash-distance"><option value="30">30 米</option><option value="60" selected>60 米</option><option value="100">100 米</option></select></label>
+     <label><input id="dash-must-throw" type="checkbox">要求脱盾</label>
+     <button id="dash-equal" type="button">恢复等权</button>
+    </div>
+    <div id="dash-weights">
+     <label>时间 <output>1</output><input type="range" id="dash-t" min="0" max="10" value="1" aria-label="冲刺耗时权重"></label>
+     <label>推进剂 <output>1</output><input type="range" id="dash-m" min="0" max="10" value="1" aria-label="冲刺推进剂权重"></label>
+     <label>关节正功 <output>1</output><input type="range" id="dash-w" min="0" max="10" value="1" aria-label="冲刺关节正功权重"></label>
+    </div>
+    <div id="dash-scores" role="group" aria-label="冲刺方案排行"></div>
+    <p id="dash-hint"></p>
+   </details>
    <details id="trade" hidden>
     <summary>比较双手 24 米回收策略<span id="trade-value"></span></summary>
     <div id="trade-presets" class="group" role="group" aria-label="代价偏好"></div>

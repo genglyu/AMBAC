@@ -362,7 +362,12 @@ def encode_wire_frames(data):
                     line[field] = encode_path(line[field])
             if "tracks" in track:
                 track["tracks"] = [encode_path(points) for points in track["tracks"]]
-    for item in data["craft"].get("rx78", {}).get("latest", {}).get("armed", {}).values():
+    rx = data["craft"].get("rx78", {}).get("latest", {})
+    for track in rx.get("rush", {}).values():
+        for key in ("q", "base", "world", "plate"):
+            track[key] = encode_path(track[key])
+        track["tracks"] = [encode_path(points) for points in track["tracks"]]
+    for item in rx.get("armed", {}).values():
         for track in item.values():
             for key in ("q", "base", "world", "plate"):
                 track[key] = encode_path(track[key])

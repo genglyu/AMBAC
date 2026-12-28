@@ -500,6 +500,92 @@ def armed_samples(item, action):
     return frames
 
 
+def rush_samples(name):
+    """Keep every valve boundary and denser launch and latch samples."""
+    from .ms_armed import local_shield
+
+    root = FOLDER / "armed/rush" / name
+    a = read(root / "result.json")
+    b = read(root / "refined.json")
+    if not (a["strict_pass"] and b["strict_pass"]):
+        raise ValueError("Cannot play an unverified dash")
+    dt = a["dt_s"]
+    with np.load(root / "flight.npz") as src:
+        t = src["t"]
+        ix = np.unique(
+            np.r_[
+                np.arange(0, len(t), round(0.04 / dt)),
+                np.arange(0, round(a["turn_start_s"] / dt), round(0.01 / dt)),
+                [round(a[k] / dt) for k in ("blade_s", "ignition_s", "cut_s", "t30_s", "t60_s")],
+                [] if a["release_s"] is None else round(a["release_s"] / dt) + np.arange(-1, 2),
+                len(t) - 1,
+            ]
+        ).astype(int)
+        z = {
+            k: src[k][ix]
+            for k in (
+                "t",
+                "qpos",
+                "qvel",
+                "velocity",
+                "u",
+                "integrals",
+                "com",
+                "shield",
+                "twist",
+                "latched",
+                "lit",
+                "lip",
+                "gimbal",
+                "along",
+                "error",
+                "pointing_deg",
+                "shield_gap",
+                "shoulder_clear",
+            )
+        }
+    info = dict(
+        action=name,
+        time=a["cut_s"],
+        release=a["release_s"],
+        start=a["turn_start_s"],
+        blade=a["blade_s"],
+        ignition=a["ignition_s"],
+        t30=a["t30_s"],
+        t60=a["t60_s"],
+        turnFuel=b["turn_fuel_kg"],
+        accel=b["acceleration_m_s2"],
+        target=b["requested_deg"],
+        shieldSpeed=b["shield_speed_m_s"],
+        shieldSpin=b["shield_spin_deg_s"],
+        work=b["joint_work_kJ"],
+        burstFuel=b["burst_fuel_kg"],
+        speed=b["cut_speed_m_s"],
+        closed=a["config"]["closed"],
+        gate=a["closed_from_s"],
+    )
+    idx = slice(None)
+    frames = coords(z, idx, info)
+    throttle(z, idx, frames)
+    center, A = local_shield(z)
+    frames.update(
+        world=tidy(z["qpos"][:, :3], 9),
+        plate=tidy(np.c_[center, Rotation.from_matrix(A).as_quat()], 9),
+        free=(~z["latched"]).tolist(),
+        lit=z["lit"].tolist(),
+        ids=[0, 3],
+        tracks=[tidy(z[k][:, :3], 7) for k in ("com", "shield")],
+        clear=z["shoulder_clear"].tolist(),
+        gap=tidy(z["shield_gap"], 6),
+        error=tidy(z["error"], 7),
+        aim=tidy(z["pointing_deg"], 6),
+        along=tidy(z["along"], 5),
+        gimbal=tidy(z["gimbal"], 8),
+        lip=tidy(z["lip"], 8),
+    )
+    return frames
+
+
 def revised(key, base):
     p = assemble(key + FLIGHT[key][0]).plant
     data = prepare(base, p)
@@ -586,6 +672,14 @@ def revised(key, base):
             item: {mode: armed_samples(item, mode) for mode in (*MODES, "standard")} for item in ITEMS
         }
         data["armed"]["rifle"]["early"] = armed_samples("rifle", "early")
+        from .ms_model import SABER_PROFILE
+        from .ms_rush import CASES
+        from .ms_rush_scores import SCALES
+
+        sab = assemble(SABER_PROFILE).plant.data["left_hilt"]
+        data["leftHilt"] = sab
+        data["rush"] = {name: rush_samples(name) for name in CASES}
+        data["dashCosts"] = dict(scales=SCALES, rows=read(FOLDER / "armed/rush/crossings.json"))
         data["shieldRig"] = read(FOLDER / "gear/rx78/shield.json")
         data["shield"] = read(FOLDER / "trim" / "guard" / "results.json")["plate"]
     return data

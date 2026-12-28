@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {gearName, massView, makeTracks} from './motion.js'
 import {sha,transforms,makeBlocks,positionBlocks,inflate,archive,directory,bind,handFrames,housing} from './model.js'
 import {labs,firstCase,note,phase as studyPhase,measures,accessories,chart,stops as checkpoints,grazing,trade} from './study.js'
+import {dashRig,rankDashes} from './rush.js'
 import {guardWindow} from './plate.js'
 
 const el=id=>document.getElementById(id)
@@ -14,7 +15,7 @@ const report=(s,err=false)=>{put('status',s);el('status').dataset.error=String(e
 const names={rx78:'高达',zaku:'扎古',ball:'铁球',zeong:'吉翁号',oggo:'食人魔'}
 const fields={old:'原参数',_ms_ports:'仅换主喷口',_ms:'新参数',_ms_cant:'背包预摆',_ms_box:'简化前臂',_ms_free_l:'卸左手',_ms_free_r:'卸右手',_ms_free_lr:'卸双手'}
 Object.assign(fields,{_ms:'初次测绘',instant:'立即点火',swing:'修订 · 0.5 s',visible:'仅测绘口',deploy:'展开后舱',duct:'加导流管',plate:'臂侧挂盾',cover:'全身举盾',branch:'肩甲不随轴扭',holding:'仅左臂举盾',sealed:'举盾关左肩口'})
-const scenes={trim:'修订布局与制动',armed:'持械抛盾',guard:'举盾与配平',gear:'右手装备',turn:'机动中回收',tether:'有线手部回收',ready:'预备姿势',datum:'标定零位',hand:'手部装配',shape:'无推进剂转姿',exit:'60 米变向',impact:'自碰撞恢复',field:'全向加速度'}
+const scenes={trim:'修订布局与制动',armed:'持械抛盾',rush:'抛盾冲刺',guard:'举盾与配平',gear:'右手装备',turn:'机动中回收',tether:'有线手部回收',ready:'预备姿势',datum:'标定零位',hand:'手部装配',shape:'无推进剂转姿',exit:'60 米变向',impact:'自碰撞恢复',field:'全向加速度'}
 const actions={throw:'大力甩盾',gentle:'半速甩盾',keep:'保持锁定',open:'只开锁',standard:'原行程甩盾',early:'早开撞扣'}
 const outletIndex=name=>(name.endsWith('_l')?0:2)+(name.includes('aft')?1:0)
 function shieldTrack(z,brake){
@@ -156,6 +157,10 @@ async function initialize(){
   for(const item of Object.values(data.craft.rx78.latest.armed||{})){
     for(const track of Object.values(item))for(const key of ['q','base','world','plate'])restorePath(track[key])
   }
+  for(const track of Object.values(data.craft.rx78.latest.rush||{})){
+    for(const key of ['q','base','world','plate'])restorePath(track[key])
+    for(const path of track.tracks)restorePath(path)
+  }
   const stage=el('stage'),world=new T.Scene(),hull=new T.Group()
   const camera=new T.OrthographicCamera(-12,12,12,-12,.1,220)
   camera.up.set(0,0,1)
@@ -185,9 +190,11 @@ async function initialize(){
   let preset='',revised=false,built
   const place=accessories(hull)
   const chest=guardWindow(hull)
-  let trails,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
+  let trails,dash,gearProxy,gearItem,perspective='world',strategy='loaded',action='throw',platePose
   const allPaths=()=>mode==='turn'&&perspective==='world'
-  const seconds=()=>mode==='turn'||mode==='armed'
+  const shieldView=()=>mode==='rush'||mode==='armed'
+  const seconds=()=>mode==='turn'||shieldView()
+  const gating=p=>mode==='rush'&&track.t[frame]>=track.summary.gate&&track.summary.closed.includes(p.name)
   const socketView=()=>mode==='turn'&&['l','r'].includes(perspective)
   let current,boxes,skin,source,entry=0,span=22,frame=0,clockRun=0,playing=false,last=0
   let aim=false,track,markers=[],pose,units,chosen,zoomOn=false
@@ -210,10 +217,13 @@ async function initialize(){
       if(key==='oggo'){center=[.5,0,-1.2];span=16.8}
     }
     if(mode==='guard'){center=[0,2,-.1];axis=[1,-.55,.22];span=25.5}
-    if(mode==='armed'){
+    if(shieldView()){
       center=[0,1,-1.1];axis=[1,-.39,.26];span=26
       armShift.set(0,0,0)
       priorAnchor=null
+      if(mode==='rush'){axis=[.54,1,.28];span=31}
+      if(el('framing').value==='nose')axis=[1,.32,-.72]
+      if(el('framing').value==='tail')axis=[-1,.13,-.36]
       if(el('framing').value==='plate'){axis=[.72,1,.34];span=15}
       if(el('framing').value==='front'){axis=[1,0,0];span=13.5}
       if(el('framing').value==='latch'){axis=[1,-.065,.12];span=3.8}
@@ -241,11 +251,11 @@ async function initialize(){
     if(mode==='exit'){center=[0,0,0];span*=1.21}
     zoomOn=false
     controls.target.copy(V(center))
-    camera.position.copy(controls.target).addScaledVector(V(axis).normalize(),span>55?100:55)
+    camera.position.copy(controls.target).addScaledVector(V(axis).normalize(),mode==='rush'?110:span>55?100:55)
     camera.zoom=1
     size()
     controls.update()
-    if(mode==='armed'&&platePose)frameShield()
+    if(shieldView()&&platePose)frameShield()
   }
   function projection(){
     const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),aspect=w/h
@@ -261,6 +271,15 @@ async function initialize(){
     const attached=k==='latch'||k==='front'
     const center=V([0,1,-1.1])
     let shift=k==='plate'?off.sub(center):new T.Vector3(0,k==='both'?distance*.5:0,0)
+    if(mode==='rush'&&!attached){
+      // A post-release plate can move in any direction. Track the recorded
+      // hull translation, with manual orbit and pan retained across frames.
+      const follow=hull.position.clone().add(V([1,0,0]))
+      if(k==='both')follow.lerp(V(platePose.world),.5)
+      if(k==='nose')follow.copy(hull.position)
+      if(k==='tail')follow.copy(hull.position).add(V([-1,0,1]))
+      if(k!=='plate')shift=follow.sub(center)
+    }
     if(attached){
       const latch=k==='latch'
       const p=latch?V(current.shieldRig.pin_m).applyMatrix4(pose.get('fore_l')):V([1.18,0,2.5])
@@ -277,13 +296,17 @@ async function initialize(){
     camera.position.add(delta);controls.target.add(delta)
     const aspect=Math.max(1.02,stage.clientWidth/Math.max(1,stage.clientHeight))
     span=k==='latch'?3.8:k==='front'?13.5:k==='plate'?15:k==='hull'?26:Math.max(26,(24+distance)/aspect,14+distance*.4)
+    if(mode==='rush'&&!attached&&k!=='plate'){
+      const delta=V(platePose.world).sub(hull.position).applyQuaternion(camera.quaternion.clone().invert())
+      span=k==='both'?Math.max(27,(34+Math.abs(delta.x))/aspect,24+Math.abs(delta.y)):k==='nose'?25:k==='tail'?22:Math.max(23,33/aspect)
+    }
     projection()
     controls.update()
   }
   function size(){
     const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight)
     projection()
-    if(mode==='armed'&&platePose)frameShield()
+    if(shieldView()&&platePose)frameShield()
     renderer.setPixelRatio(Math.min(devicePixelRatio,2))
     renderer.setSize(w,h,false)
     draw()
@@ -411,12 +434,13 @@ async function initialize(){
     let status=''
     if(z?.summary.disabled?.includes(p.name))status=finding('故障工况，此阀关闭。',true)
     else if(current.inhibited?.[p.name])status=finding('外观网格遮挡，试验中该口禁用。',true)
+    else if(gating(p))status=finding('按抛盾路径预先关阀，避开盾牌。',true)
     else if(m.rear&&preset!=='deployed')status=finding('后舱收拢，尾流会扫到裙甲，阀门保持关闭。',true)
     else if(m.independent&&z?.lines?.[p.name.at(-1)]){
       status=finding(z.t[frame]>=z.summary.time?'对接完成，机械锁合。':chosen.force>.001?'手部独立供给，正在喷射。':'手部阀门关闭，缆绳只受拉。')
     }else if(z?.summary.braking&&z.t[frame]>=z.summary.end&&z.summary.stop.blocked.includes(p.name)){
       status=finding('制动阶段避开已脱离的盾和小腿，禁用此口。',true)
-    }else if(m.sample_weights&&z?.clear&&(mode==='armed'||p.name.endsWith('_l'))){
+    }else if(m.sample_weights&&z?.clear&&(shieldView()||p.name.endsWith('_l'))){
       const open=z.clear[frame][outletIndex(p.name)]
       status=finding(open?(chosen.force>.001?'肩部排气通畅，正在喷射。':'盾牌已让开，喷口可用。'):'盾牌遮挡，阀门关闭。',!open)
     }else if(grazing(z,frame)&&p.name==='main_l'){
@@ -444,9 +468,12 @@ async function initialize(){
     if(allPaths()){
       hull.position.copy(V(track.world[frame]))
       trails.update(frame)
-    }else if(mode==='armed'&&!el('spin').checked)hull.position.copy(V(track.world[frame]))
+    }else if(shieldView()&&!el('spin').checked){
+      hull.position.copy(V(track.world[frame]))
+      if(mode==='rush')trails.update(frame)
+    }
     else hull.position.set(0,0,0)
-    if(trails)trails.group.visible=allPaths()
+    if(trails)trails.group.visible=allPaths()||(mode==='rush'&&el('framing').value==='both'&&!el('spin').checked)
     if(base&&!socketView()&&(allPaths()||!el('spin').checked))hull.quaternion.set(base[1],base[2],base[3],base[0]).normalize()
     else hull.quaternion.identity()
     pose=transforms(current,q)
@@ -457,16 +484,20 @@ async function initialize(){
     boxes.visible=!activeSkin||style==='overlay'
     positionBlocks(boxes,pose,!!activeSkin,units)
     const pointing=revised?new Map(track.ids.map((j,i)=>[current.ports[j].name,track.gimbal[frame][i]])):null
-    if(activeSkin)skin.rebind(pose,aim?current.cant:0,units,pointing,track?.summary.mounts,gearItem,track?.plate?.[frame])
+    if(activeSkin)skin.rebind(pose,aim?current.cant:0,units,pointing,track?.summary.mounts,gearItem,track?.plate?.[frame],mode==='rush')
     if(gearProxy){
       gearProxy.group.visible=boxes.visible||!skin?.hasGear
       gearProxy.update(pose,!!activeSkin&&skin?.hasGear)
       put('gear-hint',activeSkin&&!skin.hasGear?'该文件缺少装备，叠加测绘代理。':mode==='armed'?(activeSkin&&!skin.hasShield?'文件缺少盾牌，显示力学盒。请选择含 equipment 的文件夹。':('左臂固定 · '+(action==='standard'?'内旋上限 53°':'内旋上限 100°')+' · 机身速度按不含盾的 61.5 吨质心计算，向左为正。')):gearItem.rigid?'假设每件 1.5 吨 · 喷口关闭':'原模型展开测绘 · 未计入惯量')
     }
+    if(dash){
+      const ready=activeSkin&&skin.hasGear&&skin.hasShield
+      put('gear-hint',(ready?'左前臂挂盾':'力学代理')+' · 左手预握刀柄 0.25 t · 右手保留步枪 1.5 t · 亮刃无质量')
+    }
     platePose=place(track,frame,pose,mode==='guard'?current.shield:null,current.shieldRig,activeSkin&&skin.hasShield?style:'mechanics')
     if(platePose){
       frameShield()
-      if(el('framing').value==='front')el('gear-hint').textContent+=' 绿框标出 2.7 × 4.5 米测试窗，覆盖率取护胸保持段。'
+      if(mode==='armed'&&el('framing').value==='front')el('gear-hint').textContent+=' 绿框标出 2.7 × 4.5 米测试窗，覆盖率取护胸保持段。'
       if(el('framing').value==='latch')el('gear-hint').textContent+=' 镜头跟随左前臂，支架留在臂上。锁扣行程按 20 毫米预留。'
       stage.dataset.plate=JSON.stringify(platePose)
     }else delete stage.dataset.plate
@@ -502,9 +533,9 @@ async function initialize(){
       const limit=unit&&(track?.motors||track?.lines)?track.summary.cap:p.limit
       arrow.scale.set(m?1:.55,force>.001&&limit>0?len*(1+Math.sqrt(force*1000/limit)*.8):len,m?1:.55)
       const lit=force>.001
-      const blocked=current.inhibited?.[p.name]||track?.summary.disabled?.includes(p.name)||m?.rear&&preset!=='deployed'||
+      const blocked=gating(p)||current.inhibited?.[p.name]||track?.summary.disabled?.includes(p.name)||m?.rear&&preset!=='deployed'||
         (track?.summary.braking&&track.t[frame]>=track.summary.end&&track.summary.stop.blocked.includes(p.name))||
-        (m?.sample_weights&&track?.clear&&(mode==='armed'||p.name.endsWith('_l'))&&!track.clear[frame][outletIndex(p.name)])
+        (m?.sample_weights&&track?.clear&&(shieldView()||p.name.endsWith('_l'))&&!track.clear[frame][outletIndex(p.name)])
       const hue=grazing(track,frame)&&p.name==='main_l'?'#ff7852':lit?mint:blocked?'#de927a':g.color
       material.color.set(hue)
       arrowMat.color.set(!lit&&chosenNow?'#ffffff':hue)
@@ -515,6 +546,11 @@ async function initialize(){
       }
       holder.traverse(child=>{child.renderOrder=chosenNow?12:1})
     }
+    if(dash){
+      const lit=track.lit[frame]
+      const jets=dash.update(pose,!!activeSkin&&skin.hasGear,boxes.visible,lit,markers)
+      stage.dataset.rush=JSON.stringify({lit,jets,t:track.t[frame],world:hull.position.toArray(),speed:track.speed[frame],distance:track.along[frame]})
+    }else delete stage.dataset.rush
     refreshMeasurements()
     if(zoomOn&&chosen){
       const newAt=chosen.holder.position.clone().applyQuaternion(hull.quaternion).add(hull.position)
@@ -556,10 +592,14 @@ async function initialize(){
     stop();frame=0
     track=revised?current[mode][preset]:current.series[mode==='hand'?assembly:mode]
     dispose(trails?.group);trails=null
+    dispose(dash?.group);dash=null
     dispose(gearProxy?.group);gearProxy=null;gearItem=null
     el('route-options').hidden=mode!=='turn'
-    el('gear-options').hidden=!['gear','armed'].includes(mode)
-    el('action').hidden=el('framing').hidden=mode!=='armed'
+    el('gear-options').hidden=mode!=='gear'&&!shieldView()
+    el('action').hidden=mode!=='armed'
+    el('framing').hidden=!shieldView()
+    el('framing').querySelector('[value="front"]').hidden=mode==='rush'
+    for(const id of ['nose','tail'])el('framing').querySelector('[value="'+id+'"]').hidden=mode!=='rush'
     el('brake-label').hidden=true
     if(mode==='turn'){
       trails=makeTracks(track)
@@ -573,12 +613,17 @@ async function initialize(){
       })
       el('paths').hidden=!allPaths()
     }
-    if(mode==='gear'||mode==='armed'){
-      gearItem=current.equipment.items[preset]
+    if(mode==='gear'||shieldView()){
+      gearItem=current.equipment.items[mode==='rush'?'rifle':preset]
       gearProxy=massView(gearItem)
       hull.add(gearProxy.group)
-      el('strategy').hidden=!gearItem.rigid||mode==='armed'
-      if(mode==='armed'){
+      el('strategy').hidden=!gearItem.rigid||shieldView()
+      if(mode==='rush'){
+        dash=dashRig(current.leftHilt)
+        hull.add(dash.group)
+        trails=makeTracks(track)
+        world.add(trails.group)
+      }else if(mode==='armed'){
         if(!Object.hasOwn(track,action))action='throw'
         const available=Object.fromEntries(Object.entries(actions).filter(([k])=>Object.hasOwn(track,k)))
         const full=track[action]
@@ -611,7 +656,7 @@ async function initialize(){
     el('spin-label').hidden=!track||still||allPaths()||socketView()
     el('cant-label').hidden=!current.cant||!!track
     if(!track||still)return
-    el('time').step=mode==='armed'?.001:mode==='turn'?.01:1
+    el('time').step=shieldView()?.001:mode==='turn'?.01:1
     el('time').max=seconds()?track.t.at(-1):track.t.length-1
     el('time').value=0
     const t=track.summary.time
@@ -636,7 +681,7 @@ async function initialize(){
     revised=!!labs[mode]
     const measured=revised||mode==='ready'||mode==='datum'
     current=measured?{...root,...root.latest}:root
-    if(mode==='guard'||mode==='armed'){
+    if(mode==='guard'||shieldView()){
       current.joints=current.arm
       current.pose=[...root.pose.slice(0,4),0,...root.pose.slice(4)]
       const mounts=mode==='guard'&&current.guard[preset]?.summary.mounts
@@ -662,6 +707,8 @@ async function initialize(){
         if(t)setFrame(timeTo(t))
       })
     }
+    el('dash-compare').hidden=mode!=='rush'
+    if(mode==='rush')rankDashes(current.dashCosts,labs.rush,preset,(id,t)=>{preset=id;view();setFrame(timeTo(t))})
     el('trade').hidden=mode!=='tether'
     if(mode==='tether')trade(current.trade,preset,id=>{preset=id;view()})
     sphere.visible=field;hull.visible=!field;el('fit').hidden=true
@@ -675,7 +722,7 @@ async function initialize(){
       el('legend').innerHTML=legend([['#ffffff','选取方向']])
     }else{
       const visible=current.marks
-      const preferred=mode==='guard'?'shoulder_fore_l':['tether','turn'].includes(mode)?'hand_1_l':preset==='deployed'?'back_l':({rx78:'shoulder_fore_l',zaku:'main_l',zeong:'chest_l',oggo:'barrel_top_r',ball:'crown_fore'})[key]
+      const preferred=mode==='rush'?'main_l':mode==='guard'?'shoulder_fore_l':['tether','turn'].includes(mode)?'hand_1_l':preset==='deployed'?'back_l':({rx78:'shoulder_fore_l',zaku:'main_l',zeong:'chest_l',oggo:'barrel_top_r',ball:'crown_fore'})[key]
       const pref=revised?visible.find(m=>m.name===preferred):assembly==='free_lr_power'?visible.find(m=>m.name==='hand_4_l'):
         hand?visible.find(m=>m.independent&&(assembly!=='free_r'||m.name.endsWith('_r'))):visible[0]
       if(reset||!visible.some(p=>p.name===selection))selection=(pref||visible[0]).name
@@ -702,7 +749,7 @@ async function initialize(){
         [amber,'喷口 · 排气方向'],
         ...(key==='ball'?[[blue,'候选辅助口']]:[]),
         ...(key==='zeong'?[[gold,'手部矩形口']]:[]),
-        ...(measured&&(mode==='armed'||mode==='guard'||key==='ball'||key==='oggo'||(key==='zeong'&&preset!=='deployed'))?[['#de927a','遮挡关阀']]:[]),
+        ...(measured&&(shieldView()||mode==='guard'||key==='ball'||key==='oggo'||(key==='zeong'&&preset!=='deployed'))?[['#de927a','遮挡关阀']]:[]),
         ...(mode==='tether'?[['#96dbe7','缆绳 · 高张力转黄']]:[]),
         ...(track&&track.u?[[mint,'正在喷射']]:[])
       ])
@@ -714,11 +761,13 @@ async function initialize(){
     if(field)updateField();else updatePose()
   }
   function navigate(){
-    const visible=Object.fromEntries(Object.entries(scenes).filter(([k])=>['guard','armed'].includes(k)?key==='rx78':k==='gear'?['rx78','zaku'].includes(key):['hand','tether','turn'].includes(k)?key==='zeong':true))
+    const visible=Object.fromEntries(Object.entries(scenes).filter(([k])=>['guard','armed','rush'].includes(k)?key==='rx78':k==='gear'?['rx78','zaku'].includes(key):['hand','tether','turn'].includes(k)?key==='zeong':true))
     if(!visible[mode])mode='trim'
     choices('scenes',visible,mode,k=>{
+      if(k==='rush')el('framing').value='hull'
+      else if(k==='armed'&&mode==='rush')el('framing').value='both'
       mode=k;assembly='mounted';preset=''
-      if(k==='hand'||k==='exit'||labs[k])el('show').checked=!['turn','gear','armed'].includes(k)
+      if(k==='hand'||k==='exit'||labs[k])el('show').checked=!['turn','gear','armed','rush'].includes(k)
       view()
     })
   }
@@ -729,7 +778,7 @@ async function initialize(){
     key=k;current=data.craft[k];assembly='mounted'
     config='swing'
     el('cant').checked=false
-    el('show').checked=!['turn','gear','armed'].includes(mode)
+    el('show').checked=!['turn','gear','armed','rush'].includes(mode)
     dispose(skin?.group)
     skin=null
     markChoice('vehicles',k)
@@ -776,7 +825,10 @@ async function initialize(){
     const out=el('fit')
     out.hidden=false
     try{
-      const {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError,plateCount,platePeak,socketError}=skin.check(markers,pose,units)
+      const {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError,plateCount,platePeak,socketError,hiltCount,hiltPeak,leftGrip}=skin.check(markers,pose,units)
+      out.dataset.hiltCount=String(hiltCount)
+      out.dataset.hiltPeak=String(hiltPeak)
+      out.dataset.leftGrip=String(leftGrip)
       out.dataset.plateCount=String(plateCount)
       out.dataset.platePeak=String(platePeak)
       out.dataset.socketError=String(socketError)
@@ -792,6 +844,7 @@ async function initialize(){
       out.textContent='核对 '+count+' 个网格顶点，最大几何残差 '+fixed(peak*1000,3)+' 毫米。'+(handCount?'手部 '+handCount+' 个角点的最大残差 '+fixed(handPeak*1000,3)+' 毫米。':'')
       if(shoulderCount)out.textContent+='肩甲 '+shoulderCount+' 个喷口中心最大残差 '+fixed(shoulderPeak*1000,3)+' 毫米。'
       if(gearItem)out.textContent+='右手挂点误差 '+fixed(gripError*1000,3)+' 毫米。'+(gearCount?'装备 '+gearCount+' 个测点最大残差 '+fixed(gearPeak*1000,3)+' 毫米。':'未载入装备外观。')
+      if(hiltCount)out.textContent+='左手挂点误差 '+fixed(leftGrip*1000,3)+' 毫米，刀柄 '+hiltCount+' 个测点最大残差 '+fixed(hiltPeak*1000,3)+' 毫米。'
       if(plateCount)out.textContent+='盾牌 '+plateCount+' 个测点最大残差 '+fixed(platePeak*1000,3)+' 毫米，左臂插座残差 '+fixed(socketError*1000,3)+' 毫米。'
       if(platePose)out.textContent+=platePose.free?'已开锁，盾中心距随臂挂载位置 '+fixed(platePose.error,3)+' 米。':'左臂挂盾中心误差 '+fixed(platePose.error*1000,4)+' 毫米。'
       if(roundness)out.textContent+='桶身及端口另按平面拟合复核中心，原口缘偏离圆周最多 '+fixed(roundness*1000,3)+' 毫米。'
@@ -853,7 +906,9 @@ async function initialize(){
   if(Object.hasOwn(scenes,params.get('view')))mode=params.get('view')
   if(params.has('case'))preset=params.get('case')
   if(Object.hasOwn(actions,params.get('action')))action=params.get('action')
-  if(['hull','plate','latch','front'].includes(params.get('camera')))el('framing').value=params.get('camera')
+  if(['hull','plate','latch','front','both'].includes(params.get('camera'))||
+    mode==='rush'&&['nose','tail'].includes(params.get('camera')))el('framing').value=params.get('camera')
+  if(mode==='rush'&&(!params.has('camera')||params.get('camera')==='front'))el('framing').value='hull'
   el('brake').checked=params.get('brake')==='1'
   if(['force','drive','bend'].includes(params.get('metric')))el('metric').value=params.get('metric')
   if(['l','r','follow'].includes(params.get('camera')))perspective=params.get('camera')

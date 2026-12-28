@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js'
 
 const V = a => new T.Vector3(...a)
 const translate = a => new T.Matrix4().makeTranslation(...a)
@@ -230,7 +231,8 @@ export async function bind(k,data,source){
   }
   const eq=data.latest.equipment
   const parts=new Map()
-  let accessory,selected=null
+  let accessory,selected=null,handle,holding=false
+  const leftParts=new Map(), left=data.latest.leftHilt
   if(eq){
     const node=byId.get(eq.wrist)
     if(!node||node.parent!==byId.get(eq.elbow)||byId.get(eq.socket)?.parent!==node)throw Error("手腕和挂点层级有变化")
@@ -249,6 +251,21 @@ export async function bind(k,data,source){
       })
       for(const meta of Object.values(eq.items)){
         if(!accessory.children.some(child=>child.name===meta.root))throw Error('未找到装备组 '+meta.root)
+      }
+      if(left){
+        // Copy only the rigid hilt. The rifle's group keeps its own wrist transform.
+        const root=accessory.children.find(o=>o.name===eq.items.hilt.root)
+        const ids=[]
+        root.traverse(o=>{
+          if(!o.isMesh)return
+          const tag=equipment.parser.associations.get(o)
+          ids.push(tag.meshes+'-'+tag.primitives)
+        })
+        handle=new T.Group()
+        handle.matrixAutoUpdate=false
+        handle.visible=false
+        handle.add(cloneSkeleton(root))
+        handle.traverse(o=>{if(o.isMesh)leftParts.set(ids.shift(),o)})
       }
     }
   }
@@ -276,12 +293,24 @@ export async function bind(k,data,source){
     referencePlate=mul(translate(plate.mount_to_center_m.map(x=>-x)),scale,translate(plate.origin.map(x=>-x)))
   }
   const gearPose=(pose,item)=>mul(pose.get('fore_r'),dockTransform({rotation:item.axis,translation_m:item.held_m}))
+  const leftPose=pose=>mul(pose.get('fore_l'),dockTransform({rotation:left.axis,translation_m:left.held_m}))
+  function bindItem(parent,mount,item){
+    const u=item.scale
+    const scale=new T.Matrix4().set(0,0,u,0, u,0,0,0, 0,u,0,0, 0,0,0,1)
+    parent.matrix.copy(mul(group.matrix.clone().invert(),mount,scale,translate(item.origin.map(v=>-v))))
+    parent.matrixWorldNeedsUpdate=true
+  }
   function depth(node){let n=0;while(node.parent){node=node.parent;n++}return n}
   binds.sort((a,b)=>depth(a.node)-depth(b.node))
   // The matrices here are rest-to-measured transformations, in body
   // coordinates. Rig nodes without a measured pivot inherit their parent.
-  const rebind=(pose,cant,hands,pointing,mounts,item,flight)=>{
+  const rebind=(pose,cant,hands,pointing,mounts,item,flight,saber=false)=>{
     selected=item
+    holding=saber
+    if(handle){
+      handle.visible=holding
+      if(holding)bindItem(handle,leftPose(pose),eq.items.hilt)
+    }
     livePlate=null
     if(shield){
       shield.visible=!!flight
@@ -294,11 +323,8 @@ export async function bind(k,data,source){
     if(accessory){
       accessory.visible=!!item
       if(item){
-        const u=item.scale
-        const scale=new T.Matrix4().set(0,0,u,0, u,0,0,0, 0,u,0,0, 0,0,0,1)
         for(const child of accessory.children)child.visible=child.name===item.root
-        accessory.matrix.copy(mul(group.matrix.clone().invert(),gearPose(pose,item),scale,translate(item.origin.map(v=>-v))))
-        accessory.matrixWorldNeedsUpdate=true
+        bindItem(accessory,gearPose(pose,item),item)
       }
     }
     for(const [s,list] of Object.entries(modules))for(const mesh of list)mesh.visible=hands[s].visible
@@ -328,6 +354,7 @@ export async function bind(k,data,source){
   })
   // Add the independent asset after collecting body vertex indices.
   if(accessory)group.add(accessory)
+  if(handle)group.add(handle)
   if(shield)group.add(shield)
   function check(markers,pose,hands){
     const fromWorld=group.parent.matrixWorld.clone().invert()
@@ -396,6 +423,21 @@ export async function bind(k,data,source){
       peak=Math.max(peak,gripError,gearPeak)
       count+=gearCount
     }
+    let hiltCount=0,hiltPeak=0,leftGrip=0
+    if(holding){
+      const mount=leftPose(pose)
+      const palm=new T.Vector3().setFromMatrixPosition(byId.get(left.socket).matrixWorld).applyMatrix4(fromWorld)
+      leftGrip=palm.distanceTo(new T.Vector3().setFromMatrixPosition(mount))
+      if(handle)for(const [i,j,id,x,y,z] of eq.items.hilt.samples){
+        const surface=leftParts.get(i+'-'+j)
+        if(!surface||!surface.visible)throw Error('未找到左手刀柄的测点')
+        const vertex=surface.getVertexPosition(id,new T.Vector3()).applyMatrix4(surface.matrixWorld).applyMatrix4(fromWorld)
+        hiltPeak=Math.max(hiltPeak,vertex.distanceTo(new T.Vector3(x,y,z).applyMatrix4(mount)))
+        hiltCount++
+      }
+      peak=Math.max(peak,hiltPeak,leftGrip)
+      count+=hiltCount
+    }
     let plateCount=0,platePeak=0,socketError=0
     if(livePlate){
       const sensor=new T.Vector3().setFromMatrixPosition(byId.get(plate.socket).matrixWorld).applyMatrix4(fromWorld)
@@ -410,7 +452,7 @@ export async function bind(k,data,source){
       peak=Math.max(peak,socketError,platePeak)
       count+=plateCount
     }
-    return {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError,plateCount,platePeak,socketError}
+    return {count,peak,handPeak,handCount,shoulderPeak,shoulderCount,roundness,gearCount,gearPeak,gripError,plateCount,platePeak,socketError,hiltCount,hiltPeak,leftGrip}
   }
   return {group,rebind,check,hasGear:!!accessory,hasShield:!!shield}
 }
