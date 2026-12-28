@@ -1,5 +1,11 @@
 # AMBAC 空间与低重力机动实验
 
+## 五机研究总览
+
+[研究索引与复核命令](results/film/README.md) · [34 页中文报告](results/film/report.pdf) · [单文件网页版](results/film/report.html) · [本地成片](results/film/AMBAC.mp4) · [外挂字幕](results/film/AMBAC.srt) · [剪辑工程](results/film/edit/AMBAC.mlt)
+
+影片长 26 分 09 秒。第 4 章比较五种机体的转姿与全向加速度，第 9 章分析双足蹬地、空中调姿、喷口辅助减速和着陆，第 10、11 章讨论有线回收与装备变化。总报告统一采用假设比冲 2,000 秒，早期专项记录保留各自原始口径。成片和工程分轨保留在本机。
+
 此私有仓库备份源代码、轻量训练权重、测试和用户提供的[五机与装备](assets/test-MS-models)。23 个解压文件包括五机外观、骨架、动作、高达与扎古的武器，以及[高达盾牌](assets/test-MS-models/equipment/RX-78-2-shield.glb)。盾牌文件加了 `-shield` 后缀，内容未改。旧外观模型、预载页、早期报告和完整轨迹留在本机。
 
 从仓库根目录执行 `sha256sum -c assets/test-MS-models.sha256` 可核对输入。配好 `requirements-twin.txt` 后，运行 `python -m ambac.twin.ms_scan assets/test-MS-models --check` 复核五机标定。
