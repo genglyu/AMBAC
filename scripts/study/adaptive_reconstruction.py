@@ -109,6 +109,8 @@ def audit(entry, *, memory, adviser=None):
     report = read(folder / "adaptation.json")
     plan = read(folder / "forecast.json")
     feedback = read(folder / "feedback.json")
+    if result.previews != [s["preview"] for s in feedback if "preview" in s]:
+        raise ValueError("Different short-horizon optical correction")
     log = folder / "weftlark.jsonl.gz"
     estimate = {k: v for k, v in report["estimate"].items() if k != "fit_ms"}
     if (

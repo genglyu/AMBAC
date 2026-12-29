@@ -159,6 +159,7 @@ class AdaptiveSession(Session):
             self.behavior["skill"]["sources"].update(
                 sources(
                     "adaptive/path.py",
+                    "adaptive/preview.py",
                     "adaptive/deform.py",
                     "spline_clock.py",
                     "../pace.py",
@@ -625,7 +626,11 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
                 choice,
                 force=None if reference else force,
             )
+        started = perf_counter()
         command = controller.action(i, state)
+        if getattr(controller, "last_review", None) is not None:
+            feedback[-1]["preview_ms"] = 1000 * (perf_counter() - started)
+            feedback[-1]["preview"] = controller.last_review
         if reference:
             u = command
         else:

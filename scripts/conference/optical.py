@@ -27,9 +27,9 @@ from scripts.conference.media import OUT, ROOT, read
 from scripts.study.adaptive_reconstruction import audit
 
 SEED = 20271123
-SUITES = ("trim", "panel", "novel", "directions", "cargo", "solo", "blind")
+SUITES = ("trim", "panel", "novel", "directions", "cargo", "solo", "blind", "fresh")
 STROKES = OUT / "data/strokes.json"
-FRESH = {"solo": 20271230, "blind": 20271231}
+FRESH = {"solo": 20271230, "blind": 20271231, "fresh": 20280110}
 BOOK = OUT / "data/shapes.json"
 NOISE = ROOT / "examples/weftlark/sensors.json"
 SOURCES = (
@@ -37,6 +37,7 @@ SOURCES = (
     "adviser",
     "path",
     "deform",
+    "preview",
     "rehearse",
     "policy",
     "body",
@@ -51,10 +52,25 @@ SOURCES = (
 def guide(mode):
     if mode == "local":
         return None
-    if mode not in ("frozen", "repair", "unguarded", "sparse", "practice"):
+    if mode not in (
+        "frozen",
+        "repair",
+        "unguarded",
+        "sparse",
+        "practice",
+        "anticipate",
+        "angle",
+        "predict",
+    ):
         raise ValueError("Unknown comparison")
     return replace(
-        PathBook.read(BOOK, deform=mode != "frozen", strokes=STROKES if mode == "practice" else None),
+        PathBook.read(
+            BOOK,
+            deform=mode != "frozen",
+            strokes=STROKES if mode in ("practice", "anticipate", "angle") else None,
+            anticipate=mode in ("anticipate", "angle", "predict"),
+            keep_inertia=mode == "angle",
+        ),
         protect=mode != "unguarded",
         dense=mode not in ("sparse", "unguarded"),
         travel=mode not in ("sparse", "unguarded"),
@@ -67,7 +83,24 @@ def scenarios(suite):
     turn = DIRECTIONS[8]
     for k in ORDER:
         vehicle = k + FLIGHT[k][0]
-        if suite == "solo":
+        if suite == "fresh":
+            if k not in ("oggo", "zeong", "ball"):
+                continue
+            for side in ("left_arm", "right_arm", "loaded"):
+                for _ in range(16 if side == "loaded" else 32):
+                    u = rng.normal(size=3)
+                    if side == "loaded":
+                        scene = dict(
+                            limbs={"left_arm": "missing"},
+                            attachment=dict(kind="rigid", mass_kg=float(rng.uniform(200, 2800))),
+                        )
+                    else:
+                        scene = dict(
+                            limbs={side: "missing"},
+                            loss=dict(body="hull", fraction=float(rng.uniform(0.04, 0.19))),
+                        )
+                    yield k, vehicle, int(rng.integers(2**30)), u / np.linalg.norm(u), side, scene
+        elif suite == "solo":
             if k not in ("oggo", "zeong", "ball"):
                 continue
             for side in ("left_arm", "right_arm"):
@@ -139,10 +172,12 @@ def scenarios(suite):
 def tasks(suite):
     noise = read(NOISE)
     modes = {
-        "trim": ("unguarded", "sparse", "repair"),
-        "solo": ("repair", "practice"),
-        "blind": ("local", "frozen", "repair", "practice"),
-    }.get(suite, ("local", "frozen", "sparse", "repair", "practice"))
+        "trim": ("unguarded", "sparse", "repair", "predict"),
+        "solo": ("repair", "practice", "angle", "anticipate"),
+        "cargo": ("local", "frozen", "sparse", "repair", "practice", "predict", "anticipate"),
+        "blind": ("local", "frozen", "repair", "practice", "angle", "anticipate"),
+        "fresh": ("practice", "angle", "anticipate"),
+    }.get(suite, ("local", "frozen", "sparse", "repair", "practice", "anticipate"))
     for i, (k, vehicle, seed, direction, family, scene) in enumerate(scenarios(suite)):
         job = dict(state=dict(vehicle=vehicle), goal=dict(relative_rotvec_deg=(30 * direction).tolist()))
         for step in (5000, 2500):
@@ -197,6 +232,9 @@ def complete(trial):
     a = report["estimate"]
     return dict(
         survey=digest(trial.observations),
+        previews=[
+            r["preview"] | dict(wall_ms=r["preview_ms"]) for r in trial.feedback if "preview" in r
+        ],
         part=a["part"],
         missing=a["missing"],
         inferred_loss=a["loss_fraction"],

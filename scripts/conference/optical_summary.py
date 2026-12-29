@@ -136,6 +136,10 @@ def report(name, record):
     pairs = cases(name, record)
     modes = sorted({p[0]["mode"] for p in pairs})
     contrasts = (
+        ("repair", "predict"),
+        ("practice", "angle"),
+        ("angle", "anticipate"),
+        ("practice", "anticipate"),
         ("local", "frozen"),
         ("frozen", "repair"),
         ("unguarded", "sparse"),

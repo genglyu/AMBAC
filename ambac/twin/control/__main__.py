@@ -51,6 +51,14 @@ def main():
         )
         command.add_argument("--fixed-shape", action="store_true", help="Ablation with no shape repair")
         command.add_argument(
+            "--anticipate",
+            action="store_true",
+            help="Refit floating mass and distribute residuals before terminal trim",
+        )
+        command.add_argument(
+            "--keep-inertia", action="store_true", help="Ablate first-moment refitting in --anticipate"
+        )
+        command.add_argument(
             "--strokes", type=Path, help="Optional sensor-indexed periodic arm proposals"
         )
         method.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
@@ -106,9 +114,20 @@ def main():
         if getattr(args, "paths", None):
             from .adaptive.path import PathBook
 
-            adviser = PathBook.read(args.paths, deform=not args.fixed_shape, strokes=args.strokes)
-        elif getattr(args, "fixed_shape", False) or getattr(args, "strokes", None):
-            raise ValueError("Use --fixed-shape and --strokes only with --paths")
+            adviser = PathBook.read(
+                args.paths,
+                deform=not args.fixed_shape,
+                strokes=args.strokes,
+                anticipate=args.anticipate,
+                keep_inertia=args.keep_inertia,
+            )
+        elif (
+            getattr(args, "fixed_shape", False)
+            or getattr(args, "strokes", None)
+            or getattr(args, "anticipate", False)
+            or getattr(args, "keep_inertia", False)
+        ):
+            raise ValueError("Use --fixed-shape, --anticipate and --strokes only with --paths")
         if getattr(args, "adviser", None):
             from .adaptive.adviser import Adviser
 

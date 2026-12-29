@@ -151,6 +151,7 @@ class Reconstruction:
     final_estimate: dict
     excitation: dict | None
     adviser: dict | None
+    previews: list
 
     def phase(self, offset):
         if offset < NPROBE:
@@ -169,6 +170,7 @@ class Reconstruction:
             strategy=self.selected,
             excitation=self.excitation,
             adviser=self.adviser,
+            previews=self.previews,
             completed_with=self.phase(len(self.arrays["at_ns"]) - 1),
             replans=[r | {"predictions": list(r["predictions"])} for r in self.replans],
             predictions=list(self.predictions),
@@ -237,6 +239,7 @@ def derive(
     proposals = list(table)
     times = [round(p.picture.t * NS) for p in pulses]
     poses, velocities, errors = [], [], []
+    previews = []
     i = 0
     for offset, row in enumerate(raw["feedback"]):
         checked(row, ("frames", "accel_m_s2"), "feedback")
@@ -289,6 +292,8 @@ def derive(
             servo = controller_for(body, state, target, choice, force=None if reference else force)
         command = np.zeros(nominal.n)
         command[slice(None) if reference else ix] = servo.action(i, state)
+        if getattr(servo, "last_review", None) is not None:
+            previews.append(servo.last_review)
         if not np.isfinite(command).all() or np.any(abs(command) > nominal.effort):
             raise InsufficientEvidence("Invalid feedback torque")
         previous = command[ix]
@@ -314,4 +319,5 @@ def derive(
         contact_parameters(tracker.body),
         excitation,
         info,
+        previews,
     )

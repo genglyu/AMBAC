@@ -23,6 +23,7 @@ from .body import PERIOD, STEP
 from .deform import TrimClearance, correct
 from .identify import InsufficientEvidence
 from .policy import Feedback, Strategy, attitude, inertial_projection
+from .preview import Preview, driver
 
 # This is the supplementary survey-and-shape grant in 40 ms ticks.
 MAX_TICKS = 2250
@@ -70,6 +71,8 @@ class Motion:
     protect: bool = True
     dense: bool = True
     trim: int = TRIM
+    anticipate: bool = False
+    keep_inertia: bool = False
 
     @property
     def ticks(self):
@@ -88,6 +91,9 @@ class Motion:
             dense=self.dense,
             trim=self.trim,
         )
+        if self.anticipate:
+            ref["anticipate"] = True
+            ref["keep_inertia"] = self.keep_inertia
         return f"shape.{self.count}.{digest(ref)[:16]}"
 
     def slower(self, state):
@@ -120,8 +126,11 @@ class PathFeedback:
         self.q, self.v = choice.track(state.q[7:])
         self.servo = None
         self.guard = TrimClearance(body)
+        self.preview = Preview(body) if choice.anticipate else None
+        self.last_review = None
 
     def action(self, i, state):
+        self.last_review = None
         n = self.choice.count
         if i >= n:
             if self.servo is None:
@@ -136,11 +145,9 @@ class PathFeedback:
                 # the gate nor the verifier modifies accepted motor values.
                 return proposed / max(1.0, float(np.max(abs(proposed) / self.body.effort)) / 0.96)
             return proposed
-        ddq = (self.v[i + 1] - self.v[i]) / PERIOD
-        ddq += 18 * (self.v[i] - state.v[6:]) + 100 * (self.q[i] - state.q[7:])
-        matrix, bias = self.body.dynamics(state)
-        dv = np.linalg.solve(matrix[:6, :6], bias[:6] - matrix[:6, 6:] @ ddq)
-        return matrix[6:, 6:] @ ddq + matrix[6:, :6] @ dv - bias[6:]
+        if self.preview is not None:
+            self.last_review = self.preview.schedule(self, i, state)
+        return driver(self.body, state, self.q[i], self.v[i], self.v[i + 1])
 
 
 def feedback(body, state, goal, choice, *, force):
@@ -244,9 +251,15 @@ class PathBook:
     strokes: tuple = ()
     practice: str | None = None
     travel: bool = True
+    anticipate: bool = False
+    keep_inertia: bool = False
 
     @classmethod
-    def read(cls, source, *, deform=True, strokes=None):
+    def read(cls, source, *, deform=True, strokes=None, anticipate=False, keep_inertia=False):
+        if type(keep_inertia) is not bool or (keep_inertia and not anticipate):
+            raise ValueError("Keeping the survey inertia requires anticipation")
+        if type(anticipate) is not bool or (anticipate and not deform):
+            raise ValueError("Anticipation requires shape repair")
         raw = json.loads(Path(source).read_text())
         if (
             not isinstance(raw, dict)
@@ -289,7 +302,15 @@ class PathBook:
         if len(candidates) != len(entries):
             raise ValueError("Unrecognized shape entries")
         practice, identity = read_strokes(strokes) if strokes else ((), None)
-        return cls(tuple(entries), digest(raw), deform, strokes=practice, practice=identity)
+        return cls(
+            tuple(entries),
+            digest(raw),
+            deform,
+            strokes=practice,
+            practice=identity,
+            anticipate=anticipate,
+            keep_inertia=keep_inertia,
+        )
 
     def record(self):
         return dict(
@@ -301,6 +322,7 @@ class PathBook:
             trim_clearance=self.protect,
             dense=self.dense,
             version=VERSION,
+            **({"anticipate": True, "keep_inertia": self.keep_inertia} if self.anticipate else {}),
         )
 
     def suggest(self, estimate, state, target, force, turn):
@@ -351,7 +373,15 @@ class PathBook:
         # The survey itself, one passive handover and the complete trim must fit.
         if (round(state.t / PERIOD) + 1 + count + TRIM + DAMP) > MAX_TICKS:
             return None, original | dict(skipped="outside_grant")
-        motion = Motion(frozen(offsets, offsets.shape), clock, count, self.protect, self.dense)
+        motion = Motion(
+            frozen(offsets, offsets.shape),
+            clock,
+            count,
+            self.protect,
+            self.dense,
+            anticipate=self.anticipate,
+            keep_inertia=self.keep_inertia,
+        )
         return motion, original | dict(
             candidate=motion.name,
             corrections=history,

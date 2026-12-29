@@ -58,7 +58,17 @@ def test_reconstruct_complete_panels(name):
 
 
 def test_unknown_and_rejected_after_execution_remain_distinct():
-    assert sum(s["runs"] for s in BASE.values()) == 4224
+    assert sum(s["runs"] for s in BASE.values()) == 7428
+    assert (
+        sum(
+            f["tasks"] * 2
+            for name, s in BASE.items()
+            if name != "fresh"
+            for mode, f in s["factors"].items()
+            if mode not in ("angle", "predict", "anticipate")
+        )
+        == 4224
+    )
     solo = BASE["solo"]["factors"]
     for mode, expected in [("repair", (10, 10, 0, 146)), ("practice", (115, 38, 2, 39))]:
         assert tuple(solo[mode][k] for k in ("success", "within_18s", "failure", "unknown")) == expected
@@ -66,6 +76,42 @@ def test_unknown_and_rejected_after_execution_remain_distinct():
         both=63, left=1, right=8, neither=8
     )
     assert BASE["blind"]["factors"]["practice"]["failure"] == 1
+
+
+def test_new_directions_are_paired_and_conditioned_on_completion():
+    panel = BASE["fresh"]
+    assert panel["comparisons"]["practice-anticipate"]["passed"] == dict(
+        both=138, left=0, right=13, neither=89
+    )
+    assert panel["comparisons"]["angle-anticipate"]["timely"] == dict(
+        both=40, left=0, right=0, neither=200
+    )
+    assert panel["factors"]["practice"]["failure"] == 4
+    assert panel["factors"]["anticipate"]["failure"] == 0
+    fine = {(r["case"], r["mode"]): r for r in read_record("fresh")["results"] if r["step_us"] == 2500}
+    pairs = [
+        (fine[i, "angle"], fine[i, "anticipate"])
+        for i in range(240)
+        if fine[i, "anticipate"]["outcome"] == "success"
+    ]
+    assert len(pairs) == 151
+    assert sum(a["at_trim_deg"] > b["at_trim_deg"] for a, b in pairs) == 146
+    for a, b in pairs:
+        assert a["survey"] == b["survey"]
+        assert len(a["previews"]) == len(b["previews"]) == 4
+        assert all(not x["delta_kg"] for x in a["previews"])
+        assert b["previews"][-1]["delta_kg"]
+
+
+def test_a_better_terminal_angle_can_still_cost_clearance():
+    records = read_record("cargo")["results"]
+    for step in (2500, 5000):
+        case = {r["mode"]: r for r in records if r["case"] == 27 and r["step_us"] == step}
+        before, after = case["practice"], case["anticipate"]
+        assert before["outcome"] == "success" and after["outcome"] == "failure"
+        assert before["at_trim_deg"] > after["at_trim_deg"]
+        assert "constraints.registered_boxes" in after["failed"]
+        assert after["measurements"]["box_gap_capped_m"] < -0.004
 
 
 def test_two_millisecond_intersection_is_not_pooled_away():
