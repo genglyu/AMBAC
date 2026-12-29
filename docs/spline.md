@@ -93,3 +93,19 @@ python -m scripts.conference.authority "$out/authority.json"
 ```
 
 跨机器比较时请分别核对构型、种子、求解过程、通过状态和数值误差。浮点实现、优化器停止点、运行编号或性能计时不同都会影响文件摘要。
+
+## 逐段动量与旋转积分的交叉检验
+
+使用开发方向 08 上的 [5 条自由末姿路径](../results/conference/data/shapes.json) 和 [5 条复位路径](../results/conference/data/closed.json)。[逐项结果](../results/conference/data/crosscheck.json)记录每台机体的机身与总质量、分段自转与轨道项、初始角速度映射、全程 17 个相位样本上的最大矩阵差，以及不同积分规则的终姿角差。各项使用同一个模型和运动学数据。
+
+1. 从每段主惯量、质心雅可比和质心位置加总，另用质量矩阵消去机身原点的平移。在 170 个构型上，最大相对矩阵差小于 `3.14e-16`。
+2. 从完整的六维基座方程取速率，用 DOP853 在每段样条内积分四元数。相对容差由 `2e-11` 收紧至 `2e-13`，最大终姿变化小于 `6.04e-9°`。每段分为 100 个等宽小区间，两个小区间合成一个旋转步。对上述参照，直接累加三维角增量、按时序逐段相乘和另加局部叉积修正的最大误差分别约为 4.243°、`3.244e-4°` 和 `2.459e-7°`。
+3. 各路径偏移量乘 0.72，逐条用 16 个高斯向量归一化，检查非零误差下的目标残差导数。种子为 20280720 至 20280729。中心差分步长 `1e-4` 和 `1e-5` 弧度各 160 项，差向量最大二范数均小于 `1.95e-7`。仅测试形状映射，不能据此推定无碰撞、关节跟踪或停稳。
+
+从 AMBAC 仓库运行。第二条命令复算 `crosscheck.json`，工作副本可用 `--data` 指向另存的 `shapes.json` 和 `closed.json` 所在目录。
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m scripts.conference.crosscheck
+python -m pytest -q tests/test_conference_crosscheck.py
+```
