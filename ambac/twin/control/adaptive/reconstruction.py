@@ -14,7 +14,7 @@ from ..gate import digest, series_digest
 from ..model import vector
 from ..session import NS
 from .body import PERIOD, STEP, calibrated
-from .execution import nominal_state, parse, public_profile, valid_feedback
+from .execution import contact_parameters, nominal_state, parse, public_profile, revise, valid_feedback
 from .experience import prior, read, recommend
 from .identify import NPROBE, InsufficientEvidence, excite_contact, identify, probes
 from .load_track import MomentumObserver
@@ -135,13 +135,26 @@ class Reconstruction:
     predictions: dict
     estimate: dict
     reviews: list
+    replans: list
+    final_estimate: dict
+
+    def phase(self, offset):
+        if offset < NPROBE:
+            return "probe"
+        for review in reversed(self.replans):
+            if offset >= review["proposal_offset"]:
+                return review["selected"]
+        return self.selected
 
     def report(self):
         return dict(
             strategy=self.selected,
+            completed_with=self.phase(len(self.arrays["at_ns"]) - 1),
+            replans=[r | {"predictions": list(r["predictions"])} for r in self.replans],
             predictions=list(self.predictions),
             proposals=len(self.arrays["at_ns"]),
             estimate=self.estimate,
+            final_estimate=self.final_estimate,
             load_reviews=self.reviews,
             series_sha256=series_digest(self.arrays),
         )
@@ -175,8 +188,9 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     choice, predictions = predict(
         estimate, start, target, force, recommend(entries, estimate, turn, pulses)
     )
-    if len(raw["feedback"]) != choice.ticks + 1:
-        raise InsufficientEvidence("Missing or extra feedback intervals")
+    selected = choice.name
+    anchor = estimate.body.payload
+    revisions = []
     observer = MomentumObserver(estimate, noise) if active else None
     if observer is not None:
         observer.append(frames)
@@ -186,7 +200,8 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     proposals = list(table)
     times = [round(p.picture.t * NS) for p in pulses]
     poses, velocities, errors = [], [], []
-    for i, row in enumerate(raw["feedback"]):
+    i = 0
+    for offset, row in enumerate(raw["feedback"]):
         checked(row, ("frames", "accel_m_s2"), "feedback")
         batch = list(images(row["frames"], nominal.n))
         x = tracker.advance(batch, previous, settling=0 if active else i - choice.slew_ticks)
@@ -195,6 +210,8 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
         poses.append(x.q)
         velocities.append(x.v)
         if i == choice.ticks:
+            if offset != len(raw["feedback"]) - 1:
+                raise InsufficientEvidence("Extra feedback intervals")
             break
         view = batch[-1]
         visible = np.array(view.visible)
@@ -207,16 +224,31 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
             or (angles >= nominal.high[visible]).any()
         ):
             raise InsufficientEvidence("Feedback contradicts the predicted motion")
-        review = observer.append(batch) if observer is not None else None
-        if review and (review["updated"] or review.get("contact", {}).get("updated")):
-            tracker.body = observer.model()
-            if not valid_feedback(tracker, view):
-                raise InsufficientEvidence("Revised load model loses contact")
-            if not reference:
-                servo.revise_load(tracker.body)
+        if observer is not None:
+            observer.read_force(tracker, imu, noise)
+            review = observer.append(batch)
+            revision = revise(observer, review, view, tracker, servo, anchor, reference=reference)
+            if revision is not None:
+                trigger, replacement = revision
+                choice, branches = predict(replacement, x, target, force, None)
+                revisions.append(
+                    dict(
+                        at_ns=round(view.t * NS),
+                        trigger=trigger,
+                        proposal_offset=len(proposals),
+                        selected=choice.name,
+                        estimate=replacement.record,
+                        predictions=branches,
+                    )
+                )
+                anchor = replacement.body.payload
+                previous = np.zeros(len(ix))
+                i = 0
+                servo = None
+                continue
         state = nominal_state(nominal, x, ix) if reference else x
         if servo is None:
-            body = nominal if reference else estimate.body
+            body = nominal if reference else tracker.body
             servo = Feedback(body, state, target, choice, force=None if reference else force)
         command = np.zeros(nominal.n)
         command[slice(None) if reference else ix] = servo.action(i, state)
@@ -225,6 +257,9 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
         previous = command[ix]
         proposals.append(command)
         times.append(round(view.t * NS))
+        i += 1
+    else:
+        raise InsufficientEvidence("Missing feedback intervals")
     arrays = dict(
         at_ns=np.array(times, dtype=np.int64),
         tau_Nm=np.array(proposals),
@@ -234,8 +269,10 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     )
     return Reconstruction(
         arrays,
-        choice.name,
+        selected,
         predictions,
         {k: v for k, v in estimate.record.items() if k != "fit_ms"},
         observer.checks if observer else [],
+        revisions,
+        contact_parameters(tracker.body),
     )

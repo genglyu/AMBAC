@@ -1,7 +1,7 @@
 """Weftlark execution of a bounded sensor-only re-identification experiment."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -20,7 +20,7 @@ from ..session import NS, Session
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
 from .experience import prior, read, recommend, signature
-from .identify import NPROBE, InsufficientEvidence, excite_contact, identify, probes
+from .identify import NPROBE, Estimate, InsufficientEvidence, excite_contact, identify, probes
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import rehearse
@@ -174,14 +174,20 @@ class AdaptiveSession(Session):
         return torque
 
     def ask(self, pulses, frames):
+        return self.query(
+            "model_review",
+            dict(pulses=[p.export() for p in pulses], frames=[p.export() for p in frames]),
+        )
+
+    def query(self, reason, evidence):
         self.requests += 1
         until = min(self.deadline, self.gate.now + 3 * self.tick_ns)
         self.gate.send(
             "ask",
-            reason="model_review",
+            reason=reason,
             request=self.requests,
             until_ns=str(until),
-            data=dict(pulses=[p.export() for p in pulses], frames=[p.export() for p in frames]),
+            data=evidence,
         )
         return dict(
             pin=self.lock["pin"],
@@ -361,7 +367,98 @@ def nominal_state(nominal, x, indices):
     return Sample(np.r_[x.q[:7], q], np.r_[x.v[:6], v], x.t)
 
 
-def follow(run, trace, sensors, estimate, start, choice, target, reference, force, frames):
+def contact_parameters(body):
+    return dict(
+        interaction=body.fixture.kind,
+        payload_kg=body.payload,
+        stiffness_N_m=body.fixture.stiffness_N_m,
+        damping_Ns_m=body.fixture.damping_Ns_m,
+        neutral_length_m=body.fixture.length_m,
+    )
+
+
+def revise(transfer, review, frame, tracker, controller, anchor, *, reference):
+    """Apply only a local correction, or request another isolated forecast."""
+    if review is None or not (review["updated"] or review.get("contact", {}).get("updated")):
+        return None
+    contact_update = review.get("contact", {}).get("updated", False)
+    tracker.body = body = transfer.model(None if contact_update else tracker.body.fixture)
+    if not valid_feedback(tracker, frame):
+        raise InsufficientEvidence("Revised load model loses contact")
+    # This anchor changes only after a new forecast. Successive local
+    # corrections cannot move the allowed envelope.
+    supplemental = None
+    if abs(body.payload - anchor) > MAX_REVISION * anchor:
+        if reference:
+            raise InsufficientEvidence("Moving mass outside the reviewed envelope")
+        trigger = "moving_mass"
+        if transfer.direct and not contact_update:
+            supplemental = transfer.with_acceleration()
+            if supplemental.get("reason") in ("force_mismatch", "incomplete_force"):
+                raise InsufficientEvidence("Replanning force evidence unavailable or inconsistent")
+            if supplemental["updated"]:
+                fixture = replace(
+                    body.fixture,
+                    length_m=supplemental["length_m"],
+                    stiffness_N_m=supplemental["stiffness_N_m"],
+                    damping_Ns_m=supplemental["damping_Ns_m"],
+                )
+                tracker.body = transfer.model(fixture)
+                if not valid_feedback(tracker, frame):
+                    raise InsufficientEvidence("Revised force estimate loses contact")
+    else:
+        trigger = None if reference else controller.revise_load(body)
+    if not trigger:
+        return None
+    # Only the inferred model is visible to the planning branches.
+    return trigger, Estimate(
+        tracker.body,
+        tracker.indices,
+        dict(
+            **contact_parameters(tracker.body),
+            review=review,
+            acceleration_fit=supplemental,
+        ),
+    )
+
+
+def renew(run, previous, feedback, state, revision, target, force):
+    trigger, estimate = revision
+    review = feedback[-1]["load_review"]
+    observation = dict(
+        trigger=trigger,
+        review=review,
+        feedback=digest(feedback),
+        previous=digest(previous["packets"][-1]),
+    )
+    scope = run.query("load_review", observation)
+    snapshot = dict(
+        observations=digest(observation),
+        target_wxyz=target.as_quat(scalar_first=True).tolist(),
+        calibration=estimate.body.craft.name,
+        history_s=state.t,
+        force_N=force,
+        **observation,
+    )
+    begin = perf_counter()
+    try:
+        choice, plan = rehearse(scope, snapshot, estimate, state, target, None, force)
+        if run.gate.now + (choice.ticks + 1) * run.tick_ns >= run.deadline:
+            raise InsufficientEvidence("Revised transfer would exceed the original grant")
+    except InsufficientEvidence:
+        run.gate.send("revoke")
+        raise
+    run.advise(choice, plan)
+    return choice, plan | dict(
+        estimated_model_xml=estimate.body.xml,
+        proposal_offset=run.writes,
+        at_ns=run.gate.now,
+        trigger=trigger,
+        decision_ms=1000 * (perf_counter() - begin),
+    )
+
+
+def follow(run, trace, sensors, estimate, start, choice, target, reference, force, frames, plan):
     """Reobserve after the advice. Derive every torque locally from new evidence."""
     tracker = Tracker(estimate, start)
     active = estimate.body.fixture.contact
@@ -371,7 +468,10 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
     controller = None
     last = np.zeros(estimate.body.n)
     feedback = []
-    for i in range(choice.ticks + 1):
+    revisions = []
+    anchor = estimate.body.payload
+    i = 0
+    while i <= choice.ticks:
         images = []
         trace.advance(
             steps=trace.body.stride, camera=lambda batch=images: batch.append(sensors.picture())
@@ -399,22 +499,34 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
             since_ns=round(images[0].t * NS),
         )
         try:
+            if transfer is not None:
+                transfer.read_force(tracker, imu, sensors.noise)
             review = transfer.append(images) if transfer is not None else None
             if review is not None:
                 feedback[-1]["load_review"] = review
-                if review["updated"] or review.get("contact", {}).get("updated"):
-                    tracker.body = transfer.model()
-                    if not valid_feedback(tracker, images[-1]):
-                        raise InsufficientEvidence("Revised load model loses contact")
-                    if not reference:
-                        controller.revise_load(tracker.body)
+            revision = revise(
+                transfer, review, images[-1], tracker, controller, anchor, reference=reference
+            )
         except InsufficientEvidence:
             run.abandon_transfer()
             raise
+        if revision is not None:
+            choice, revised = renew(
+                run, revisions[-1] if revisions else plan, feedback, x, revision, target, force
+            )
+            revisions.append(revised)
+            anchor = tracker.body.payload
+            # The last write has ended. The next integration interval is
+            # passive, and the new policy needs a fresh post-advice sample.
+            trace.body.d.ctrl.fill(0)
+            last = np.zeros(estimate.body.n)
+            controller = None
+            i = 0
+            continue
         state = nominal_state(run.nominal, x, estimate.indices) if reference else x
         if controller is None:
             controller = Feedback(
-                run.nominal if reference else estimate.body,
+                run.nominal if reference else tracker.body,
                 state,
                 target,
                 choice,
@@ -429,7 +541,8 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
         tau = run.dispatch(u, choice.name, review=review)
         trace.body.d.ctrl[:] = tau[sensors.address]
         last = tau[estimate.indices]
-    return tracker.max_innovation, feedback
+        i += 1
+    return tracker, feedback, revisions, choice
 
 
 def adapt(
@@ -510,8 +623,8 @@ def adapt(
         run.advise(choice, plan)
         decision_ms = 1000 * (perf_counter() - decision_begin)
         plant.d.ctrl.fill(0)
-        innovation, feedback = follow(
-            run, trace, sensors, estimate, start, choice, target, reference, force, frames
+        tracker, feedback, revisions, final_choice = follow(
+            run, trace, sensors, estimate, start, choice, target, reference, force, frames, plan
         )
         cutoff = float(plant.d.time)
         run.boundary(cutoff)
@@ -520,17 +633,23 @@ def adapt(
         f = evaluate(
             plant, z, target, cutoff, step=step, kind=estimate.record["interaction"], force_goal=force
         )
-        f.require("history", "writes", run.writes == NPROBE + choice.ticks)
+        first = revisions[-1]["proposal_offset"] if revisions else NPROBE
+        f.require("history", "writes", run.writes == first + final_choice.ticks)
+        review_ticks = [NPROBE] + [entry["at_ns"] // run.tick_ns for entry in revisions]
         f.require(
             "history",
             "passive_review",
-            not z["tau"][NPROBE * plant.stride : (NPROBE + 1) * plant.stride].any(),
+            all(
+                not z["tau"][tick * plant.stride : (tick + 1) * plant.stride].any()
+                for tick in review_ticks
+            )
+            and abs(cutoff - (run.writes + len(review_ticks)) * PERIOD) < 1e-8,
         )
         run.gate.now = round(plant.d.time * NS)
         run.submit(f, ready=True)
         summary = run.summarize(series_sha256=series_digest(z))
     # Compare the selected branch only, on the same post-review grid.
-    matched = {k: v[(NPROBE + 1) * plant.stride :: plant.stride] for k, v in z.items()}
+    matched = {k: v[(review_ticks[-1] + 1) * plant.stride :: plant.stride] for k, v in z.items()}
     measured = evaluate(
         plant,
         matched,
@@ -540,24 +659,41 @@ def adapt(
         kind=estimate.record["interaction"],
         force_goal=force,
     ).metrics
-    forecast = next(r for r in plan["predictions"] if r["candidate"] == choice.name)
+    final_plan = revisions[-1] if revisions else plan
+    forecast = next(r for r in final_plan["predictions"] if r["candidate"] == final_choice.name)
     diff = {k: float(measured[k] - forecast["metrics"][k]) for k in measured if k in forecast["metrics"]}
     report = dict(
         request=job,
         calibration=calibration,
         estimate=estimate.record,
+        final_estimate=contact_parameters(tracker.body),
         load_reviews=[row["load_review"] for row in feedback if "load_review" in row],
         selected=choice.name,
+        completed_with=final_choice.name,
+        replans=[
+            {k: p[k] for k in ("at_ns", "trigger", "selected", "proposal_offset", "decision_ms")}
+            for p in revisions
+        ],
         decision_ms=decision_ms,
+        total_decision_ms=decision_ms + sum(p["decision_ms"] for p in revisions),
         suggested=plan["suggested"],
-        forecast_ms=plan["forecast_ms"],
-        forecasts=len(plan["predictions"]),
+        forecast_ms=sum(p["forecast_ms"] for p in (plan, *revisions)),
+        forecasts=sum(len(p["predictions"]) for p in (plan, *revisions)),
         turn_deg=turn.tolist(),
         response=signature(pulses).tolist(),
         reference=reference,
         fixed_probes=fixed_probes,
-        maximum_optical_innovation_rad=innovation,
+        maximum_optical_innovation_rad=tracker.max_innovation,
         comparison=diff,
         weftlark=summary,
     )
-    return Adaptation(report, z, run.journal, plant.xml, observations, feedback, plan, estimate.body.xml)
+    return Adaptation(
+        report,
+        z,
+        run.journal,
+        plant.xml,
+        observations,
+        feedback,
+        plan | dict(replans=revisions),
+        estimate.body.xml,
+    )

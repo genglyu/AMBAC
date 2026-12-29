@@ -51,17 +51,17 @@ def run(entry, *, folder, peers, memory):
     row.update(damped=actual["damping_Ns_m"] > 0)
     if trial is not None:
         estimate = trial.report["estimate"]
-        damping = estimate["damping_Ns_m"]
-        rest = estimate["neutral_length_m"]
-        for review in trial.report["load_reviews"]:
-            contact = review.get("contact", {})
-            if contact.get("updated"):
-                damping = contact.get("damping_Ns_m", 0.0)
-                rest = contact["length_m"]
+        final = trial.report["final_estimate"]
+        damping = final["damping_Ns_m"]
+        rest = final["neutral_length_m"]
         commands = np.cumsum([p["change_Nm"] for p in trial.observations["pulses"]], axis=0)
         if not np.allclose(commands.sum(axis=0), 0, rtol=0, atol=1e-7):
             raise ValueError("Unbalanced probe impulse")
         row.update(
+            completed_with=trial.report["completed_with"],
+            replans=trial.report["replans"],
+            total_decision_ms=trial.report["total_decision_ms"],
+            final_stiffness_error_fraction=abs(final["stiffness_N_m"] / actual["stiffness_N_m"] - 1),
             damping_detected=estimate["damping_Ns_m"] > 0,
             damping_error_Ns_m=abs(estimate["damping_Ns_m"] - actual["damping_Ns_m"]),
             final_damping_error_Ns_m=abs(damping - actual["damping_Ns_m"]),
@@ -130,6 +130,7 @@ def main():
         blocks=len({r["block"] for r in rows}),
         pairs=len({r["pair"] for r in rows}),
         complete=sum("damping_detected" in r for r in rows),
+        replanned=sum(bool(r.get("replans")) for r in rows),
         misclassified=sum(r["damping_detected"] != r["damped"] for r in rows if "damping_detected" in r),
         events=sum(r["events"] for r in rows),
         writes=sum(r["writes"] for r in rows),

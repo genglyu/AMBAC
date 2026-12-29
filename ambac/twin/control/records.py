@@ -90,14 +90,56 @@ def check_preflight(manifest):
 
 
 def check_review(folder, manifest):
-    """Resolve all saved prediction rows and recheck each independent query."""
+    """Bind each forecast to the input history available at its own request."""
     plan = json.loads((folder / "forecast.json").read_text())
     snapshot = plan["snapshot"]
+    observations = json.loads((folder / "observations.json").read_text())
     if (
-        digest(json.loads((folder / "observations.json").read_text())) != snapshot["observations"]
+        digest(observations) != snapshot["observations"]
         or file_digest(folder / "estimate.xml") != snapshot["model_xml_sha256"]
     ):
         raise ValueError("Mismatched prediction snapshot")
+    start = round(snapshot["history_s"] * 1e9)
+    offset = len(observations["pulses"])
+    initial = {name: observations[name] for name in ("pulses", "frames")}
+    decisions = {1: check_forecast(plan, manifest, 1, start, offset, initial)}
+    if not plan.get("replans"):
+        return decisions
+    feedback = json.loads((folder / "feedback.json").read_text())
+    step = manifest["tick_ns"]
+    for request, revised in enumerate(plan["replans"], 2):
+        view = revised["snapshot"]
+        now = revised["at_ns"]
+        count, fraction = divmod(now - start, step)
+        if fraction or not 0 < count < len(feedback) or now <= decisions[request - 1]["at_ns"]:
+            raise ValueError("Invalid reconsideration time")
+        earlier = feedback[:count]
+        sample = earlier[-1]
+        context = dict(
+            trigger=revised["trigger"],
+            review=sample.get("load_review"),
+            feedback=digest(earlier),
+            previous=decisions[request - 1]["forecast"],
+        )
+        expected_offset = offset + count - (request - 1)
+        if (
+            not context["review"]
+            or round(sample["t_s"] * 1e9) != now
+            or revised["proposal_offset"] != expected_offset
+            or view["observations"] != digest(context)
+            or any(view[k] != v for k, v in context.items())
+            or any(view[k] != snapshot[k] for k in ("target_wxyz", "calibration", "force_N"))
+            or view["estimate"]["review"] != context["review"]
+            or fingerprint(revised["estimated_model_xml"].encode()) != view["model_xml_sha256"]
+        ):
+            raise ValueError("Mismatched replanning evidence")
+        decisions[request] = check_forecast(revised, manifest, request, now, expected_offset, context)
+    return decisions
+
+
+def check_forecast(plan, manifest, request, now, offset, evidence):
+    """Verify every branch in a shortlist and any subsequent fallback group."""
+    snapshot = plan["snapshot"]
     rows = iter(plan["predictions"])
     grades = {"success": "pass", "failure": "fail", "unknown": "unknown"}
     for i, packet in enumerate(plan["packets"]):
@@ -110,6 +152,10 @@ def check_review(folder, manifest):
             or query["pin"] != manifest["simulation_preflight"]["pin"]
             or query["method"] != digest(plan["method"])
             or query["snapshot"] != digest(snapshot)
+            or query["request"] != request
+            or query["generation"] != 1
+            or int(query["issued_ns"]) != now
+            or round(snapshot["history_s"] * 1e9) != now
             or answer["stage"] != "review"
         ):
             raise ValueError("Mismatched prediction scope")
@@ -128,4 +174,11 @@ def check_review(folder, manifest):
             raise ValueError("Unexpected model advice")
     if next(rows, None) is not None or not plan["packets"]:
         raise ValueError("Incomplete model forecast")
-    return plan["selected"], digest(plan["packets"][-1])
+    return dict(
+        hint=plan["selected"],
+        forecast=digest(plan["packets"][-1]),
+        at_ns=now,
+        until_ns=query["until_ns"],
+        offset=offset,
+        evidence=digest(evidence),
+    )

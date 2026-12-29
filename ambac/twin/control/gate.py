@@ -335,10 +335,27 @@ def replay(path, program=None):
                 event = row["packet"]["event"]
                 if not count and config is not None and event != config:
                     raise ValueError("Configuration differs from version binding")
-                if event["op"] == "advise" and advice is not None:
-                    if (event["hint"], row["data"]["forecast"]) != advice:
-                        raise ValueError("Forecast and delivered advice differ")
-                    advice = None
+                if event["op"] in ("ask", "advise") and advice is not None:
+                    entry = advice.get(event["request"])
+                    if (
+                        entry is None
+                        or entry["offset"] != writes
+                        or entry["at_ns"] != int(event["at_ns"])
+                    ):
+                        raise ValueError("Unexpected model review")
+                    if event["op"] == "ask":
+                        if (
+                            digest(row["data"]) != entry["evidence"]
+                            or event["until_ns"] != entry["until_ns"]
+                        ):
+                            raise ValueError("Different model review evidence")
+                    else:
+                        if (
+                            entry["hint"] != event["hint"]
+                            or entry["forecast"] != row["data"]["forecast"]
+                        ):
+                            raise ValueError("Forecast and delivered advice differ")
+                        del advice[event["request"]]
                 if row["reply"] is None:
                     raise ValueError("Unconfirmed receiver response")
                 actual = exchange(row["packet"])
@@ -348,7 +365,7 @@ def replay(path, program=None):
                 writes += actual["result"]["write"] is not None
         if checksum.hexdigest() != expected:
             raise ValueError("Mismatched journal checksum")
-        if advice is not None:
+        if advice:
             raise ValueError("Undelivered model advice")
         if count != header["summary"]["events"] or writes != header["summary"]["writes"]:
             raise ValueError("Incomplete Weftlark transcript")

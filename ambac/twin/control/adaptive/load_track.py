@@ -33,7 +33,9 @@ class MomentumObserver:
         self.mass = estimate.record["robot_mass_kg"]
         self.prior = self.current = estimate.record["payload_kg"]
         self.fixture = self.robot.fixture
-        self.mass_sigma = estimate.record["mass_optical_relative_sigma"] * self.prior
+        self.initial_sigma = self.mass_sigma = (
+            estimate.record["mass_optical_relative_sigma"] * self.prior
+        )
         self.stiffness_sigma = float("inf")
         self.noise = max(noise.get("position_m", 0), 5 * noise.get("angle_rad", 0), 1e-7)
         self.times = []
@@ -41,7 +43,20 @@ class MomentumObserver:
         self.base = []
         self.object = []
         self.hand = []
+        self.direct = []
         self.checks = []
+
+    def read_force(self, tracker, imu, noise):
+        """Keep acceleration evidence separate from the purely optical reviews."""
+        if tracker.radial is None or tracker.state.t > UPDATES[-1] + 1e-8:
+            return
+        gain, predicted = tracker.radial
+        leverage = np.linalg.norm(gain)
+        if leverage < 1e-8:
+            return
+        force = predicted + float((imu - tracker.acceleration) @ gain) / (leverage * leverage)
+        deviation = max(1.0, noise.get("accel_m_s2", 0) / leverage, 0.02 * abs(force))
+        self.direct.append((round(tracker.state.t / STEP), force, deviation))
 
     def append(self, frames):
         m, d = self.robot.m, self.kinematics
@@ -77,7 +92,7 @@ class MomentumObserver:
         self.checks.append(row)
         return row
 
-    def check(self):
+    def tracks(self):
         times = np.array(self.times)
         robot = np.asarray(self.base)
         target = np.asarray(self.object)
@@ -90,6 +105,15 @@ class MomentumObserver:
             fit = np.linalg.lstsq(T[:split], channel[:split], rcond=None)[0]
             return channel - T @ fit
 
+        return times, robot, target, split, detrend
+
+    def with_acceleration(self):
+        """New evidence for a replan, leaving earlier optical estimates immutable."""
+        times, _, target, split, detrend = self.tracks()
+        return self.compliance(times, target, detrend(target), detrend, split, self.direct)
+
+    def check(self):
+        times, robot, target, split, detrend = self.tracks()
         base = detrend(robot)
         load = detrend(target)
         curvature = float(np.linalg.norm(load[:split]))
@@ -120,8 +144,13 @@ class MomentumObserver:
             or uncertainty > 0.04 * self.current
         ):
             return row | dict(reason="unresolved_motion")
-        # Fixed by the probe, never expanded by a later update.
-        if abs(observed - self.prior) > MAX_REVISION * self.prior:
+        # A precise new measurement may justify a forecast outside the local
+        # envelope. A contradiction with the original evidence still revokes.
+        delta = abs(observed - self.prior)
+        if delta > MAX_REVISION * self.prior and (
+            delta > min(0.5 * self.prior, 4 * np.hypot(self.initial_sigma, uncertainty))
+            or uncertainty > 0.04 * observed
+        ):
             raise InsufficientEvidence("Moving mass outside the reviewed envelope")
         if uncertainty < self.mass_sigma:
             row["updated"] = True
@@ -133,7 +162,7 @@ class MomentumObserver:
         row["system_com_world_m"] = ((robot[-1] + ratio * target[-1]) / (1 + ratio)).tolist()
         return row
 
-    def compliance(self, times, target, motion, detrend, split):
+    def compliance(self, times, target, motion, detrend, split, direct=()):
         """Fit force at the starting distance and the slope from optical curvature.
 
         Integrate both force basis vectors twice. Remove the same unknown
@@ -159,7 +188,10 @@ class MomentumObserver:
                 distance,
                 detrend,
                 split,
+                direct,
             )
+            if direct:
+                return review
             if review["updated"]:
                 self.fixture = replace(
                     self.fixture,
@@ -208,10 +240,10 @@ class MomentumObserver:
             check_rms_m=check,
         )
 
-    def model(self):
+    def model(self, fixture=None):
         """Only replace the local observer's replica. Keep the original forecast frozen."""
         b = self.robot
-        return Body(b.craft, self.fixture, self.current, damage=b.damage)
+        return Body(b.craft, fixture or self.fixture, self.current, damage=b.damage)
 
 
 def recheck(observations, feedback):

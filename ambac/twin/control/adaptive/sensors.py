@@ -223,6 +223,23 @@ class Tracker:
         self.state = state
         self.max_innovation = 0.0
         self.acceleration = None
+        self.radial = None
+
+    def radial_response(self):
+        """Linear acceleration per newton at the predicted end of this interval."""
+        b = self.body
+        m, d = b.m, b.d
+        tip = d.site("line_origin").xpos
+        line = d.site("line_end").xpos - tip
+        length = np.linalg.norm(line)
+        if length < 0.05:
+            return None
+        normal = line / length
+        J = np.empty((3, m.nv))
+        mj.mj_jac(m, d, J, None, tip, m.body(b.fixture.mount).id)
+        mj.mj_fullM(m, d, b.M)
+        gain = d.xmat[1].reshape(3, 3).T @ np.linalg.solve(b.M, J.T @ normal)[:3]
+        return gain, -float(d.qfrc_passive[-6:-3] @ normal)
 
     def advance(self, frames, tau, *, settling=0):
         b = self.body
@@ -257,6 +274,9 @@ class Tracker:
         errors = np.array(errors)
         b.forward()
         self.acceleration = d.sensor("inertial").data.copy()
+        # Evaluate the force gain at exactly the same state as the prediction,
+        # before applying the optical innovation to the local model.
+        self.radial = self.radial_response() if b.fixture.damping_Ns_m else None
         predicted = Rotation.from_quat(frames_at, scalar_first=True)
         observed = Rotation.from_quat([p.attitude for p in frames], scalar_first=True)
         errors[:, 3:6] = (predicted.inv() * observed).as_rotvec()

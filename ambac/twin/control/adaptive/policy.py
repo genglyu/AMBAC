@@ -68,6 +68,7 @@ class Feedback:
             self.initial_length = float(body.d.ten_length[0])
             sign = 1 if body.fixture.kind == "cable" else -1
             self.destination = body.fixture.length_m + sign * force / body.fixture.stiffness_N_m
+            self.reviewed_destination = self.destination
             if self.destination < 0.25:
                 raise InsufficientEvidence("Requested compression exceeds observed gap")
 
@@ -78,10 +79,13 @@ class Feedback:
         if self.force is not None:
             sign = 1 if body.fixture.kind == "cable" else -1
             destination = body.fixture.length_m + sign * self.force / body.fixture.stiffness_N_m
-            if destination < 0.25 or abs(destination - self.destination) > 0.2:
-                raise InsufficientEvidence("Revised force goal needs another plan")
+            if destination < 0.25:
+                raise InsufficientEvidence("Revised compression exceeds observed gap")
+            if abs(destination - self.reviewed_destination) > 0.2:
+                return "force_destination"
             self.destination = destination
         self.body = body
+        return None
 
     def phase(self, i):
         ticks = self.choice.slew_ticks

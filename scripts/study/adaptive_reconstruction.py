@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 
 from ambac.twin.build import write
-from ambac.twin.control.adaptive.identify import NPROBE
 from ambac.twin.control.adaptive.reconstruction import derive, load_channels
 from ambac.twin.control.gate import digest, file_digest, series_digest
 from ambac.twin.control.packet import torque_values, words
@@ -68,7 +67,7 @@ def check_commands(result, log, run):
                 expected = words(data) + torque_values(torque[count])
                 if (
                     pending is not None
-                    or data["phase"] != ("probe" if count < NPROBE else result.selected)
+                    or data["phase"] != result.phase(count)
                     or not np.array_equal(data["tau_Nm"], torque[count])
                     or event["values"] != expected
                 ):
@@ -109,18 +108,37 @@ def audit(entry, *, memory):
     if (
         result.selected != report["selected"]
         or result.estimate != estimate
+        or result.final_estimate != report.get("final_estimate", result.final_estimate)
         or result.reviews != report["load_reviews"]
         or report["weftlark"]["run"] != run
         or file_digest(log) != row["evidence"]
     ):
         raise ValueError(f"Decision or archive mismatch at {folder}")
-    predictions = plan["predictions"]
-    if list(result.predictions) != [item["candidate"] for item in predictions]:
-        raise ValueError("Different candidate list")
-    for saved in predictions:
-        expected = {k: v for k, v in saved.items() if k not in {"candidate", "condition", "branch"}}
-        if result.predictions[saved["candidate"]] != expected:
-            raise ValueError("Different isolated prediction")
+    if (
+        len(result.replans) != len(report.get("replans", []))
+        or len(result.replans) != len(plan.get("replans", []))
+        or result.phase(len(result.arrays["at_ns"]) - 1)
+        != report.get("completed_with", report["selected"])
+    ):
+        raise ValueError("Different transfer plan")
+    forecasts = [(result.predictions, plan)]
+    for item, revised, logged in zip(
+        result.replans, plan.get("replans", []), report.get("replans", []), strict=True
+    ):
+        if item["estimate"] != revised["snapshot"]["estimate"] or any(
+            item[k] != revised[k] or item[k] != logged[k]
+            for k in ("at_ns", "trigger", "selected", "proposal_offset")
+        ):
+            raise ValueError("Different replanning decision")
+        forecasts.append((item["predictions"], revised))
+    for actual, expected_plan in forecasts:
+        predictions = expected_plan["predictions"]
+        if list(actual) != [item["candidate"] for item in predictions]:
+            raise ValueError("Different candidate list")
+        for saved in predictions:
+            expected = {k: v for k, v in saved.items() if k not in {"candidate", "condition", "branch"}}
+            if actual[saved["candidate"]] != expected:
+                raise ValueError("Different isolated prediction")
     for key in ("estimated_qpos", "estimated_qvel", "accel_error_m_s2"):
         if not np.array_equal(result.arrays[key], [sample[key] for sample in feedback]):
             raise ValueError("Different local state or innovation")
@@ -128,7 +146,8 @@ def audit(entry, *, memory):
     return summary | dict(
         reconstructed=True,
         commands=count,
-        predictions=len(predictions),
+        predictions=sum(len(branches) for branches, _ in forecasts),
+        replans=len(result.replans),
         reviews=len(result.reviews),
         raw_sha256=digest([job, raw]),
         derived_sha256=series_digest(result.arrays),
@@ -159,7 +178,10 @@ def main():
         memory=memory["sha256"],
         reconstructed=dict(Counter(r["outcome"] for r in reports if r["reconstructed"])),
         incomplete=sum(not r["reconstructed"] for r in reports),
-        **{k: sum(r.get(k, 0) for r in reports) for k in ("commands", "predictions", "reviews")},
+        **{
+            k: sum(r.get(k, 0) for r in reports)
+            for k in ("commands", "predictions", "reviews", "replans")
+        },
     )
     write(args.output / "runs.json", reports)
     write(args.output / "result.json", totals)

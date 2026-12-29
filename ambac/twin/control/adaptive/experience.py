@@ -59,7 +59,7 @@ def practice(memory, result):
         payload_kg=payload,
         loss_kg=model["loss_kg"],
         turn_deg=report["turn_deg"],
-        strategy=report["selected"],
+        strategy=report["completed_with"],
         work_J=actual["positive_work_J"],
         comparison=report["comparison"],
     )

@@ -92,9 +92,28 @@ def resistance_fit(length, force, sigma, n, position_sigma, static, jumps):
 
 
 def update(
-    current, original, mass, noise, previous_sigma, times, motion, unit, distance, detrend, split
+    current,
+    original,
+    mass,
+    noise,
+    previous_sigma,
+    times,
+    motion,
+    unit,
+    distance,
+    detrend,
+    split,
+    direct=(),
 ):
     """Optimize only on the past samples. Leave one whole interval for checking."""
+    if direct and (
+        len(direct) < 4
+        or direct[-1][0] != len(times) - 1
+        or any(b[0] - a[0] != round(PERIOD / STEP) for a, b in zip(direct, direct[1:], strict=False))
+        or not np.isfinite(direct).all()
+        or any(i < 0 or std <= 0 for i, _, std in direct)
+    ):
+        return dict(updated=False, reason="incomplete_force")
     speed = rates(distance, len(times) - split)
     cable = original.kind == "cable"
     sign = 1 if cable else -1
@@ -111,7 +130,11 @@ def update(
         return motion + detrend(net) / mass
 
     def cost(params):
-        return error(params)[:split].ravel() / noise
+        residual = error(params)[:split].ravel() / noise
+        if direct:
+            f = force(params)
+            return np.r_[residual, [(f[i] - measured) / std for i, measured, std in direct if i < split]]
+        return residual
 
     k0 = current.stiffness_N_m
     start = np.array([(distance[0] - current.length_m) * k0, k0, current.damping_Ns_m])
@@ -123,6 +146,16 @@ def update(
     uncertainty = np.linalg.norm(np.linalg.pinv(ls.jac), axis=1) * max(1.0, train / noise)
     bias, k, d = map(float, ls.x)
     sigma = float(uncertainty[1])
+    extra = {}
+    if direct:
+        applied = force(ls.x)
+        if max(abs(applied[i] - measured) / std for i, measured, std in direct) > 4:
+            return dict(updated=False, reason="force_mismatch")
+        extra.update(
+            measured_intervals=len(direct),
+            check_force_error_N=abs(float(applied[-1]) - direct[-1][1]),
+            check_force_sigma_N=direct[-1][2],
+        )
     if (
         not 10 <= k <= 1e5
         or not 0.5 <= k / original.stiffness_N_m <= 2.0
@@ -146,4 +179,5 @@ def update(
         optical_sigma_Ns_m=float(uncertainty[2]),
         fit_rms_m=train,
         check_rms_m=check,
+        **extra,
     )
