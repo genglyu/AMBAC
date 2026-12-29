@@ -9,3 +9,6 @@ results/twin/profiles/ms/armed/report.pdf -diff linguist-generated=true
 results/film/replay/*.json -diff linguist-generated=true
 results/film/*.html -diff linguist-generated=true
 results/film/*.pdf -diff linguist-generated=true
+results/motion/*-plan.json -diff linguist-generated=true
+results/motion/rx78.json -diff linguist-generated=true
+results/motion/zaku.json -diff linguist-generated=true

@@ -153,3 +153,7 @@ AMBAC-twin-core.zip
 !/results/film/report.html
 !/results/film/report.pdf
 !/results/film/index.html
+
+# Ground course, including the accepted planning knots.
+!/results/motion/*.json
+!/results/motion/README.md

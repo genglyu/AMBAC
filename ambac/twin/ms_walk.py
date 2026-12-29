@@ -292,7 +292,7 @@ def plant(key, s, hw=Hardware(), dt=0.001):
     return m, rig.speed * hw.speed
 
 
-def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None):
+def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None):
     """MuJoCo integration including unilateral contact and slip."""
     n = len(t)
     d = mj.MjData(m)
@@ -340,6 +340,8 @@ def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None):
     for i, clock in enumerate(t):
         mj.mj_step1(m, d)
         mj.mj_subtreeVel(m, d)
+        if adjust is not None:
+            adjust(i, m, d, q, dq, tau)
         u = tau[i] + a * (q[i, 7:] - d.qpos[7:]) + b * (dq[i, 6:] - d.qvel[6:])
         if disturb is not None:
             u = disturb(i, m, d, u)

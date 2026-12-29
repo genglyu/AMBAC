@@ -1,5 +1,11 @@
 # AMBAC 空间与低重力机动实验
 
+## 地球重力下的双足连续动作试验
+
+[高达与扎古连续跟拍，27 秒](results/motion/AMBAC-motion.mp4) · [固定机位越障对照，5.2 秒](results/motion/AMBAC-hurdle.mp4) · [动作分解、载荷与复算](results/motion/README.md)
+
+两机以 10 m/s 跑入，单脚起跳越过 3 米高障碍，落地接步后加速到 16 m/s。试验采用高出力关节，关闭推进器。两段原速样片保存在本机，数据和拍摄脚本可单独复用。下方的原报告与长片尚未纳入这组新动作。
+
 ## 五机研究总览
 
 [研究索引与复核命令](results/film/README.md) · [34 页中文报告](results/film/report.pdf) · [单文件网页版](results/film/report.html) · [本地成片](results/film/AMBAC.mp4) · [外挂字幕](results/film/AMBAC.srt) · [剪辑工程](results/film/edit/AMBAC.mlt)
