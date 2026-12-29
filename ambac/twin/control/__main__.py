@@ -1,4 +1,4 @@
-"""Run a scoped course or check a saved AMBAC simulation offline."""
+"""Run a scoped adaptive or ground experiment, or verify an offline AMBAC record."""
 
 import argparse
 import json
@@ -16,6 +16,19 @@ def main():
     audit = commands.add_parser("replay", help="Compare a saved execution with a fresh receiver")
     audit.add_argument("folder", type=Path)
     audit.add_argument("--receiver", type=Path)
+    adaptive = commands.add_parser(
+        "adapt", help="Probe a hidden simulated body and adapt the attitude servo"
+    )
+    adaptive.add_argument("job", type=Path)
+    adaptive.add_argument("--scene", type=Path, required=True, help="Private simulation setup")
+    adaptive.add_argument("--memory", type=Path, help="Optional simulation experience candidate")
+    adaptive.add_argument("--practice", type=Path, help="Save an updated candidate to a new file")
+    adaptive.add_argument("--step-us", type=int, choices=(2500, 5000), default=5000)
+    adaptive.add_argument("--noise", type=Path, help="Sensor standard deviations")
+    adaptive.add_argument("--seed", type=int, default=0)
+    adaptive.add_argument("--output", type=Path, required=True)
+    observe = commands.add_parser("identify", help="Reconstruct from recorded probe measurements alone")
+    observe.add_argument("observations", type=Path)
     ground = commands.add_parser("course", help="Run a new ground simulation using saved knots")
     ground.add_argument("name", help="rx78, zaku or the name of a loaded course")
     ground.add_argument("--step-us", type=int, choices=(125, 250, 500), default=250)
@@ -27,6 +40,37 @@ def main():
     try:
         if args.op == "archive":
             result = check_pair(args.folder)
+        elif args.op == "identify":
+            from .adaptive.identify import reconstruct
+
+            result = reconstruct(json.loads(args.observations.read_text())).record
+        elif args.op == "adapt":
+            from .adaptive.execution import adapt
+            from .adaptive.experience import practice
+
+            memory = None if args.memory is None else json.loads(args.memory.read_text())
+            noise = None if args.noise is None else json.loads(args.noise.read_text())
+            if args.practice and args.practice.exists():
+                raise ValueError("Choose a new file for the experience candidate")
+            run = adapt(
+                json.loads(args.job.read_text()),
+                json.loads(args.scene.read_text()),
+                memory=memory,
+                seed=args.seed,
+                noise=noise,
+                step=args.step_us * 1e-6,
+            )
+            run.save(args.output)
+            result = run.report["weftlark"] | dict(
+                estimate=run.report["estimate"],
+                strategy=run.report["selected"],
+                forecasts=run.report["forecasts"],
+                forecast_ms=run.report["forecast_ms"],
+            )
+            if args.practice and result["outcome"] == "success":
+                args.practice.parent.mkdir(parents=True, exist_ok=True)
+                with args.practice.open("x") as stream:
+                    json.dump(practice(memory, run), stream, allow_nan=False, indent=2)
         elif args.op == "course":
             from .ground import course
 
@@ -36,12 +80,12 @@ def main():
         else:
             result = replay(args.folder, args.receiver)
     except (KeyError, ValueError, TypeError, ArithmeticError, OSError, EOFError, ControlError) as exc:
-        if args.op == "course" and hasattr(exc, "execution"):
+        if args.op in ("course", "adapt") and hasattr(exc, "execution"):
             path = record_rejection(args.output, exc, exc.execution.manifest["request"])
             parser.error(f"{exc} (see {path})")
         parser.error(str(exc))
     print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False))
-    if args.op != "replay" and result["outcome"] != "success":
+    if args.op not in ("replay", "identify") and result["outcome"] != "success":
         raise SystemExit(1)
 
 

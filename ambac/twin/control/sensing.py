@@ -13,13 +13,17 @@ class Inputs:
 
     def __init__(self, names, *extra):
         groups = (
-            ("attitude", "wxyz", "ppb", 1_000_000_000),
-            ("omega", "xyz", "urad_s", MICRO),
-            ("com", "xyz", "mm", 1000),
-            ("velocity", "xyz", "um_s", MICRO),
-            ("position", names, "urad", MICRO),
-            ("rate", names, "urad_s", MICRO),
-            *extra,
+            extra
+            if names is None
+            else (
+                ("attitude", "wxyz", "ppb", 1_000_000_000),
+                ("omega", "xyz", "urad_s", MICRO),
+                ("com", "xyz", "mm", 1000),
+                ("velocity", "xyz", "um_s", MICRO),
+                ("position", names, "urad", MICRO),
+                ("rate", names, "urad_s", MICRO),
+                *extra,
+            )
         )
         self.channels = []
         scales = []
@@ -28,6 +32,20 @@ class Inputs:
                 self.channels.append(dict(name=f"{prefix}.{key}", unit=unit))
                 scales.append(scale)
         self.scales = np.array(scales, dtype=float)
+
+    @classmethod
+    def optical(cls, names):
+        return cls(
+            None,
+            ("attitude", "wxyz", "ppb", 1_000_000_000),
+            ("base", "xyz", "um", MICRO),
+            ("acceleration", "xyz", "um_s2", MICRO),
+            ("position", names, "urad", MICRO),
+            ("visible", names, "bool", 1),
+            ("tracked", ["tip", "object"], "bool", 1),
+            ("tip", "xyz", "um", MICRO),
+            ("object", "xyz", "um", MICRO),
+        )
 
     @classmethod
     def flight(cls, capability):

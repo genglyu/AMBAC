@@ -1,5 +1,7 @@
 # AMBAC 的织翎控制链
 
+[未知构型与物体的闭环适应](adaptive.md)使用独立的 `adapt` 入口，从加速度与空间观测估计身体和接触，支持试探、推演、求助复核与经验候选。该实验使用较新框架的版本绑定和离线检查器，安装命令见专页。
+
 [项目总览](../README.md) · [状态和机体参数](../results/twin/profiles/recovery/README.md) · [织翎协议](https://github.com/genglyu/weftlark-protocol/blob/ae52e95/SPEC.md) · [Scope 1](https://github.com/genglyu/weftlark-protocol/blob/ae52e95/SCOPE.md)
 
 `solve(job)` 先在模型中比较候选，再让选中的技能控制一台新建的 MuJoCo 机体。每个控制周期都先取得织翎接收器的提交结果，内环才能使用这一拍的程序。验收器用无驱动滑行期间的完整观测复核结果。单次运行只管理一个机体，每次新建场景都重新申请委托。

@@ -196,3 +196,22 @@ def proposal(motion, rig, measured, tick_s, seq, data, passive, disabled):
         *np.rint(levels[rig.usable] * 100).astype(np.int64).tolist(),
         *directions,
     ]
+
+
+def torque_axes(names, caps):
+    # The full command, in N m, stays in the local slot. dNm fits even for
+    # the high-torque experimental hip and knee actuators.
+    limits = np.ceil(caps * 10).astype(np.int64)
+    if len(names) != len(limits) or np.any(limits <= 0) or 2 * max(limits) > WORD:
+        raise ControlError("Unsupported torque actuator limits")
+    channels = [
+        dict(name=f"program{i}", unit="word31", min=0, max=WORD, initial=0, max_step=WORD)
+        for i in range(4)
+    ]
+    for name, lim in zip(names, limits.tolist(), strict=True):
+        channels.append(dict(name=name, unit="dNm", min=-lim, max=lim, initial=0, max_step=2 * lim))
+    return channels
+
+
+def torque_values(torque):
+    return np.rint(torque * 10).astype(np.int64).tolist()

@@ -112,10 +112,8 @@ class Session:
             exc.execution = self.journal
             raise
 
-    def delegate(self):
-        profile = self.axes
-        self.gate.send(
-            "configure",
+    def configuration(self):
+        return dict(
             **self.identity,
             floor=0,
             frame="world.body.joints",
@@ -123,14 +121,17 @@ class Session:
             tick_ns=str(self.tick_ns),
             ttl_ns=str(2 * self.tick_ns),
             inputs=self.inputs.channels,
-            axes=profile,
+            axes=self.axes,
         )
+
+    def delegate(self):
+        self.gate.send("configure", **self.configuration())
         self.gate.send(
             "delegate",
             **self.identity,
             goal=self.goal,
             deadline_ns=str(self.deadline),
-            lower=[a["min"] for a in profile],
+            lower=[a["min"] for a in self.axes],
             upper=self.upper,
         )
 

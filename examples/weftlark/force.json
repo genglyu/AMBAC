@@ -1,0 +1,18 @@
+{
+  "state": {
+    "vehicle": "rx78",
+    "attitude_zyx_deg": [
+      25,
+      -10,
+      14
+    ]
+  },
+  "goal": {
+    "relative_rotvec_deg": [
+      1.5,
+      -0.7,
+      0.9
+    ],
+    "force_N": 1800
+  }
+}

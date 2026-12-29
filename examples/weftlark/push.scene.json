@@ -1,0 +1,16 @@
+{
+  "limbs": {
+    "left_arm": "missing"
+  },
+  "loss": {
+    "body": "hull",
+    "fraction": 0.073
+  },
+  "attachment": {
+    "kind": "push",
+    "mass_kg": 6314,
+    "length_m": 3.3,
+    "extension_m": -0.3,
+    "stiffness_N_m": 3465
+  }
+}

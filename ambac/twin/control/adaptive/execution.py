@@ -1,0 +1,479 @@
+"""Weftlark execution of a bounded sensor-only re-identification experiment."""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter
+
+import mujoco as mj
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from ...build import write
+from ...condition import assemble, checked, number
+from ..gate import ControlError, Journal, digest, encode, series_digest
+from ..model import rotation, vector
+from ..packet import frozen, torque_axes, torque_values, words
+from ..records import fingerprint, preflight, sources
+from ..sensing import Inputs
+from ..session import NS, Session
+from .audit import MIN_FORCE, Trace, evaluate
+from .body import PERIOD, STEP, Body, Sample, scene_body
+from .experience import prior, read, recommend, signature
+from .identify import NPROBE, InsufficientEvidence, identify, probes
+from .policy import Feedback, repertoire
+from .rehearse import rehearse
+from .sensors import Instruments, Probe, Tracker, estimate_state, locked
+
+
+def parse(job):
+    checked(job, ("state", "goal"), "adaptive request")
+    state = checked(job.get("state"), ("vehicle", "attitude_wxyz", "attitude_zyx_deg"), "state")
+    goal = checked(
+        job.get("goal"), ("relative_rotvec_deg", "attitude_wxyz", "attitude_zyx_deg", "force_N"), "goal"
+    )
+    vehicle = state.get("vehicle")
+    if vehicle not in ("rx78", "zaku", "ball", "zeong", "oggo"):
+        raise ValueError("Unsupported calibrated vehicle")
+    initial = rotation(state, Rotation.identity())
+    if "relative_rotvec_deg" in goal:
+        if set(goal) - {"relative_rotvec_deg", "force_N"}:
+            raise ValueError("Use either a relative or an absolute goal")
+        target = initial * Rotation.from_rotvec(
+            vector(goal["relative_rotvec_deg"], 3, "turn"), degrees=True
+        )
+    else:
+        target = rotation(goal, initial)
+    force = number(goal["force_N"], "force_N", MIN_FORCE, 100000) if "force_N" in goal else None
+    return vehicle, initial, target, force
+
+
+def public_profile(body):
+    return dict(
+        vehicle=body.craft.name,
+        nominal_xml_sha256=fingerprint(body.xml.encode()),
+        joint_names=body.names,
+        effort_Nm=body.effort.tolist(),
+        rate_rad_s=body.speed.tolist(),
+        limits_rad=np.column_stack((body.low, body.high)).tolist(),
+        calibration="markers.v1",
+        command_s=PERIOD,
+        camera_s=STEP,
+        at_rest=True,
+        policy_sha256=digest(
+            sources(
+                "adaptive/policy.py",
+                "adaptive/identify.py",
+                "adaptive/rehearse.py",
+                "adaptive/experience.py",
+            )
+        ),
+    )
+
+
+class AdaptiveSession(Session):
+    def __init__(self, request, nominal, profile, environment, *, supervision, memory, reference):
+        binding = dict(
+            profile="ambac.optical.v1",
+            skill="adapt",
+            revision="1",
+            mode="joint.torque",
+            criterion="ambac.adaptation.v1",
+            epoch=1,
+            context=digest([profile, request])[:32],
+        )
+        longest = max(c.ticks for contact in (False, True) for c in repertoire(contact))
+        super().__init__(
+            task="adapt",
+            identity=binding,
+            request=request,
+            tick_ns=round(PERIOD * NS),
+            ticks=NPROBE + 1 + longest,
+            profile=torque_axes(nominal.names, nominal.effort),
+            inputs=Inputs.optical(nominal.names),
+            model_sha256=fingerprint(environment["plant"]),
+            capability=profile,
+            supervision=supervision,
+            experiment=environment["scenario"],
+            sensor="accelerometer.optical.v1",
+            verifier="simulation.adaptation.v1",
+        )
+        self.nominal = nominal
+        self.environment = environment
+        self.journal.manifest["seed"] = environment["scenario"]["seed"]
+        self.behavior = dict(
+            skill=dict(
+                sources=sources(
+                    "adaptive/policy.py",
+                    "adaptive/identify.py",
+                    "adaptive/sensors.py",
+                    "adaptive/execution.py",
+                ),
+                nominal_allocation=reference,
+            ),
+            monitor=sources("adaptive/execution.py", "session.py", "sensing.py", "packet.py"),
+            verifier=sources("adaptive/audit.py", "evidence.py", "../clearance.py"),
+            planner=sources("adaptive/rehearse.py", "adaptive/experience.py"),
+            arbiter=sources("records.py", "gate.py"),
+            model=nominal.xml.encode(),
+            memory=memory,
+        )
+
+    def delegate(self):
+        self.environment["runtime"]["receiver_sha256"] = self.journal.manifest["receiver_sha256"]
+        self.lock = preflight(self, self.behavior, self.environment)
+        super().delegate()
+
+    def observe(self, picture, imu, *, clear=True):
+        self.boundary(picture.t)
+        if not self.available():
+            raise ControlError("A fresh optical measurement is required")
+        seen = np.array(picture.visible)
+        zero = np.zeros(3)
+        ok = (
+            clear
+            and (picture.angles[seen] > self.nominal.low[seen]).all()
+            and (picture.angles[seen] < self.nominal.high[seen]).all()
+        )
+        values = self.inputs.read(
+            picture.attitude,
+            picture.base,
+            imu,
+            picture.angles,
+            seen,
+            [picture.tip is not None, picture.target is not None],
+            zero if picture.tip is None else picture.tip,
+            zero if picture.target is None else picture.target,
+        )
+        self.record_sample(
+            values, picture.export() | dict(acceleration_m_s2=imu.tolist()), clear=bool(ok)
+        )
+
+    def dispatch(self, requested, phase):
+        torque = frozen(requested, self.nominal.effort.shape)
+        if (abs(torque) > self.nominal.effort).any():
+            raise ControlError("Torque exceeds calibrated envelope")
+        data = dict(phase=phase, tau_Nm=torque.tolist())
+        self.commit(words(data) + torque_values(torque), data)
+        return torque
+
+    def ask(self, pulses, frames):
+        self.requests += 1
+        until = min(self.deadline, self.gate.now + 3 * self.tick_ns)
+        self.gate.send(
+            "ask",
+            reason="model_review",
+            request=self.requests,
+            until_ns=str(until),
+            data=dict(pulses=[p.export() for p in pulses], frames=[p.export() for p in frames]),
+        )
+        return dict(
+            pin=self.lock["pin"],
+            run=self.gate.scope["run"],
+            task=self.task,
+            generation=1,
+            request=self.requests,
+            goal=self.goal,
+            issued_ns=str(self.gate.now),
+            until_ns=str(until),
+        )
+
+    def advise(self, choice, plan):
+        query = plan["packets"][-1]["query"]
+        if (
+            self.gate.now >= int(query["until_ns"])
+            or query["request"] != self.requests
+            or self.gate.state["phase"] != "waiting"
+            or query["pin"] != self.lock["pin"]
+            or query["run"] != self.gate.scope["run"]
+            or query["goal"] != self.goal
+        ):
+            raise ControlError("Obsolete model review")
+        self.gate.send(
+            "advise",
+            request=self.requests,
+            goal=self.goal,
+            hint=choice.name,
+            context=self.identity["context"],
+            data=dict(forecast=digest(plan["packets"][-1])),
+        )
+
+
+@dataclass
+class Adaptation:
+    report: dict
+    series: dict
+    execution: Journal
+    xml: str
+    observations: dict
+    feedback: list
+    plan: dict
+    model_xml: str
+
+    def save(self, folder):
+        path = Path(folder)
+        path.mkdir(parents=True, exist_ok=True)
+        write(path / "adaptation.json", self.report)
+        write(path / "request.json", self.execution.manifest["request"])
+        write(path / "observations.json", self.observations)
+        write(path / "feedback.json", self.feedback)
+        write(path / "forecast.json", self.plan)
+        (path / "plant.xml").write_text(self.xml)
+        (path / "estimate.xml").write_text(self.model_xml)
+        np.savez_compressed(path / "trace.npz", **self.series)
+        self.execution.save(
+            path,
+            artifacts=[
+                "adaptation.json",
+                "request.json",
+                "observations.json",
+                "feedback.json",
+                "forecast.json",
+                "plant.xml",
+                "estimate.xml",
+                "trace.npz",
+            ],
+        )
+
+
+def survey(run, trace, sensors, frames):
+    pulses = []
+    old = np.zeros(run.nominal.n)
+    for u in probes(run.nominal):
+        before = sensors.acceleration()
+        picture = frames[-1]
+        run.observe(picture, before)
+        tau = run.dispatch(u, "probe")
+        trace.body.d.ctrl[:] = tau[sensors.address]
+        pulses.append(Probe(picture, before, sensors.acceleration(), locked(tau - old)))
+        trace.advance(steps=trace.body.stride, camera=lambda: frames.append(sensors.picture()))
+        old = tau
+    return pulses
+
+
+def decide(scope, vehicle, history, entries, turn, target, noise, force):
+    pulses, frames = history
+    proposal = prior(entries, pulses)
+    estimated = identify(
+        vehicle,
+        pulses,
+        frames,
+        prior=proposal,
+        accel_sigma=noise.get("accel_m_s2", 0.0),
+        position_sigma=noise.get("position_m", 0.0),
+        angle_sigma=noise.get("angle_rad", 0.0),
+    )
+    state = estimate_state(frames, estimated.indices, contact=estimated.body.fixture.contact)
+    suggested = recommend(entries, estimated, turn, pulses)
+    observations = dict(
+        vehicle=vehicle,
+        noise=noise,
+        prior=None if proposal is None else dict(missing=proposal["missing"], part=proposal["part"]),
+        pulses=[p.export() for p in pulses],
+        frames=[p.export() for p in frames],
+    )
+    snapshot = dict(
+        observations=digest(observations),
+        target_wxyz=target.as_quat(scalar_first=True).tolist(),
+        calibration=vehicle,
+        history_s=state.t,
+        force_N=force,
+    )
+    strategy, plan = rehearse(scope, snapshot, estimated, state, target, suggested, force)
+    return estimated, state, strategy, plan, observations
+
+
+def valid_feedback(estimate, tracker, frame):
+    body = estimate.body
+    if tracker.max_innovation > 0.025 or np.any(abs(tracker.state.v[6 : 6 + body.n]) > body.speed):
+        return False
+    if body.fixture.contact:
+        if frame.target is None or frame.tip is None:
+            return False
+        sign = 1 if body.fixture.kind == "cable" else -1
+        gap = sign * (np.linalg.norm(frame.target - frame.tip) - body.fixture.length_m)
+        if gap * body.fixture.stiffness_N_m < MIN_FORCE:
+            return False
+    return True
+
+
+def nominal_state(nominal, x, indices):
+    """Ablation only. Retain observed poses, assume rest for the unobserved axes."""
+    q = nominal.craft.q.copy()
+    q[indices] = x.q[7 : 7 + len(indices)]
+    v = np.zeros(nominal.n)
+    v[indices] = x.v[6 : 6 + len(indices)]
+    return Sample(np.r_[x.q[:7], q], np.r_[x.v[:6], v], x.t)
+
+
+def follow(run, trace, sensors, estimate, start, choice, target, reference, force):
+    """Reobserve after the advice. Derive every torque locally from new evidence."""
+    tracker = Tracker(estimate, start)
+    active = estimate.body.fixture.contact
+    controller = None
+    last = np.zeros(estimate.body.n)
+    feedback = []
+    for i in range(choice.ticks + 1):
+        images = []
+        trace.advance(
+            steps=trace.body.stride, camera=lambda batch=images: batch.append(sensors.picture())
+        )
+        x = tracker.advance(images, last, settling=i - choice.slew_ticks if not active else 0)
+        imu = sensors.acceleration()
+        discrepancy = float(np.linalg.norm(imu - tracker.acceleration))
+        feedback.append(
+            dict(
+                t_s=x.t,
+                frames=[p.export() for p in images],
+                accel_m_s2=imu.tolist(),
+                accel_error_m_s2=discrepancy,
+                estimated_qpos=x.q.tolist(),
+                estimated_qvel=x.v.tolist(),
+            )
+        )
+        if i == choice.ticks:
+            break
+        limit = max(0.003, 8 * sensors.noise.get("accel_m_s2", 0), 0.08 * np.linalg.norm(imu))
+        run.observe(
+            images[-1], imu, clear=discrepancy < limit and valid_feedback(estimate, tracker, images[-1])
+        )
+        state = nominal_state(run.nominal, x, estimate.indices) if reference else x
+        if controller is None:
+            controller = Feedback(
+                run.nominal if reference else estimate.body,
+                state,
+                target,
+                choice,
+                force=None if reference else force,
+            )
+        command = controller.action(i, state)
+        if reference:
+            u = command
+        else:
+            u = np.zeros(run.nominal.n)
+            u[estimate.indices] = command
+        tau = run.dispatch(u, choice.name)
+        trace.body.d.ctrl[:] = tau[sensors.address]
+        last = tau[estimate.indices]
+    return tracker.max_innovation, feedback
+
+
+def adapt(
+    job,
+    scene,
+    *,
+    memory=None,
+    step=STEP,
+    seed=0,
+    noise=None,
+    occluded=(),
+    reference=False,
+    supervision=None,
+):
+    """Start one isolated simulation at rest. The scene is private to simulation and scoring.
+
+    A reference trial keeps the same sensory estimate, strategy and supervision
+    but allocates torque against the unmodified nominal body, for comparison.
+    """
+    job = json.loads(encode(job))
+    scene = json.loads(encode(scene))
+    memory = json.loads(encode(memory))
+    vehicle, initial, target, force = parse(job)
+    if step not in (STEP, STEP / 2) or type(seed) is not int or seed < 0 or type(reference) is not bool:
+        raise ValueError("Invalid integration step, random seed or comparison")
+    noise = checked({} if noise is None else noise, ("position_m", "angle_rad", "accel_m_s2"), "noise")
+    noise = {k: number(v, k, 0.0) for k, v in noise.items()}
+    nominal = Body(assemble(vehicle))
+    if not set(occluded) <= set(nominal.names) | {"tip", "object"}:
+        raise ValueError("Unknown optical channel")
+    profile = public_profile(nominal)
+    calibration = digest(profile)
+    entries = read(memory, calibration)
+    plant = scene_body(vehicle, initial, scene, step=step)
+    sensors = Instruments(plant, nominal, seed=seed, noise=noise, occluded=occluded)
+    environment = dict(
+        runtime=dict(engine=mj.__version__, numpy=np.__version__),
+        adapter=sources("adaptive/sensors.py", "adaptive/body.py"),
+        transport=sources("session.py", "gate.py"),
+        plant=plant.xml.encode(),
+        calibration=profile,
+        scenario=dict(
+            seed=seed,
+            step_s=step,
+            noise=noise,
+            scene_sha256=digest(scene),
+            occluded=list(occluded),
+            request=job,
+            reference=reference,
+        ),
+    )
+    run = AdaptiveSession(
+        job, nominal, profile, environment, supervision=supervision, memory=memory, reference=reference
+    )
+    trace = Trace(plant)
+    turn = (initial.inv() * target).as_rotvec(degrees=True)
+    with run.run():
+        frames = [sensors.picture()]
+        pulses = survey(run, trace, sensors, frames)
+        run.observe(frames[-1], sensors.acceleration())
+        scope = run.ask(pulses, frames)
+        decision_begin = perf_counter()
+        try:
+            estimate, start, choice, plan, observations = decide(
+                scope, vehicle, (pulses, frames), entries, turn, target, noise, force
+            )
+        except InsufficientEvidence:
+            run.gate.send("revoke")
+            raise
+        run.advise(choice, plan)
+        decision_ms = 1000 * (perf_counter() - decision_begin)
+        plant.d.ctrl.fill(0)
+        innovation, feedback = follow(
+            run, trace, sensors, estimate, start, choice, target, reference, force
+        )
+        cutoff = float(plant.d.time)
+        run.boundary(cutoff)
+        run.finish()
+        z = trace.complete(fine=True)
+        f = evaluate(
+            plant, z, target, cutoff, step=step, kind=estimate.record["interaction"], force_goal=force
+        )
+        f.require("history", "writes", run.writes == NPROBE + choice.ticks)
+        f.require(
+            "history",
+            "passive_review",
+            not z["tau"][NPROBE * plant.stride : (NPROBE + 1) * plant.stride].any(),
+        )
+        run.gate.now = round(plant.d.time * NS)
+        run.submit(f, ready=True)
+        summary = run.summarize(series_sha256=series_digest(z))
+    # Compare the selected branch only, on the same post-review grid.
+    matched = {k: v[(NPROBE + 1) * plant.stride :: plant.stride] for k, v in z.items()}
+    measured = evaluate(
+        plant,
+        matched,
+        target,
+        cutoff,
+        step=PERIOD,
+        kind=estimate.record["interaction"],
+        force_goal=force,
+    ).metrics
+    forecast = next(r for r in plan["predictions"] if r["candidate"] == choice.name)
+    diff = {k: float(measured[k] - forecast["metrics"][k]) for k in measured if k in forecast["metrics"]}
+    report = dict(
+        request=job,
+        calibration=calibration,
+        estimate=estimate.record,
+        selected=choice.name,
+        decision_ms=decision_ms,
+        suggested=plan["suggested"],
+        forecast_ms=plan["forecast_ms"],
+        forecasts=len(plan["predictions"]),
+        turn_deg=turn.tolist(),
+        response=signature(pulses).tolist(),
+        reference=reference,
+        maximum_optical_innovation_rad=innovation,
+        comparison=diff,
+        weftlark=summary,
+    )
+    return Adaptation(report, z, run.journal, plant.xml, observations, feedback, plan, estimate.body.xml)

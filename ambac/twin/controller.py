@@ -14,6 +14,7 @@ from time import perf_counter
 import numpy as np
 
 from .build import write
+from .control.adaptive.execution import adapt
 from .control.gate import ControlError, Journal, record_rejection
 from .control.model import (
     NoSolution,
@@ -46,6 +47,7 @@ __all__ = [
     "Solution",
     "plan",
     "solve",
+    "adapt",
     "NoSolution",
     "Snapshot",
     "measured_momentum",

@@ -314,11 +314,25 @@ def replay(path, program=None):
             if name in header["artifacts"] and header["artifacts"][name] != manifest["model_sha256"]:
                 raise ValueError("Mismatched model")
         check_series(path.parent, header["artifacts"], header["summary"])
+        config = advice = None
+        if "simulation_preflight" in manifest:
+            from .records import check_preflight, check_review
+
+            config = check_preflight(manifest)
+            if "forecast.json" in header["artifacts"]:
+                advice = check_review(path.parent, manifest)
         count = writes = 0
         with receiver(runtime(program), run) as exchange:
             for line in f:
                 row = json.loads(line)
                 checksum.update(encode(row))
+                event = row["packet"]["event"]
+                if not count and config is not None and event != config:
+                    raise ValueError("Configuration differs from version binding")
+                if event["op"] == "advise" and advice is not None:
+                    if (event["hint"], row["data"]["forecast"]) != advice:
+                        raise ValueError("Forecast and delivered advice differ")
+                    advice = None
                 if row["reply"] is None:
                     raise ValueError("Unconfirmed receiver response")
                 actual = exchange(row["packet"])
@@ -328,6 +342,8 @@ def replay(path, program=None):
                 writes += actual["result"]["write"] is not None
         if checksum.hexdigest() != expected:
             raise ValueError("Mismatched journal checksum")
+        if advice is not None:
+            raise ValueError("Undelivered model advice")
         if count != header["summary"]["events"] or writes != header["summary"]["writes"]:
             raise ValueError("Incomplete Weftlark transcript")
         return header["summary"]

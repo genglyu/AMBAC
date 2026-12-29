@@ -1,0 +1,146 @@
+"""Local body-frame attitude servo and short, isolated model predictions."""
+
+from dataclasses import dataclass
+
+import mujoco as mj
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from .body import PERIOD, Sample
+from .identify import InsufficientEvidence
+
+
+@dataclass(frozen=True)
+class Strategy:
+    allocation: str
+    slew_ticks: int
+    settle_ticks: int
+
+    @property
+    def ticks(self):
+        return self.slew_ticks + self.settle_ticks
+
+    @property
+    def name(self):
+        return f"{self.allocation}.{self.slew_ticks}.{self.settle_ticks}"
+
+
+def repertoire(contact):
+    for ticks in (16, 24) if contact else (24, 36):
+        for mode in ("motion", "energy", "margin"):
+            yield Strategy(mode, ticks, 12 if contact else 45)
+
+
+def attitude(state):
+    return Rotation.from_quat(state.q[3:7], scalar_first=True)
+
+
+def inertial_projection(body, sample):
+    """Conserve the known zero initial momentum on a free prediction copy."""
+    if body.fixture.contact:
+        return sample
+    mat, _ = body.dynamics(sample)
+    v = sample.v.copy()
+    v[:6] = -np.linalg.solve(mat[:6, :6], mat[:6, 6:] @ v[6:])
+    return Sample(sample.q, v, sample.t)
+
+
+class Feedback:
+    """Use the Schur complement of the unactuated floating base.
+
+    Each action uses a fresh optical estimate. The candidate changes the
+    metric used to distribute accelerations among the available joints.
+    """
+
+    def __init__(self, body, state, goal, choice, *, force=None):
+        self.body = body
+        self.choice = choice
+        self.origin = attitude(state)
+        self.turn = (self.origin.inv() * goal).as_rotvec()
+        self.force = force
+        if force is not None:
+            if not body.fixture.contact:
+                raise InsufficientEvidence("Force goal requires an observed moving contact")
+            body.load(state)
+            self.initial_length = float(body.d.ten_length[0])
+            sign = 1 if body.fixture.kind == "cable" else -1
+            self.destination = body.fixture.length_m + sign * force / body.fixture.stiffness_N_m
+            if self.destination < 0.25:
+                raise InsufficientEvidence("Requested compression exceeds observed gap")
+
+    def phase(self, i):
+        ticks = self.choice.slew_ticks
+        t = min(i / ticks, 1.0)
+        phase = t**3 * (10 - 15 * t + 6 * t * t)
+        speed = 30 * t * t * (1 - t) ** 2 / (ticks * PERIOD)
+        return phase, speed
+
+    def line(self, state, K, b, phase, speed, following):
+        """Radial acceleration of the free object relative to the hand.
+
+        Transfer momentum through a tension/compression constraint while
+        the other three task rows stabilize the hull.
+        """
+        body = self.body
+        d, m = body.d, body.m
+        tip = d.site("line_origin").xpos
+        relative = d.site("line_end").xpos - tip
+        length = np.linalg.norm(relative)
+        if length < 0.05:
+            raise InsufficientEvidence("Degenerate contact line")
+        normal = relative / length
+        J = np.empty((3, m.nv))
+        derivative = np.empty_like(J)
+        link = m.body(body.fixture.mount).id
+        mj.mj_jac(m, d, J, None, tip, link)
+        mj.mj_jacDot(m, d, derivative, None, tip, link)
+        velocity = state.v[-6:-3] - J @ state.v
+        radial = normal @ velocity
+        curvature = (velocity @ velocity - radial**2) / length
+        acceleration = d.qfrc_passive[-6:-3] / body.payload
+        bias = normal @ (acceleration - J[:, :6] @ b - derivative @ state.v) + curvature
+        row = -normal @ (J[:, 6 : 6 + body.n] + J[:, :6] @ K)
+        change = self.destination - self.initial_length
+        desired = (
+            change * (following - speed) / PERIOD
+            + 100 * (self.initial_length + phase * change - length)
+            + 18 * (speed * change - radial)
+        )
+        return row, desired - bias
+
+    def action(self, i, state):
+        phase, speed = self.phase(i)
+        _, following = self.phase(i + 1)
+        ref = self.origin * Rotation.from_rotvec(phase * self.turn)
+        error = attitude(state).inv() * ref
+        angular = (
+            error.apply(((following - speed) / PERIOD + 18 * speed) * self.turn)
+            + 100 * error.as_rotvec()
+            - 18 * state.v[3:6]
+        )
+        body = self.body
+        M, f = body.dynamics(state)
+        K = -np.linalg.solve(M[:6, :6], M[:6, 6:])
+        b = np.linalg.solve(M[:6, :6], f[:6])
+        H = M[6:, 6:] + M[6:, :6] @ K
+        A = K[3:]
+        rhs = angular - b[3:]
+        if self.force is not None:
+            row, control = self.line(state, K, b, phase, speed, following)
+            A = np.vstack((A, row))
+            rhs = np.r_[rhs, control]
+        mode = self.choice.allocation
+        if mode == "energy":
+            inverse = np.linalg.solve(H, A.T)
+        elif mode == "margin":
+            q = state.q[7 : 7 + body.n]
+            span = np.minimum(body.high - q, q - body.low)
+            inverse = np.minimum(np.maximum(span, 0.01), 0.7)[:, None] ** 2 * A.T
+        else:
+            inverse = A.T
+        stop = -10 * state.v[6 : 6 + body.n]
+        system = A @ inverse
+        if np.linalg.cond(system) > 1e9:
+            raise InsufficientEvidence("Insufficient independent attitude axes")
+        ddq = stop + inverse @ np.linalg.solve(system, rhs - A @ stop)
+        return H @ ddq + M[6:, :6] @ b - f[6:]
