@@ -31,6 +31,14 @@ def main():
     observe = commands.add_parser("identify", help="Reconstruct from recorded probe measurements alone")
     observe.add_argument("observations", type=Path)
     observe.add_argument("--feedback", type=Path, help="Recompute moving mass from optical tracks")
+    derive = commands.add_parser(
+        "reconstruct", help="Repeat the adaptive decision and nominal torque proposals offline"
+    )
+    derive.add_argument("folder", type=Path, help="Request, observations and feedback JSON files")
+    derive.add_argument("--memory", type=Path, help="Original practice input, if used")
+    derive.add_argument("--fixed-probes", action="store_true", help="Use the fixed-probe ablation")
+    derive.add_argument("--reference", action="store_true", help="Use the nominal-model ablation")
+    derive.add_argument("--output", type=Path, help="Save recomputed proposals and estimates to NPZ")
     move = commands.add_parser("move", help="Execute a composed running sequence with measured support")
     move.add_argument("name", help="rx78, zaku or an existing loaded course")
     move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
@@ -82,6 +90,22 @@ def main():
                 from .adaptive.load_track import recheck
 
                 result["load_reviews"] = recheck(observations, json.loads(args.feedback.read_text()))
+        elif args.op == "reconstruct":
+            from .adaptive.reconstruction import derive as recompute
+            from .adaptive.reconstruction import load_channels
+
+            reconstruction = recompute(
+                *load_channels(args.folder),
+                memory=None if args.memory is None else json.loads(args.memory.read_text()),
+                reference=args.reference,
+                fixed_probes=args.fixed_probes,
+            )
+            result = reconstruction.report()
+            if args.output:
+                import numpy as np
+
+                with args.output.open("xb") as destination:
+                    np.savez(destination, **reconstruction.arrays)
         elif args.op == "adapt":
             from .adaptive.execution import adapt
             from .adaptive.experience import practice
@@ -161,7 +185,10 @@ def main():
             parser.error(f"{exc} (see {path})")
         parser.error(str(exc))
     print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False))
-    if args.op not in ("replay", "identify", "balance") and result["outcome"] != "success":
+    if (
+        args.op not in ("replay", "identify", "balance", "reconstruct")
+        and result["outcome"] != "success"
+    ):
         raise SystemExit(1)
 
 

@@ -211,3 +211,24 @@ env -u PYTHONPATH "$py" scripts/study/adaptive_timing.py "$out/timing" \
 ```
 
 再次用上述导出路径和已经生成的两份冻结记忆重复计时，保存在 `timing.b30dB4J8/timing/`。另 160 对里有 137 对耗时下降，中位数从 38.38 降至 28.82 ms，超过 40 ms 的次数从 74 降至 31。两轮共享工况。另在本机同级织翎仓 `866749c`、协议 `d5822fd` 下取消接收器路径覆盖，AMBAC 的 164 项织翎专项测试通过。
+
+## 只凭读数重建动作
+
+用 [reconstruct](../ambac/twin/control/adaptive/reconstruction.py) 复算整套策略与每拍力矩。它需要原任务、标定和测量记录。原试验若用了记忆，需另给**试验开始时**使用的冻结练习文件。上面的首次 `tow` 未使用旧记忆，可直接复算。
+
+```sh
+mkdir "$out/readings"
+cp "$out/tow/request.json" "$out/tow/observations.json" "$out/tow/feedback.json" "$out/readings/"
+python -m ambac.twin.control reconstruct "$out/readings" --output "$out/derived.npz"
+```
+
+复算器只提取机型、噪声参数、光学帧和加速度，丢弃记录中的建议、旧假设、试探指令、估计位姿、速度和复核值。先重算六拍试探，再独立选出推演分支，逐拍更新内部模型。试探中第三拍的方向只依赖已到达的前两拍观测。输出 `at_ns` 和 `tau_Nm` 按标称电机槽排列，另存跟踪器的估计位姿、速度和加速度残差。没有动作的观察间隔不生成候选。`--fixed-probes` 和 `--reference` 供原有对照组使用。复算不读取真实模型、轨迹或平台记录，不连接接收器，也不判定物理成功。
+
+在 `fc47409` 的 3,062 场记录中，3,059 场具有完整测量，包含 3,021 场成功、38 场失败。[独立的对照程序](../scripts/study/adaptive_reconstruction.py)在生成结果后才读取原建议和写入记录。8,698 条推演的结果与轨迹摘要、5,739 次载荷复核、全部反馈状态和 150,992 拍标称力矩均一致，逐拍核对了提议、整数编码和提交。3 场拒绝记录只有部分观测，完整复算不计入，结果仍未知。程序与原实现共用辨识和动力学函数，验证的是输入边界与可复现性。其余协议与动力学验收仍然独立。
+
+本机 `.local-study/weftlark/adaptive-rebuild-1/` 保存汇总和逐场派生摘要。仅复核练习与 80 个留出条件可用下面的命令。附加 `--additional "$out/contact-20270116"` 等参数可同时核对同一记忆产生的交叉组或静止推拉组。
+
+```sh
+PYTHONPATH="$PWD" python scripts/study/adaptive_reconstruction.py "$out/rebuild" \
+  --frozen "$out/paired" --workers 4
+```
