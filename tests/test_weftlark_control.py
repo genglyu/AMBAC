@@ -1,0 +1,305 @@
+"""The actual Weftlark receiver must authorize each interval before MuJoCo steps."""
+
+# ruff: noqa: E402
+import gzip
+import json
+from contextlib import contextmanager
+
+import numpy as np
+import pytest
+
+for dep in ("highspy", "fcl", "clarabel"):
+    pytest.importorskip(dep, reason="Install requirements-twin.txt")
+
+from ambac.twin import ROOT
+from ambac.twin.control import gate
+from ambac.twin.control.packet import Motion, words
+from ambac.twin.control.platform import Supervision
+from ambac.twin.controller import NoSolution, plan, solve
+from ambac.twin.feedback_flight import InnerLoop, predict, rollout
+
+SPIN = {"state": {"vehicle": "ball", "omega_body_deg_s": [0.1, 0, 0]}}
+DRIFT = {
+    "state": {"vehicle": "ball", "velocity_m_s": [0.06, -0.04, 0.02]},
+    "goal": {"velocity_m_s": [0.05, -0.04, 0.02]},
+}
+JET = {
+    "state": {"vehicle": "ball"},
+    "goal": {"relative_rotvec_deg": [2, -1, 1]},
+    "options": {"mode": "rcs", "search": "fast"},
+}
+
+
+def events(journal, op):
+    return [row for row in journal.events if row["packet"]["event"]["op"] == op]
+
+
+@pytest.fixture(scope="module")
+def jet():
+    return solve(JET)
+
+
+def test_forecast_and_rejection_never_delegate(monkeypatch, tmp_path):
+    monkeypatch.setenv("WEFTLARK_REPLAY", str(tmp_path / "missing"))
+    assert "weftlark" not in plan(JET)
+    assert predict({"state": {"vehicle": "ball"}}).execution is None
+    with pytest.raises(NoSolution, match="momentum") as err:
+        solve(dict(state=dict(vehicle="ball", velocity_m_s=[1, 0, 0]), options=dict(mode="ambac")))
+    assert not hasattr(err.value, "execution")
+    assert err.value.trials[0]["passed"] is False
+    path = gate.record_rejection(tmp_path, err.value, JET)
+    failure = json.loads((path / "failure.json").read_text())
+    assert failure["weftlark"] is None and failure["trials"] == err.value.trials
+    with pytest.raises(gate.ControlError, match="Missing Weftlark") as missing:
+        solve(JET)
+    assert not missing.value.execution.events
+    assert missing.value.execution.summary["writes"] == 0
+
+
+def test_one_real_gate_per_selected_trajectory(jet):
+    j = jet.execution
+    r = jet.report
+    assert r["chosen"] == r["forecast"] and r["chosen"]["step_s"] == r["refined"]["step_s"] * 2
+    assert j.manifest["request"] == r["request"] and j.manifest["model_sha256"]
+    assert j.summary == r["weftlark"]
+    assert j.summary["world"] == "simulation" and j.summary["physical_outcome"] == "unknown"
+    assert (j.summary["phase"], j.summary["outcome"]) == ("closed", "success")
+    assert j.summary["acknowledgements"] == j.summary["writes"] == 30
+    assert len(events(j, "configure")) == len(events(j, "delegate")) == 1
+    obs, proposals, commits, acks = (events(j, k) for k in ("observe", "propose", "commit", "ack"))
+    dt = r["chosen"]["step_s"]
+    stride = round(0.04 / dt)
+    for i, (frame, p, c, a) in enumerate(zip(obs, proposals, commits, acks, strict=True)):
+        e = p["packet"]["event"]
+        write = c["reply"]["result"]["write"]
+        assert e["values"][4:8] == words(p["data"])
+        assert e["values"] == write["values"]
+        assert e["seq"] == write["seq"] == a["packet"]["event"]["seq"] == i + 1
+        assert e["sample"] == frame["packet"]["event"]["sample"]
+        assert int(e["at_ns"]) == i * 40000000
+        assert write["ends_ns"] == a["packet"]["event"]["at_ns"] == str((i + 1) * 40000000)
+        assert a["reply"]["result"]["outcome"] == "unknown"
+        assert len(p["data"]["q_rad"]) == 2 * stride + 1
+        np.testing.assert_array_equal(
+            jet.trajectory["u"][i * stride : (i + 1) * stride],
+            np.tile(p["data"]["levels_N"], (stride, 1)),
+        )
+    finish, proof, verify, exit_row = j.events[-4:]
+    assert [v["packet"]["event"]["op"] for v in j.events[-4:]] == ["finish", "effect", "verify", "exit"]
+    assert (
+        int(proof["packet"]["event"]["at_ns"]) - int(finish["packet"]["event"]["at_ns"]) == 2_000_000_000
+    )
+    assert proof["data"]["metrics"]["coast_samples"] == 1 + round(2 / dt)
+    assert verify["reply"]["result"]["outcome"] == "success"
+    assert exit_row["reply"]["result"]["phase"] == "closed"
+
+
+def test_slew_only_grants_hinges():
+    job = json.loads((ROOT / "results/twin/profiles/ms/examples/slew.json").read_text())
+    s = solve(job)
+    j = s.execution
+    assert events(j, "delegate")[0]["packet"]["event"]["upper"][1:4] == [0, 0, 0]
+    assert j.summary["writes"] == 32 and j.summary["outcome"] == "success"
+    assert not s.trajectory["u"].any()
+    assert s.trajectory["tau"].any()
+    assert all(not any(p["data"]["levels_N"]) for p in events(j, "propose"))
+
+
+def test_feedback_ignores_disabled_valves_and_respects_cruise():
+    r = rollout(DRIFT, disable={0.08: ["rcs_aux_10"]})
+    j = r.execution
+    k = r.report["port_names"].index("rcs_aux_10")
+    for row in events(j, "observe"):
+        late = int(row["packet"]["event"]["sampled_ns"]) >= 80_000_000
+        assert ("rcs_aux_10" in row["data"]["disabled"]) == late
+    assert not r.series["u"][8:, k].any()
+    assert r.report["next_state"]["ports"]["rcs_aux_10"] == 0
+    assert j.summary["assessment"]["metrics"]["hold_speed_m_s"] < 1e-5
+    assert np.linalg.norm(r.series["velocity"][-1]) > 0.05
+
+
+@pytest.mark.parametrize(
+    "barrier,cause", [("veto", "vetoed"), ("revoke", "revoked"), ("reconnect", "reconnected")]
+)
+def test_second_proposal_cannot_reach_motors_after_barrier(monkeypatch, barrier, cause):
+    times = []
+    original = InnerLoop.advance
+
+    def count_steps(self, d, dt):
+        times.append(d.time)
+        return original(self, d, dt)
+
+    monkeypatch.setattr(InnerLoop, "advance", count_steps)
+    policy = Supervision(barrier=lambda seq: barrier if seq == 2 else None)
+    with pytest.raises(gate.ControlError, match=cause) as exc:
+        rollout(SPIN, supervision=policy)
+    j = exc.value.execution
+    assert len(events(j, "propose")) == 2
+    assert j.summary["writes"] == j.summary["acknowledgements"] == 1
+    assert j.summary["cause"] == cause and j.summary["outcome"] == "unknown"
+    assert times == pytest.approx([0, 0.01, 0.02, 0.03])
+    assert not events(j, "effect") and not events(j, "exit")
+
+
+def test_missing_state_freezes_writes_until_later_measurement():
+    policy = Supervision(sample_available=lambda tick: tick != 1, advisor=lambda _: "reobserve")
+    s = rollout(SPIN, supervision=policy)
+    j = s.execution
+    assert j.summary["help_requests"] == 1 and j.summary["outcome"] == "success"
+    assert not s.series["u"][4:8].any() and not s.series["tau"][4:8].any()
+    assert s.series["u"][:4].any() and s.series["u"][8:12].any()
+    ops = [e["packet"]["event"]["op"] for e in j.events]
+    i = ops.index("ask")
+    assert ops[i : i + 7] == ["ask", "advise", "tick", "observe", "resume", "propose", "commit"]
+    assert events(j, "advise")[0]["packet"]["source"] == "forecast"
+    assert int(events(j, "resume")[0]["packet"]["event"]["at_ns"]) == 80_000_000
+
+
+def test_unanswered_help_expires_and_interrupted_reference_needs_new_plan():
+    policy = Supervision(sample_available=lambda tick: tick != 1)
+    with pytest.raises(gate.ControlError, match="help_expired") as exc:
+        rollout(SPIN, supervision=policy)
+    j = exc.value.execution
+    assert j.summary["writes"] == 1 and not events(j, "resume")
+    assert j.events[-1]["packet"]["event"]["at_ns"] == "160000000"
+    with pytest.raises(gate.ControlError, match="replanning") as exc:
+        solve(JET, supervision=policy)
+    j = exc.value.execution
+    assert j.summary["cause"] == "revoked" and j.summary["writes"] == 1
+    assert len(events(j, "delegate")) == 1
+
+
+def test_already_at_goal_has_no_executed_task_verdict():
+    r = rollout({"state": {"vehicle": "ball"}})
+    assert r.report["passed"]
+    assert r.execution.summary["assessment"]["outcome"] == "success"
+    assert r.execution.summary["outcome"] == "unknown"
+    assert not events(r.execution, "verify") and not events(r.execution, "commit")
+
+
+def test_failed_coast_keeps_negative_evidence_after_ack(tmp_path):
+    with pytest.raises(NoSolution, match="Release failed") as exc:
+        rollout(SPIN, cut_at=0.04)
+    j = exc.value.execution
+    assert j.summary["writes"] == j.summary["acknowledgements"] == 1
+    assert j.summary["outcome"] == "failure" and j.summary["phase"] == "closed"
+    assert "constraints.hold_rate_deg_s" in j.summary["assessment"]["failed"]
+    path = gate.record_rejection(tmp_path, exc.value, SPIN)
+    assert gate.replay(path) == j.summary
+    assert not (tmp_path / "solution.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["lost", "wrong_run", "changed_values", "wrong_type"])
+def test_unconfirmed_write_is_isolated_without_retry(monkeypatch, fault):
+    original = gate.receiver
+
+    @contextmanager
+    def faulty(program, run):
+        with original(program, run) as actual:
+
+            def exchange(p):
+                reply = actual(p)
+                if p["event"]["op"] == "commit":
+                    if fault == "lost":
+                        raise OSError("lost receiver result")
+                    if fault == "wrong_run":
+                        reply["run"] = "old"
+                    if fault == "changed_values":
+                        reply["result"]["write"]["values"][2] += 1
+                    if fault == "wrong_type":
+                        reply["result"]["write"]["seq"] = True
+                return reply
+
+            yield exchange
+
+    monkeypatch.setattr(gate, "receiver", faulty)
+    with pytest.raises(gate.ControlError) as exc:
+        rollout(SPIN)
+    j = exc.value.execution
+    assert len(events(j, "commit")) == 1 and j.summary["uncertain"]
+    assert not events(j, "ack") and not events(j, "verify") and not events(j, "veto")
+
+
+def test_receiver_rejects_stale_cross_run_and_predicted_commands(jet):
+    j = jet.execution
+    configure, delegate, tick, observe, proposal, commit = [row["packet"] for row in j.events[:6]]
+    with gate.receiver(gate.runtime(), j.manifest["run"]) as ask:
+        assert ask(dict(configure, run="other"))["error"] == "wrong_run"
+        assert ask(dict(configure, world="physical"))["error"] == "wrong_world"
+        for packet in (configure, delegate, tick, observe):
+            assert ask(packet)["result"]["ok"]
+        assert ask(observe)["result"]["code"] == "sample_order"
+        assert ask(dict(proposal, source="forecast"))["error"] == "wrong_source"
+        assert ask(proposal)["result"]["ok"]
+        expired = dict(commit, event=dict(commit["event"], at_ns=proposal["event"]["expires_ns"]))
+        denied = ask(expired)["result"]
+        assert not denied["ok"] and denied["write"] is None
+
+
+def test_payload_is_a_frozen_snapshot(monkeypatch):
+    frozen = []
+    original = Motion.feedback
+
+    def inspect(rig, cmd):
+        motion = original(rig, cmd)
+        frozen.append(motion)
+        cmd.levels[:] = 1e9
+        return motion
+
+    monkeypatch.setattr(Motion, "feedback", staticmethod(inspect))
+    with pytest.raises(gate.ControlError, match="vetoed"):
+        rollout(SPIN, supervision=Supervision(barrier=lambda seq: "veto"))
+    assert len(frozen) == 1 and frozen[0].levels.max() < 1e9
+    with pytest.raises(ValueError):
+        frozen[0].levels.setflags(write=True)
+
+
+def test_replay_checks_payloads_and_linked_files(jet, tmp_path):
+    jet.save(tmp_path)
+    assert gate.replay(tmp_path) == jet.execution.summary
+    path = tmp_path / "weftlark.jsonl.gz"
+    with gzip.open(path, "rt") as file:
+        rows = list(map(json.loads, file))
+    proposal = next(r for r in rows[1:] if r["packet"]["event"]["op"] == "propose")
+    proposal["data"]["levels_N"][0] += 1
+    with gzip.open(path, "wb") as f:
+        for row in rows:
+            f.write(gate.encode(row) + b"\n")
+    with pytest.raises(ValueError, match="checksum"):
+        gate.replay(path)
+    (tmp_path / "plant.xml").write_text("other")
+    with pytest.raises(ValueError, match="plant.xml"):
+        gate.replay(path)
+
+
+def test_emergency_clock_retains_twenty_milliseconds():
+    s = rollout(dict(SPIN, options=dict(emergency=True, control_ms=20)))
+    j = s.execution
+    assert j.manifest["tick_ns"] == 20_000_000
+    assert len(events(j, "ack")) == s.report["ticks"]
+    assert j.summary["writes"] * 0.02 == pytest.approx(s.report["cutoff_s"])
+    assert events(j, "ack")[0]["packet"]["event"]["at_ns"] == "20000000"
+
+
+def test_zero_budget_and_initial_equilibrium_allow_only_observation():
+    s = rollout(dict(state=dict(vehicle="ball"), options=dict(bounds=dict(time_s=0))))
+    j = s.execution
+    assert j.manifest["command_ticks"] == 0
+    assert events(j, "delegate")[0]["packet"]["event"]["upper"][0] == 0
+    assert j.summary["writes"] == 0 and j.summary["outcome"] == "unknown"
+
+
+def test_invalid_fault_schedule_never_opens_receiver(monkeypatch):
+    monkeypatch.setenv("WEFTLARK_REPLAY", "/missing")
+    with pytest.raises(ValueError, match="control tick"):
+        rollout(SPIN, disable={0.012: ["rcs_aux_10"]})
+
+
+def test_no_reuse_of_an_assessment_after_measurements_change(jet, tmp_path):
+    from dataclasses import replace
+
+    z = dict(jet.trajectory, qvel=jet.trajectory["qvel"].copy())
+    z["qvel"][-4, 3] = 1.0
+    with pytest.raises(ValueError, match="differs"):
+        replace(jet, trajectory=z).save(tmp_path)
+    assert not (tmp_path / "weftlark.jsonl.gz").exists()

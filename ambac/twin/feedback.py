@@ -18,7 +18,7 @@ from scipy.sparse import csc_matrix
 from .clearance import RADII, frames, funnel
 from .common import D2R
 from .condition import number
-from .controller import NoSolution, Request, Snapshot
+from .control.model import NoSolution, Request, Snapshot
 from .passive_control import HingeMomentum
 from .plume import CORE_DEG, Budget
 
@@ -620,7 +620,7 @@ def command(job):
     """One command from a user-facing snapshot. Reuse Feedback.step for
     repeated updates to avoid rebuilding a plant and collision pairs.
     """
-    from .controller import measured_momentum
+    from .control.model import measured_momentum
 
     ctl = Feedback(job)
     x = ctl.start

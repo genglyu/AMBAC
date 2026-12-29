@@ -40,7 +40,7 @@ README = """# AMBAC 五机转姿、恢复、有线回收与持械机动
 
 ## 复跑
 
-在解压的根目录使用已安装 Python 3.14 的环境。
+在解压的根目录使用已安装 Python 3.14 的环境。状态控制器执行时需要另行构建织翎接收器，并将 `WEFTLARK_REPLAY` 设为二进制文件路径。仅做数值推演可给 `ambac.twin.controller` 加 `--plan-only`。详见[控制流程和验证](docs/weftlark.md)。
 
 ```sh
 python -m pip install -r requirements-dev.txt -r requirements-twin.txt
@@ -80,6 +80,11 @@ def members():
         "scripts/ms_turn_report.css",
         "scripts/ms_armed_report.css",
         "scripts/state_bundle.py",
+        "scripts/study/recovery_baseline.py",
+        "docs/weftlark.md",
+        "examples/weftlark/*.json",
+        "tests/test_weftlark_control.py",
+        "tests/test_weftlark_evidence.py",
         "tests/test_twin_state*.py",
         "tests/test_twin_ms*.py",
     ):

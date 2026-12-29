@@ -6,7 +6,7 @@
 
 ## 先跑一个有故障的例子
 
-从项目根目录运行。使用安装了 `requirements-twin.txt` 的 Python 环境。以下示例可不接网络运行。
+从项目根目录运行。使用安装了 `requirements-twin.txt` 的 Python 环境，按[织翎控制说明](../../../../docs/weftlark.md)构建同级接收器或配置 `WEFTLARK_REPLAY`。以下示例可离线运行。只做数值推演可给 `ambac.twin.controller` 加 `--plan-only`。
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

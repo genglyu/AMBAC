@@ -79,7 +79,7 @@ CORE = """# AMBAC 纯力学实验
 
 
 def files(full):
-    for folder in (ROOT / "ambac", ROOT / "ambac/twin"):
+    for folder in (ROOT / "ambac", ROOT / "ambac/twin", ROOT / "ambac/twin/control"):
         yield from folder.glob("*.py")
         yield from folder.glob("*.xml")
     for name in (

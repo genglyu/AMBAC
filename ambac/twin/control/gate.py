@@ -1,0 +1,320 @@
+"""Simulation-only Weftlark 0.1 / Scope 1 transport and audit log.
+
+The receiver is the unmodified native weftlark-replay process. The only
+source of time is the local integration clock, frozen during the exchange.
+"""
+
+import gzip
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .. import ROOT
+
+FRAMEWORK = ROOT.parent / "weftlark"
+CLOCK = "mujoco.ns"
+RESOURCE = "ambac.body"
+CHANNELS = {
+    "configure": ("local", None),
+    "tick": ("local", "platform"),
+    "veto": ("local", "platform"),
+    "context": ("local", "platform"),
+    "reconnect": ("local", "platform"),
+    "delegate": ("local", "issuer"),
+    "revoke": ("local", "issuer"),
+    "ask": ("local", "provider"),
+    "advise": ("forecast", "advisor"),
+    "resume": ("local", "provider"),
+    "observe": ("measurement", "observer"),
+    "propose": ("local", "provider"),
+    "commit": ("local", "writer"),
+    "ack": ("receipt", "device"),
+    "finish": ("local", "provider"),
+    "effect": ("measurement", "observer"),
+    "violation": ("assessment", "verifier"),
+    "verify": ("assessment", "verifier"),
+    "exit": ("local", "platform"),
+}
+
+
+def encode(obj):
+    return json.dumps(obj, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def digest(obj):
+    return hashlib.sha256(encode(obj)).hexdigest()
+
+
+def file_digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def series_digest(series):
+    """Bind the actual measured arrays, independent of ZIP compression or file dates."""
+    checksum = hashlib.sha256()
+    for key in sorted(series):
+        a = np.ascontiguousarray(series[key])
+        checksum.update(encode([key, a.dtype.str, a.shape]))
+        checksum.update(a.tobytes())
+    return checksum.hexdigest()
+
+
+class ControlError(RuntimeError):
+    """A refused or uncertain write must never trigger an ungated retry."""
+
+
+def runtime(path=None):
+    default = FRAMEWORK / "target/release/weftlark-replay"
+    program = Path(path or os.environ.get("WEFTLARK_REPLAY", default)).expanduser().resolve()
+    if not program.is_file():
+        raise ControlError(
+            f"Missing Weftlark receiver {program}. Build the sibling framework with "
+            "'cargo build --locked --release' or set WEFTLARK_REPLAY."
+        )
+    return program
+
+
+@contextmanager
+def receiver(program, run):
+    """One synchronous receiver per fresh simulated body. No retry on lost replies."""
+    command = [str(program), "--scope", run]
+    if program.suffix == ".py":
+        command[:0] = [sys.executable, "-B"]
+    with _channel(command) as channel, channel.makefile("rb") as stream:
+
+        def exchange(packet):
+            channel.sendall(encode(packet) + b"\n")
+            line = stream.readline(65536)
+            if not line.endswith(b"\n"):
+                raise ControlError("Missing or incomplete Weftlark reply")
+            return json.loads(line)
+
+        yield exchange
+
+
+@contextmanager
+def _channel(command):
+    parent, child = socket.socketpair()
+    with parent, child:
+        parent.settimeout(10)
+        try:
+            process = subprocess.Popen(command, stdin=child, stdout=child)
+        except OSError as exc:
+            raise ControlError("Cannot start Weftlark receiver") from exc
+        with process as proc:
+            child.close()
+            try:
+                yield parent
+            finally:
+                parent.close()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                    raise ControlError("Receiver shutdown timeout") from None
+            if proc.returncode:
+                raise ControlError(f"Weftlark receiver exited {proc.returncode}")
+
+
+class EventStream:
+    """Keep long high-rate simulations out of the Python object heap."""
+
+    def __init__(self):
+        self.file = tempfile.TemporaryFile()
+        self.count = 0
+
+    def append(self, row):
+        self.file.write(encode(row) + b"\n")
+        self.count += 1
+
+    def __len__(self):
+        return self.count
+
+    def lines(self):
+        self.file.seek(0)
+        yield from self.file
+
+    def __iter__(self):
+        return map(json.loads, self.lines())
+
+
+@dataclass
+class Journal:
+    manifest: dict
+    events: list | EventStream = field(default_factory=list)
+    summary: dict = field(default_factory=dict)
+
+    def lines(self):
+        if isinstance(self.events, EventStream):
+            yield from self.events.lines()
+        else:
+            for row in self.events:
+                yield encode(row) + b"\n"
+
+    def save(self, folder, *, artifacts=()):
+        path = Path(folder)
+        path.mkdir(parents=True, exist_ok=True)
+        if "flight.npz" in artifacts:
+            with np.load(path / "flight.npz", allow_pickle=False) as series:
+                if series_digest(series) != self.summary["series_sha256"]:
+                    raise ValueError("Flight differs from assessed measurements")
+        header = dict(
+            manifest=self.manifest,
+            summary=self.summary,
+            artifacts={name: file_digest(path / name) for name in artifacts},
+        )
+        checksum = hashlib.sha256(encode(header))
+        for line in self.lines():
+            checksum.update(line[:-1])
+        with gzip.open(path / "weftlark.jsonl.gz", "wb", compresslevel=2) as f:
+            f.write(encode(dict(**header, sha256=checksum.hexdigest())) + b"\n")
+            f.writelines(self.lines())
+
+
+def record_rejection(folder, exc, job):
+    """Keep failed attempts distinct from the last completed solution."""
+    journal = getattr(exc, "execution", None)
+    name = journal.manifest["run"] if journal else uuid.uuid4().hex
+    path = Path(folder) / "rejected" / name
+    path.mkdir(parents=True)
+    failure = dict(
+        valid=False,
+        reason=str(exc),
+        error=type(exc).__name__,
+        request=job,
+        trials=getattr(exc, "trials", []),
+        weftlark=journal.summary if journal else None,
+    )
+    try:
+        data = encode(failure)
+    except ValueError:
+        data = encode(dict(failure, request=None))
+    (path / "failure.json").write_bytes(data + b"\n")
+    if journal:
+        journal.save(path, artifacts=["failure.json"])
+    return path
+
+
+class Gate:
+    def __init__(self, manifest, *, stream=False):
+        self.scope = dict(scope="1", world="simulation", run=uuid.uuid4().hex)
+        self.journal = Journal(dict(**manifest, **self.scope), EventStream() if stream else [])
+        self.now = 0
+        self.state = None
+        self.uncertain = False
+
+    @contextmanager
+    def connected(self, path=None):
+        program = runtime(path)
+        self.journal.manifest.update(receiver=program.name, receiver_sha256=file_digest(program))
+        with receiver(program, self.scope["run"]) as self._exchange:
+            yield self
+
+    def send(self, op, *, data=None, **fields):
+        source, role = CHANNELS[op]
+        e = dict(v="0.1", op=op, resource=RESOURCE, **fields)
+        if role:
+            e.update(at_ns=str(self.now), by=role)
+        if op not in {"configure", "tick", "veto", "context", "reconnect"}:
+            e.update(task=self.journal.manifest["task"], generation=1)
+        if op in {"observe", "effect"}:
+            e.update(
+                clock=CLOCK,
+                context=self.journal.manifest["binding"]["context"],
+                sampled_ns=str(self.now),
+                error_ns="0",
+            )
+        packet = dict(**self.scope, source=source, event=e)
+        row = dict(packet=packet, reply=None)
+        if data is not None:
+            row["data"] = data
+        self.uncertain = True
+        try:
+            reply = row["reply"] = self._exchange(packet)
+            if any(reply[k] != v for k, v in self.scope.items()) or reply["error"] is not None:
+                raise ControlError(f"{op}: wrong receiver scope or origin")
+            state = reply["result"]
+            if (
+                type(state["ok"]) is not bool
+                or state["ok"] != (state["code"] == "ok")
+                or state["phase"] not in ("idle", "running", "review", "waiting", "retiring", "closed")
+                or state["outcome"] not in ("unknown", "success", "failure")
+                or type(state["cause"]) is not str
+                or type(state["generation"]) is not int
+            ):
+                raise ControlError(f"{op}: malformed receiver decision")
+            if state["ok"] is False:
+                if state["write"] is not None:
+                    raise ControlError(f"{op}: write after rejection")
+                self.state = state
+                self.uncertain = False
+                raise ControlError(f"{op}: {state['code']}")
+            if (state["write"] is not None) != (op == "commit"):
+                raise ControlError(f"{op}: unexpected write status")
+            if state["generation"] != (0 if op == "configure" else 1):
+                raise ControlError(f"{op}: wrong generation")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ControlError(f"{op}: invalid or missing response") from exc
+        finally:
+            self.journal.events.append(row)
+        self.uncertain = False
+        self.state = state
+        return state["write"]
+
+
+def replay(path, program=None):
+    """Compare every input/output pair in order, without advancing a plant."""
+    path = Path(path)
+    if path.is_dir():
+        path = path / "weftlark.jsonl.gz"
+    with gzip.open(path, "rb") as f:
+        header = json.loads(f.readline())
+        expected = header.pop("sha256")
+        checksum = hashlib.sha256(encode(header))
+        manifest = header["manifest"]
+        run = manifest["run"]
+        if manifest["world"] != "simulation" or manifest["scope"] != "1":
+            raise ValueError("Not a scoped simulation")
+        for name, value in header["artifacts"].items():
+            if not name or Path(name).name != name or file_digest(path.parent / name) != value:
+                raise ValueError(f"Mismatched artifact {name}")
+        if "request.json" in header["artifacts"]:
+            if encode(json.loads((path.parent / "request.json").read_text())) != encode(
+                manifest["request"]
+            ):
+                raise ValueError("Mismatched request")
+        if header["artifacts"].get("plant.xml", manifest["model_sha256"]) != manifest["model_sha256"]:
+            raise ValueError("Mismatched model")
+        if "flight.npz" in header["artifacts"]:
+            with np.load(path.parent / "flight.npz", allow_pickle=False) as series:
+                if series_digest(series) != header["summary"]["series_sha256"]:
+                    raise ValueError("Mismatched measurements")
+        count = writes = 0
+        with receiver(runtime(program), run) as exchange:
+            for line in f:
+                row = json.loads(line)
+                checksum.update(encode(row))
+                if row["reply"] is None:
+                    raise ValueError("Unconfirmed receiver response")
+                actual = exchange(row["packet"])
+                count += 1
+                if encode(actual) != encode(row["reply"]):
+                    raise ValueError(f"Receiver disagreement at event {count}")
+                writes += actual["result"]["write"] is not None
+        if checksum.hexdigest() != expected:
+            raise ValueError("Mismatched journal checksum")
+        if count != header["summary"]["events"] or writes != header["summary"]["writes"]:
+            raise ValueError("Incomplete Weftlark transcript")
+        return header["summary"]

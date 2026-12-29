@@ -1,0 +1,95 @@
+# AMBAC 的织翎控制链
+
+[项目总览](../README.md) · [状态和机体参数](../results/twin/profiles/recovery/README.md) · [织翎协议](https://github.com/genglyu/weftlark-protocol/blob/7938efe/SPEC.md) · [Scope 1](https://github.com/genglyu/weftlark-protocol/blob/7938efe/SCOPE.md)
+
+`solve(job)` 先在模型中比较候选，再让选中的技能控制一台新建的 MuJoCo 机体。每个控制周期都先取得织翎接收器的提交结果，内环才能使用这一拍的程序。验收器用无驱动滑行期间的完整观测复核结果。单次运行只管理一个机体，每次新建场景都重新申请委托。
+
+## 运行
+
+从 AMBAC 根目录使用已安装 `requirements-twin.txt` 的 Python。默认接收器是同级[织翎框架](https://github.com/genglyu/weftlark-framework)的 `target/release/weftlark-replay`。可用 `WEFTLARK_REPLAY` 指定支持 `--scope RUN` 的可执行文件。构建和安装完成后，这些试验在本地运行。
+
+```sh
+(cd ../weftlark && cargo build --release --locked)
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+out=.local-study/weftlark/demo
+ms=results/twin/profiles/ms/examples
+
+# 比较候选和半步长复算，无需接收器
+python -m ambac.twin.controller "$ms/slew.json" --plan-only --output "$out/forecast"
+
+# RX-78-2 的 30° 纯肢体转姿
+python -m ambac.twin.controller "$ms/slew.json" --output "$out/slew"
+python -m ambac.twin.control replay "$out/slew"
+
+# 铁球消旋、消漂和 2 秒无驱动滑行，另按半步长复算
+python -m ambac.twin.feedback_flight examples/weftlark/ball_recovery.json --refine --output "$out/ball"
+python -m ambac.twin.control archive "$out/ball"
+python -m ambac.twin.control replay "$out/ball"
+```
+
+`archive` 读取同组 `request.json`、`feedback.json`、`refined.json`、`plant.xml` 和 `flight.npz`，适用范围为 40 ms 接触恢复试验。已存档的 `results/twin/profiles/recovery/feedback/ball_intact/` 也可直接复核。`replay` 逐项比较记录中的协议输入和接收器输出，两条检查命令都不会推进仿真。回放一致表示接收器同意原决定，原决定可以是失败或未知。
+
+## 各环节的责任
+
+| 环节 | 实现 | 约定 |
+| --- | --- | --- |
+| 身体、状态和任务 | [model.py](../ambac/twin/control/model.py) | `Request.parse` 解析 `state / goal / options`，保留机体、载荷、失效轴、构型、约束及供给。外部使用度、米、秒、千克和 wxyz 四元数。角速度在机体系，质心位置和速度在世界系 |
+| 推演和选择 | [planning.py](../ambac/twin/control/planning.py) · [tracking.py](../ambac/twin/control/tracking.py) | 复用原有捕获、纯肢体、喷口、协同和接触反馈求解器。`plan` 与 `feedback_flight.predict` 不创建委托。比较和半步长复算不得使用执行回执 |
+| 观测和局部技能 | [sensing.py](../ambac/twin/control/sensing.py) · [skills.py](../ambac/twin/control/skills.py) | 只读快照携带关节、质心、基座、触碰和已知失阀。局部运算使用弧度、牛顿和牛顿米。平移在跟随目标速度的惯性系中求解，导出还原到世界系 |
+| 交付和执行平台 | [gate.py](../ambac/twin/control/gate.py) · [platform.py](../ambac/twin/control/platform.py) · [packet.py](../ambac/twin/control/packet.py) | 每个运行使用独立 `run`、`world=simulation`、协议 0.1 和 Scope 1。整机共用 `ambac.body` 资源，局部求解器只提议，平台独占提交。每个新场景从第 1 代开始 |
+| 连续动力学 | [flight.py](../ambac/twin/flight.py) · [feedback_flight.py](../ambac/twin/feedback_flight.py) | 已提交的精确参考或加速度进入原 RK4 力矩内环。保留喷口、被动铰链、擦流、接触和积分限值。整拍积分完成才给出对应仿真回执 |
+| 验收和留档 | [evidence.py](../ambac/twin/control/evidence.py) · [archive.py](../ambac/twin/control/archive.py) | 原控制器判据继续生效。另从完整测量数组检查目标、末端约束和全程条件。档案缺证保留 `unknown`，确证超限判 `failure` |
+
+[controller.py](../ambac/twin/controller.py) 保留研究脚本使用的入口。`solution.json` 的 `trials` 记录比较和淘汰原因，`forecast`、`refined` 是原步长和半步长预测，`chosen` 和 `next_state` 来自新一轮受控仿真。反馈期间若发生求助，真实截止时刻可以不同于计划。直接调用 `feedback_flight.rollout` 则从首帧开始闭环控制。底层 `flight` 仍可供轨迹搜索和专项研究作数值积分，未经过委托的结果不能作为织翎执行记录。
+
+### 提交和中断
+
+- 飞行周期为 40 ms，物理接触应急恢复另支持 20 ms。时钟来自 MuJoCo，同步步进，采样和到达在同一模拟时刻，映射误差设为零。观测寿命为两拍，提交前复核目标、环境、代次、序号及时间窗。时间预算容许恰好在最后一拍结束。预算不足一拍时只允许检查初态。
+- `ambac.body.v1` 的轴依次为本地程序序号、单阀峰值和辅助总供给占比（ppm）、总推力（cN）、四个 31 位程序标识和逐主动轴末速（µrad/s）。标识取精确程序 JSON 的 SHA-256 前四个 32 位字各自的低 31 位。按协议最多 32 轴，此布局最多容纳 24 个主动铰链。各阀推力、随动喷口端点和高频关节参考另存于只读程序，执行侧逐项检查，禁止从取整量反推。纯肢体委托将推力上限置零。绑定包含机体 XML 摘要、能力表和规范化请求。
+- `Supervision` 可注入丢帧、复核建议、平台否决、撤销或重连。丢帧后，状态反馈在等待期间撤去驱动，继续积分接触及惯性。`reobserve` 建议必须由之后的新观测复核，三拍内无复核则到期。按时间索引的参考在失帧时交还并要求重规划。提出候选后遇到屏障，该拍不下发。
+- 接收器缺失、回复丢失、程序不匹配均终止本次运行，不自动重试。`uncertain` 区分未获可靠回复的提交。异常携带 `execution` 时可查看已经发生的事件。命令行把失败记录单独存入 `rejected/<id>/`。终止仿真不会伪造退出证明。
+- `weftlark.jsonl.gz` 首行保存模型及接收器摘要、运行参数、能力、结论和配套文件摘要。随后逐行保存 `packet`、`reply` 和相应观测、候选程序或效果数据。模拟时钟在进程通信期间暂停。摘要用于核对文件，未建立可信签名、硬件实时性或外部授权。没有实体设备回执，`physical_outcome` 始终为 `unknown`。
+
+### 停稳判据
+
+`ambac.coast.v1` 复核整个 2 秒无驱动区间，包括首尾样本。姿态误差、机身角速度和关节漂移分别不超过 0.001°、0.001°/s 和 0.001°。相对目标巡航速度的速度误差不超过 0.00001 m/s，位置残差不超过 0.0001 m。线动量和角动量残差分别小于 0.002 N·s 和 0.002 N·m·s，喷口和电机峰值占比不超过 1.00001。全程还检查失阀、被动轴和速度约束。接触归档另核对接触冲量、功和不超过 0.5 J 的能量残差。
+
+初态已经达标且没有任何提交时，观测可以通过，但不归功于本次任务。只有完成提交并具备截止后的证据，才向织翎提交任务验收。滑行期间角速度超限会导致失败，即使姿态角已经达标。资源退出和任务结论分别记录。
+
+## 飞行复核记录 · 2026-12-29
+
+本次使用 CPython 3.14.4、MuJoCo 4.2.0、织翎 Rust `4abe98a`、协议 `7938efe`，对照 AMBAC `02decb5`。固定 BLAS 和 OpenMP 为单线程。接收器的基础 67 案例、Scope 1 的 12 案例通过。另在织翎 `57718b9` 和协议 `6140a07` 的构建上核对铁球记录。这里使用基础协议和 Scope 1，没有声明 Lock 1 装载批准或 Learning 1 训练。
+
+| 问题 | 结果 |
+| --- | --- |
+| 历史记录能证明什么 | 47 组保留配套请求、原步长轨迹、模型和两份报告，均通过。100 组随机试验缺少其中三项，离线复核给出未知 |
+| 原始输入重新运行 | 五机标准组 47 条和随机组 100 条全部通过。RX-78-2 和扎古各 30 条，其余三机各 29 条。使用原 `input.json` 与 `disable.json`，生成随机组时的种子为 20261227，复跑时不重新抽样 |
+| 同环境前后对照 | 独立取出 `02decb5`，两边分别运行 147 组，每组按 10 ms 和 5 ms 两种积分步长核对 12 项指标，全部一致。原步长 2,559 个数组逐元素相同。旧档中五个 `*_drift_native` 工况与重新运行的旧版已有微小差异，历史数字单列 |
+| 织翎回放 | 68,256 次提交，68,256 次积分后回执。Rust、C++ 和独立 Python 对每份记录的全部 342,456 个事件逐行比较，包括最终写入内容和结论 |
+| 另测入口 | 纯肢体、固定喷口、协同、带非零巡航速度的关节捕获、接触、铁球、锁臂、失阀和带载九组。相同入口与原代码的全部轨迹数组一致。铁球由 `solve` 进入时先规范化请求，直接 `rollout` 与其各自对照 |
+| 拒绝和证据 | 第二拍被撤销、否决或重连后，只有第一拍进入动力学。丢帧时无残留输出，可复核后恢复或因求助到期退出。篡改中间帧、回执和跨运行消息均有反例 |
+
+铁球原档于 14.36 s 截止。原步长滑行包含 201 帧，最大姿态误差约 0.000206°，最大角速度约 0.000133°/s。把半步长报告的角速度改为 0.00101°/s 后，目标项通过、末端约束失败，任务失败。反例在临时目录运行，原数据不变。
+
+### 重跑对照
+
+需要本机留存的 147 组输入。下列命令在新目录建立独立基线，保留原记录。运行前准备好接收器。对照用的 C++ 和 Python 可分别通过 `--peer` 加入。基线脚本只读取指定代码目录中的原版模块。
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+src=results/twin/profiles/recovery/feedback
+mkdir -p .local-study
+run=$(mktemp -d "$PWD/.local-study/recovery.XXXXXXXX")
+mkdir "$run/old"
+git archive 02decb5 ambac | tar -x -C "$run/old"
+ln -s "$PWD/results" "$run/old/results"
+ln -s "$PWD/assets" "$run/old/assets"
+PYTHONPATH="$run/old" python scripts/study/recovery_baseline.py "$src" "$run/before" --workers 4
+python -m ambac.twin.control.benchmark "$run/before" "$run/after" --workers 4 \
+  --peer "${WEFTLARK_REPLAY:-../weftlark/target/release/weftlark-replay}" \
+  --peer ../weftlark/build/comparison/weftlark-replay \
+  --peer ../weftlark/examples/python_peer.py
+python -m pytest -q tests/test_weftlark_control.py tests/test_weftlark_evidence.py
+```
+
+批次的 `results.json` 区分验收通过和逐值相等，任何差异均列出对应工况。本机分别保留 `.local-study/weftlark/baseline-recovery`、`regression-02` 和 `final-flight`。原始轨迹和逐拍记录不随代码提交。跨语言结果表示相同输入下的授权和验收一致，局部轨迹求解仍使用原有 Python 实现。

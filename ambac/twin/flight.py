@@ -14,6 +14,7 @@ from ..dynamics import motor_effort
 from ..simulate import _CALLBACK_LOCK
 from ..spatial import rotation
 from .common import G0, ISP
+from .control.sensing import Observation
 from .effort import Vehicle
 from .path import Course, Path, schedule
 
@@ -39,7 +40,6 @@ class Motor:
 
     def __init__(self, rig, ref, dt):
         self.rig = rig
-        self.ref = ref
         self.levels = np.zeros(rig.ng)
         self.dt = dt
         self.offset = 0.0
@@ -55,6 +55,7 @@ class Motor:
         self.low, self.high = rig.range
         self.step = 0
         self.joint_target = ref
+        self.joint_start = 0
         self.frequency = 20.0
         self.steering = None
         self.moment_origin = None
@@ -73,7 +74,8 @@ class Motor:
             self.rig.steering_axes = self.steering[i]
         p, F = self.rig.fire(d, self.levels)
         omega = self.frequency
-        acc = ref.ddq[i] + 2.0 * omega * (ref.dq[i] - d.qvel[6:]) + omega**2 * (ref.q[i] - d.qpos[7:])
+        k = i - self.joint_start
+        acc = ref.ddq[k] + 2.0 * omega * (ref.dq[k] - d.qvel[6:]) + omega**2 * (ref.q[k] - d.qpos[7:])
         tau = motor_effort(m, d, acc, self.mass)
         d.ctrl[:] = tau
         self.effort_frac = max(self.effort_frac, float(np.max(abs(tau) / self.rig.effort, initial=0.0)))
@@ -102,15 +104,15 @@ class Motor:
             self.tau = tau.copy()
 
 
-def servo(rig, d, now, mid, *, reserve=1.0, permitted=None, minimum=None, allocator=None):
-    R = rotation(d.qpos[3:7])
+def servo(rig, frame, now, mid, *, reserve=1.0, permitted=None, minimum=None, allocator=None):
+    R = rotation(frame.attitude)
     dr = R.inv() * now.R
-    w = d.qvel[3:6]
+    w = frame.omega
     alpha = mid.alpha + 10.0 * (dr.apply(now.w) - w) + 25.0 * dr.as_rotvec()
     # Advance the measured orientation by the reference increment to localize
     # the force at the middle of the upcoming hold, then correct COM errors.
     A = R * now.R.inv() * mid.R
-    acc = mid.a + 16.0 * (now.p - d.subtree_com[1]) + 8.0 * (now.v - d.subtree_linvel[1])
+    acc = mid.a + 16.0 * (now.p - frame.com) + 8.0 * (now.v - frame.velocity)
     x = rig.at(mid.q, mid.dq, mid.ddq, mid.w, alpha, A.inv().apply(acc))
     allocate = rig.allocate if allocator is None else allocator
     return allocate(x, reserve=reserve, permitted=permitted, minimum=minimum)[0]
@@ -131,8 +133,13 @@ def flight(
     gates=None,
     allocator=None,
     diagnostics=None,
+    execution=None,
 ):
-    """Continuous integration, followed by unpowered free drift. No resets."""
+    """Continuous integration, followed by unpowered free drift. No resets.
+
+    Forecasts use the numerical model alone. During execution only a committed
+    interval can reach Motor, including during joint capture and pure AMBAC.
+    """
     m = rig.m
     d = mj.MjData(m)
     dt = 0.01 / resolution
@@ -165,6 +172,13 @@ def flight(
     if gates is not None and gates.shape != (cut // stride, rig.ng):
         raise ValueError("Each valve needs an enable flag per control interval")
     motor = Motor(rig, ref, dt)
+    if execution:
+        from .control.packet import Motion
+
+        if pauses or rig.steering is not None or execution.tick_ns != round(period * 1e9):
+            raise ValueError("Unsupported state-solver reference")
+        offset = execution.gate.now / 1e9
+        motor.joint_target = None
     z = dict(t=t)
     if rig.steering is not None:
         motor.steering = rig.steering.directions(np.arange(2 * (count - 1) + 1) * (dt * 0.5))
@@ -199,7 +213,7 @@ def flight(
                     d.ctrl.fill(0)
                     d.qfrc_applied.fill(0)
                     d.xfrc_applied.fill(0)
-                    motor.levels.fill(0)
+                    motor.levels = np.zeros(rig.ng)
                 mj.mj_fwdPosition(m, d)
                 if m.npair and d.nefc:
                     # No motor callback runs on an unpowered hold. A new
@@ -208,18 +222,26 @@ def flight(
                 mj.mj_fwdVelocity(m, d)
                 mj.mj_subtreeVel(m, d)
                 if i == jet_cut:
-                    motor.levels.fill(0.0)
+                    motor.levels = np.zeros(rig.ng)
                 if i in resumes:
                     powered = True
                     mj.set_mjcb_control(motor)
+                boundary = execution and i <= cut and i % stride == 0
+                if boundary:
+                    execution.boundary(offset + d.time)
+                    if i < cut:
+                        frame = execution.observe(d)
+                    elif coast:
+                        execution.finish()
+                levels = motor.levels
                 if jet_start <= i < jet_cut and i % stride == 0 and not passive:
                     if motor.steering is not None:
                         rig.steering_axes = motor.steering[2 * i + stride]
                     a = perf_counter()
                     try:
-                        motor.levels = servo(
+                        levels = servo(
                             rig,
-                            d,
+                            frame if boundary else Observation.read(d),
                             ref[2 * i],
                             ref[2 * i + stride],
                             reserve=reserve,
@@ -230,6 +252,14 @@ def flight(
                     except ValueError as e:
                         raise AllocationError(f"{rig.key} allocation failed at t={d.time:.4f}s") from e
                     times.append(perf_counter() - a)
+                if boundary and i < cut:
+                    motion = Motion.tracking(rig, levels, ref, i, stride)
+                    accepted = execution.dispatch(rig, motion, passive=passive)
+                    motor.joint_target = accepted
+                    motor.joint_start = 2 * i
+                    motor.levels = accepted.levels
+                else:
+                    motor.levels = levels
                 z["qpos"][i] = d.qpos
                 z["qvel"][i] = d.qvel
                 z["com"][i] = c = d.subtree_com[1]

@@ -2,6 +2,12 @@
 
 [会议论文与视频结构讨论稿](docs/AMBAC-structure.md) · [五机同目标转姿对照图](docs/fleet-turn.svg)
 
+## 织翎控制系统
+
+[执行流程、接收器配置和验证记录](docs/weftlark.md) · [状态控制入口](ambac/twin/controller.py) · [铁球消旋消漂输入](examples/weftlark/ball_recovery.json)
+
+状态求解器先比较候选，再用织翎协议 0.1 和 Scope 1 逐拍授权所选技能。命令行执行需要织翎接收器，单独推演可用 `--plan-only`。五机 147 组恢复仿真均通过，原步长 2,559 个轨迹数组与改造前逐元素一致。原始请求、仿真回执和任务验收分开留存。尚未接入实体设备。
+
 ## 地球重力下的双足连续动作试验
 
 [持械四组同步对照](results/motion/armed/AMBAC-compare.mp4) · [逐机跟拍](results/motion/armed/AMBAC-armed.mp4) · [武器指向、肩托载荷与质心变化](results/motion/armed/README.md)

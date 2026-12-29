@@ -20,7 +20,7 @@ from .condition import assemble
 from .controller import Request
 from .design_data import ORDER
 from .feedback import Feedback
-from .feedback_flight import rollout
+from .feedback_flight import predict, rollout
 from .flight import PERIOD
 from .mobility import table
 from .post_fault import limbs
@@ -226,7 +226,7 @@ def trial(t, *, root=None, save_series=None, timeout=TIMEOUT):
         row["main_kg"] = a.report["fuel_by_group"].get("main", 0.0)
         row["peak_attitude_error_deg"] = float(a.series["error"].max())
         phase = "refinement"
-        b = rollout(
+        b = predict(
             t.job,
             disable=t.events,
             main_delay_s=t.main_delay_s,

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -16,7 +17,10 @@ from .build import write
 from .common import D2R, G0, ISP
 from .condition import number
 from .contact import Ledger
-from .controller import NoSolution, Snapshot, measured_momentum, performance
+from .control.gate import ControlError, Journal, record_rejection
+from .control.model import NoSolution, Snapshot, measured_momentum, performance
+from .control.platform import Execution
+from .control.skills import feedback_step
 from .feedback import Feedback
 from .flight import HOLD, PERIOD
 
@@ -200,6 +204,7 @@ class Rollout:
     report: dict
     command_times_ms: list
     xml: str
+    execution: Journal | None = None
 
     def save(self, folder):
         folder = Path(folder)
@@ -210,6 +215,17 @@ class Rollout:
         (folder / "plant.xml").write_text(self.xml)
         np.savez_compressed(folder / "flight.npz", **self.series)
         np.savetxt(folder / "tick_ms.csv", self.command_times_ms, header="ms", comments="")
+        if self.execution:
+            self.execution.save(
+                folder,
+                artifacts=(
+                    "request.json",
+                    "feedback.json",
+                    "flight.npz",
+                    "plant.xml",
+                    "next_state.json",
+                ),
+            )
 
 
 def quiet(qvel, velocity, error):
@@ -219,6 +235,40 @@ def quiet(qvel, velocity, error):
         and np.max(abs(qvel[6:]), initial=0.0) / D2R < 0.00015
         and error < 0.00038
     )
+
+
+@dataclass(frozen=True)
+class Scenario:
+    resolution: int
+    timeout: float
+    cutoff: float | None
+    delay: float
+    events: tuple
+
+    @classmethod
+    def read(cls, ctrl, resolution, timeout, cut_at, main_delay_s, disable):
+        if disable is not None and not isinstance(disable, dict):
+            raise ValueError("Expected an object mapping times to failed valves")
+        if type(resolution) is not int or resolution < 1:
+            raise ValueError("resolution must be a positive integer")
+        period = ctrl.period
+        timeout = min(number(timeout, "timeout", period), ctrl.req.bounds.get("time_s", np.inf))
+        if cut_at is not None:
+            cut_at = number(cut_at, "cut_at", 0, timeout)
+            if abs(cut_at / period - round(cut_at / period)) > 1.0e-7:
+                raise ValueError("Cutoff must be a valve tick")
+        r = ctrl.rig
+        delay = number(main_delay_s, "main_delay_s", 0.0)
+        switches = []
+        for when, names in (disable or {}).items():
+            t = number(float(when), "fault time", 0)
+            if abs(t / period - round(t / period)) > 1e-7:
+                raise ValueError("Valve failure must be on a control tick")
+            if not isinstance(names, (tuple, list)) or not names or not set(names) <= set(r.names):
+                raise ValueError("Expected a list of valves on the surviving craft")
+            switches.append((t, list(names)))
+        switches.sort(key=lambda event: event[0])
+        return cls(resolution, timeout, cut_at, delay, tuple(switches))
 
 
 def rollout(
@@ -231,6 +281,7 @@ def rollout(
     disable=None,
     main_delay_s=0.0,
     plume_load=None,
+    supervision=None,
 ):
     """Simulate the tracking loop, followed by an unpowered hold.
 
@@ -243,18 +294,52 @@ def rollout(
     RK4 stage. force and moment remain valve-only, integrals include the
     secondary reaction, and plume_transfer isolates its impulse.
     """
-    if type(resolution) is not int or resolution < 1:
-        raise ValueError("resolution must be a positive integer")
     ctrl = Feedback(job)
-    period = ctrl.period
-    timeout = number(timeout, "timeout", period)
-    if cut_at is not None:
-        cut_at = number(cut_at, "cut_at", 0, timeout)
-        if abs(cut_at / period - round(cut_at / period)) > 1.0e-7:
-            raise ValueError("Cutoff must be a valve tick")
-    r = ctrl.rig
-    req = ctrl.req
-    delay = number(main_delay_s, "main_delay_s", 0.0)
+    scenario = Scenario.read(ctrl, resolution, timeout, cut_at, main_delay_s, disable)
+    execution = Execution(
+        ctrl.req,
+        ctrl.rig,
+        "feedback-" + ctrl.req.self_contact,
+        scenario.timeout,
+        supervision=supervision,
+        resolution=resolution,
+        main_delay_s=scenario.delay,
+        failures=[dict(time_s=t, valves=v) for t, v in scenario.events],
+        cutoff_s=scenario.cutoff,
+        external_plume_load=plume_load is not None,
+    )
+    with execution.run():
+        result = _integrate(ctrl, scenario, trace, plume_load, execution)
+        result.report["weftlark"] = execution.verify(result.series, result.report)
+        result.execution = execution.journal
+        return result
+
+
+def predict(
+    job,
+    *,
+    resolution=1,
+    timeout=45.0,
+    trace=None,
+    cut_at=None,
+    disable=None,
+    main_delay_s=0.0,
+    plume_load=None,
+):
+    """Numerical model for planner trials and refinement. No grant, device or receipts."""
+    ctrl = Feedback(job)
+    scenario = Scenario.read(ctrl, resolution, timeout, cut_at, main_delay_s, disable)
+    return _integrate(ctrl, scenario, trace, plume_load)
+
+
+def _integrate(ctrl, scenario, trace, plume_load, execution=None):
+    resolution, timeout, cut_at, delay = (
+        scenario.resolution,
+        scenario.timeout,
+        scenario.cutoff,
+        scenario.delay,
+    )
+    r, req, period = ctrl.rig, ctrl.req, ctrl.period
     first_tick = int(np.ceil(delay / period - 1.0e-10))
     waiting = {n for n, on in zip(r.names, r.main, strict=True) if on}
     begin = perf_counter()
@@ -304,15 +389,7 @@ def rollout(
     timings = []
     touch_history = {}
     cut = None
-    switches = []
-    for when, names in (disable or {}).items():
-        t = number(float(when), "fault time", 0)
-        if abs(t / period - round(t / period)) > 1e-7:
-            raise ValueError("Valve failure must be on a control tick")
-        if not isinstance(names, (tuple, list)) or not names or not set(names) <= set(r.names):
-            raise ValueError("Expected a list of valves on the surviving craft")
-        switches.append((t, list(names)))
-    switches.sort(key=lambda event: event[0])
+    switches = list(scenario.events)
     if switches:
         # Record the fault history separately from valve commands. A zero
         # command alone cannot distinguish healthy idle valves from a loss.
@@ -354,62 +431,82 @@ def rollout(
                     while switches and i * dt >= switches[0][0] - 1.0e-8:
                         off.update(switches.pop(0)[1])
                 if cut is None and i % stride == 0:
-                    if trace is not None and trace(i * dt, d, v, err) is False:
+                    disabled = off | waiting if i < first_tick * stride else off
+                    touches = ()
+                    if motor.contact and req.contact_response != "natural":
+                        # Keep touched pairs until the end of this recovery.
+                        # Only a gap below 10 cm triggers the release damper.
+                        touches = [
+                            (e["geom1"], e["geom2"])
+                            for e in motor.contact.recent.values()
+                            if req.contact_response == "separate" or d.time - e["end_s"] < 0.48
+                        ]
+                    if execution:
+                        execution.boundary(d.time)
+                        frame = execution.observe(d, disabled=disabled, touches=touches, feedback=True)
+                    ready = not execution or frame is not None
+                    if ready and trace is not None and trace(i * dt, copy(d), v.copy(), err) is False:
                         raise NoSolution("Observer stopped")
-                    stop = quiet(d.qvel, v, err) if cut_at is None else i * dt >= cut_at - 1e-8
-                    if cut_at is None and motor.contact is not None and d.ncon:
+                    stop = ready and (
+                        quiet(d.qvel, v, err) if cut_at is None else i * dt >= cut_at - 1e-8
+                    )
+                    if stop and cut_at is None and motor.contact is not None and d.ncon:
                         # Zero measured velocity at peak compression need not
                         # be equilibrium. Allow the stored contact to unload.
-                        stop &= min(c.dist for c in d.contact) >= -1e-6
-                    if req.closed and cut_at is None:
-                        stop &= np.max(abs(d.qpos[7:] - req.craft.q), initial=0.0) < 0.0005 * D2R
-                    if stop:
-                        cut = i
+                        stop = min(c.dist for c in d.contact) >= -1e-6
+                    if stop and req.closed and cut_at is None:
+                        stop = np.max(abs(d.qpos[7:] - req.craft.q), initial=0.0) < 0.0005 * D2R
+                    if stop or not ready:
+                        if stop:
+                            cut = i
+                            if execution:
+                                execution.finish()
+                        elif i >= limit:
+                            raise NoSolution("Timeout waiting for observation")
+                        # Waiting is an actual unpowered interval. Keep gravity,
+                        # contact and hinge dynamics, discard the last command.
                         motor.powered = False
-                        d.ctrl.fill(0.0)
-                        d.qfrc_applied.fill(0.0)
-                        d.xfrc_applied.fill(0.0)
+                        d.ctrl.fill(0)
+                        d.qfrc_applied.fill(0)
+                        d.xfrc_applied.fill(0)
                     elif i >= limit:
                         raise NoSolution(
                             f"Timeout, error {err:.4g} deg, spin {np.linalg.norm(d.qvel[3:6]) / D2R:.4g} deg/s, speed {np.linalg.norm(v):.4g} m/s, joint rate {np.linalg.norm(d.qvel[6:]) / D2R:.4g} deg/s"
                         )
                     else:
-                        touches = ()
-                        if motor.contact and req.contact_response != "natural":
-                            # Keep touched pairs until the end of this recovery.
-                            # Only a gap below 10 cm triggers the release damper.
-                            touches = [
-                                (e["geom1"], e["geom2"])
-                                for e in motor.contact.recent.values()
-                                if req.contact_response == "separate" or d.time - e["end_s"] < 0.48
-                            ]
                         if touches:
                             touch_history[str(i // stride)] = touches
-                        motor.cmd = cmd = ctrl.step(
-                            d.qpos[7:],
-                            d.qvel[6:],
-                            R,
-                            d.qvel[3:6],
-                            v + req.cruise,
-                            disabled=off | waiting if i < first_tick * stride else off,
-                            touches=touches,
-                        )
+                        if execution:
+                            cmd, cost_ms = feedback_step(ctrl, execution, frame)
+                        else:
+                            cmd = ctrl.step(
+                                d.qpos[7:],
+                                d.qvel[6:],
+                                R,
+                                d.qvel[3:6],
+                                v + req.cruise,
+                                disabled=disabled,
+                                touches=touches,
+                            )
+                            cost_ms = cmd.ms
+                        motor.cmd = cmd
+                        motor.powered = True
                         motor.tick_s = d.time
-                        timings.append(cmd.ms)
+                        timings.append(cost_ms)
                 if r.swivel:
-                    axes = r.swivel.set_at(i % stride / stride if cut is None else 1.0)
+                    axes = r.swivel.set_at(i % stride / stride if motor.powered else 1.0)
                     z["gimbal"][i] = axes
                     z["lip"][i] = r.swivel.sites(axes)
-                if cut is None:
+                if motor.powered:
                     z["u"][i] = cmd.levels
                     z["ddq"][i] = cmd.ddq
                     F = r.axes(d) * cmd.levels[:, None]
                     z["force"][i] = F.sum(0)
                     z["moment"][i] = np.cross(r.points(d) - d.subtree_com[1], F).sum(0)
-                elif i == cut + coast:
+                elif cut is not None and i == cut + coast:
                     break
                 torque = motor.advance(d, dt)
-                if cut is None:
+                if motor.powered:
                     z["tau"][i] = torque
             if np.any(d.warning.number):
                 raise ArithmeticError("MuJoCo warning")
@@ -463,9 +560,15 @@ def rollout(
     distance = maxnorm(z["com"][cut:] - z["com"][cut])
     speed = maxnorm(z["velocity"][cut:])
     error = float(z["error"][cut:].max())
-    if max(omega, drift, error) > 0.001 or distance > 0.0001 or speed > 1.0e-5:
-        raise NoSolution(f"Release failed {omega, drift, error, distance, speed}")
-    if max(P, H) > 0.002:
+    release_failed = max(omega, drift, error) > 0.001 or distance > 0.0001 or speed > 1.0e-5
+    if release_failed or max(P, H) > 0.002:
+        if execution:
+            # Preserve the failed task verdict even though the native solver
+            # cannot return a successful Rollout. The integrator uses the
+            # translating frame until the final world-frame export.
+            execution.failed_coast(z, cut * dt, dt, torque_frac=float(motor.torque_peak))
+        if release_failed:
+            raise NoSolution(f"Release failed {omega, drift, error, distance, speed}")
         raise NoSolution(f"Momentum check {P, H}")
     if timings:
         med, p95, p99, slowest = map(float, np.percentile(timings, [50, 95, 99, 100]))
@@ -511,6 +614,7 @@ def rollout(
             ).tolist()
     report = dict(
         passed=True,
+        source="simulation" if execution else "forecast",
         self_contact=req.self_contact,
         touch_history=touch_history,
         contact=contact,
@@ -593,20 +697,42 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout", type=float, default=45.0)
     parser.add_argument("--resolution", type=int, default=1)
+    parser.add_argument(
+        "--refine", action="store_true", help="Predict the same cutoff on a half-step grid"
+    )
     parser.add_argument("--disable", type=Path, help='JSON such as {"1.60":["rcs_cap_l"]}')
     args = parser.parse_args()
+    job = None
     try:
         job = json.loads(args.request.read_text())
         events = json.loads(args.disable.read_text()) if args.disable else {}
         if not isinstance(events, dict):
             raise ValueError("Expected an object mapping times to failed valves")
         result = rollout(job, timeout=args.timeout, resolution=args.resolution, disable=events)
-    except (ValueError, ArithmeticError) as exc:
-        parser.error(str(exc))
+    except (ValueError, ArithmeticError, ControlError) as exc:
+        path = record_rejection(args.output, exc, job)
+        parser.error(f"{exc} (see {path})")
     result.save(args.output)
+    if args.refine:
+        try:
+            fine = predict(
+                job,
+                timeout=args.timeout,
+                resolution=2 * args.resolution,
+                disable=events,
+                cut_at=result.report["cutoff_s"],
+            )
+        except (ValueError, ArithmeticError) as exc:
+            path = record_rejection(args.output, exc, job)
+            parser.error(f"Refinement failed: {exc} (see {path})")
+        write(args.output / "refined.json", fine.report)
     print(
         json.dumps(
-            {k: v for k, v in result.report.items() if isinstance(v, (str, bool, int, float))},
+            {
+                k: v
+                for k, v in result.report.items()
+                if k == "weftlark" or isinstance(v, (str, bool, int, float))
+            },
             ensure_ascii=False,
             indent=2,
         )

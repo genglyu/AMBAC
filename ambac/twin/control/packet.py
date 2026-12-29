@@ -1,0 +1,138 @@
+"""One local, immutable command slot for all hinges and nozzles of a body.
+
+The wire exposes the end velocity of every driven hinge and supply limits.
+The slot and fingerprint select the exact high-rate program. Never reconstruct
+individual valve commands or RK4 references from rounded envelope values.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .gate import ControlError, digest
+
+MICRO = 1_000_000
+WORD = 2**31 - 1
+
+
+def frozen(array, shape):
+    a = np.asarray(array, dtype=np.float64)
+    if a.shape != shape or not np.isfinite(a).all():
+        raise ControlError("Malformed actuator program")
+    return np.frombuffer(a.tobytes(), dtype=np.float64).reshape(shape)
+
+
+@dataclass(frozen=True)
+class Motion:
+    levels: np.ndarray
+    ddq: np.ndarray
+    q: np.ndarray | None = None
+    dq: np.ndarray | None = None
+    steering: np.ndarray | None = None
+
+    @classmethod
+    def tracking(cls, rig, levels, ref, i, stride):
+        rows = slice(2 * i, 2 * (i + stride) + 1)
+        shape = (2 * stride + 1, rig.m.nu)
+        return cls(
+            frozen(levels, (rig.ng,)),
+            frozen(ref.ddq[rows], shape),
+            frozen(ref.q[rows], shape),
+            frozen(ref.dq[rows], shape),
+        )
+
+    @classmethod
+    def feedback(cls, rig, cmd):
+        drive = rig.swivel
+        steering = None
+        if drive:
+            steering = frozen([drive.start, drive.end], (2, len(drive.ids), 2))
+        return cls(frozen(cmd.levels, (rig.ng,)), frozen(cmd.ddq, (rig.m.nu,)), steering=steering)
+
+    def export(self):
+        data = {"levels_N": self.levels.tolist(), "ddq_rad_s2": self.ddq.tolist()}
+        if self.q is not None:
+            data.update(q_rad=self.q.tolist(), dq_rad_s=self.dq.tolist())
+        if self.steering is not None:
+            data["steering_coordinates"] = self.steering.tolist()
+        return data
+
+
+def words(data):
+    """Four non-negative i32 words tie the wire proposal to its exact local payload."""
+    h = digest(data)
+    return [int(h[i : i + 8], 16) & WORD for i in range(0, 32, 8)]
+
+
+def capability(rig, req):
+    return dict(
+        vehicle=req.craft.name,
+        mass_kg=float(rig.mass),
+        joint_names=[j.name for j in rig.table],
+        limits_rad=rig.range.tolist(),
+        velocities_rad_s=rig.speed.tolist(),
+        efforts_Nm=rig.effort.tolist(),
+        passive=rig.passive.tolist(),
+        port_names=list(rig.names),
+        valve_N=rig.caps.tolist(),
+        usable=rig.usable.tolist(),
+        auxiliary=rig.aux.tolist(),
+        bank_N=float(rig.bank),
+        steering=[] if not rig.swivel else list(rig.swivel.names),
+    )
+
+
+def axes(rig, req, ticks):
+    def axis(name, unit, lo, hi, initial=0, step=None):
+        return dict(name=name, unit=unit, min=lo, max=hi, initial=initial, max_step=step or hi - lo)
+
+    result = [
+        axis("slice", "tick", 0, ticks, step=1),
+        axis("peak_valve", "ppm", 0, MICRO + 10),
+        axis("aux_bank", "ppm", 0, MICRO + 10),
+        axis("total", "cN", 0, max(1, int(np.ceil(100 * rig.caps.sum())) + 1)),
+    ]
+    result.extend(axis(f"program{i}", "word31", 0, WORD) for i in range(4))
+    for i in np.flatnonzero(~rig.passive):
+        # Emergency recovery explicitly permits an initial overspeed. Its
+        # non-growth check is applied to measured steps in InnerLoop.
+        limit = WORD // 2 if req.emergency else int(np.ceil(rig.speed[i] * MICRO * 1.00001))
+        result.append(axis(rig.table[i].name, "urad_s", -limit, limit))
+    if len(result) > 32 or max(a["max_step"] for a in result) > WORD:
+        raise ControlError("Unsupported joint count or integer range")
+    return result
+
+
+def velocities(dq, rig):
+    return np.rint(dq[~rig.passive] * MICRO).astype(np.int64).tolist()
+
+
+def proposal(motion, rig, measured, tick_s, seq, data, passive, disabled):
+    levels = motion.levels
+    if (levels < 0).any() or levels[~rig.usable].any() or (passive and levels.any()):
+        raise ControlError("Unavailable or negative thrust")
+    if any(levels[rig.names.index(name)] for name in disabled):
+        raise ControlError("Disabled valve in proposal")
+    fractions = np.divide(levels, rig.caps, where=rig.caps > 0, out=np.zeros_like(levels))
+    peak = float(fractions.max())
+    bank = float(levels[rig.aux].sum()) / max(1.0, rig.bank)
+    if max(peak, bank) > 1.00001:
+        raise ControlError("Thrust limit")
+    if motion.q is None:
+        terminal = measured + tick_s * motion.ddq
+    else:
+        if (
+            np.any(motion.q < rig.range[0] - 1e-7)
+            or np.any(motion.q > rig.range[1] + 1e-7)
+            or np.any(abs(motion.dq) > rig.speed * 1.00001)
+        ):
+            raise ControlError("Invalid joint trajectory")
+        terminal = motion.dq[-1]
+    return [
+        seq,
+        round(peak * MICRO),
+        round(bank * MICRO),
+        round(float(levels.sum()) * 100),
+        *words(data),
+        *velocities(terminal, rig),
+    ]
