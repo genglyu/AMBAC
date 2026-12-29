@@ -1,0 +1,75 @@
+{
+  "method": "4691025da4c05cd421cdb6df5f2f175c30ea876dd9a929a47e8055df6ed0995a",
+  "source": "fde4b0bcdcd561967800e1f1f3b8323706dfa871613a7ba05a66921fcf67821f",
+  "controls": "37cfcff288aff51a7864d1e6ea991b50fbd0dd7b93907b5b911ecf3bd1a25f47",
+  "vehicle": "oggo",
+  "shift": 0.05,
+  "measured": {
+    "duration_s": 24.0,
+    "predicted_rotvec_deg": [
+      -30.249318349889393,
+      24.637648607115704,
+      30.76521409759171
+    ],
+    "nominal": {
+      "step_s": 0.0008333333333333334,
+      "coast_s": 2.0,
+      "hold_rate_deg_s": 7.939251675263564e-09,
+      "joint_drift_deg": 1.543917575694746e-07,
+      "hold_error_m": 2.1577151912664538e-10,
+      "velocity_error_m_s": 1.5538822197914274e-11,
+      "work_kJ": 266.96912291117525,
+      "peak_power_kW": 117.0153397305441,
+      "peak_rate": 0.5731369496340952,
+      "peak_torque": 0.6595769106700605,
+      "path_margin": 0.016914807189028103,
+      "max_P_error_Ns": 1.1415164270160108e-06,
+      "max_H_error_Nms": 2.348227677863921e-06,
+      "rotvec_deg": [
+        -30.249318348069746,
+        24.63764860933674,
+        30.765214096435976
+      ],
+      "angle_deg": 49.68433745074563,
+      "prediction_error_deg": 1.4012279876414131e-08,
+      "task_error_deg": 20.023332714175567
+    },
+    "refined": {
+      "step_s": 0.0004166666666666667,
+      "coast_s": 2.0,
+      "hold_rate_deg_s": 2.447588013716196e-09,
+      "joint_drift_deg": 4.5509920826125166e-08,
+      "hold_error_m": 1.3409776361609661e-11,
+      "velocity_error_m_s": 9.666720552676975e-13,
+      "work_kJ": 266.969121780128,
+      "peak_power_kW": 117.0140674857027,
+      "peak_rate": 0.5731369020739238,
+      "peak_torque": 0.6595725278102874,
+      "path_margin": 0.016914807188737013,
+      "max_P_error_Ns": 7.11197307393522e-08,
+      "max_H_error_Nms": 1.463524705620473e-07,
+      "rotvec_deg": [
+        -30.249318350031043,
+        24.63764860724038,
+        30.76521409775208
+      ],
+      "angle_deg": 49.684337451715116,
+      "prediction_error_deg": 4.6870031048881885e-09,
+      "task_error_deg": 20.023332700707748
+    },
+    "task_passed": false,
+    "on_time": false
+  },
+  "estimated_at_18s": {
+    "nominal": {
+      "relative_rate": 0.764182599512127,
+      "relative_torque": 1.172581174524552,
+      "predicted_error_deg": 20.02333270046317
+    },
+    "refined": {
+      "relative_rate": 0.764182536098565,
+      "relative_torque": 1.1725733827738443,
+      "predicted_error_deg": 20.02333270046317
+    }
+  }
+}
