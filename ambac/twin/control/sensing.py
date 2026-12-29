@@ -58,17 +58,27 @@ class Inputs:
         )
 
     @classmethod
-    def ground(cls, names, *, pressure=False):
+    def ground(cls, names, *, pressure=False, inertial=False):
         extra = (
             (("foot_load", ["left", "right"], "dN", 10), ("pressure", ["valid"], "bool", 1))
             if pressure
             else ()
         )
+        contact = (("contact", ["current"], "count", 1),)
+        if inertial:
+            if not pressure:
+                raise ValueError("Biped observation requires foot load channels")
+            contact = ()
+            extra += (
+                ("specific_force", "xyz", "um_s2", MICRO),
+                ("optical", ["used"], "bool", 1),
+                ("optical", ["age"], "us", 1),
+            )
         return cls(
             names,
             ("base", "xyz", "mm", 1000),
             ("base_velocity", "xyz", "um_s", MICRO),
-            ("contact", ["current"], "count", 1),
+            *contact,
             *extra,
         )
 

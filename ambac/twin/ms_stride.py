@@ -415,11 +415,9 @@ def regulator(p, ref, *, strength=1, output=None):
     return gain
 
 
-def execute(m, ref, gain, dt, *, servo, execution=None, balance=None, external=None):
+def stride_feedback(ref, gain, dt, balance):
+    """Retiming and posture feedback share one law in execution and sensor replay."""
     from scipy.interpolate import CubicSpline
-
-    if execution is not None and execution.balance is not balance:
-        raise ValueError("Balance skill and execution profile differ")
 
     end = ref["t"][-1]
     count = round(end / dt)
@@ -483,6 +481,14 @@ def execute(m, ref, gain, dt, *, servo, execution=None, balance=None, external=N
             u -= d.qfrc_passive[6:]
         return u
 
+    return t, extra, phase, act
+
+
+def execute(m, ref, gain, dt, *, servo, execution=None, balance=None, external=None):
+    if execution is not None and execution.balance is not balance:
+        raise ValueError("Balance skill and execution profile differ")
+
+    t, extra, phase, act = stride_feedback(ref, gain, dt, balance)
     z = forward(
         m,
         ref,

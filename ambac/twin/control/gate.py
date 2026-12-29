@@ -235,7 +235,7 @@ class Gate:
         with receiver(program, self.scope["run"]) as self._exchange:
             yield self
 
-    def send(self, op, *, data=None, **fields):
+    def send(self, op, *, data=None, since_ns=None, **fields):
         source, role = CHANNELS[op]
         e = dict(v=PROTOCOL, op=op, resource=RESOURCE, **fields)
         if role:
@@ -243,12 +243,18 @@ class Gate:
         if op not in {"configure", "tick", "veto", "context", "reconnect"}:
             e.update(task=self.journal.manifest["task"], generation=1)
         if op in {"observe", "effect"}:
+            begin = self.now if since_ns is None else since_ns
+            if type(begin) is not int or not 0 <= begin <= self.now or (self.now - begin) % 2:
+                raise ControlError("Invalid measurement interval on the local clock")
+            mid = (self.now + begin) // 2
             e.update(
                 clock=self.journal.manifest["clock"],
                 context=self.journal.manifest["binding"]["context"],
-                sampled_ns=str(self.now),
-                error_ns="0",
+                sampled_ns=str(mid),
+                error_ns=str(self.now - mid),
             )
+        elif since_ns is not None:
+            raise ControlError("Only measurements have sampling intervals")
         packet = dict(**self.scope, source=source, event=e)
         row = dict(packet=packet, reply=None)
         if data is not None:

@@ -10,9 +10,11 @@ from ..condition import assemble, number
 from ..ms_course import KEYS, TUNING, WALL, clearance, measure, paces, plan, steps
 from ..ms_gravity import model
 from ..ms_stride import EFFORT, RATE, evaluate, execute, regulator, vehicle
+from .biped_sensors import Calibration, instrumented_vehicle, reconstruct
 from .evidence import Findings
-from .ground import CourseExecution, CourseResult, assess_course
-from .placement import PROFILES, SwingFoot
+from .gate import series_digest
+from .ground import CourseExecution, CourseResult, assess_course, controller_digest
+from .placement import PROFILES, SENSOR_PROFILES, SwingFoot
 from .primitives import COURSE, Balance, Recipe
 
 # Fixed before the paired evaluation on the two calibrated chassis.
@@ -178,7 +180,7 @@ def measure_sequence(program, m, z, stances, goal):
     ), f
 
 
-def assessment(program, m, z, control, goal):
+def assessment(program, m, z, control, goal, *, raw=None):
     if program.recipe == COURSE:
         row = measure(program.key, m, z)
         if program.loaded:
@@ -199,6 +201,23 @@ def assessment(program, m, z, control, goal):
     angle, rate = float(np.rad2deg(tilt.max())), float(np.rad2deg(spin.max()))
     f.require("constraints", "attitude", angle <= goal["max_tilt_error_deg"])
     f.require("constraints", "balance_rate", rate <= goal["max_rate_error_deg_s"])
+    sensor_metrics = {}
+    if "observed_qpos" in z:
+        sensed = Rotation.from_quat(z["observed_qpos"][:, 3:7], scalar_first=True)
+        observed_rate = z["observed_qvel"][:, 3:6]
+        # Report observer accuracy separately. All task limits above and
+        # the independent motion audit still use the integrated trajectory.
+        sensor_metrics = dict(
+            optical_updates=int(np.count_nonzero(raw["optical_ns"] >= 0)),
+            maximum_optical_age_ms=float(np.max(z["t"] * 1000 - z["latest_optical_ns"] / 1e6)),
+            peak_com_error_m=float(np.linalg.norm(z["com"] - z["observed_com"], axis=1).max()),
+            peak_velocity_error_m_s=float(
+                np.linalg.norm(z["velocity"] - z["observed_velocity"], axis=1).max()
+            ),
+            peak_orientation_error_deg=float(np.rad2deg((actual.inv() * sensed).magnitude().max())),
+        )
+        tilt = (sensed.inv() * reference).magnitude()
+        spin = np.linalg.norm(z["dq_cmd"][:, 3:6] - observed_rate, axis=1)
     f.require(
         "history",
         "error_trace",
@@ -218,6 +237,7 @@ def assessment(program, m, z, control, goal):
         applied_delta_v_m_s=0.0
         if "external_N" not in z
         else float(z["external_N"][:-1, 1].sum() * m.opt.timestep / m.body_mass.sum()),
+        **sensor_metrics,
     )
     if control.foot is not None:
         active, _, _, effort = z["swing_foot"].T
@@ -239,11 +259,9 @@ def assessment(program, m, z, control, goal):
     return row, f
 
 
-def perform(program, *, step_us=500, mode="sensed", push=None, supervision=None):
-    if step_us not in (125, 250, 500):
-        raise ValueError("Use a course grid of 125, 250 or 500 microseconds")
-    dt = step_us / 1e6
-    m = vehicle(program.body, dt)
+def balance_skill(program, m, mode, *, instrumented):
+    dt = m.opt.timestep
+    profiles = SENSOR_PROFILES if instrumented else PROFILES
     controller = Balance(
         program.recipe,
         program.ref,
@@ -252,16 +270,88 @@ def perform(program, *, step_us=500, mode="sensed", push=None, supervision=None)
         mode=mode,
         lead=PLACEMENT[program.key],
         decay=1.0,
+        confirm_s=0.002 if instrumented and mode != "instant" else 0.0,
     )
-    if mode == "sensed" and program.loaded and program.body.name in PROFILES:
+    if mode in ("sensed", "instant") and program.loaded and program.body.name in profiles:
         controller.foot = SwingFoot(
             m,
-            PROFILES[program.body.name],
+            profiles[program.body.name],
             1 - controller.phase.stances[-1].foot,
             count=round(program.ref["t"][-1] / dt) + 1,
             dt=dt,
             weight=controller.weight,
         )
+    return controller
+
+
+def replay_control(request, readings, *, program=None):
+    """Recompute all torque proposals from the initial state, measurements and calibrated plan.
+
+    Neither the simulated disturbance nor integrated states, previous
+    commands, platform receipts or verification labels are replay inputs.
+    """
+    from ..ms_stride import stride_feedback
+    from ..ms_walk import joint_servo
+
+    name = request["state"]["vehicle"]
+    sequence = request["goal"]["sequence"]
+    if program is None:
+        program = prepare(name, sequence)
+    options = request["options"]
+    cfg = options["sensors"]
+    if (
+        name != (program.body.name if program.loaded else program.body)
+        or str(program.recipe) != sequence
+        or options["controller_sha256"] != controller_digest(program.ref, program.gain)
+        or options["servo"] != program.servo
+        or request["goal"]["duration_s"] != program.ref["t"][-1]
+    ):
+        raise ValueError("Different locomotion program")
+    dt = cfg["tick_ns"] * 1e-9
+    m = instrumented_vehicle(program.body, dt)
+    balance = balance_skill(program, m, options["feedback"], instrumented=True)
+    if (
+        options["touch_confirmation_s"] != balance.confirm_s
+        or options["decay_s"] != balance.decay
+        or options["placement_gain"] != (None if balance.foot else balance.lead)
+        or options.get("landing_profile") != (asdict(balance.foot.profile) if balance.foot else None)
+    ):
+        raise ValueError("Different balance settings")
+    t, phase, retime, law = stride_feedback(program.ref, program.gain, dt, balance)
+    q, dq, tau, command = joint_servo(program.ref, t, program.servo, adjust=retime, disturb=law)
+    torques = np.empty_like(tau)
+
+    def consume(i, observer):
+        d = observer.d
+        balance.observe(i, d.time, observer.pressure, d.subtree_linvel[1], d.subtree_com[1, 2])
+        torques[i] = command(i, observer.m, d)
+
+    estimates = reconstruct(request, readings, consume=consume)
+    actions = dict(q_cmd=q, dq_cmd=dq, nominal=tau, phase=phase, request=torques)
+    balance.finish(actions)
+    return estimates, actions
+
+
+def perform(
+    program,
+    *,
+    step_us=500,
+    mode="sensed",
+    push=None,
+    supervision=None,
+    sensors=None,
+    seed=0,
+    blackout=None,
+):
+    if step_us not in (125, 250, 500):
+        raise ValueError("Use a course grid of 125, 250 or 500 microseconds")
+    dt = step_us / 1e6
+    if sensors is not None and not isinstance(sensors, Calibration):
+        sensors = Calibration.parse(sensors)
+    if mode == "instant" and sensors is None:
+        raise ValueError("The instantaneous touch ablation needs a sensor configuration")
+    m = (vehicle if sensors is None else instrumented_vehicle)(program.body, dt)
+    controller = balance_skill(program, m, mode, instrumented=sensors is not None)
     external = push.history(m, program.ref["t"][-1]) if push else None
     run = CourseExecution(
         program.body,
@@ -275,6 +365,9 @@ def perform(program, *, step_us=500, mode="sensed", push=None, supervision=None)
         check_mesh=program.loaded and step_us == 250,
         balance=controller,
         stimulus=asdict(push) if push else None,
+        sensors=sensors,
+        seed=seed,
+        blackout=blackout,
     )
     with run.run():
         z = execute(
@@ -287,13 +380,38 @@ def perform(program, *, step_us=500, mode="sensed", push=None, supervision=None)
             balance=controller,
             external=external,
         )
-        row, findings = assessment(program, m, z, controller, run.request["goal"])
+        raw = None
+        if run.sensors:
+            raw = run.sensors.ports.log
+            z.update(run.sensors.estimates)
+        row, findings = assessment(program, m, z, controller, run.request["goal"], raw=raw)
+        if run.sensors:
+            row["balance"]["states_sha256"] = series_digest(run.sensors.estimates)
+            row["balance"]["requests_sha256"] = series_digest({"request": z["request"]})
         row["weftlark"] = run.verify(z, row, findings=findings)
         row["passed"] = row["weftlark"]["outcome"] == "success"
-        return CourseResult(row, z, run.journal, run.binary)
+        return CourseResult(row, z, run.journal, run.binary, raw)
 
 
-def move(name, *, sequence=str(COURSE), step_us=500, mode="sensed", push=None, supervision=None):
+def move(
+    name,
+    *,
+    sequence=str(COURSE),
+    step_us=500,
+    mode="sensed",
+    push=None,
+    supervision=None,
+    sensors=None,
+    seed=0,
+    blackout=None,
+):
     return perform(
-        prepare(name, sequence), step_us=step_us, mode=mode, push=push, supervision=supervision
+        prepare(name, sequence),
+        step_us=step_us,
+        mode=mode,
+        push=push,
+        supervision=supervision,
+        sensors=sensors,
+        seed=seed,
+        blackout=blackout,
     )

@@ -28,6 +28,9 @@ class LandingProfile:
 # The calibrated course always lands on the right and hands off to the left.
 # Retain the shared chassis response for other bodies and the "shared" control.
 PROFILES = {"zaku-rifle": LandingProfile(0.035, 0.22, 0.0, 0.21, 0.02, 0.45, 8.0, 0.15, 0.45)}
+# Both loaded configurations share the same lower-body geometry and
+# right-to-left handoff. The old ideal-state comparison stays unchanged.
+SENSOR_PROFILES = PROFILES | {"zaku-launcher": PROFILES["zaku-rifle"]}
 
 
 class SwingFoot:

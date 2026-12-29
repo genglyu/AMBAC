@@ -34,7 +34,20 @@ def main():
     move = commands.add_parser("move", help="Execute a composed running sequence with measured support")
     move.add_argument("name", help="rx78, zaku or an existing loaded course")
     move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
-    move.add_argument("--feedback", choices=("sensed", "shared", "timed", "joint"), default="sensed")
+    move.add_argument(
+        "--feedback", choices=("sensed", "instant", "shared", "timed", "joint"), default="sensed"
+    )
+    move.add_argument(
+        "--sensors", type=Path, help="Use onboard estimation with this sensor configuration"
+    )
+    move.add_argument("--seed", type=int, default=0)
+    move.add_argument(
+        "--blackout",
+        type=float,
+        nargs=2,
+        metavar=("START_S", "DURATION_S"),
+        help="Simulate missed camera exposures only",
+    )
     move.add_argument(
         "--side-push",
         nargs=2,
@@ -44,6 +57,11 @@ def main():
     )
     move.add_argument("--step-us", type=int, choices=(125, 250, 500), default=500)
     move.add_argument("--output", type=Path, required=True)
+    estimate = commands.add_parser(
+        "balance", help="Rebuild a biped estimate from measurement ports only"
+    )
+    estimate.add_argument("folder", type=Path, help="Folder with request.json and sensors.npz")
+    estimate.add_argument("--output", type=Path, help="Save the derived state arrays to a new NPZ")
     ground = commands.add_parser("course", help="Run a new ground simulation using saved knots")
     ground.add_argument("name", help="rx78, zaku or the name of a loaded course")
     ground.add_argument("--step-us", type=int, choices=(125, 250, 500), default=250)
@@ -103,11 +121,32 @@ def main():
                 args.name,
                 sequence=str(COURSE) if args.sequence is None else args.sequence,
                 push=Push(*args.side_push) if args.side_push else None,
+                sensors=json.loads(args.sensors.read_text()) if args.sensors else None,
+                seed=args.seed,
+                blackout=args.blackout,
                 mode=args.feedback,
                 step_us=args.step_us,
             )
             trial.save(args.output)
             result = trial.report["weftlark"]
+        elif args.op == "balance":
+            import numpy as np
+
+            from .gate import series_digest
+            from .locomotion import replay_control
+
+            request = json.loads((args.folder / "request.json").read_text())
+            with np.load(args.folder / "sensors.npz", allow_pickle=False) as raw:
+                states, actions = replay_control(request, raw)
+                result = dict(
+                    samples=len(states["observed_qpos"]),
+                    optical_updates=int(np.count_nonzero(raw["optical_ns"] >= 0)),
+                    states_sha256=series_digest(states),
+                    requests_sha256=series_digest({"request": actions["request"]}),
+                )
+            if args.output:
+                with args.output.open("xb") as destination:
+                    np.savez(destination, **states, **actions)
         elif args.op == "course":
             from .ground import course
 
@@ -122,7 +161,7 @@ def main():
             parser.error(f"{exc} (see {path})")
         parser.error(str(exc))
     print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False))
-    if args.op not in ("replay", "identify") and result["outcome"] != "success":
+    if args.op not in ("replay", "identify", "balance") and result["outcome"] != "success":
         raise SystemExit(1)
 
 

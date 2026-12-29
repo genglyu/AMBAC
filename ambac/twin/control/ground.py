@@ -9,6 +9,7 @@ import numpy as np
 
 from ..build import write
 from ..ms_stride import RATE
+from .biped_sensors import FUSION_GAINS, HORIZON_NS, BalanceSensors
 from .evidence import Findings
 from .gate import ControlError, Journal, digest, series_digest
 from .packet import frozen, torque_values, words
@@ -65,6 +66,11 @@ def assess_course(report, goal):
     return f
 
 
+def controller_digest(ref, gain):
+    series = {k: ref[k] for k in ("t", "q", "dq", "tau", "forces", "com")}
+    return series_digest(series | {"gain": gain})
+
+
 class CourseExecution(Session):
     def __init__(
         self,
@@ -80,6 +86,9 @@ class CourseExecution(Session):
         check_mesh=False,
         balance=None,
         stimulus=None,
+        sensors=None,
+        seed=0,
+        blackout=None,
     ):
         dt = model.opt.timestep
         tick_ns = round(dt * NS)
@@ -117,9 +126,7 @@ class CourseExecution(Session):
             goal=goal,
             options=dict(
                 servo=servo,
-                controller_sha256=series_digest(
-                    {k: ref[k] for k in ("t", "q", "dq", "tau", "forces", "com")} | {"gain": gain}
-                ),
+                controller_sha256=controller_digest(ref, gain),
             ),
         )
         spec = dict(
@@ -132,6 +139,20 @@ class CourseExecution(Session):
         )
         self.balance = balance
         experiment = dict(contact_sample_at_end=True)
+        self.sensors = None
+        if sensors is not None:
+            if balance is None:
+                raise ValueError("Biped sensing requires a balance controller")
+            self.sensors = BalanceSensors(model, sensors, ticks, seed, blackout, request["state"])
+            request["options"]["sensors"] = dict(
+                calibration=asdict(sensors),
+                tick_ns=tick_ns,
+                horizon_ns=HORIZON_NS,
+                gains=FUSION_GAINS.copy(),
+            )
+            experiment.update(seed=seed, optical_blackout_ns=self.sensors.ports.blackout)
+        elif blackout is not None or seed:
+            raise ValueError("Seed or optical blackout requires biped sensors")
         if balance is not None:
             goal.update(
                 sequence=str(balance.recipe),
@@ -141,7 +162,10 @@ class CourseExecution(Session):
                 max_rate_error_deg_s=65.0,
             )
             request["options"].update(
-                feedback=balance.mode, placement_gain=balance.lead, decay_s=balance.decay
+                feedback=balance.mode,
+                placement_gain=balance.lead,
+                decay_s=balance.decay,
+                touch_confirmation_s=balance.confirm_s,
             )
             if balance.foot is not None:
                 request["options"].update(
@@ -160,7 +184,11 @@ class CourseExecution(Session):
             context=digest([binary, spec, request])[:32],
         )
         if balance is not None:
-            binding.update(profile="ambac.biped.v1", skill="locomotion", criterion="ambac.sequence.v1")
+            binding.update(
+                profile="ambac.inertial.v2" if self.sensors else "ambac.biped.v2",
+                skill="locomotion",
+                criterion="ambac.sequence.v1",
+            )
         super().__init__(
             task="locomotion" if balance else "course",
             identity=binding,
@@ -168,31 +196,46 @@ class CourseExecution(Session):
             tick_ns=tick_ns,
             ticks=ticks,
             profile=axes(names, self.caps),
-            inputs=Inputs.ground(names, pressure=balance is not None),
+            inputs=Inputs.ground(names, pressure=balance is not None, inertial=self.sensors is not None),
             model_sha256=binary,
             capability=spec,
             supervision=supervision,
             experiment=experiment,
-            sensor="ideal.biped.v1" if balance else "ideal.ground.v2",
+            sensor="imu.biped.v1"
+            if self.sensors
+            else "ideal.biped.v2"
+            if balance
+            else "ideal.ground.v2",
             verifier="ideal.sequence.v1" if balance else "ideal.course.v1",
         )
+        if self.sensors:
+            self.journal.manifest["seed"] = seed
         self.end_state = None
+
+    def configuration(self):
+        data = super().configuration()
+        if self.balance:
+            # At least the pressure covers the preceding interval. The
+            # oldest required measurement governs expiry, even after fusion.
+            data["ttl_ns"] = str(HORIZON_NS if self.sensors else 3 * self.tick_ns)
+        return data
 
     def observe(self, m, d, previous_load=None):
         self.boundary(d.time)
         if not self.available():
             raise ControlError("Course needs a fresh state")
-        if not np.isfinite(d.qpos).all() or not np.isfinite(d.qvel).all():
-            raise ControlError("Invalid ground state")
-        clear = bool(
-            np.all(d.qpos[7:] > m.jnt_range[1:, 0])
-            and np.all(d.qpos[7:] < m.jnt_range[1:, 1])
-            and np.all(abs(d.qvel[6:]) < RATE)
-        )
+        first = None
+        sensed = ()
+        details = {}
         extra = ()
-        detail = {}
         if self.balance:
             try:
+                if self.sensors:
+                    d, previous_load, first, sensed, details = self.sensors.sample(
+                        self.sample, self.gate.now, d.sensordata, previous_load
+                    )
+                elif previous_load is not None:
+                    first = self.gate.now - self.tick_ns
                 self.balance.observe(
                     self.sample, float(d.time), previous_load, d.subtree_linvel[1], d.subtree_com[1, 2]
                 )
@@ -208,12 +251,22 @@ class CourseExecution(Session):
                 raise
             valid = previous_load is not None
             extra = (previous_load if valid else np.zeros(2), [valid])
-            detail = dict(
+            details.update(
                 previous_load_N=previous_load.tolist() if valid else None,
                 interval_start_ns=str(self.gate.now - self.tick_ns) if valid else None,
                 phase=self.balance.phase.phase,
                 stance=self.balance.phase.index,
             )
+        if not np.isfinite(d.qpos).all() or not np.isfinite(d.qvel).all():
+            raise ControlError("Invalid ground state")
+        clear = bool(
+            np.all(d.qpos[7:] > m.jnt_range[1:, 0])
+            and np.all(d.qpos[7:] < m.jnt_range[1:, 1])
+            and np.all(abs(d.qvel[6:]) < RATE)
+        )
+        if not self.sensors:
+            extra = ([d.ncon], *extra)
+            details["contacts"] = d.ncon
         self.record_sample(
             self.inputs.read(
                 d.qpos[3:7],
@@ -224,19 +277,20 @@ class CourseExecution(Session):
                 d.qvel[6:],
                 d.qpos[:3],
                 d.qvel[:3],
-                [d.ncon],
                 *extra,
+                *sensed,
             ),
             dict(
                 qpos=d.qpos.tolist(),
                 qvel=d.qvel.tolist(),
                 com_m=d.subtree_com[1].tolist(),
                 velocity_m_s=d.subtree_linvel[1].tolist(),
-                contacts=d.ncon,
-                **detail,
+                **details,
             ),
             clear=clear,
+            since_ns=first,
         )
+        return d
 
     def dispatch(self, requested):
         torque = frozen(requested, self.caps.shape)
@@ -299,6 +353,7 @@ class CourseResult:
     series: dict
     execution: Journal
     model: bytes
+    sensors: dict | None = None
 
     def save(self, folder):
         path = Path(folder)
@@ -307,7 +362,11 @@ class CourseResult:
         write(path / "request.json", self.execution.manifest["request"])
         (path / "plant.mjb").write_bytes(self.model)
         np.savez(path / "course.npz", **self.series)
-        self.execution.save(path, artifacts=("course.json", "request.json", "course.npz", "plant.mjb"))
+        artifacts = ["course.json", "request.json", "course.npz", "plant.mjb"]
+        if self.sensors is not None:
+            np.savez(path / "sensors.npz", **self.sensors)
+            artifacts.append("sensors.npz")
+        self.execution.save(path, artifacts=artifacts)
 
 
 def course(name, *, step_us=250, ablate=False, supervision=None):

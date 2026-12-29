@@ -292,6 +292,28 @@ def plant(key, s, hw=Hardware(), dt=0.001):
     return m, rig.speed * hw.speed
 
 
+def joint_servo(ref, t, servo, *, adjust=None, disturb=None):
+    """Map an observed state to a command, also usable without a simulator."""
+    # Convert smooth feedforward and joint references to the servo clock.
+    q, dq, tau = [CubicSpline(ref["t"], ref[k])(t) for k in ("q", "dq", "tau")]
+    a = np.array([2.0, 2.0, 0.9, 1.2] * 2 + [12.0, 14.0, 3.8, 8.0, 5.0, 8.0] * 2) * 1e6 * servo
+    b = (
+        np.array([0.24, 0.24, 0.064, 0.098] * 2 + [1.1, 1.1, 0.27, 0.62, 0.14, 0.29] * 2)
+        * 1e6
+        * np.sqrt(servo)
+    )
+
+    def command(i, m, observed):
+        if adjust is not None:
+            adjust(i, m, observed, q, dq, tau)
+        u = tau[i] + a * (q[i, 7:] - observed.qpos[7:]) + b * (dq[i, 6:] - observed.qvel[6:])
+        if disturb is not None:
+            u = disturb(i, m, observed, u)
+        return u
+
+    return q, dq, tau, command
+
+
 def forward(
     m,
     ref,
@@ -311,8 +333,7 @@ def forward(
     dt = m.opt.timestep
     if abs(t[1] - dt) > 1.0e-8:
         raise ValueError("Different integration and sampling grids")
-    # Convert smooth feedforward and joint references to the servo clock.
-    q, dq, tau = [CubicSpline(ref["t"], ref[k])(t) for k in ("q", "dq", "tau")]
+    q, dq, tau, command = joint_servo(ref, t, servo, adjust=adjust, disturb=disturb)
     d.qpos[:] = q[0]
     d.qvel[:] = dq[0]
     if translation is not None:
@@ -322,12 +343,6 @@ def forward(
     plane = m.geom("ground").id
     sides = {a: i for i, a in enumerate(feet)}
     caps = m.actuator_ctrlrange[:, 1]
-    a = np.array([2.0, 2.0, 0.9, 1.2] * 2 + [12.0, 14.0, 3.8, 8.0, 5.0, 8.0] * 2) * 1e6 * servo
-    b = (
-        np.array([0.24, 0.24, 0.064, 0.098] * 2 + [1.1, 1.1, 0.27, 0.62, 0.14, 0.29] * 2)
-        * 1e6
-        * np.sqrt(servo)
-    )
     z = {
         k: np.zeros((n,) + s)
         for k, s in dict(
@@ -359,15 +374,12 @@ def forward(
         mj.mj_step1(m, d)
         mj.mj_subtreeVel(m, d)
         previous = z["force"][i - 1, :, 2] if i and balance is not None else None
+        observed = d
         if execution:
-            execution.observe(m, d, previous)
+            observed = execution.observe(m, d, previous)
         elif balance is not None:
             balance.observe(i, float(d.time), previous, d.subtree_linvel[1], d.subtree_com[1, 2])
-        if adjust is not None:
-            adjust(i, m, d, q, dq, tau)
-        u = tau[i] + a * (q[i, 7:] - d.qpos[7:]) + b * (dq[i, 6:] - d.qvel[6:])
-        if disturb is not None:
-            u = disturb(i, m, d, u)
+        u = command(i, m, observed)
         d.ctrl[:] = execution.dispatch(u) if execution else np.clip(u, -caps, caps)
         z["tau"][i] = d.ctrl
         z["request"][i] = u

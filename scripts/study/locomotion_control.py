@@ -12,13 +12,24 @@ from pathlib import Path
 import numpy as np
 
 from ambac.twin.build import write
-from ambac.twin.control.gate import ControlError, record_rejection, replay
-from ambac.twin.control.locomotion import COURSE, Push, perform, prepare
+from ambac.twin.control.biped_sensors import Calibration
+from ambac.twin.control.gate import ControlError, record_rejection, replay, series_digest
+from ambac.twin.control.locomotion import COURSE, Push, perform, prepare, replay_control
 from ambac.twin.ms_carrier import CASES
 
 BARE = ("rx78", "zaku")
 SUITES = ("baseline", "compose", "running", "air", "refine", "loaded", "stress")
-EXTRA = ("placement", "handoff")
+EXTRA = (
+    "placement",
+    "handoff",
+    "inertial",
+    "spikes",
+    "observation",
+    "equipment",
+    "vision",
+    "holdout",
+    "transfer",
+)
 PROGRAMS = (
     "run:4",
     "sprint:6",
@@ -37,6 +48,15 @@ class Trial:
     mode: str = "sensed"
     time: float = 0.0
     side: float = 0.0
+    sensors: Calibration | None = None
+    seed: int = 0
+    blackout: tuple | None = None
+
+
+def noisy(factor):
+    return Calibration(
+        **{k: v if k.endswith("_ms") else v * factor for k, v in asdict(Calibration()).items()}
+    )
 
 
 def cases(group):
@@ -83,6 +103,82 @@ def cases(group):
         for step in (500, 250, 125):
             for speed in (0.0, -0.08, 0.08):
                 yield Trial(group, "zaku-rifle", step_us=step, time=4.23, side=speed)
+    elif group in ("inertial", "spikes"):
+        # Same realization within each mode pair. All exposure times,
+        # impulses and seeds are independent of the tuning experiments.
+        seed = 20270120
+        for key in BARE:
+            for t in (4.05, 4.37, 4.86):
+                for speed in (-0.113, 0.113):
+                    if group == "inertial":
+                        for step in (500, 250):
+                            yield Trial(
+                                group,
+                                key,
+                                step_us=step,
+                                time=t,
+                                side=speed,
+                                sensors=Calibration(),
+                                seed=seed,
+                            )
+                    else:
+                        for mode in ("instant", "sensed"):
+                            yield Trial(
+                                group, key, mode=mode, time=t, side=speed, sensors=noisy(10), seed=seed
+                            )
+                    seed += 1
+    elif group == "observation":
+        for i, key in enumerate(BARE):
+            for j, sequence in enumerate(PROGRAMS):
+                yield Trial(group, key, sequence, sensors=Calibration(), seed=20270201 + 10 * i + j)
+    elif group == "equipment":
+        for i, name in enumerate(CASES):
+            for side in (-0.07, 0.07):
+                yield Trial(group, name, time=4.19, side=side, sensors=Calibration(), seed=20270221 + i)
+    elif group == "vision":
+        for i, name in enumerate(BARE):
+            for delay, blackout in ((5, (4.12, 0.02)), (5, (4.12, 0.08)), (35, None), (50, None)):
+                yield Trial(
+                    group,
+                    name,
+                    time=4.13,
+                    side=0.09,
+                    sensors=Calibration(delay_ms=delay),
+                    seed=20270301 + i,
+                    blackout=blackout,
+                )
+    elif group == "holdout":
+        seed = 20270310
+        for name in (*BARE, *CASES):
+            for t in (4.16, 4.66):
+                for sign in (-1, 1):
+                    side = sign * (0.122 if name in BARE else 0.065)
+                    yield Trial(
+                        group,
+                        name,
+                        time=t,
+                        side=side,
+                        sensors=noisy(10 if name in BARE else 1),
+                        seed=seed,
+                    )
+                    seed += 1
+    elif group == "transfer":
+        seed = 20270410
+        for t in (4.02, 4.49):
+            for side in (-0.073, 0.073):
+                for step in (500, 250):
+                    for mode in ("shared", "sensed"):
+                        yield Trial(
+                            group,
+                            "zaku-launcher",
+                            step_us=step,
+                            mode=mode,
+                            time=t,
+                            side=side,
+                            sensors=Calibration(),
+                            seed=seed,
+                        )
+                    seed += 1
 
 
 @lru_cache(maxsize=3)
@@ -103,6 +199,9 @@ def run(entry, *, folder, reference):
             step_us=trial.step_us,
             mode=trial.mode,
             push=Push(trial.time, trial.side) if trial.side else None,
+            sensors=trial.sensors,
+            seed=trial.seed,
+            blackout=trial.blackout,
         )
     except OSError as error:
         # A journal contains an open file and cannot cross a process queue.
@@ -117,6 +216,22 @@ def run(entry, *, folder, reference):
         journal = result.execution
         result.save(dest)
         r = result.report
+        if trial.sensors:
+            request = json.loads((dest / "request.json").read_text())
+            with np.load(dest / "sensors.npz", allow_pickle=False) as raw:
+                derived, actions = replay_control(
+                    request, raw, program=program(trial.name, trial.sequence)
+                )
+            if series_digest(derived) != r["balance"]["states_sha256"] or any(
+                not np.array_equal(result.series[k], a) for k, a in derived.items()
+            ):
+                raise ValueError("Onboard observation reconstruction mismatch")
+            if any(not np.array_equal(result.series[k], a) for k, a in actions.items()):
+                raise ValueError("Onboard torque reconstruction mismatch")
+            if not np.array_equal(result.series["tau"], actions["request"]):
+                raise ValueError("Actuation differs from the reconstructed command")
+            row["reconstructed"] = len(derived)
+            row["commands_reconstructed"] = len(actions["request"])
         row.update(
             path=dest.name,
             reason=journal.summary["assessment"]["failed"],
@@ -203,6 +318,8 @@ def main():
             events=sum(r["events"] for r in rows),
             writes=sum(r["writes"] for r in rows),
             compared=sum(r.get("arrays", 0) for r in rows),
+            reconstructed=sum(r.get("reconstructed", 0) for r in rows),
+            commands_reconstructed=sum(r.get("commands_reconstructed", 0) for r in rows),
             changed=sum(len(r.get("changed", [])) for r in rows),
         )
         write(a.folder / "totals.json", totals)

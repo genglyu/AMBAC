@@ -205,7 +205,7 @@ class Session:
             return False
         return True
 
-    def record_sample(self, values, data, *, clear):
+    def record_sample(self, values, data, *, clear, since_ns=None):
         gate = self.gate
         self.sample += 1
         gate.send(
@@ -214,6 +214,7 @@ class Session:
             values=values,
             clear=clear,
             data=data,
+            since_ns=since_ns,
         )
         if not clear:
             raise ControlError("Observation outside body limits")

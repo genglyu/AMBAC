@@ -236,13 +236,20 @@ class Drift:
     speed: float = 0.0
     placement: float = 0.0
     touched: float | None = None
+    confirm_s: float = 0.0
+    loading_s: float = 0.0
 
     def measure(self, t, dt, load, vy, remaining):
         if self.touched is not None:
             return
         if load > 0.03:
-            self.touched = t
+            # An isolated pressure spike cannot end the airborne correction.
+            # Hold the last pre-impact velocity until a sustained load arrives.
+            self.loading_s += dt
+            if self.loading_s >= self.confirm_s:
+                self.touched = t
             return
+        self.loading_s = 0.0
         shift = vy - self.launch_velocity
         self.speed = shift if abs(shift) > LATERAL_DEADBAND else 0.0
         self.offset += self.speed * dt
@@ -266,11 +273,12 @@ class Drift:
 class Balance:
     """One causal skill switch and one reference correction for each command."""
 
-    def __init__(self, recipe, ref, dt, mass, *, mode="sensed", lead=0.0, decay=0.5):
+    def __init__(self, recipe, ref, dt, mass, *, mode="sensed", lead=0.0, decay=0.5, confirm_s=0.0):
         from ..common import G0
 
-        if mode not in ("sensed", "shared", "timed", "joint"):
-            raise ValueError("Choose sensed, shared, timed or joint feedback")
+        if mode not in ("sensed", "instant", "shared", "timed", "joint"):
+            raise ValueError("Choose sensed, instant, shared, timed or joint feedback")
+        self.confirm_s = confirm_s
         self.phase = Phase(schedule(recipe, ref), dt)
         self.recipe = recipe
         self.mode = mode
@@ -295,7 +303,9 @@ class Balance:
         self.phase.update(i, t, self.pressure, velocity[2])
         state = self.phase.phase
         if state == "ascent" and self.previous != "ascent":
-            self.drifts.append(Drift(float(velocity[1]), self.lead, self.decay))
+            self.drifts.append(
+                Drift(float(velocity[1]), self.lead, self.decay, confirm_s=self.confirm_s)
+            )
         if self.drifts and state in ("ascent", "descent", "landing"):
             distance = float(height) - self.landings[self.phase.index]
             v = float(velocity[2])
@@ -315,7 +325,7 @@ class Balance:
         if not np.isfinite(angle + rate) or angle > np.deg2rad(12) or rate > np.deg2rad(65):
             raise ControlError("Lost balance outside the monitored envelope")
         y = v = 0.0
-        if self.mode in ("sensed", "shared"):
+        if self.mode in ("sensed", "shared", "instant"):
             for drift in self.drifts:
                 shift, speed = drift.reference(i * self.phase.dt)
                 y += shift
