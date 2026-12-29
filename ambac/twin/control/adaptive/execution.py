@@ -17,6 +17,7 @@ from ..packet import frozen, torque_axes, torque_values, words
 from ..records import fingerprint, preflight, sources
 from ..sensing import Inputs
 from ..session import NS, Session
+from .adviser import Adviser, nominate
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
 from .excitation import NPROBE, excite_contact, probes
@@ -77,6 +78,8 @@ def public_profile(body):
                 "adaptive/compliance.py",
                 "adaptive/rehearse.py",
                 "adaptive/parallel.py",
+                "adaptive/adviser.py",
+                "adaptive/features.py",
                 "adaptive/experience.py",
             )
         ),
@@ -130,7 +133,16 @@ class AdaptiveSession(Session):
             ),
             monitor=sources("adaptive/execution.py", "session.py", "sensing.py", "packet.py"),
             verifier=sources("adaptive/audit.py", "evidence.py", "../clearance.py"),
-            planner=sources("adaptive/rehearse.py", "adaptive/experience.py", "adaptive/parallel.py"),
+            planner=dict(
+                source=sources(
+                    "adaptive/rehearse.py",
+                    "adaptive/experience.py",
+                    "adaptive/parallel.py",
+                    "adaptive/adviser.py",
+                    "adaptive/features.py",
+                ),
+                adviser=environment["scenario"]["adviser"],
+            ),
             arbiter=sources("records.py", "gate.py"),
             model=nominal.xml.encode(),
             memory=memory,
@@ -331,7 +343,7 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes):
     return pulses, extra.record if extra else None, prepared, checking_ms, received
 
 
-def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared, pool):
+def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared, pool, adviser):
     pulses, frames = history
     proposal = prior(entries, pulses)
     estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise)
@@ -341,7 +353,7 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         contact=estimated.body.fixture.contact,
         smooth=bool(estimated.body.fixture.damping_Ns_m),
     )
-    suggested = recommend(entries, estimated, turn, pulses)
+    suggested = recommend(entries, estimated, turn, pulses) if adviser is None else None
     observations = dict(
         vehicle=vehicle,
         noise=noise,
@@ -356,7 +368,15 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         history_s=state.t,
         force_N=force,
     )
-    strategy, plan = rehearse(scope, snapshot, estimated, state, target, suggested, force, pool=pool)
+    begin = perf_counter()
+    primary, record = nominate(adviser, estimated, state, target, force, turn)
+    proposal_ms = 1000 * (perf_counter() - begin) if adviser else 0.0
+    if record:
+        snapshot["adviser"] = record
+    strategy, plan = rehearse(
+        scope, snapshot, estimated, state, target, suggested, force, pool=pool, primary=primary
+    )
+    plan["proposal_ms"] = proposal_ms
     return estimated, state, strategy, plan, observations
 
 
@@ -600,6 +620,7 @@ def adapt(
     fixed_probes=False,
     supervision=None,
     pool: ForecastPool | None = None,
+    adviser: Adviser | None = None,
 ):
     """Start one isolated simulation at rest. The scene is private to simulation and scoring.
 
@@ -613,6 +634,8 @@ def adapt(
     vehicle, initial, target, force = parse(job)
     if pool is not None:
         pool.check()
+    if adviser is not None and (reference or fixed_probes or not isinstance(adviser, Adviser)):
+        raise ValueError("Use an Adviser with ordinary adaptive feedback")
     if (
         step not in (STEP, STEP / 2)
         or type(seed) is not int
@@ -647,6 +670,7 @@ def adapt(
             reference=reference,
             fixed_probes=fixed_probes,
             forecast_workers=pool.count if pool else 1,
+            adviser=adviser.record() if adviser else None,
         ),
     )
     run = AdaptiveSession(
@@ -670,7 +694,17 @@ def adapt(
         decision_begin = perf_counter()
         try:
             estimate, start, choice, plan, observations = decide(
-                scope, vehicle, (pulses, frames), entries, turn, target, noise, force, prepared, run.pool
+                scope,
+                vehicle,
+                (pulses, frames),
+                entries,
+                turn,
+                target,
+                noise,
+                force,
+                prepared,
+                run.pool,
+                adviser,
             )
         except InsufficientEvidence:
             run.gate.send("revoke")
@@ -751,6 +785,8 @@ def adapt(
         decision_ms=decision_ms,
         total_decision_ms=checking_ms + decision_ms + sum(p["decision_ms"] for p in revisions),
         suggested=plan["suggested"],
+        adviser=plan["snapshot"].get("adviser"),
+        proposal_ms=plan["proposal_ms"],
         forecast_ms=sum(p["forecast_ms"] for p in (plan, *revisions)),
         forecasts=sum(len(p["predictions"]) for p in (plan, *revisions)),
         turn_deg=turn.tolist(),

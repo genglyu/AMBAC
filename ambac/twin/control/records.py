@@ -94,6 +94,23 @@ def check_review(folder, manifest):
     plan = json.loads((folder / "forecast.json").read_text())
     snapshot = plan["snapshot"]
     observations = json.loads((folder / "observations.json").read_text())
+    adviser = snapshot.get("adviser")
+    expected = manifest.get("experiment", {}).get("adviser")
+    if expected is not None or adviser is not None:
+        if (
+            not adviser
+            or not expected
+            or any(adviser.get(k) != v for k, v in expected.items())
+            or digest(manifest["experiment"])
+            != manifest["simulation_preflight"]["binding"]["artifacts"]["scenario"]
+        ):
+            raise ValueError("Mismatched advisory model")
+        candidate = adviser.get("candidate")
+        if candidate is not None and (
+            plan["suggested"] != candidate
+            or [j["candidate"] for j in plan["packets"][0]["query"]["jobs"]] != [candidate]
+        ):
+            raise ValueError("Mismatched generated candidate")
     if (
         digest(observations) != snapshot["observations"]
         or file_digest(folder / "estimate.xml") != snapshot["model_xml_sha256"]

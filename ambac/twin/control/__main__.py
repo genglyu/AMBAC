@@ -44,6 +44,8 @@ def main():
     )
     derive.add_argument("folder", type=Path, help="Request, observations and feedback JSON files")
     derive.add_argument("--memory", type=Path, help="Original practice input, if used")
+    for command in (adaptive, derive):
+        command.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
     derive.add_argument("--fixed-probes", action="store_true", help="Use the fixed-probe ablation")
     derive.add_argument("--reference", action="store_true", help="Use the nominal-model ablation")
     derive.add_argument("--output", type=Path, help="Save recomputed proposals and estimates to NPZ")
@@ -89,6 +91,11 @@ def main():
     ground.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
+        adviser = None
+        if getattr(args, "adviser", None):
+            from .adaptive.adviser import Adviser
+
+            adviser = Adviser.read(args.adviser)
         if args.op == "archive":
             result = check_pair(args.folder)
         elif args.op == "identify":
@@ -108,6 +115,7 @@ def main():
                 *load_channels(args.folder),
                 memory=None if args.memory is None else json.loads(args.memory.read_text()),
                 reference=args.reference,
+                adviser=adviser,
                 fixed_probes=args.fixed_probes,
             )
             result = reconstruction.report()
@@ -127,6 +135,8 @@ def main():
                 raise ValueError("Choose a new file for the experience candidate")
             if args.fixed_probes and args.practice:
                 raise ValueError("Probe ablations do not generate practice examples")
+            if adviser and args.practice:
+                raise ValueError("Keep model evaluation separate from catalogue practice")
             job = json.loads(args.job.read_text())
             count = args.forecast_workers
             with ForecastPool(count, [parse(job)[0]]) if count > 1 else nullcontext() as pool:
@@ -139,12 +149,15 @@ def main():
                     fixed_probes=args.fixed_probes,
                     step=args.step_us * 1e-6,
                     pool=pool,
+                    adviser=adviser,
                 )
             run.save(args.output)
             result = run.report["weftlark"] | dict(
                 estimate=run.report["estimate"],
                 load_reviews=run.report["load_reviews"],
                 strategy=run.report["selected"],
+                adviser=run.report["adviser"],
+                proposal_ms=run.report["proposal_ms"],
                 completed_with=run.report["completed_with"],
                 replans=run.report["replans"],
                 forecast_workers=count,

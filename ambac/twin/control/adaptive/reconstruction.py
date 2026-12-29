@@ -13,6 +13,7 @@ from ...condition import checked, number
 from ..gate import digest, series_digest
 from ..model import vector
 from ..session import NS
+from .adviser import nominate
 from .body import PERIOD, STEP, calibrated
 from .excitation import NPROBE, excite_contact, probes
 from .execution import contact_parameters, nominal_state, parse, public_profile, revise, valid_feedback
@@ -106,7 +107,7 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
     return result, table, change.record if change else None
 
 
-def predict(estimate, state, target, force, suggestion):
+def predict(estimate, state, target, force, suggestion, primary=None):
     """Repeat the numerical ranking without accepting any recorded advice."""
     choices = list(repertoire(estimate.body.fixture.contact))
     first = next((c for c in choices if c.name == suggestion), None)
@@ -115,6 +116,8 @@ def predict(estimate, state, target, force, suggestion):
         for c in choices
         if not first or c == first or (c.slew_ticks == first.slew_ticks and c.allocation == "energy")
     ]
+    if primary is not None:
+        short = [primary]
     predictions = {}
     for batch in (short, [c for c in choices if c not in short]):
         passed = []
@@ -141,6 +144,7 @@ class Reconstruction:
     replans: list
     final_estimate: dict
     excitation: dict | None
+    adviser: dict | None
 
     def phase(self, offset):
         if offset < NPROBE:
@@ -158,6 +162,7 @@ class Reconstruction:
         return dict(
             strategy=self.selected,
             excitation=self.excitation,
+            adviser=self.adviser,
             completed_with=self.phase(len(self.arrays["at_ns"]) - 1),
             replans=[r | {"predictions": list(r["predictions"])} for r in self.replans],
             predictions=list(self.predictions),
@@ -169,10 +174,12 @@ class Reconstruction:
         )
 
 
-def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
+def derive(job, raw, *, memory=None, reference=False, fixed_probes=False, adviser=None):
     """Recompute unquantized, nominal-slot proposals. Never authorize or apply one."""
     checked(raw, ("vehicle", "noise", "frames", "pulses", "feedback"), "sensor streams")
     vehicle, origin, target, force = parse(job)
+    if adviser is not None and (reference or fixed_probes):
+        raise ValueError("Use an Adviser with ordinary adaptive feedback")
     if raw["vehicle"] != vehicle or type(reference) is not bool or type(fixed_probes) is not bool:
         raise ValueError("Incompatible calibration or experiment mode")
     noise = checked(raw["noise"], ("angle_rad", "position_m", "accel_m_s2"), "noise")
@@ -198,9 +205,9 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     active = estimate.body.fixture.contact
     start = estimate_state(frames, ix, contact=active, smooth=bool(estimate.body.fixture.damping_Ns_m))
     turn = (origin.inv() * target).as_rotvec(degrees=True)
-    choice, predictions = predict(
-        estimate, start, target, force, recommend(entries, estimate, turn, pulses)
-    )
+    primary, info = nominate(adviser, estimate, start, target, force, turn)
+    suggestion = recommend(entries, estimate, turn, pulses) if adviser is None else None
+    choice, predictions = predict(estimate, start, target, force, suggestion, primary)
     selected = choice.name
     anchor = estimate.body.payload
     revisions = []
@@ -289,4 +296,5 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
         revisions,
         contact_parameters(tracker.body),
         excitation,
+        info,
     )

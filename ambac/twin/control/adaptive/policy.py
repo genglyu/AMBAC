@@ -16,6 +16,12 @@ class Strategy:
     slew_ticks: int
     settle_ticks: int
     coast: bool
+    energy_percent: int | None = None
+
+    def __post_init__(self):
+        p = self.energy_percent
+        if p is not None and (type(p) is not int or not 0 < p < 100 or self.allocation != "motion"):
+            raise ValueError("Expected an interior motion/energy blend")
 
     @property
     def ticks(self):
@@ -23,7 +29,21 @@ class Strategy:
 
     @property
     def name(self):
-        return f"{self.allocation}.{self.slew_ticks}.{self.settle_ticks}"
+        mode = self.allocation if self.energy_percent is None else f"blend{self.energy_percent}"
+        return f"{mode}.{self.slew_ticks}.{self.settle_ticks}"
+
+
+def proposal(contact, ticks, energy, margin=False):
+    """An inferred blend can vary timing only between the two existing durations."""
+    low, high = (16, 24) if contact else (24, 36)
+    if type(ticks) is not int or not low <= ticks <= high:
+        raise ValueError("Outside the strategy duration range")
+    if type(energy) is not int or not 0 <= energy <= 100 or (margin and energy):
+        raise ValueError("Outside the allocation range")
+    mode = "margin" if margin else "energy" if energy == 100 else "motion"
+    return Strategy(
+        mode, ticks, 12 if contact else 45, not contact, energy if 0 < energy < 100 else None
+    )
 
 
 def repertoire(contact):
@@ -186,5 +206,14 @@ class Feedback:
         if np.linalg.cond(system) > 1e9:
             raise InsufficientEvidence("Insufficient independent attitude axes")
         correction = inverse @ np.linalg.solve(system, rhs - A @ stop)
+        if self.choice.energy_percent is not None:
+            # Both corrections satisfy the task at this state. Their convex
+            # combination redistributes motion only in its null space.
+            kinetic = np.linalg.solve(H, A.T)
+            projected = A @ kinetic
+            if np.linalg.cond(projected) > 1e9:
+                raise InsufficientEvidence("Insufficient independent energy axes")
+            other = kinetic @ np.linalg.solve(projected, rhs - A @ stop)
+            correction += (self.choice.energy_percent / 100) * (other - correction)
         ddq = stop + self.attitude_weight(i) * correction
         return H @ ddq + M[6:, :6] @ b - f[6:]

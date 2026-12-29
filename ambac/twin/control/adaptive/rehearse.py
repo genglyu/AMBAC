@@ -78,11 +78,13 @@ def batch(query, *, now, current, predictions, selected):
     return packet
 
 
-def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=None):
+def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=None, primary=None):
     start = perf_counter()
     strategies = {c.name: c for c in repertoire(estimate.body.fixture.contact)}
+    if primary is not None:
+        strategies[primary.name] = primary
     method = dict(
-        version="ambac.rehearse.4",
+        version="ambac.rehearse.5",
         forecast_workers=pool.count if pool else 1,
         single_branch="local",
         settling="Free body: fade attitude correction over 15 ticks then damp for 10 ticks",
@@ -106,7 +108,11 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
         estimate={k: v for k, v in estimate.record.items() if k != "fit_ms"},
     )
     groups = [list(strategies)]
-    if suggested in strategies:
+    if primary is not None:
+        method["shortlist"] = "one proposed action, then all untested catalogue actions on rejection"
+        groups = [[primary.name], [name for name in strategies if name != primary.name]]
+        suggested = primary.name
+    elif suggested in strategies:
         # A small change of target can reverse the work/trajectory trade-off.
         # Keep the kinetic-energy allocation as an independent comparator.
         rank = strategies[suggested]

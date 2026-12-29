@@ -1,5 +1,7 @@
 # 缺损和未知物体下的 AMBAC
 
+[小模型提议与配对验证](adviser.md)复用本页的试探、辨识、独立推演和验收。可选参数 `--adviser` 只改变首次建议的生成方式。
+
 [织翎控制链](weftlark.md) · [仿真实验入口](../ambac/twin/control/adaptive/execution.py) · [辨识器](../ambac/twin/control/adaptive/identify.py) · [执行中复核](../ambac/twin/control/adaptive/load_track.py) · [配对复核](../scripts/study/adaptive_control.py) · [推拉中继续辨识](#推拉过程中继续辨识) · [未知阻尼](#推拉力随相对速度变化) · [重新推演](#执行中重新推演) · [选择试探动作](#按观测选择试探动作) · [补充观测](#延长观测与改判阻尼)
 
 `adapt(job, scene)` 是独立的自由漂浮仿真入口。外层试验装置接收两个文件。任务只给定机型、初始姿态和目标，允许额外指定推拉力的**大小**。仿真场景可以藏有已脱落的部位、某一连杆的未知质量损失、刚性载荷或活动物体。旧的 `solve(job)` 保留已知构型、喷口及消旋任务，研究两条路径时要区分它们获得的先验。

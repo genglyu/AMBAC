@@ -84,7 +84,7 @@ def check_commands(result, log, run):
     return count
 
 
-def audit(entry, *, memory):
+def audit(entry, *, memory, adviser=None):
     folder, row = entry
     run = row["run"]
     mode = row["method"]
@@ -95,9 +95,14 @@ def audit(entry, *, memory):
             raise ValueError("Unexpected incomplete evidence")
         return summary | dict(reconstructed=False, reason="incomplete")
     job, raw = load_channels(folder)
-    candidate = memory if mode in {"memory", "refined", "fixed"} else None
+    candidate = memory if row.get("with_memory", mode in {"memory", "refined", "fixed"}) else None
     result = derive(
-        job, raw, memory=candidate, reference=mode == "nominal", fixed_probes=mode == "fixed"
+        job,
+        raw,
+        memory=candidate,
+        reference=mode == "nominal",
+        fixed_probes=mode == "fixed",
+        adviser=adviser,
     )
     # Read stored decisions, estimates and commands only after producing all outputs.
     report = read(folder / "adaptation.json")
@@ -107,6 +112,8 @@ def audit(entry, *, memory):
     estimate = {k: v for k, v in report["estimate"].items() if k != "fit_ms"}
     if (
         result.selected != report["selected"]
+        or result.adviser != report.get("adviser")
+        or result.adviser != plan["snapshot"].get("adviser")
         or result.excitation != report.get("excitation")
         or result.estimate != estimate
         or result.final_estimate != report.get("final_estimate", result.final_estimate)

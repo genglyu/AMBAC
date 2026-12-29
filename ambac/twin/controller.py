@@ -14,6 +14,7 @@ from time import perf_counter
 import numpy as np
 
 from .build import write
+from .control.adaptive.adviser import Adviser
 from .control.adaptive.execution import adapt
 from .control.adaptive.parallel import ForecastPool
 from .control.gate import ControlError, Journal, record_rejection
@@ -50,6 +51,7 @@ __all__ = [
     "solve",
     "adapt",
     "ForecastPool",
+    "Adviser",
     "NoSolution",
     "Snapshot",
     "measured_momentum",

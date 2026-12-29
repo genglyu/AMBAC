@@ -1,0 +1,158 @@
+{
+  "training": {
+    "success": 2497,
+    "unknown": 2,
+    "failure": 1
+  },
+  "validation": {
+    "success": 500
+  },
+  "features": [
+    "turn_x",
+    "turn_y",
+    "turn_z",
+    "angle",
+    "axes",
+    "robot_kg",
+    "payload_kg",
+    "rigid",
+    "push",
+    "tow",
+    "goal_N",
+    "stiffness",
+    "damping",
+    "reach_change",
+    "initial_load",
+    "distance",
+    "speed",
+    "axis_x",
+    "axis_y",
+    "axis_z",
+    "condition",
+    "motion_travel",
+    "motion_work",
+    "motion_effort",
+    "motion_speed",
+    "motion_headroom",
+    "motion_short",
+    "motion_long",
+    "energy_travel",
+    "energy_work",
+    "energy_effort",
+    "energy_speed",
+    "energy_headroom",
+    "energy_short",
+    "energy_long",
+    "margin_travel",
+    "margin_work",
+    "margin_effort",
+    "margin_speed",
+    "margin_headroom",
+    "margin_short",
+    "margin_long",
+    "energy_cost_delta",
+    "energy_work_delta",
+    "energy_effort_delta",
+    "energy_travel_delta",
+    "margin_cost_delta",
+    "margin_work_delta",
+    "margin_effort_delta",
+    "margin_travel_delta"
+  ],
+  "fixed": {
+    "exact": 241,
+    "admissible": 500,
+    "total": 500,
+    "regret_fraction": [
+      0.0008701357230455065,
+      0.09138673427890272,
+      0.20225477302128425
+    ]
+  },
+  "local": {
+    "exact": 422,
+    "admissible": 500,
+    "total": 500,
+    "regret_fraction": [
+      0.0,
+      0.01789704623260306,
+      0.0732633924128423
+    ]
+  },
+  "linear": {
+    "mode": "linear",
+    "training": "e55757fae4f92b4e0dcec3107d5483515146c35a836b637335de9532fa4fd27d",
+    "validation": "4e99dd53840986a15e0a317ce690bc34aff60056af9be78d6ebe8ebdb76c47a2",
+    "seed": 20271004,
+    "epochs": 200,
+    "train_method": "aad84f504bfb4ddc1161bf3bfb256024109a396d85276080d95d73f30a63b315",
+    "interface": "97000051919d54942e7f630493b8c8de2fdccbec94e3a7c2e0b08ca22145bffb",
+    "torch": "2.16.0+cpu",
+    "weights": "3f03df72af04bdfa8b462fbc920f338190e7f01cb98daea11f2e04a992569309",
+    "n_parameters": 306,
+    "bytes": 5020,
+    "best_epoch": 174,
+    "validation_loss": 0.4798251592642852,
+    "numpy_max_error": 7.105427357601002e-15,
+    "wall_s": 2.634382582968101,
+    "validation_choices": {
+      "synthetic": 0,
+      "exact": 454,
+      "admissible": 500,
+      "total": 500,
+      "regret_fraction": [
+        0.0,
+        0.0032477816762746777,
+        0.04626192483524516
+      ]
+    }
+  },
+  "rank": {
+    "mode": "rank",
+    "training": "e55757fae4f92b4e0dcec3107d5483515146c35a836b637335de9532fa4fd27d",
+    "validation": "4e99dd53840986a15e0a317ce690bc34aff60056af9be78d6ebe8ebdb76c47a2",
+    "seed": 20271005,
+    "epochs": 200,
+    "train_method": "aad84f504bfb4ddc1161bf3bfb256024109a396d85276080d95d73f30a63b315",
+    "interface": "97000051919d54942e7f630493b8c8de2fdccbec94e3a7c2e0b08ca22145bffb",
+    "torch": "2.16.0+cpu",
+    "weights": "081cdc2846604416d5992caa9cdfd716856e67b87249112c404bcb283b760895",
+    "n_parameters": 2886,
+    "bytes": 25585,
+    "best_epoch": 38,
+    "validation_loss": 0.4788111445869696,
+    "numpy_max_error": 3.9968028886505635e-15,
+    "wall_s": 2.0748351389775053,
+    "validation_choices": {
+      "synthetic": 0,
+      "exact": 442,
+      "admissible": 500,
+      "total": 500,
+      "regret_fraction": [
+        0.0,
+        0.004370846328055121,
+        0.03185498155727218
+      ]
+    }
+  },
+  "generate": {
+    "mode": "generate",
+    "training": "e55757fae4f92b4e0dcec3107d5483515146c35a836b637335de9532fa4fd27d",
+    "validation": "4e99dd53840986a15e0a317ce690bc34aff60056af9be78d6ebe8ebdb76c47a2",
+    "seed": 20271006,
+    "epochs": 200,
+    "train_method": "aad84f504bfb4ddc1161bf3bfb256024109a396d85276080d95d73f30a63b315",
+    "interface": "97000051919d54942e7f630493b8c8de2fdccbec94e3a7c2e0b08ca22145bffb",
+    "torch": "2.16.0+cpu",
+    "weights": "32c1caf646dd24c5508aacc08f1d852c47015844b69c8fc75e52bc47514c5e0d",
+    "n_parameters": 2787,
+    "bytes": 24845,
+    "best_epoch": 195,
+    "validation_loss": 0.67513569872844,
+    "numpy_max_error": 3.552713678800501e-15,
+    "wall_s": 1.8552233669906855,
+    "validation_choices": {
+      "synthetic": 480
+    }
+  }
+}
