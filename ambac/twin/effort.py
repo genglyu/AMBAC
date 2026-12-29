@@ -105,6 +105,7 @@ class Vehicle:
         self.table = tree = joints() if table is None else table
         self.range, self.effort, self.speed = limits(tree)
         self.rest = np.zeros(m.nu)
+        self.passive = np.zeros(m.nu, dtype=bool)
         if [m.joint(j + 1).name for j in range(m.nu)] != [j.name for j in tree]:
             raise ValueError("URDF joint order differs from actuator table")
         self.groups = groups = np.array([s["group"] for s in ports])

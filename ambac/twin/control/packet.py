@@ -29,9 +29,10 @@ class Motion:
     q: np.ndarray | None = None
     dq: np.ndarray | None = None
     steering: np.ndarray | None = None
+    directions: np.ndarray | None = None
 
     @classmethod
-    def tracking(cls, rig, levels, ref, i, stride):
+    def tracking(cls, rig, levels, ref, i, stride, directions=None):
         rows = slice(2 * i, 2 * (i + stride) + 1)
         shape = (2 * stride + 1, rig.m.nu)
         return cls(
@@ -39,6 +40,11 @@ class Motion:
             frozen(ref.ddq[rows], shape),
             frozen(ref.q[rows], shape),
             frozen(ref.dq[rows], shape),
+            directions=(
+                frozen(directions[rows], (2 * stride + 1, len(rig.steering.ids), 3))
+                if directions is not None
+                else None
+            ),
         )
 
     @classmethod
@@ -55,6 +61,8 @@ class Motion:
             data.update(q_rad=self.q.tolist(), dq_rad_s=self.dq.tolist())
         if self.steering is not None:
             data["steering_coordinates"] = self.steering.tolist()
+        if self.directions is not None:
+            data["directions_xyz"] = self.directions.tolist()
         return data
 
 
@@ -64,9 +72,10 @@ def words(data):
     return [int(h[i : i + 8], 16) & WORD for i in range(0, 32, 8)]
 
 
-def capability(rig, req):
+def capability(rig, vehicle):
+    drive = rig.steering
     return dict(
-        vehicle=req.craft.name,
+        vehicle=vehicle,
         mass_kg=float(rig.mass),
         joint_names=[j.name for j in rig.table],
         limits_rad=rig.range.tolist(),
@@ -78,13 +87,15 @@ def capability(rig, req):
         usable=rig.usable.tolist(),
         auxiliary=rig.aux.tolist(),
         bank_N=float(rig.bank),
-        steering=[] if not rig.swivel else list(rig.swivel.names),
-        steering_rate_rad_s=[] if not rig.swivel else rig.swivel.rate.tolist(),
-        steering_limit_deg=[] if not rig.swivel else rig.swivel.half.tolist(),
+        steering=[] if not drive else [rig.names[i] for i in drive.ids],
+        steering_rate_rad_s=[] if not drive else drive.rate.tolist(),
+        steering_limit_deg=[]
+        if not drive
+        else (drive.half if rig.swivel else np.rad2deg(drive.half)).tolist(),
     )
 
 
-def axes(rig, req, ticks):
+def axes(rig, ticks, control_ms, *, emergency):
     def axis(name, unit, lo, hi, initial=0, step=None):
         return dict(name=name, unit=unit, min=lo, max=hi, initial=initial, max_step=step or hi - lo)
 
@@ -98,17 +109,18 @@ def axes(rig, req, ticks):
     for i in np.flatnonzero(~rig.passive):
         # Emergency recovery explicitly permits an initial overspeed. Its
         # non-growth check is applied to measured steps in InnerLoop.
-        limit = WORD // 2 if req.emergency else int(np.ceil(rig.speed[i] * MICRO * 1.00001))
+        limit = WORD // 2 if emergency else int(np.ceil(rig.speed[i] * MICRO * 1.00001))
         result.append(axis(rig.table[i].name, "urad_s", -limit, limit))
     # No placeholder command for a permanently disabled port. Its availability
     # is still a measured input and the exact local slot must keep it at zero.
     for i in np.flatnonzero(rig.usable):
         limit = int(np.ceil(rig.caps[i] * 100 * 1.00001))
         result.append(axis("valve." + rig.names[i], "cN", 0, limit))
-    if drive := rig.swivel:
-        start = drive.directions(drive.end)
-        for name, direction, rate in zip(drive.names, start, drive.rate, strict=True):
-            step = int(np.ceil(rate * req.control_ms / 1000 * MICRO)) + 1
+    if drive := rig.steering:
+        start = drive.directions(drive.end) if rig.swivel else drive.directions(0.0)[0]
+        for index, direction, rate in zip(drive.ids, start, drive.rate, strict=True):
+            name = rig.names[index]
+            step = int(np.ceil(rate * control_ms / 1000 * MICRO)) + 1
             for component, value in zip("xyz", direction, strict=True):
                 result.append(
                     axis(
@@ -150,6 +162,20 @@ def proposal(motion, rig, measured, tick_s, seq, data, passive, disabled):
         directions = (
             np.rint(drive.directions(motion.steering[1]) * MICRO).astype(np.int32).ravel().tolist()
         )
+    elif drive := rig.steering:
+        trace = motion.directions
+        if trace is None or not np.allclose(trace[0], rig.steering_axes, rtol=0, atol=1e-12):
+            raise ControlError("Gimbal trace is discontinuous")
+        nominal = drive.basis[:, :, 2]
+        radius = 2 * np.sin(drive.half / 2)
+        step = tick_s / (len(trace) - 1)
+        if (
+            not np.allclose(np.linalg.norm(trace, axis=-1), 1, rtol=0, atol=1e-9)
+            or np.any(np.linalg.norm(trace - nominal, axis=-1) > radius + 1e-9)
+            or np.any(np.linalg.norm(np.diff(trace, axis=0), axis=-1) > drive.rate * step + 1e-9)
+        ):
+            raise ControlError("Gimbal trace exceeds its envelope")
+        directions = np.rint(trace[-1] * MICRO).astype(np.int32).ravel().tolist()
     if motion.q is None:
         terminal = measured + tick_s * motion.ddq
     else:

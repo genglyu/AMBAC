@@ -10,6 +10,9 @@ from scipy.spatial.transform import Rotation
 
 from . import OUT, VEHICLES
 from .authority import stance
+from .build import write
+from .control.gate import ControlError, record_rejection
+from .control.route import SelectedRoute, arguments
 from .effort import Vehicle
 from .pace import Grid, Timed, optimize
 from .path import Course, Path
@@ -122,6 +125,9 @@ def parser():
     ap.add_argument(
         "--html", action="store_true", help="Also build an offline viewer using the visual skin"
     )
+    ap.add_argument(
+        "--plan-only", action="store_true", help="Write forecast.json without a grant or actuation"
+    )
     return ap
 
 
@@ -186,7 +192,9 @@ def route(rig, args, loss):
     return timed, details
 
 
-def run(args):
+def run(args, *, supervision=None):
+    if args.plan_only and args.html:
+        raise ValueError("The offline viewer needs an executed trajectory")
     target = args.goal is not None or args.turn_vector is not None
     if (args.pure or args.reset or args.optimize_turn or args.next_goal) and not target:
         raise ValueError("Set the first target with --goal or --turn-vector")
@@ -235,6 +243,8 @@ def run(args):
         next_goals=args.next_goal,
     )
     resolution = args.resolution or (6 if args.optimize_turn or args.next_goal else (4 if target else 1))
+    follow = [Rotation.from_euler("ZYX", a, degrees=True) for a in args.next_goal or ()]
+    selected = SelectedRoute(args, [goal, *follow] if goal is not None else [], supervision)
     z, s = simulate(
         rig,
         timed,
@@ -246,10 +256,17 @@ def run(args):
         vector_loss=loss if args.optimize_vector else None,
         relax_vector=args.relax_time,
         turn_loss=loss if args.optimize_turn else None,
-        follow=[Rotation.from_euler("ZYX", a, degrees=True) for a in args.next_goal or ()],
+        follow=follow,
+        on_selected=None if args.plan_only else selected,
     )
     s["loss"] = float(loss.total(s["total_s"], s["fuel_kg"], s["work_kJ"]))
+    if selected.journal is None:
+        args.output.mkdir(exist_ok=True, parents=True)
+        write(args.output / "forecast.json", s)
+        print((args.output / "forecast.json").resolve())
+        return s
     save(args.output, "custom", z, s)
+    selected.save(args.output)
     print(
         f"{s['planner']}  {s.get('style', '')}  J={s['loss']:.5f}  "
         f"distance={s['distance_m']:.3f} m  net={s['net_m']:.3f} m  "
@@ -270,10 +287,14 @@ def main():
     args = ap.parse_args()
     try:
         s = run(args)
-    except (ArithmeticError, ValueError) as e:
+    except (ArithmeticError, ValueError, ControlError) as e:
+        if isinstance(e, ControlError) or hasattr(e, "execution"):
+            path = record_rejection(args.output, e, arguments(args))
+            ap.error(f"{e} (see {path})")
         ap.error(str(e))
     if not s["passed"]:
-        raise SystemExit("Verification failed. Inspect hold and geometry in custom.json")
+        name = "custom.json" if "weftlark" in s else "forecast.json"
+        raise SystemExit(f"Verification failed. Inspect hold and geometry in {name}")
 
 
 if __name__ == "__main__":

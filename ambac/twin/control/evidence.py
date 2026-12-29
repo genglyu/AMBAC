@@ -102,24 +102,35 @@ def readings(z, goal, cutoff_s, step_s, mass_kg, *, capture_s=0.0, capture_step_
         or not np.allclose(np.diff(t[prefix:]), step_s, rtol=0, atol=1e-10)
     ):
         raise ValueError("Discontinuous instrument clock")
-    q = z["qpos"][cut:]
+    measured = coast_readings(z, goal, cut, count - 1)
+    impulse = z["integrals"]
+    measured.update(
+        P_error_Ns=peak(mass_kg * (z["velocity"] - z["velocity"][0]) - impulse[:, :3]),
+        H_error_Nms=peak(z["H"] - z["H"][0] - impulse[:, 3:6]),
+    )
+    return measured
+
+
+def coast_readings(z, goal, start, end):
+    """State includes both endpoints. Controls at resumption belong to the next interval."""
+    window = slice(start, end + 1)
+    commands = slice(start, end if end + 1 < len(z["t"]) else end + 1)
+    q = z["qpos"][window]
     if not np.allclose(np.linalg.norm(q[:, 3:7], axis=1), 1, rtol=0, atol=1e-6):
         raise ValueError("Non-unit base attitude")
     target = Rotation.from_quat(goal["attitude_wxyz"], scalar_first=True)
     actual = Rotation.from_quat(q[:, 3:7], scalar_first=True)
     cruise = np.asarray(goal["velocity_m_s"])
-    offset = z["com"][cut:] - z["com"][cut] - (t[cut:] - t[cut])[:, None] * cruise
-    impulse = z["integrals"]
+    origin = goal.get("com_m", z["com"][start])
+    offset = z["com"][window] - origin - (z["t"][window] - z["t"][start])[:, None] * cruise
     return dict(
         coast_samples=len(q),
-        unpowered=not (z["u"][cut:].any() or z["tau"][cut:].any()),
+        unpowered=not (z["u"][commands].any() or z["tau"][commands].any()),
         target_error_deg=float(np.rad2deg((target.inv() * actual).magnitude().max())),
-        hold_rate_deg_s=float(np.rad2deg(peak(z["qvel"][cut:, 3:6]))),
+        hold_rate_deg_s=float(np.rad2deg(peak(z["qvel"][window, 3:6]))),
         joint_drift_deg=float(np.rad2deg(abs(q[:, 7:] - q[0, 7:]).max(initial=0.0))),
-        hold_speed_m_s=peak(z["velocity"][cut:] - cruise),
+        hold_speed_m_s=peak(z["velocity"][window] - cruise),
         hold_position_m=peak(offset),
-        P_error_Ns=peak(mass_kg * (z["velocity"] - z["velocity"][0]) - impulse[:, :3]),
-        H_error_Nms=peak(z["H"] - z["H"][0] - impulse[:, 3:6]),
     )
 
 

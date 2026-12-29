@@ -86,14 +86,14 @@ class Observation:
             *(frozen(v, v.shape) for v in values), tuple(sorted(disabled)), tuple(map(tuple, touches))
         )
 
-    def clear(self, req, rig):
+    def clear(self, rig, *, contact, emergency):
         lo, hi = rig.range
-        guard = 0.02 if req.self_contact == "allow" else 1e-7
+        guard = 0.02 if contact else 1e-7
         return bool(
             abs(np.linalg.norm(self.attitude) - 1) < 1e-6
             and (self.q >= lo - guard).all()
             and (self.q <= hi + guard).all()
-            and (req.emergency or (abs(self.dq) <= rig.speed * 1.00001).all())
+            and (emergency or (abs(self.dq) <= rig.speed * 1.00001).all())
         )
 
     def export(self, time_s, cruise):

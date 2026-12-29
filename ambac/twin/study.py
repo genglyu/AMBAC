@@ -229,8 +229,9 @@ def simulate(
     limits=None,
     vector_loss=None,
     relax_vector=False,
+    on_selected=None,
 ):
-    """An optional final target is inertial. No teleports, no velocity resets."""
+    """Forecast a route. Offer only the final verified path for execution."""
     params = {} if metadata is None else metadata.copy()
     rig.steering = (
         Steering(rig, timed, limits, seconds=T) if timed is not None and limits is not None else None
@@ -266,6 +267,7 @@ def simulate(
                     turn_loss=turn_loss,
                     follow=follow,
                     limits=limits,
+                    on_selected=on_selected,
                 )
 
     kwargs = dict(resolution=resolution)
@@ -323,6 +325,8 @@ def simulate(
             break
     if not s["passed"] and vector_loss is not None and timed is not original:
         return fallback("refit verification failed")
+    if on_selected and s["passed"]:
+        return on_selected(rig, path, T, kwargs, params, z, s)
     return z, s
 
 

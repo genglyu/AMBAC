@@ -10,6 +10,8 @@ OUT = ROOT / "results/twin"
 AUTHORS = ("gundam-the-origin", "red-zaku")
 FULL = """# AMBAC 五机机动实验
 
+自定义航线执行需要支持协议 0.2 和 Scope 1 的织翎接收器。用 `WEFTLARK_REPLAY` 指定路径，或用 `--plan-only` 仅做推演。见[控制流程](docs/weftlark.md)。
+
 [五机机设与 379 条回放](results/twin/profiles.html)　·　[全向加速度](results/twin/mobility.html)　·　[39 页技术报告](results/twin/AMBAC-twin.pdf)　·　[实验索引和重建命令](results/twin/README.md)
 
 [五机参数工作簿](results/twin/profiles/AMBAC-five.xlsx)　·　[尺寸与来源](results/twin/profiles/dimensions.csv)　·　[关节与喷口坐标](results/twin/profiles/coordinates.csv)　·　[五机建模与假设](results/twin/profiles/README.md)　·　[无腿机体专项](results/twin/forms.html)
@@ -23,6 +25,8 @@ FULL = """# AMBAC 五机机动实验
 仅收录工作区两台人形机的外观与署名。铁球、吉翁号和食人魔的第三方外观文件与本地静态对照页不随包发布。保留来源网址、测量值、几何检查、独立力学 URDF 以及重算代码。SHA256SUMS 可核对完整性。
 """
 CORE = """# AMBAC 纯力学实验
+
+自定义航线执行需要支持协议 0.2 和 Scope 1 的织翎接收器。用 `WEFTLARK_REPLAY` 指定路径，或用 `--plan-only` 仅做推演。见[控制流程](docs/weftlark.md)。
 
 [五机参数工作簿](results/twin/profiles/AMBAC-five.xlsx)　·　[五机尺寸与来源](results/twin/profiles/dimensions.csv)　·　[关节及喷口坐标](results/twin/profiles/coordinates.csv)　·　[五机参数](results/twin/profiles/catalog.json)　·　[全向加速度](results/twin/profiles/fields.csv)
 
@@ -83,6 +87,8 @@ def files(full):
         yield from folder.glob("*.py")
         yield from folder.glob("*.xml")
     for name in (
+        "docs/weftlark.md",
+        "scripts/study/route_control.py",
         "scripts/twin_mobility.py",
         "scripts/twin_tables.py",
         "requirements.txt",

@@ -82,6 +82,8 @@
 
 ## 本地试飞
 
+自定义航线和本地试飞服务已接入[织翎逐拍控制与复核](../../docs/weftlark.md#自定义航线)。先构建同级织翎 0.2 接收器，或配置 `WEFTLARK_REPLAY`。命令行增加 `--plan-only` 时仅推演，不申请执行委托。
+
 以下命令从项目根目录运行。已生成的网页、PDF 和视频无需安装 Python。测试环境使用 Linux、Python 3.14.4、Node.js 22.22.1。运行模型推理只需 NumPy，飞行与几何复核还使用 MuJoCo、SciPy、HiGHS、Clarabel 和 FCL。
 
 ```bash

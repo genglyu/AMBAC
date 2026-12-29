@@ -282,41 +282,56 @@ class Session:
             gate.send("exit", proof=1)
 
 
-class Execution(Session):
-    """Whole-body flight skill with a two-second unpowered exit check."""
+class FlightSession(Session):
+    """A whole-body skill with one ordered actuator map for the entire grant."""
 
-    def __init__(self, req, rig, skill, duration, *, supervision=None, **experiment):
-        tick_ns = req.control_ms * 1_000_000
+    def __init__(
+        self,
+        rig,
+        request,
+        skill,
+        duration,
+        *,
+        task,
+        criterion,
+        verifier,
+        model_sha256,
+        supervision,
+        experiment,
+    ):
+        options = request["options"]
+        control_ms = options.get("control_ms", 40)
+        tick_ns = control_ms * 1_000_000
         ticks = int(np.floor(duration * NS / tick_ns + 1e-8))
-        self.req = req
+        self.cruise = np.asarray(request["goal"]["velocity_m_s"])
+        self.contact = options["self_contact"] == "allow"
+        self.emergency = options["emergency"]
         self.rig = rig
-        request = req.export()
-        self.passive = skill.startswith("ambac-") or req.mode == "ambac"
-        body = capability(rig, req)
-        xml = hashlib.sha256(req.craft.plant.xml.encode()).hexdigest()
+        self.passive = skill.startswith("ambac-") or options["mode"] == "ambac"
+        body = capability(rig, request["state"]["vehicle"])
         identity = dict(
             profile="ambac.body.v2",
             skill=skill,
             revision="1",
             mode="joint.valve.slice",
-            criterion=CRITERION,
+            criterion=criterion,
             epoch=1,
-            context=digest([xml, body, request])[:32],
+            context=digest([model_sha256, body, request])[:32],
         )
         super().__init__(
-            task="attitude",
+            task=task,
             identity=identity,
             request=request,
             tick_ns=tick_ns,
             ticks=ticks,
-            profile=axes(rig, req, max(1, ticks)),
+            profile=axes(rig, max(1, ticks), control_ms, emergency=self.emergency),
             inputs=Inputs.flight(body),
-            model_sha256=xml,
+            model_sha256=model_sha256,
             capability=body,
             supervision=supervision,
             experiment=experiment,
             sensor="ideal.body.v2",
-            verifier="ideal.coast.v1",
+            verifier=verifier,
             isp_s=ISP,
         )
         if self.passive:
@@ -332,7 +347,7 @@ class Execution(Session):
         if not self.available(feedback=feedback):
             return None
         frame = self.measurement = Observation.read(d, disabled=disabled, touches=touches)
-        data = frame.export(self.gate.now / NS, self.req.cruise)
+        data = frame.export(self.gate.now / NS, self.cruise)
         available = [
             int(ok and name not in frame.disabled)
             for name, ok in zip(self.rig.names, self.rig.usable, strict=True)
@@ -340,6 +355,9 @@ class Execution(Session):
         directions = []
         if drive := self.rig.swivel:
             directions = drive.directions(drive.end).ravel().tolist()
+        elif self.rig.steering is not None:
+            directions = self.rig.steering_axes.ravel().tolist()
+        if directions:
             data["steering_directions"] = directions
         values = self.inputs.read(
             frame.attitude,
@@ -352,11 +370,15 @@ class Execution(Session):
             available,
             directions,
         )
-        self.record_sample(values, data, clear=frame.clear(self.req, self.rig))
+        self.record_sample(
+            values, data, clear=frame.clear(self.rig, contact=self.contact, emergency=self.emergency)
+        )
         return frame
 
     def dispatch(self, rig, motion: Motion, *, passive=False):
         seq = self.writes + 1
+        if rig is not self.rig:
+            raise ControlError("Actuator map changed during a grant")
         if self.measurement is None or self.pending_end is not None:
             raise ControlError("Missing fresh state or outstanding write")
         data = motion.export()
@@ -373,6 +395,24 @@ class Execution(Session):
         self.measurement = None
         self.commit(values, data)
         return motion
+
+
+class Execution(FlightSession):
+    """State-based control and its two-second unpowered exit check."""
+
+    def __init__(self, req, rig, skill, duration, *, supervision=None, **experiment):
+        super().__init__(
+            rig,
+            req.export(),
+            skill,
+            duration,
+            task="attitude",
+            criterion=CRITERION,
+            verifier="ideal.coast.v1",
+            model_sha256=hashlib.sha256(req.craft.plant.xml.encode()).hexdigest(),
+            supervision=supervision,
+            experiment=experiment,
+        )
 
     def verify(self, z, metrics, *, capture_step_s=0.0):
         gate = self.gate

@@ -13,6 +13,7 @@ from time import perf_counter
 from ..server import Handler
 from . import OUT, ROOT
 from .__main__ import parser, run
+from .control.gate import ControlError, record_rejection
 from .export import frames
 
 ARCHIVE = ROOT / "results" / "custom" / "twin"
@@ -122,7 +123,12 @@ def solve(p, root=ARCHIVE):
     ident = "trial_" + secrets.token_hex(6)
     args = inputs(p, root / ident)
     start = perf_counter()
-    s = run(args)
+    try:
+        s = run(args)
+    except (ArithmeticError, ValueError, ControlError) as exc:
+        if isinstance(exc, ControlError) or hasattr(exc, "execution"):
+            record_rejection(args.output, exc, p)
+        raise
     if not s["passed"]:
         raise ValueError("该动作未通过断控或几何验收。可改变航线或选择关节复位。")
     info = dict(parameters=p, elapsed_s=perf_counter() - start)
@@ -194,7 +200,7 @@ class TwinHandler(Handler):
                 self.result(200, solve(parameters, self.server.archive))
             finally:
                 _BUSY.release()
-        except (ValueError, ArithmeticError, RecursionError) as e:
+        except (ValueError, ArithmeticError, RecursionError, ControlError) as e:
             self.result(422, dict(error=str(e)[:220]))
         except Exception:
             self.result(500, dict(error="本地求解失败，请在启动终端查看详细信息。"))

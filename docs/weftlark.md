@@ -163,3 +163,29 @@ python -m ambac.twin.control replay .local-study/weftlark/regression-02/ball_int
 ```
 
 复核该档的 359 次提交和 359 次回执与原记录一致。新执行只使用协议 0.2。
+
+## 自定义航线
+
+[命令行](../ambac/twin/__main__.py)和[本地试飞实验室](../ambac/twin/lab.py)共用[航线控制](../ambac/twin/control/route.py)。试算保留原有学习策略、时间重排、分配失败回退和喷流避障。只有最后通过的方案能取得一次委托。执行中重新建立机体，控制器按实测状态计算阀门供给。转向喷口在每个 RK4 子步使用已提交的方向，连续性、偏转锥及转速限值在写入前复核。运行中撤销不会重新进入筛选循环。
+
+```sh
+python -m ambac.twin --pure --goal 17 -21 33 --next-goal 28 -12 28 \
+  --optimize-turn --output "$out/sequence"
+python -m ambac.twin.control replay "$out/sequence"
+python -m ambac.twin --vehicle rx78 --length 84 --turns 2 --optimize-vector \
+  --plan-only --output "$out/transfer-plan"
+```
+
+仅推演时保存 `forecast.json`。执行成功后沿用 `custom.json` 和 `custom.npz`，另存 `plant.xml`、`request.json` 和织翎记录。`ambac.route.v1` 对每个目标建立独立的 2 s 滑行窗口，按指令的目标位置和姿态复算。运动状态含首尾样本，恢复时刻的新动作属于下一段。角度、角速度、位置、速度和关节漂移沿用原容差。按照[旧航线测试](../tests/test_twin.py)，线动量及角动量残差分别须小于 0.06 N·s 和 0.06 N·m·s，能量残差小于 2 J，三个执行限值占比均不超过 1.000001。这里使用双机共用刚体，五机独立标定组保留自己的验收标准。
+
+2026-12-29 固定原版 `02decb5`、织翎 `71cff9e` 和协议 `ae52e95`，用同一组参数复跑纯肢体、连续转姿、喷流避障、固定喷口、到达后复位、喷口转向重排和仅姿控喷口七个工况。七组全部通过，136 个数组逐元素相同，4,679 次提交和同样数量的回执。Rust、C++ 和独立 Python 回放 23,544 个事件均一致。连续转姿的 3.64 至 5.64 秒内收到 50 次新观测，未提出或提交任何动作。中间窗口的角速度或力矩异常会判整场失败。原始记录在 `.local-study/weftlark/routes-old` 和 `routes-v02`。
+
+复用恢复试验中的 `$run/old` 目录。该试验依赖本机留存的旧双机力学文件和策略。批次脚本创建新目录。
+
+```sh
+PYTHONPATH="$run/old" python scripts/study/route_control.py "$run/routes-old"
+PYTHONPATH="$PWD" python scripts/study/route_control.py "$run/routes-new" \
+  --reference "$run/routes-old" --peer ../weftlark/target/release/weftlark-replay \
+  --peer ../weftlark/build/comparison/weftlark-replay --peer ../weftlark/examples/python_peer.py
+python -m pytest -q tests/test_weftlark_route.py
+```

@@ -70,11 +70,11 @@ class Motor:
         self.sub += 1
         i = self.step * 2 + (0, 1, 1, 2)[stage]
         ref = self.joint_target
+        k = i - self.joint_start
         if self.steering is not None:
-            self.rig.steering_axes = self.steering[i]
+            self.rig.steering_axes = self.steering[k]
         p, F = self.rig.fire(d, self.levels)
         omega = self.frequency
-        k = i - self.joint_start
         acc = ref.ddq[k] + 2.0 * omega * (ref.dq[k] - d.qvel[6:]) + omega**2 * (ref.q[k] - d.qpos[7:])
         tau = motor_effort(m, d, acc, self.mass)
         d.ctrl[:] = tau
@@ -175,14 +175,19 @@ def flight(
     if execution:
         from .control.packet import Motion
 
-        if pauses or rig.steering is not None or execution.tick_ns != round(period * 1e9):
-            raise ValueError("Unsupported state-solver reference")
+        if execution.tick_ns != round(period * 1e9) or any(a % stride or b % stride for a, b in pauses):
+            raise ValueError("Flight phases must align to the granted clock")
         offset = execution.gate.now / 1e9
         motor.joint_target = None
     z = dict(t=t)
+    steering = None
     if rig.steering is not None:
-        motor.steering = rig.steering.directions(np.arange(2 * (count - 1) + 1) * (dt * 0.5))
-        z["gimbal"] = motor.steering[::2]
+        steering = rig.steering.directions(np.arange(2 * (count - 1) + 1) * (dt * 0.5))
+        z["gimbal"] = np.empty_like(steering[::2]) if execution else steering[::2]
+        if execution:
+            rig.steering_axes = steering[0]
+        else:
+            motor.steering = steering
     for name, size in [
         ("qpos", m.nq),
         ("qvel", m.nv),
@@ -235,8 +240,9 @@ def flight(
                         execution.finish()
                 levels = motor.levels
                 if jet_start <= i < jet_cut and i % stride == 0 and not passive:
-                    if motor.steering is not None:
-                        rig.steering_axes = motor.steering[2 * i + stride]
+                    if steering is not None:
+                        measured_axes = rig.steering_axes
+                        rig.steering_axes = steering[2 * i + stride]
                     a = perf_counter()
                     try:
                         levels = servo(
@@ -251,13 +257,17 @@ def flight(
                         )
                     except ValueError as e:
                         raise AllocationError(f"{rig.key} allocation failed at t={d.time:.4f}s") from e
+                    finally:
+                        if steering is not None:
+                            rig.steering_axes = measured_axes
                     times.append(perf_counter() - a)
-                if boundary and i < cut:
-                    motion = Motion.tracking(rig, levels, ref, i, stride)
+                if boundary and powered and i < cut:
+                    motion = Motion.tracking(rig, levels, ref, i, stride, steering)
                     accepted = execution.dispatch(rig, motion, passive=passive)
                     motor.joint_target = accepted
                     motor.joint_start = 2 * i
                     motor.levels = accepted.levels
+                    motor.steering = accepted.directions
                 else:
                     motor.levels = levels
                 z["qpos"][i] = d.qpos
@@ -267,8 +277,12 @@ def flight(
                 z["velocity"][i] = d.subtree_linvel[1]
                 z["H"][i] = d.subtree_angmom[1]
                 z["u"][i] = motor.levels
-                if motor.steering is not None:
-                    rig.steering_axes = motor.steering[2 * i]
+                if steering is not None:
+                    if execution:
+                        # Read back the actual endpoint, including while released.
+                        z["gimbal"][i] = rig.steering_axes
+                    else:
+                        rig.steering_axes = steering[2 * i]
                 z["axes"][i] = rig.axes(d)
                 F = z["axes"][i] * motor.levels[:, None]
                 z["force"][i] = F.sum(0)

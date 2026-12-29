@@ -73,7 +73,7 @@ def series_digest(series):
 
 
 def check_series(folder, artifacts, summary):
-    for name in ("flight.npz", "course.npz"):
+    for name in ("flight.npz", "course.npz", "custom.npz"):
         if name in artifacts:
             with np.load(folder / name, allow_pickle=False) as series:
                 if series_digest(series) != summary["series_sha256"]:
