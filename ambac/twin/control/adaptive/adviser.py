@@ -10,6 +10,7 @@ from ..packet import frozen
 from ..records import sources
 from .features import NAMES, approximate, describe
 from .identify import InsufficientEvidence
+from .path import PathBook
 from .policy import proposal, repertoire
 
 VERSION = "ambac.adviser.1"
@@ -111,6 +112,8 @@ def nominate(adviser, estimate, state, target, force, turn):
     """Only the first, in-domain decision may use a learned proposal."""
     if adviser is None:
         return None, None
+    if isinstance(adviser, PathBook):
+        return adviser.suggest(estimate, state, target, force, turn)
     b = estimate.body
     if (
         b.craft.name != "rx78"

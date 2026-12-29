@@ -58,9 +58,10 @@ class Field:
     @classmethod
     def build(cls, inv):
         m = copy(inv.rig.m)
-        if inv.rig.key != "zeong" or m.nu != 6 or not m.npair:
-            raise ValueError("An intact registered two-arm mechanism is required")
-        if not np.allclose(inv.q0[:3], inv.q0[3:], rtol=0, atol=1.0e-10):
+        valid = (inv.rig.key == "zeong" and m.nu in (3, 6)) or (inv.rig.key == "ball" and m.nu == 3)
+        if not valid or not m.npair:
+            raise ValueError("A registered single-arm or two-arm mechanism is required")
+        if m.nu == 6 and not np.allclose(inv.q0[:3], inv.q0[3:], rtol=0, atol=1.0e-10):
             raise ValueError("The arm field assumes symmetric starting joint angles")
         d = mj.MjData(m)
         home = np.rad2deg(inv.q0[:3])

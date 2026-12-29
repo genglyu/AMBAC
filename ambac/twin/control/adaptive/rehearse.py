@@ -9,22 +9,25 @@ import numpy as np
 
 from ..gate import ControlError, digest, series_digest
 from ..records import verify
-from .audit import Trace, evaluate
-from .body import PERIOD, Sample
+from ..spline import SETTINGS
+from .audit import Trace, evaluate, sampled_clearance
+from .body import PERIOD, STEP, Sample
 from .identify import InsufficientEvidence
-from .policy import Feedback, inertial_projection, repertoire
+from .path import MARGIN, Motion, feedback
+from .policy import inertial_projection, repertoire
 
 MODEL_STEP = 0.01
 
 
 def forecast(body, state, goal, choice, force):
     """No handles to the execution body, clock, receiver or random generator."""
-    b = body.replica(step=MODEL_STEP)
+    detailed = body.craft.name in SETTINGS
+    b = body.replica(step=STEP if detailed else MODEL_STEP)
     b.reset(inertial_projection(b, state))
     # The proposal will need a post-advice measurement. Model the same
     # passive interval that follows expiry of the last probe.
     start = b.step(np.zeros(b.n))
-    controller = Feedback(b, start, goal, choice, force=force)
+    controller = feedback(b, start, goal, choice, force=force)
     trace = Trace(b)
     x = start
     for i in range(choice.ticks):
@@ -34,12 +37,24 @@ def forecast(body, state, goal, choice, force):
         if (abs(x.v[6 : 6 + b.n]) > b.speed).any():
             raise InsufficientEvidence(f"Joint speed at tick {i}")
         b.d.ctrl[:] = tau
-        trace.advance()
+        trace.advance(steps=b.stride if detailed else None)
         x = Sample.read(b.d)
     cutoff = x.t
-    z = trace.complete(fine=False)
-    result = evaluate(b, z, goal, cutoff, step=PERIOD, kind=b.fixture.kind, force_goal=force).report()
+    z = trace.complete(fine=detailed)
+    result = evaluate(
+        b, z, goal, cutoff, step=STEP if detailed else PERIOD, kind=b.fixture.kind, force_goal=force
+    ).report()
     metrics = result["metrics"]
+    if isinstance(choice, Motion) and choice.dense and result["outcome"] == "success":
+        # Cubic Hermite interpolation on the prediction branch only.
+        q = z["qpos"][:, 7:]
+        dq = z["qvel"][:, 6:]
+        mid = 0.5 * (q[:-1] + q[1:]) + (STEP / 8) * (dq[:-1] - dq[1:])
+        distance = min(metrics["box_gap_capped_m"], sampled_clearance(b.craft, mid))
+        metrics["interleaved_gap_capped_m"] = distance
+        if distance < MARGIN:
+            result["outcome"] = "failure"
+            result["failed"] = [*result["failed"], "advice.clearance_reserve"]
     # Seconds plus the equivalent cost of positive joint work, peak
     # torque and joint travel. A failed hard constraint is never scored.
     cost = (
@@ -83,6 +98,9 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
     strategies = {c.name: c for c in repertoire(estimate.body.fixture.contact)}
     if primary is not None:
         strategies[primary.name] = primary
+    reserve = primary.slower(state) if isinstance(primary, Motion) else None
+    if reserve is not None:
+        strategies[reserve.name] = reserve
     method = dict(
         version="ambac.rehearse.5",
         forecast_workers=pool.count if pool else 1,
@@ -91,7 +109,8 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
         shortlist="validated prior plus matched-duration energy allocation",
         engine="MuJoCo",
         engine_version=mj.__version__,
-        step_s=MODEL_STEP,
+        step_s=STEP if estimate.body.craft.name in SETTINGS else MODEL_STEP,
+        evidence_step_s=STEP if estimate.body.craft.name in SETTINGS else PERIOD,
         feedback_s=PERIOD,
         randomness=None,
         score="duration_s+positive_work_J/20000+torque_frac+0.1*joint_travel_rad",
@@ -100,6 +119,17 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
         max_branches=len(strategies),
         choices=list(strategies),
     )
+    if isinstance(primary, Motion):
+        method.update(
+            version="ambac.rehearse.shape.1",
+            shape_step_s=STEP,
+            reserve_clock=reserve.name if reserve else None,
+            clearance_reserve_m=MARGIN if primary.dense else None,
+            shape_ticks=primary.count,
+            shape_trim_ticks=primary.slew_ticks - primary.count,
+            shape_settle_ticks=primary.ticks - primary.slew_ticks,
+            shape="Measured joint feedback, then hull trim and damping",
+        )
     model = hashlib.sha256(estimate.body.xml.encode()).hexdigest()
     snapshot = snapshot | dict(
         model_xml_sha256=model,
@@ -110,7 +140,8 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
     groups = [list(strategies)]
     if primary is not None:
         method["shortlist"] = "one proposed action, then all untested catalogue actions on rejection"
-        groups = [[primary.name], [name for name in strategies if name != primary.name]]
+        priority = [primary.name] + ([reserve.name] if reserve else [])
+        groups = [[name] for name in priority] + [[name for name in strategies if name not in priority]]
         suggested = primary.name
     elif suggested in strategies:
         # A small change of target can reverse the work/trajectory trade-off.

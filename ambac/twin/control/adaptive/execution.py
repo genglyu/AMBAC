@@ -17,6 +17,7 @@ from ..packet import frozen, torque_axes, torque_values, words
 from ..records import fingerprint, preflight, sources
 from ..sensing import Inputs
 from ..session import NS, Session
+from ..spline import SETTINGS
 from .adviser import Adviser, nominate
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
@@ -25,7 +26,9 @@ from .experience import prior, read, recommend, signature
 from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
 from .parallel import ForecastPool
-from .policy import Feedback, repertoire
+from .path import MAX_TICKS, PathBook
+from .path import feedback as controller_for
+from .policy import repertoire
 from .rehearse import rehearse
 from .sensors import Instruments, Probe, Tracker, estimate_state, locked
 
@@ -37,7 +40,7 @@ def parse(job):
         job.get("goal"), ("relative_rotvec_deg", "attitude_wxyz", "attitude_zyx_deg", "force_N"), "goal"
     )
     vehicle = state.get("vehicle")
-    if vehicle not in ("rx78", "zaku", "ball", "zeong", "oggo"):
+    if vehicle not in ("rx78", "zaku", "ball", "zeong", "oggo", *SETTINGS):
         raise ValueError("Unsupported calibrated vehicle")
     initial = rotation(state, Rotation.identity())
     if "relative_rotvec_deg" in goal:
@@ -98,12 +101,13 @@ class AdaptiveSession(Session):
             context=digest([profile, request])[:32],
         )
         longest = max(c.ticks for contact in (False, True) for c in repertoire(contact))
+        paths = (environment["scenario"]["adviser"] or {}).get("mode") == "paths"
         super().__init__(
             task="adapt",
             identity=binding,
             request=request,
             tick_ns=round(PERIOD * NS),
-            ticks=NPROBE + 1 + longest,
+            ticks=MAX_TICKS if paths else NPROBE + 1 + longest,
             profile=torque_axes(nominal.names, nominal.effort),
             inputs=Inputs.optical(nominal.names),
             model_sha256=fingerprint(environment["plant"]),
@@ -148,6 +152,22 @@ class AdaptiveSession(Session):
             model=nominal.xml.encode(),
             memory=memory,
         )
+
+        if nominal.craft.name in SETTINGS:
+            self.behavior["verifier"].update(sources("../contact.py", "spline.py"))
+        if paths:
+            self.behavior["skill"]["sources"].update(
+                sources(
+                    "adaptive/path.py",
+                    "adaptive/deform.py",
+                    "spline_clock.py",
+                    "../pace.py",
+                    "../contact.py",
+                    "../authority.py",
+                    "../../spatial.py",
+                    "../../steering.py",
+                )
+            )
 
     def delegate(self):
         self.environment["runtime"]["receiver_sha256"] = self.journal.manifest["receiver_sha256"]
@@ -354,7 +374,8 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes, probe_profile)
 def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared, pool, adviser):
     pulses, frames = history
     proposal = prior(entries, pulses)
-    estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise)
+    travel = isinstance(adviser, PathBook) and adviser.travel and frames[0].target is None
+    estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise, travel=travel)
     state = estimate_state(
         frames,
         estimated.indices,
@@ -369,6 +390,8 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         pulses=[p.export() for p in pulses],
         frames=[p.export() for p in frames],
     )
+    if travel:
+        observations["travel"] = True
     snapshot = dict(
         observations=digest(observations),
         target_wxyz=target.as_quat(scalar_first=True).tolist(),
@@ -595,7 +618,7 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
             continue
         state = nominal_state(run.nominal, x, estimate.indices) if reference else x
         if controller is None:
-            controller = Feedback(
+            controller = controller_for(
                 run.nominal if reference else tracker.body,
                 state,
                 target,
@@ -629,7 +652,7 @@ def adapt(
     probe_profile="standard",
     supervision=None,
     pool: ForecastPool | None = None,
-    adviser: Adviser | None = None,
+    adviser: Adviser | PathBook | None = None,
 ):
     """Start one isolated simulation at rest. The scene is private to simulation and scoring.
 
@@ -644,7 +667,9 @@ def adapt(
     check_profile(probe_profile, fixed_probes)
     if pool is not None:
         pool.check()
-    if adviser is not None and (reference or fixed_probes or not isinstance(adviser, Adviser)):
+    if adviser is not None and (
+        reference or fixed_probes or not isinstance(adviser, (Adviser, PathBook))
+    ):
         raise ValueError("Use an Adviser with ordinary adaptive feedback")
     if (
         step not in (STEP, STEP / 2)
@@ -755,13 +780,15 @@ def adapt(
         run.submit(f, ready=True)
         summary = run.summarize(series_sha256=series_digest(z))
     # Compare the selected branch only, on the same post-review grid.
-    matched = {k: v[(review_ticks[-1] + 1) * plant.stride :: plant.stride] for k, v in z.items()}
+    evidence_step = STEP if plant.craft.name in SETTINGS else PERIOD
+    stride = round(evidence_step / step)
+    matched = {k: v[(review_ticks[-1] + 1) * plant.stride :: stride] for k, v in z.items()}
     measured = evaluate(
         plant,
         matched,
         target,
         cutoff,
-        step=PERIOD,
+        step=evidence_step,
         kind=estimate.record["interaction"],
         force_goal=force,
     ).metrics

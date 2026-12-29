@@ -157,8 +157,10 @@ def possible(body, indices, missing, history, offset, part=None):
     return out
 
 
-def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma, angle_sigma):
-    """Constrain a noisy rigid-load estimate with all observed joint travel.
+def optical_refit(
+    hypothesis, start, craft, offset, frames, indices, accel_sigma, angle_sigma, *, fixed=False
+):
+    """Fit free or rigid-load inertia using the observed joint travel.
 
     The loss and ballast can induce nearly parallel accelerometer responses.
     Predict the joints on an independent model, with one unknown constant
@@ -167,7 +169,9 @@ def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma
     The last probe and its image interval are reserved for validation.
     """
     h = hypothesis
-    fixture = Fixture("rigid", "fore_r", offset)
+    rigid = offset is not None
+    width = 2 if rigid else 1
+    fixture = Fixture("rigid", "fore_r", offset) if rigid else Fixture()
     observed = np.stack([p.angles[indices] for p in frames])
     times = np.array([p.t for p in frames])
     starts = np.arange(NPROBE) * PERIOD
@@ -181,7 +185,7 @@ def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma
     angle_scale = max(angle_sigma, 1e-7)
 
     def evaluate(params):
-        replica = Body(craft, fixture, params[1] * SCALE, damage=(h.part, params[0]))
+        replica = Body(craft, fixture, params[1] * SCALE if rigid else 0.0, damage=(h.part, params[0]))
         d = replica.d
         d.qpos[7:] = observed[0]
         poses = [d.qpos[7:].copy()]
@@ -205,8 +209,8 @@ def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma
         residual = np.r_[jumps.ravel() / accel_scale, error[learn].ravel() / angle_scale]
         jac = np.vstack(
             (
-                derivative[:-1, :3, :, 0].reshape(-1, 2) / accel_scale,
-                travel[learn].reshape(-1, 2) / angle_scale,
+                derivative[:-1, :3, :, 0].reshape(-1, width) / accel_scale,
+                travel[learn].reshape(-1, width) / angle_scale,
             )
         )
         return residual, jac, error
@@ -219,24 +223,30 @@ def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma
         if best is not None and score >= best[0]:
             break
         best = (score, current, error)
+        if fixed:
+            break
         # Leave an unresolved partial loss at zero.
-        first = 1 if start[0] == 0 else 0
+        first = 1 if rigid and start[0] == 0 else 0
         change, _, rank, _ = np.linalg.lstsq(jac[:, first:], residual, rcond=1e-9)
         if rank < len(change):
             raise InsufficientEvidence("Indistinguishable inertia contributions")
         update = current.copy()
         update[first:] -= change
-        update = np.clip(update, [0, 1 / SCALE], [0.8, MAX_MASS / SCALE])
+        update = np.clip(update, [0, 1 / SCALE][:width], [0.8, MAX_MASS / SCALE][:width])
         if np.linalg.norm(update - current) < 1e-6:
             break
         current = update
 
     _, params, error = best
     fit, check = (float(np.sqrt(np.mean(error[mask] ** 2))) for mask in (learn, ~learn))
-    if max(fit, check) > max(2e-6, 5 * angle_sigma):
+    if rigid and max(fit, check) > max(2e-6, 5 * angle_sigma):
         raise InsufficientEvidence("Rigid model contradicts optical displacement")
     return params, dict(
-        preliminary_payload_kg=float(start[1] * SCALE),
+        **(
+            dict(preliminary_payload_kg=float(start[1] * SCALE))
+            if rigid
+            else dict(joint_chi2=best[0] ** 2)
+        ),
         joint_fit_rms_rad=fit,
         joint_check_rms_rad=check,
         joint_fit_frames=int(learn.sum()),
@@ -426,12 +436,13 @@ class Estimate:
     record: dict
 
 
-def fit_survey(vehicle, pulses, frames, proposal, noise):
+def fit_survey(vehicle, pulses, frames, proposal, noise, *, travel=False):
     return identify(
         vehicle,
         pulses,
         frames,
         prior=proposal,
+        travel=travel,
         accel_sigma=noise.get("accel_m_s2", 0.0),
         position_sigma=noise.get("position_m", 0.0),
         angle_sigma=noise.get("angle_rad", 0.0),
@@ -483,7 +494,15 @@ def precision_check(vehicle, pulses, frames, proposal, noise, *, check_speed=Fal
 
 
 def identify(
-    vehicle, pulses, frames, *, prior=None, accel_sigma=0.0, position_sigma=0.0, angle_sigma=0.0
+    vehicle,
+    pulses,
+    frames,
+    *,
+    prior=None,
+    accel_sigma=0.0,
+    position_sigma=0.0,
+    angle_sigma=0.0,
+    travel=False,
 ):
     """Inputs are public calibration, previous experience and sensor history only."""
     start = perf_counter()
@@ -639,6 +658,34 @@ def identify(
     if any(p.visible[j] for j in set(range(nominal.n)) - set(indices) for p in frames):
         raise InsufficientEvidence("A suspected missing link remains observable")
     extra = {}
+    if travel and not visible:
+        # Rank only with the first five jumps and first 41 images. The last
+        # jump and all eight following images remain independent checks.
+        reports = []
+        for h in branches(best.missing):
+            if h.lower > max(5 * threshold, 0.05 * norm) and h.part != best.part:
+                continue
+            _, guess = h.optimize()
+            params, stats = optical_refit(
+                h, guess, craft, None, frames, indices, accel_sigma, angle_sigma
+            )
+            reports.append((stats["joint_chi2"], h, params, stats))
+        score, best, x, extra = min(reports, key=lambda r: r[0])
+        # Do not assign a damaged link for a small improvement attributable
+        # to measurement noise. This margin is a heuristic, not a p-value.
+        base = np.zeros(1)
+        if np.linalg.norm(best.residual(base)[:-1]) <= threshold:
+            _, zero = optical_refit(
+                best, base, craft, None, frames, indices, accel_sigma, angle_sigma, fixed=True
+            )
+            if zero["joint_chi2"] <= score + 16:
+                x, extra = base, zero
+        error = float(np.linalg.norm(best.residual(x)[:-1]))
+        if error > threshold or max(extra["joint_fit_rms_rad"], extra["joint_check_rms_rad"]) > max(
+            2e-6, 5 * angle_sigma
+        ):
+            raise InsufficientEvidence("Free-body acceleration and optical displacement disagree")
+        extra["joint_trials"] = len(reports)
     if refine and x[1] * SCALE >= 1:
         x, extra = optical_refit(best, x, craft, offset, frames, indices, accel_sigma, angle_sigma)
         error = float(np.linalg.norm(best.residual(x)[:-1]))
@@ -707,7 +754,9 @@ def reconstruct(observations):
     from ...condition import checked, number
     from .sensors import Picture, Probe
 
-    checked(observations, ("vehicle", "noise", "prior", "pulses", "frames"), "sensor history")
+    checked(observations, ("vehicle", "noise", "prior", "pulses", "frames", "travel"), "sensor history")
+    if type(observations.get("travel", False)) is not bool:
+        raise ValueError("Invalid observation model")
     pulses = [Probe.restore(p) for p in observations["pulses"]]
     frames = [Picture.restore(p) for p in observations["frames"]]
     noise = checked(observations["noise"], ("angle_rad", "accel_m_s2", "position_m"), "noise")
@@ -717,6 +766,7 @@ def reconstruct(observations):
         pulses,
         frames,
         prior=observations["prior"],
+        travel=observations.get("travel", False),
         accel_sigma=noise.get("accel_m_s2", 0.0),
         position_sigma=noise.get("position_m", 0.0),
         angle_sigma=noise.get("angle_rad", 0.0),

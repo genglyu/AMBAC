@@ -20,7 +20,9 @@ from .execution import contact_parameters, nominal_state, parse, public_profile,
 from .experience import prior, read, recommend
 from .identify import SURVEY_TICKS, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MomentumObserver
-from .policy import Feedback, repertoire
+from .path import Motion, PathBook
+from .path import feedback as controller_for
+from .policy import repertoire
 from .rehearse import forecast
 from .sensors import Picture, Probe, Tracker, estimate_state, locked
 
@@ -121,7 +123,9 @@ def predict(estimate, state, target, force, suggestion, primary=None):
     if primary is not None:
         short = [primary]
     predictions = {}
-    for batch in (short, [c for c in choices if c not in short]):
+    reserve = primary.slower(state) if isinstance(primary, Motion) else None
+    batches = [short] + ([[reserve]] if reserve else []) + [[c for c in choices if c not in short]]
+    for batch in batches:
         passed = []
         for c in batch:
             try:
@@ -212,7 +216,8 @@ def derive(
     if len(pulses) != expected:
         raise InsufficientEvidence("Observation count disagrees with the six-pulse decision")
     if estimate is None:
-        estimate = fit_survey(vehicle, pulses, frames, proposal, noise)
+        travel = isinstance(adviser, PathBook) and adviser.travel and frames[0].target is None
+        estimate = fit_survey(vehicle, pulses, frames, proposal, noise, travel=travel)
     ix = estimate.indices
     active = estimate.body.fixture.contact
     start = estimate_state(frames, ix, contact=active, smooth=bool(estimate.body.fixture.damping_Ns_m))
@@ -281,7 +286,7 @@ def derive(
         state = nominal_state(nominal, x, ix) if reference else x
         if servo is None:
             body = nominal if reference else tracker.body
-            servo = Feedback(body, state, target, choice, force=None if reference else force)
+            servo = controller_for(body, state, target, choice, force=None if reference else force)
         command = np.zeros(nominal.n)
         command[slice(None) if reference else ix] = servo.action(i, state)
         if not np.isfinite(command).all() or np.any(abs(command) > nominal.effort):

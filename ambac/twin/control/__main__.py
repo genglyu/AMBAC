@@ -45,7 +45,15 @@ def main():
     derive.add_argument("folder", type=Path, help="Request, observations and feedback JSON files")
     derive.add_argument("--memory", type=Path, help="Original practice input, if used")
     for command in (adaptive, derive):
-        command.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
+        method = command.add_mutually_exclusive_group()
+        method.add_argument(
+            "--paths", type=Path, help="Propose and repair a registered shape JSON library"
+        )
+        command.add_argument("--fixed-shape", action="store_true", help="Ablation with no shape repair")
+        command.add_argument(
+            "--strokes", type=Path, help="Optional sensor-indexed periodic arm proposals"
+        )
+        method.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
         command.add_argument(
             "--probe-profile", choices=("standard", "observe", "vary"), default="standard"
         )
@@ -95,6 +103,12 @@ def main():
     args = parser.parse_args()
     try:
         adviser = None
+        if getattr(args, "paths", None):
+            from .adaptive.path import PathBook
+
+            adviser = PathBook.read(args.paths, deform=not args.fixed_shape, strokes=args.strokes)
+        elif getattr(args, "fixed_shape", False) or getattr(args, "strokes", None):
+            raise ValueError("Use --fixed-shape and --strokes only with --paths")
         if getattr(args, "adviser", None):
             from .adaptive.adviser import Adviser
 

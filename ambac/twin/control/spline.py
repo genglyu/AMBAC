@@ -93,11 +93,12 @@ class Search:
         # Deliberate search boxes; hard stops and the full two-arm geometry
         # remain independently checked throughout the measured flight.
         if self.key == "oggo":
-            self.lo[::3] = np.maximum(self.lo[::3], np.deg2rad(-8.55))
-            self.hi[::3] = np.minimum(self.hi[::3], np.deg2rad(8.55))
+            drums = [i for i in range(self.d) if inv.rig.m.joint(i + 1).name.startswith("drum_pitch")]
+            self.lo[drums] = np.maximum(self.lo[drums], np.deg2rad(-8.55))
+            self.hi[drums] = np.minimum(self.hi[drums], np.deg2rad(8.55))
         if self.key == "zeong":
-            self.lo = np.maximum(self.lo, np.deg2rad(np.tile([-13.0, -23.0, -40.0], 2)))
-            self.hi = np.minimum(self.hi, np.deg2rad(np.tile([105.0, 4.8, 20.0], 2)))
+            self.lo = np.maximum(self.lo, np.deg2rad(np.tile([-13.0, -23.0, -40.0], self.d // 3)))
+            self.hi = np.minimum(self.hi, np.deg2rad(np.tile([105.0, 4.8, 20.0], self.d // 3)))
         if np.any(self.lo >= self.hi):
             raise NoSolution("Empty shape search interval")
         self.bounds = list(zip(self.lo, self.hi, strict=True)) * n

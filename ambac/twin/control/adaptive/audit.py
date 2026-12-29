@@ -1,11 +1,15 @@
 """Simulation evidence. Data collected here is unavailable to the local policy."""
 
+from copy import deepcopy
+
 import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ...common import HOLD
+from ...contact import enable
 from ..evidence import Findings, coast_readings, peak
+from ..spline import SETTINGS
 from .body import STEP
 
 WINDOW = 0.24
@@ -80,6 +84,24 @@ class Trace:
         return {k: np.asarray([r[k] for r in self.rows]) for k in self.rows[0]}
 
 
+def sampled_clearance(craft, angles):
+    """Rebuild all registered box pairs, including neighbours that can collide.
+
+    At a pose with no candidates within the 100 mm broad margin this returns
+    that cutoff as a lower bound. No cached optimizer distances are used.
+    """
+    model = enable(deepcopy(craft)).plant.model
+    model.pair_margin[:] = 0.1
+    data = mj.MjData(model)
+    gap = 0.1
+    for q in angles:
+        data.qpos[7:] = q
+        mj.mj_fwdPosition(model, data)
+        if data.ncon:
+            gap = min(gap, float(data.contact.dist.min()))
+    return gap
+
+
 def evaluate(body, z, goal, cutoff, *, step, kind, force_goal=None):
     """Only the verifier receives the execution plant. Never relax a failed coast."""
     f = Findings()
@@ -104,6 +126,10 @@ def evaluate(body, z, goal, cutoff, *, step, kind, force_goal=None):
     f.require("constraints", "joint_angle", gap > 0)
     f.require("constraints", "joint_rate", speed <= 1)
     f.require("constraints", "clearance", body.craft.audit(q, False)["passed"])
+    if body.craft.name in SETTINGS:
+        distance = sampled_clearance(body.craft, q)
+        f.require("constraints", "registered_boxes", distance > 0)
+        f.metrics.update(box_gap_capped_m=distance)
     work = np.sum(np.maximum(0, z["tau"][:-1] * np.diff(q, axis=0)))
     values = dict(
         P_error_Ns=peak(body.mass * (z["velocity"] - z["velocity"][0])),

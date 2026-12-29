@@ -1,0 +1,9 @@
+{
+  "limbs": {
+    "left_arm": "missing"
+  },
+  "loss": {
+    "body": "hull",
+    "fraction": 0.1
+  }
+}
