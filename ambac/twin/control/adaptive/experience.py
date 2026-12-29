@@ -3,13 +3,14 @@
 import numpy as np
 
 from ..gate import digest
+from .excitation import NPROBE
 
 VERSION = "ambac.experience.1"
 MAX_ENTRIES = 96
 
 
 def signature(pulses):
-    return np.array([p.after - p.before for p in pulses[:-1]]).ravel()
+    return np.array([p.after - p.before for p in pulses[: NPROBE - 1]]).ravel()
 
 
 def relative(left, right):

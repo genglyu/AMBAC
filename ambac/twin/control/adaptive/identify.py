@@ -22,10 +22,20 @@ from .excitation import NPROBE
 from .sensors import estimate_state
 
 SCALE = 10_000.0
+SURVEY_TICKS = (NPROBE, NPROBE + 2, NPROBE + 4)
 
 
 class InsufficientEvidence(ControlError):
     """The response could not distinguish a safe local model."""
+
+
+class LowPrecision(InsufficientEvidence):
+    """Only an unresolved parameter can justify a longer passive measurement."""
+
+    def __init__(self, message, parameter, relative_sigma):
+        super().__init__(message)
+        self.parameter = parameter
+        self.relative_sigma = float(relative_sigma)
 
 
 def locate(nominal, picture):
@@ -343,7 +353,7 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
         if not 0 < damping <= 10000:
             raise InsufficientEvidence("Unsupported damping range")
         details.update(damping_noise_Ns_m=float(uncertainty[2]), elastic_preload_N=initial)
-    if not max(10, 3 * slope_sigma) <= stiffness <= 1e5:
+    if not 10 <= stiffness <= 1e5:
         raise InsufficientEvidence("Contact stiffness unresolved")
     if np.max(force_error) > max(
         6 * sigma.max(),
@@ -359,6 +369,8 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
         raise InsufficientEvidence("Lost spring engagement")
     if not 1 <= rest <= 50 or np.min(np.sign(initial) * fitted_force) <= 0:
         raise InsufficientEvidence("Unconfirmed unilateral engagement")
+    if stiffness < 3 * slope_sigma:
+        raise LowPrecision("Contact stiffness unresolved", "stiffness", slope_sigma / stiffness)
 
     def integrate(signal):
         first = cumulative_trapezoid(signal, t, axis=0, initial=0)
@@ -382,12 +394,10 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
     held = float(np.linalg.norm(residual[split:]) / np.sqrt((len(residual) - split) / 3))
     sensitivity = float(np.sqrt(np.linalg.inv(A[:split].T @ A[:split])[-1, -1]))
     relative_sigma = mass * max(position_sigma, error / np.sqrt(3)) * sensitivity
-    if (
-        not 1 <= mass <= MAX_MASS
-        or max(error, held) > max(1e-5, 5 * position_sigma)
-        or relative_sigma > 0.20
-    ):
+    if not 1 <= mass <= MAX_MASS or max(error, held) > max(1e-5, 5 * position_sigma):
         raise InsufficientEvidence("Uncertain mass or unsupported object response")
+    if relative_sigma > 0.20:
+        raise LowPrecision("Uncertain mass or unsupported object response", "mass", relative_sigma)
     fixture = Fixture(
         "cable" if initial > 0 else "push", "fore_r", tool(bare.craft), rest, stiffness, damping
     )
@@ -416,22 +426,56 @@ class Estimate:
     record: dict
 
 
+def fit_survey(vehicle, pulses, frames, proposal, noise):
+    return identify(
+        vehicle,
+        pulses,
+        frames,
+        prior=proposal,
+        accel_sigma=noise.get("accel_m_s2", 0.0),
+        position_sigma=noise.get("position_m", 0.0),
+        angle_sigma=noise.get("angle_rad", 0.0),
+    )
+
+
+def precision_check(vehicle, pulses, frames, proposal, noise):
+    """At 240 ms, decide once whether to wait for more load evidence.
+
+    A well determined fit can be used directly. A contradiction, lost
+    contact or invalid measurement must propagate without a new attempt.
+    """
+    if len(pulses) != NPROBE:
+        raise InsufficientEvidence("Expected the original six survey intervals")
+    try:
+        estimate = fit_survey(vehicle, pulses, frames, proposal, noise)
+    except LowPrecision as exc:
+        decision = dict(extra_ticks=4, parameter=exc.parameter, relative_sigma=exc.relative_sigma)
+        return None, decision
+    record = estimate.record
+    relative = float(record["stiffness_noise_N_m"] / record["stiffness_N_m"])
+    count = 2 if relative > 0.20 else 0
+    return None if count else estimate, dict(
+        extra_ticks=count, parameter="stiffness", relative_sigma=relative
+    )
+
+
 def identify(
     vehicle, pulses, frames, *, prior=None, accel_sigma=0.0, position_sigma=0.0, angle_sigma=0.0
 ):
     """Inputs are public calibration, previous experience and sensor history only."""
     start = perf_counter()
-    if len(pulses) != NPROBE or len(frames) < NPROBE + 1:
+    count = len(pulses)
+    if count not in SURVEY_TICKS or len(frames) < count + 1:
         raise InsufficientEvidence("Need independently excited optical observations")
     if (
-        not np.allclose([p.picture.t for p in pulses], np.arange(NPROBE) * PERIOD, atol=1e-9, rtol=0)
+        not np.allclose([p.picture.t for p in pulses], np.arange(count) * PERIOD, atol=1e-9, rtol=0)
         or abs(frames[0].t) > 1e-9
-        or abs(frames[-1].t - NPROBE * PERIOD) > 1e-9
+        or abs(frames[-1].t - count * PERIOD) > 1e-9
         or np.any(np.diff([f.t for f in frames]) <= 0)
     ):
         raise InsufficientEvidence("Invalid calibration interval")
     nominal = calibrated(vehicle)
-    if len(frames) != NPROBE * round(PERIOD / STEP) + 1 or not np.allclose(
+    if len(frames) != count * round(PERIOD / STEP) + 1 or not np.allclose(
         np.diff([f.t for f in frames]), STEP, rtol=0, atol=1e-9
     ):
         raise InsufficientEvidence("Missing optical samples during identification")
@@ -460,8 +504,17 @@ def identify(
         raise InsufficientEvidence("Initial acceleration with no tracked object")
     if visible and initial.tip is None:
         raise InsufficientEvidence("No contact marker")
+    if count > NPROBE:
+        applied = np.cumsum([p.change for p in pulses], axis=0)
+        if (
+            not moving
+            or not pulses[0].samples
+            or not np.allclose(applied[NPROBE:], 0, rtol=0, atol=1e-7)
+            or any(not np.array_equal(p.after, p.before) for p in pulses[NPROBE + 1 :])
+        ):
+            raise InsufficientEvidence("Expected a passive observation of a moving load")
     # Old recordings predate intermediate IMU samples. A new run must
-    # retain the complete advertised channel on all six intervals.
+    # retain the complete advertised channel on every interval.
     if any(p.samples is not None for p in pulses):
         expected = round(PERIOD / STEP) - 1 if moving else 0
         for pulse in pulses:
@@ -485,7 +538,9 @@ def identify(
     models = {(): nominal}
     attempts = []
     searched = 0
-    norm = float(np.linalg.norm([p.after - p.before for p in pulses[:-1]]))
+    # Never promote the sixth motor edge to a training point. Only the
+    # contact fit can use the extra intervals and move its holdout forward.
+    norm = float(np.linalg.norm([p.after - p.before for p in pulses[: NPROBE - 1]]))
     if norm < 1e-5:
         raise InsufficientEvidence("No motor excitation")
     threshold = max(2e-6, accel_sigma * 12, norm * 1e-5)
@@ -501,7 +556,7 @@ def identify(
         if not bare.n or (visible and "fore_r" in craft.absent):
             return []
         ix = np.array([nominal.names.index(n) for n in bare.names])
-        return possible(bare, ix, missing, pulses, offset, part)
+        return possible(bare, ix, missing, pulses[:NPROBE], offset, part)
 
     def test(h):
         nonlocal searched

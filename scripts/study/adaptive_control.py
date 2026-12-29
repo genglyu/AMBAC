@@ -12,7 +12,7 @@ from ambac.twin.build import write
 from ambac.twin.control.adaptive.body import PERIOD, scene_body
 from ambac.twin.control.adaptive.execution import adapt, parse
 from ambac.twin.control.adaptive.experience import practice
-from ambac.twin.control.adaptive.identify import NPROBE, reconstruct
+from ambac.twin.control.adaptive.identify import reconstruct
 from ambac.twin.control.adaptive.load_track import recheck
 from ambac.twin.control.gate import ControlError, digest, file_digest, record_rejection, replay
 from ambac.twin.control.records import verify
@@ -149,7 +149,7 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
     # The held-out scene and series are used only here, after the execution.
     name, R, _, _ = parse(job)
     truth = scene_body(name, R, scene, step=step)
-    readout = round(NPROBE * PERIOD / step)
+    readout = round(len(trial.observations["pulses"]) * PERIOD / step)
     com_error = float(np.linalg.norm(trial.series["com"][readout] - e["system_com_world_m"]))
     if s["writes"] != s["acknowledgements"] or s["physical_outcome"] != "unknown":
         raise ValueError("Unexpected receipt or scope")

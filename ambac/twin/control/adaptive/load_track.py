@@ -7,6 +7,7 @@ import numpy as np
 from scipy.integrate import cumulative_trapezoid
 
 from .body import MAX_MASS, PERIOD, STEP, Body
+from .compliance import reconsider
 from .compliance import update as update_damping
 from .identify import InsufficientEvidence, reconstruct
 from .sensors import Picture
@@ -44,6 +45,7 @@ class MomentumObserver:
         self.object = []
         self.hand = []
         self.direct = []
+        self.tentative = None
         self.checks = []
 
     def read_force(self, tracker, imu, noise):
@@ -111,6 +113,19 @@ class MomentumObserver:
         """New evidence for a replan, leaving earlier optical estimates immutable."""
         times, _, target, split, detrend = self.tracks()
         return self.compliance(times, target, detrend(target), detrend, split, self.direct)
+
+    def speed_evidence(self):
+        self.tentative, confirmed = reconsider(
+            self.tentative,
+            self.direct,
+            self.fixture,
+            self.robot.fixture,
+            self.current,
+            self.noise,
+            self.tracks(),
+            self.hand,
+        )
+        return confirmed
 
     def check(self):
         times, robot, target, split, detrend = self.tracks()

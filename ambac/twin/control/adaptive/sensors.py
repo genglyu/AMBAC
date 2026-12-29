@@ -276,7 +276,7 @@ class Tracker:
         self.acceleration = d.sensor("inertial").data.copy()
         # Evaluate the force gain at exactly the same state as the prediction,
         # before applying the optical innovation to the local model.
-        self.radial = self.radial_response() if b.fixture.damping_Ns_m else None
+        self.radial = self.radial_response() if b.fixture.contact else None
         predicted = Rotation.from_quat(frames_at, scalar_first=True)
         observed = Rotation.from_quat([p.attitude for p in frames], scalar_first=True)
         errors[:, 3:6] = (predicted.inv() * observed).as_rotvec()

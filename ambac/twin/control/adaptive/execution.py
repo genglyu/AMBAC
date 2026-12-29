@@ -21,7 +21,7 @@ from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
 from .excitation import NPROBE, excite_contact, probes
 from .experience import prior, read, recommend, signature
-from .identify import Estimate, InsufficientEvidence, identify
+from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import rehearse
@@ -271,13 +271,16 @@ class Adaptation:
         )
 
 
-def survey(run, trace, sensors, frames, *, fixed_probes):
+def survey(run, trace, sensors, frames, entries, *, fixed_probes):
     pulses = []
     old = np.zeros(run.nominal.n)
     table = probes(run.nominal)
     dense = False
     extra = None
-    for i in range(NPROBE):
+    prepared = None
+    checking_ms = 0.0
+    while True:
+        i = len(pulses)
         if i == 2 and not fixed_probes:
             extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
             if extra is not None:
@@ -289,9 +292,26 @@ def survey(run, trace, sensors, frames, *, fixed_probes):
                 1e-5, 8 * sensors.noise.get("accel_m_s2", 0.0)
             )
         run.observe(picture, before)
-        tau = run.dispatch(table[i], "probe")
+        if i == NPROBE and extra and "projected_sigma_N_m" in extra.record:
+            begin = perf_counter()
+            try:
+                prepared, decision = precision_check(
+                    run.nominal.craft.name, pulses, frames, prior(entries, pulses), sensors.noise
+                )
+            except InsufficientEvidence:
+                run.ask(pulses, frames)
+                run.gate.send("revoke")
+                raise
+            checking_ms = 1000 * (perf_counter() - begin)
+            extra.record["precision"] = decision
+            if decision["extra_ticks"]:
+                table = np.vstack((table, np.zeros_like(table[: decision["extra_ticks"]])))
+        if i == len(table):
+            break
+        tau = run.dispatch(table[i], "probe" if i < NPROBE else "observe_load")
         trace.body.d.ctrl[:] = tau[sensors.address]
-        after = sensors.acceleration()
+        # With no motor edge there is only one accelerometer measurement.
+        after = sensors.acceleration() if i <= NPROBE else before
         samples = []
 
         def capture(batch=samples, dense=dense):
@@ -303,21 +323,13 @@ def survey(run, trace, sensors, frames, *, fixed_probes):
         trace.advance(steps=trace.body.stride, camera=capture)
         pulses.append(Probe(picture, before, after, locked(tau - old), tuple(samples)))
         old = tau
-    return pulses, extra.record if extra else None
+    return pulses, extra.record if extra else None, prepared, checking_ms
 
 
-def decide(scope, vehicle, history, entries, turn, target, noise, force):
+def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared):
     pulses, frames = history
     proposal = prior(entries, pulses)
-    estimated = identify(
-        vehicle,
-        pulses,
-        frames,
-        prior=proposal,
-        accel_sigma=noise.get("accel_m_s2", 0.0),
-        position_sigma=noise.get("position_m", 0.0),
-        angle_sigma=noise.get("angle_rad", 0.0),
-    )
+    estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise)
     state = estimate_state(
         frames,
         estimated.indices,
@@ -383,20 +395,39 @@ def contact_parameters(body):
 
 def revise(transfer, review, frame, tracker, controller, anchor, *, reference):
     """Apply only a local correction, or request another isolated forecast."""
-    if review is None or not (review["updated"] or review.get("contact", {}).get("updated")):
+    if review is None:
+        return None
+    if "contact" not in review:
+        transfer.tentative = None
         return None
     contact_update = review.get("contact", {}).get("updated", False)
-    tracker.body = body = transfer.model(None if contact_update else tracker.body.fixture)
+    elastic = not transfer.robot.fixture.damping_Ns_m
+    changed_law = elastic and tracker.body.fixture.damping_Ns_m > 0
+    discovery = transfer.speed_evidence() if elastic and not changed_law and not reference else None
+    if not (discovery or review["updated"] or contact_update):
+        return None
+    # A static optical refit cannot overwrite an already reviewed speed term.
+    fixture = tracker.body.fixture if changed_law or not contact_update else transfer.fixture
+    if discovery:
+        fixture = replace(
+            fixture,
+            length_m=discovery["length_m"],
+            stiffness_N_m=discovery["stiffness_N_m"],
+            damping_Ns_m=discovery["damping_Ns_m"],
+        )
+    tracker.body = body = transfer.model(fixture)
     if not valid_feedback(tracker, frame):
         raise InsufficientEvidence("Revised load model loses contact")
     # This anchor changes only after a new forecast. Successive local
     # corrections cannot move the allowed envelope.
-    supplemental = None
-    if abs(body.payload - anchor) > MAX_REVISION * anchor:
+    supplemental = discovery
+    if discovery:
+        trigger = "velocity_response"
+    elif abs(body.payload - anchor) > MAX_REVISION * anchor:
         if reference:
             raise InsufficientEvidence("Moving mass outside the reviewed envelope")
         trigger = "moving_mass"
-        if transfer.direct and not contact_update:
+        if not elastic and transfer.direct and not contact_update:
             supplemental = transfer.with_acceleration()
             if supplemental.get("reason") in ("force_mismatch", "incomplete_force"):
                 raise InsufficientEvidence("Replanning force evidence unavailable or inconsistent")
@@ -613,13 +644,14 @@ def adapt(
     turn = (initial.inv() * target).as_rotvec(degrees=True)
     with run.run():
         frames = [sensors.picture()]
-        pulses, excitation = survey(run, trace, sensors, frames, fixed_probes=fixed_probes)
-        run.observe(frames[-1], sensors.acceleration())
+        pulses, excitation, prepared, checking_ms = survey(
+            run, trace, sensors, frames, entries, fixed_probes=fixed_probes
+        )
         scope = run.ask(pulses, frames)
         decision_begin = perf_counter()
         try:
             estimate, start, choice, plan, observations = decide(
-                scope, vehicle, (pulses, frames), entries, turn, target, noise, force
+                scope, vehicle, (pulses, frames), entries, turn, target, noise, force, prepared
             )
         except InsufficientEvidence:
             run.gate.send("revoke")
@@ -637,9 +669,14 @@ def adapt(
         f = evaluate(
             plant, z, target, cutoff, step=step, kind=estimate.record["interaction"], force_goal=force
         )
-        first = revisions[-1]["proposal_offset"] if revisions else NPROBE
+        first = revisions[-1]["proposal_offset"] if revisions else len(pulses)
         f.require("history", "writes", run.writes == first + final_choice.ticks)
-        review_ticks = [NPROBE] + [entry["at_ns"] // run.tick_ns for entry in revisions]
+        f.require(
+            "history",
+            "passive_survey",
+            not z["tau"][NPROBE * plant.stride : len(pulses) * plant.stride].any(),
+        )
+        review_ticks = [len(pulses)] + [entry["at_ns"] // run.tick_ns for entry in revisions]
         f.require(
             "history",
             "passive_review",
@@ -679,8 +716,9 @@ def adapt(
             {k: p[k] for k in ("at_ns", "trigger", "selected", "proposal_offset", "decision_ms")}
             for p in revisions
         ],
+        precision_ms=checking_ms,
         decision_ms=decision_ms,
-        total_decision_ms=decision_ms + sum(p["decision_ms"] for p in revisions),
+        total_decision_ms=checking_ms + decision_ms + sum(p["decision_ms"] for p in revisions),
         suggested=plan["suggested"],
         forecast_ms=sum(p["forecast_ms"] for p in (plan, *revisions)),
         forecasts=sum(len(p["predictions"]) for p in (plan, *revisions)),

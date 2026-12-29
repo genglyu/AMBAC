@@ -17,7 +17,7 @@ from .body import PERIOD, STEP, calibrated
 from .excitation import NPROBE, excite_contact, probes
 from .execution import contact_parameters, nominal_state, parse, public_profile, revise, valid_feedback
 from .experience import prior, read, recommend
-from .identify import InsufficientEvidence, identify
+from .identify import SURVEY_TICKS, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import forecast
@@ -76,9 +76,10 @@ def images(raw, n):
 
 def recreate_probes(nominal, frames, pulses, noise, fixed):
     """No logged torque, estimated axis list or prior hypothesis is an input."""
-    if len(pulses) != NPROBE or len(frames) != NPROBE * STRIDE + 1:
+    if len(pulses) not in SURVEY_TICKS or len(frames) != len(pulses) * STRIDE + 1:
         raise InsufficientEvidence("Incomplete probe history")
-    table = probes(nominal)
+    table = np.zeros((len(pulses), nominal.n))
+    table[:NPROBE] = probes(nominal)
     result = []
     change = None
     previous = np.zeros(nominal.n)
@@ -87,7 +88,7 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
         if i == 2 and not fixed:
             change = excite_contact(nominal, frames[: i * STRIDE + 1], result[0].before, noise)
             if change is not None:
-                table[2:] += change.torque
+                table[2:NPROBE] += change.torque
         middle = tuple(
             (number(s["time_s"], "probe time"), vector(s["accel_m_s2"], 3, "accelerometer"))
             for s in p["samples"]
@@ -144,6 +145,10 @@ class Reconstruction:
     def phase(self, offset):
         if offset < NPROBE:
             return "probe"
+        if self.excitation and offset < NPROBE + self.excitation.get("precision", {}).get(
+            "extra_ticks", 0
+        ):
+            return "observe_load"
         for review in reversed(self.replans):
             if offset >= review["proposal_offset"]:
                 return review["selected"]
@@ -176,15 +181,19 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     entries = read(memory, digest(public_profile(nominal)))
     frames = list(images(raw["frames"], nominal.n))
     pulses, table, excitation = recreate_probes(nominal, frames, raw["pulses"], noise, fixed_probes)
-    estimate = identify(
-        vehicle,
-        pulses,
-        frames,
-        prior=prior(entries, pulses),
-        accel_sigma=noise.get("accel_m_s2", 0.0),
-        position_sigma=noise.get("position_m", 0.0),
-        angle_sigma=noise.get("angle_rad", 0.0),
-    )
+    proposal = prior(entries, pulses[:NPROBE])
+    expected = NPROBE
+    estimate = None
+    if excitation and "projected_sigma_N_m" in excitation:
+        estimate, decision = precision_check(
+            vehicle, pulses[:NPROBE], frames[: NPROBE * STRIDE + 1], proposal, noise
+        )
+        excitation["precision"] = decision
+        expected += decision["extra_ticks"]
+    if len(pulses) != expected:
+        raise InsufficientEvidence("Observation count disagrees with the six-pulse decision")
+    if estimate is None:
+        estimate = fit_survey(vehicle, pulses, frames, proposal, noise)
     ix = estimate.indices
     active = estimate.body.fixture.contact
     start = estimate_state(frames, ix, contact=active, smooth=bool(estimate.body.fixture.damping_Ns_m))

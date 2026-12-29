@@ -86,7 +86,7 @@ def test_measured_preload_and_speed_limit_unloading_under_strong_damping(seed, n
     assert np.max(abs(extra) / nominal.effort) <= 0.10 + 1e-10
 
 
-def test_estimate_a_weak_push_from_changed_motion_before_replanning():
+def test_estimate_a_weak_push_from_changed_motion_and_extra_observations():
     c = condition(20270701, 20, 670714228)
     result = adapt(c["job"], c["scene"], noise=c["noise"], seed=c["seed"])
     r = result.report
@@ -96,7 +96,7 @@ def test_estimate_a_weak_push_from_changed_motion_before_replanning():
     assert np.argmin(survey["projected_sigma_N_m"]) == 3
     assert r["estimate"]["load_check_samples"] == 8
     assert r["estimate"]["stiffness_N_m"] >= 3 * r["estimate"]["stiffness_noise_N_m"]
-    assert r["replans"][0]["trigger"] == "force_destination"
+    assert survey["precision"]["extra_ticks"] == 2
     raw = measurements(result.observations, result.feedback)
 
     def redo(data):
@@ -110,5 +110,5 @@ def test_estimate_a_weak_push_from_changed_motion_before_replanning():
         frame["object_m"][1] += 2
     later["pulses"][2]["accel_after_m_s2"][0] += 1
     _, changed, again = redo(later)
-    assert policy == again == survey
+    assert policy == again == {k: v for k, v in survey.items() if k != "precision"}
     np.testing.assert_array_equal(changed, expected)
