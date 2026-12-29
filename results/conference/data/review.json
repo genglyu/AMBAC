@@ -1,0 +1,23 @@
+{
+  "library": "9e65993bd5e50585492ed112d8e97f5b21cca15ca0c6f697923771236b007833",
+  "method": "dcb6d9f3a2413b218879bd6d6904c155d827b0eb0cf3daf877d9dda5f624f827",
+  "cases": 130,
+  "only": null,
+  "maximum_differences": {
+    "step_s": 0.0,
+    "target_error_deg": 0.0,
+    "coast_s": 0.0,
+    "hold_rate_deg_s": 0.0,
+    "joint_drift_deg": 0.0,
+    "hold_error_m": 0.0,
+    "velocity_error_m_s": 0.0,
+    "work_kJ": 0.0,
+    "peak_power_kW": 0.0,
+    "clearance_m": 0.0,
+    "peak_rate": 0.0,
+    "peak_torque": 0.0,
+    "path_margin": 0.0,
+    "max_P_error_Ns": 0.0,
+    "max_H_error_Nms": 0.0
+  }
+}

@@ -15,7 +15,7 @@ from ...steering import differential, right_jacobian
 from ..slew import omega
 from .model import NoSolution
 from .spline_clearance import Contacts, Field
-from .spline_clock import Curve, dilation, grid, retime
+from .spline_clock import MAX_KNOTS, Curve, dilation, grid, retime
 from .tracking import Candidate, Oriented
 
 
@@ -30,7 +30,11 @@ class Recipe:
     clock: int = 0
 
     def __post_init__(self):
-        if not 1 <= self.knots <= 64 or not 0.01 <= self.interior <= 0.4 or not 0 < self.limit <= 1:
+        if (
+            not 1 <= self.knots <= MAX_KNOTS
+            or not 0.01 <= self.interior <= 0.4
+            or not 0 < self.limit <= 1
+        ):
             raise ValueError("Invalid spline search limits")
 
 
@@ -113,11 +117,13 @@ class Search:
             return None
         return x
 
-    def short_path(self, rng):
+    def short_path(self, rng, start=None):
         """Equality-constrained target, soft contact witnesses, box-bounded coefficients."""
         inv = self.inv
         end = inv.K @ self.goal.as_rotvec()
-        if self.key in ("rx78", "zaku"):
+        if start is not None:
+            x = start
+        elif self.key in ("rx78", "zaku"):
             x = np.linspace(end / self.n, end, self.n)
         else:
             last = np.clip(end, self.lo, self.hi)
@@ -152,9 +158,9 @@ class Search:
                 return candidate
         raise NoSolution("No feasible short spline")
 
-    def long_path(self, rng):
+    def long_path(self, rng, start=None):
         """Continuation toward an exact rotation with repeated changes of limb direction."""
-        x = rng.uniform(self.lo, self.hi, (self.n, self.d))
+        x = rng.uniform(self.lo, self.hi, (self.n, self.d)) if start is None else start
 
         def objective(flat):
             e, j = self.endpoint(flat)
@@ -192,13 +198,18 @@ class Search:
                 return candidate
         raise NoSolution("No feasible multi-stroke spline")
 
-    def solve(self):
+    def solve(self, start=None):
+        if start is not None:
+            start = np.asarray(start, dtype=float)
+            if start.shape != (self.n, self.d) or not np.isfinite(start).all():
+                raise ValueError("An initial guess must match the current shape basis")
+            start = np.clip(start, self.lo, self.hi)
         rng = np.random.default_rng(self.opts.seed)
-        keys = self.long_path(rng) if self.long else self.short_path(rng)
+        keys = self.long_path(rng, start) if self.long else self.short_path(rng, start)
         return Curve(self.inv, self.goal, keys)
 
 
-def candidate(req, checkpoint, inv, *, recipe=None, field=None, fixed=None):
+def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
     """Solve once for the requested attitude in the local frame. Never drive the hull."""
     craft = req.craft
     x = checkpoint.x
@@ -227,7 +238,7 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, fixed=None):
     if target.magnitude() <= 1.0e-7:
         raise NoSolution("Use the standard hold strategy at the target")
     search = Search(inv, target, config, field)
-    motion = search.solve() if fixed is None else Curve(inv, target, fixed)
+    motion = search.solve(start)
     schedule = retime(
         inv, motion, count=config.clock or max(18, round(config.knots * 1.5)), limit=config.limit
     )

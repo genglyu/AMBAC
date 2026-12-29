@@ -29,7 +29,7 @@ from ambac.twin.ms_trim import FLIGHT
 _arm = None
 
 
-def trial(task):
+def trial(task, start=None, knots=None):
     global _arm
     folder, key, index, interior, seed = task
     name = key + FLIGHT[key][0]
@@ -38,6 +38,8 @@ def trial(task):
         raise ValueError("Different benchmark axis")
     req, rig, ch, inv = initial(name)
     settings = SETTINGS[name]
+    if knots is not None:
+        settings = replace(settings, knots=knots)
     bounds = {"min_margin": 0.01}
     if interior is not None:
         settings = replace(settings, interior=interior + 0.005)
@@ -62,7 +64,7 @@ def trial(task):
     tag = folder / f"{key}-{index:02d}"
     stage = "shape_and_clock"
     try:
-        c = candidate(req, ch, inv, recipe=settings, field=_arm if key == "zeong" else None)
+        c = candidate(req, ch, inv, recipe=settings, field=_arm if key == "zeong" else None, start=start)
         result.update(time_s=c.T, generated_s=perf_counter() - s)
         records = []
         for fine in (False, True):

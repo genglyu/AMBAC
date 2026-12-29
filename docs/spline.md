@@ -65,6 +65,8 @@ python -m ambac.twin.controller examples/weftlark/turn_spline.json --output .loc
 
 合计 104 个通过、97 个按时。26 个未找到解的方向与 7 个超时的方向分开保留。[局部能力](../results/conference/data/authority.json)只描述初始姿态下的瞬时映射，有限幅度的转动还受行程、接触和可行路径制约。另有[旧动作同为 90 秒的对照](../results/conference/data/matched.json)用来检查时间缩放关系。
 
+对还没有按时解的 33 个方向，另做了随机重试、使用已知动作和增加控制点的[分阶段追试](coverage.md)。保留前述首次结果。可用已保存的关节路径和时间系数直接复算各方向的停稳，并与仅喷口在 18 秒上的覆盖比较。
+
 ## 复现
 
 使用 Python 3.14.4、MuJoCo 4.2.0、NumPy 2.5.5、SciPy 1.18.1。织翎参考实现 `5f66cee`、协议 `a01d966`。将 `WF` 指向已编译的织翎目录。若只运行离线数值对照，可直接读取入库的 `maneuvers.json`，省略第一条含接收器的命令。渲染使用单独导出的采样状态，原始轨迹、协议流和工作目录留在本机。

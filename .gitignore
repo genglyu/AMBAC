@@ -162,3 +162,4 @@ AMBAC-twin-core.zip
 
 # Compact numerical evidence for the Chinese paper. Dense solver archives stay local.
 !/results/conference/data/*.json
+!/results/conference/replay/*.json

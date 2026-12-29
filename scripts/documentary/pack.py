@@ -45,7 +45,7 @@ def indexes(t, hz=45):
     return np.unique(np.linspace(0, len(t) - 1, length + 1).round().astype(int))
 
 
-def mech(k, path, xml, ratings=None):
+def mech(k, path, xml, ratings=None, *, writer=save):
     """Forward kinematics only. Read joint and base states from actual rollouts."""
     m = mj.MjModel.from_xml_path(str(xml))
     d = mj.MjData(m)
@@ -115,7 +115,7 @@ def mech(k, path, xml, ratings=None):
         dat["util"] = arr(abs(z["tau"][idx]) / np.array(dat["ratings"]) * 0.1, 5)
     if "force_l" in z:
         dat["normal"] = arr((z["force_l"][idx, 2] + z["force_r"][idx, 2]) * 0.001, 3)
-    save("mech-" + k, dat)
+    writer("mech-" + k, dat)
 
 
 def clip(z, meta, hz=40, expand=None, index=None):

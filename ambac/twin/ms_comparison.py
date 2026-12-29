@@ -155,21 +155,21 @@ class Slower:
         )
 
 
-def dry_candidate(name):
+def dry_candidate(name, *, target=TARGET):
     req, r, c, inv = initial(name)
     try:
-        return solve(name, TARGET, False)
+        return solve(name, target, False)
     except (ValueError, ArithmeticError):
-        return separated_candidate(replace(req, target=TARGET), c, r, inv)
+        return separated_candidate(replace(req, target=target), c, r, inv)
 
 
-def load_case(path, name, gain):
+def load_case(path, name, gain, *, target=TARGET):
     k, _, _, scale = scenario(name)
     machine = k + FLIGHT[k][0]
     req, _, ch, inv = initial(machine)
-    req = replace(req, target=TARGET)
+    req = replace(req, target=target)
     if gain is None:
-        c = dry_candidate(machine)
+        c = dry_candidate(machine, target=target)
         return req, ch, c
     station = Station(path, k, "instant")
     rig = req.craft.vehicle("native")
@@ -182,7 +182,7 @@ def load_case(path, name, gain):
     if gain:
         # A conservative intersection of all safe nozzles over the planned
         # excursion. The final flight is audited again at measured angles.
-        change = np.clip(inv.K @ TARGET.as_rotvec(), inv.lo, inv.hi) * gain
+        change = np.clip(inv.K @ target.as_rotvec(), inv.lo, inv.hi) * gain
         poses = ch.x.q + np.linspace(0, 1, 141)[:, None] * change
         limits = req.craft.vehicle("native", scan=poses)
         rig.caps[~limits.usable] = 0.0
@@ -220,7 +220,7 @@ def execute(case, key, gain, T, policy, res, folder, save=False):
     )
     hold = z["t"] >= T - 1.0e-7
     error = (
-        TARGET.inv() * Rotation.from_quat(z["qpos"][hold, 3:7], scalar_first=True)
+        req.target.inv() * Rotation.from_quat(z["qpos"][hold, 3:7], scalar_first=True)
     ).magnitude().max() / D2R
     if not s["hold_pass"] or error > 0.001 or max(s["H_error_Nms"], s["P_error_Ns"]) > 0.002:
         raise ArithmeticError(f"Failed coast or momentum at {T:g} s ({error:g} deg)")

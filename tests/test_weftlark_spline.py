@@ -20,7 +20,7 @@ from ambac.twin.ms_comparison import TARGET
 from scripts.conference.maneuvers import request, validate
 
 
-@pytest.mark.parametrize("knots", [1, 2, 7, 36, 42, 64])
+@pytest.mark.parametrize("knots", [1, 2, 7, 36, 42, 64, 84])
 def test_clamped_rest_and_basis(knots):
     points = np.random.default_rng(707).normal(size=(knots, 6))
     space = clamped(points)
@@ -70,7 +70,7 @@ def test_orientation_differential_matches_finite_difference_and_preserves_model(
     assert Contacts(inv).model.npair == r.m.npair
 
 
-@pytest.mark.parametrize("spec", [dict(knots=0), dict(knots=65), dict(limit=0), dict(interior=0.6)])
+@pytest.mark.parametrize("spec", [dict(knots=0), dict(knots=85), dict(limit=0), dict(interior=0.6)])
 def test_invalid_search_intervals(spec):
     with pytest.raises(ValueError):
         Recipe(**(dict(knots=3, seed=0, inertia=2) | spec))

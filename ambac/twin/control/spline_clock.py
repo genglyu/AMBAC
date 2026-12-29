@@ -18,6 +18,8 @@ from ..pace import T0, Timed, basis
 from ..path import Ref
 from ..slew import omega
 
+MAX_KNOTS = 84
+
 
 def clamped(controls):
     """Offsets from the initial angles. Triple endpoints impose rest through acceleration."""
@@ -45,7 +47,7 @@ class Curve:
         if (
             self.controls.ndim != 2
             or self.controls.shape[1] != len(self.q0)
-            or not 1 <= len(self.controls) <= 64
+            or not 1 <= len(self.controls) <= MAX_KNOTS
             or not np.isfinite(self.controls).all()
         ):
             raise ValueError("Invalid spline coefficients")
