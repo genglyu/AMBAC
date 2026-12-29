@@ -341,8 +341,10 @@ def evaluate(req, checkpoint, candidate, *, fine=False, execution=None):
     enabled[1:] |= enabled[:-1].copy()
     if not req.craft.audit(z["qpos"][:, 7:], enabled)["passed"]:
         raise NoSolution("Geometry or plume overlap")
-    if req.closed and np.max(abs(z["qpos"][-1, 7:] - x.q), initial=0.0) > 0.001 * D2R:
-        raise NoSolution("Requested post-capture posture not restored")
+    if req.closed:
+        start_check = coast if p.name == "ambac-spline" else -1
+        if np.max(abs(z["qpos"][start_check:, 7:] - x.q), initial=0.0) > 0.001 * D2R:
+            raise NoSolution("Requested post-capture posture not restored")
     capture_stats = checkpoint.stats
     start = checkpoint.start
     t = checkpoint.T + s["total_s"]

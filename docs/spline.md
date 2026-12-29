@@ -15,7 +15,7 @@ python -m ambac.twin.controller examples/weftlark/turn_spline.json --plan-only -
 python -m ambac.twin.controller examples/weftlark/turn_spline.json --output .local-study/turn-flight
 ```
 
-仅开放五个完整的登记构型、标准关节初态、巡航系中静止、终态关节自由的转姿。保留输入的初始朝向、质心与巡航速度，已指定喷口轴向时保持其不变。撞后自旋、装备、约束末姿、断肢和未知拖拽有[独立的状态规划与辨识](adaptive.md)。该选项不覆盖默认策略。推演只产生建议，正式运行用新建仿真体和当次委托逐拍执行。
+仅开放五个完整的登记构型、标准关节初态、巡航系中静止的转姿。默认允许关节停在新位置。要求回到起始关节角时另用[闭合路径](closure.md)。保留输入的初始朝向、质心与巡航速度，已指定喷口轴向时保持其不变。撞后自旋、装备、指定其他末姿、断肢和未知拖拽有[独立的状态规划与辨识](adaptive.md)。该选项不覆盖默认策略。推演只产生建议，正式运行用新建仿真体和当次委托逐拍执行。
 
 ## 两层优化
 

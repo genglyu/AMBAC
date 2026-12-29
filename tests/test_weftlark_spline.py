@@ -117,7 +117,7 @@ def test_dilation_matches_work_and_power_laws(rig):
         dict(mode="assist"),
         dict(mode="auto"),
         dict(mode="rcs"),
-        dict(closed=True),
+        dict(closed=1),
         dict(strategy="compare"),
         dict(self_contact="avoid"),
         dict(emergency=True),

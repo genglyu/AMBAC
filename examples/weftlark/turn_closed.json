@@ -1,0 +1,22 @@
+{
+  "state": {
+    "vehicle": "rx78_ms_grille"
+  },
+  "goal": {
+    "attitude_wxyz": [
+      0.9659258262890683,
+      -0.14942924536134228,
+      0.14942924536134228,
+      0.14942924536134228
+    ]
+  },
+  "options": {
+    "mode": "ambac",
+    "search": "spline",
+    "bounds": {
+      "time_s": 18.0,
+      "min_margin": 0.01
+    },
+    "closed": true
+  }
+}

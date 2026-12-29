@@ -168,6 +168,12 @@ def assess(z, request, metrics, rig, *, capture_step_s=0.0):
             f.metrics["peak_power_kW"] = power
             f.require("history", "peak_power", power <= limit + 1e-8)
         angles = z["qpos"][:, 7:]
+        if request["options"].get("closed"):
+            # Spline trials are admitted only at rest, without a braking prefix.
+            coast = angles[-r["coast_samples"] :]
+            error = float(np.rad2deg(abs(coast - angles[0]).max()))
+            f.metrics["return_error_deg"] = error
+            f.require("target", "joint_return", error <= 0.001)
         lo, hi = rig.range
         margin = float((np.minimum(angles - lo, hi - angles) / (hi - lo)).min())
         f.metrics["path_margin"] = margin

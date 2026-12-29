@@ -49,13 +49,30 @@ SETTINGS = {
 }
 
 
+# Screened on the same compound 30-degree rotation. The final coefficient
+# is fixed at the initial pose for all three-axis closed-path proposals.
+CLOSED = {
+    name: replace(SETTINGS[name], knots=n, seed=seed)
+    for name, n, seed in (
+        ("rx78_ms_grille", 5, 2),
+        ("zaku_ms_outer", 5, 2),
+        ("ball_ms_crown", 18, 1),
+        ("zeong_ms_wire", 78, 3),
+        ("oggo_ms_rcs", 54, 1),
+    )
+}
+
+
 class Search:
-    def __init__(self, inv, target, options, field=None):
+    def __init__(self, inv, target, options, field=None, *, closed=False):
         self.inv = inv
         self.goal = target
         self.opts = options
         self.key = inv.rig.key
-        self.n = n = options.knots
+        self.closed = closed
+        self.n = n = options.knots - int(closed)
+        if closed and n < 2:
+            raise NoSolution("Two independent offsets are required for a shape cycle")
         self.d = len(inv.q0)
         self.field = field
         self.long = self.key in ("zeong", "oggo")
@@ -66,9 +83,9 @@ class Search:
         ):
             raise ValueError("Unexpected arm field")
         self.check = Contacts(inv)
-        steps = n * (4 if self.long else 6)
-        self.base = b = grid(n, steps)
-        self.fine = grid(n, n * 100)
+        steps = options.knots * (4 if self.long else 6)
+        self.base = b = self.basis(steps)
+        self.fine = self.basis(options.knots * 100)
         self.span = np.ptp(inv.rig.range, axis=0)
         self.lo = inv.rig.range[0] + options.interior * self.span - inv.q0
         self.hi = inv.rig.range[1] - options.interior * self.span - inv.q0
@@ -87,6 +104,10 @@ class Search:
         self.Q = (b[1].T @ b[1] + 0.00035 * (b[2].T @ b[2])) / steps
         self.last = None
         self.history = []
+
+    def basis(self, steps):
+        """Eliminate the last offset when a return to the starting shape is required."""
+        return grid(self.opts.knots, steps)[:, :, : self.n]
 
     def endpoint(self, flat):
         if self.last is None or not np.array_equal(flat, self.last[0]):
@@ -123,6 +144,8 @@ class Search:
         end = inv.K @ self.goal.as_rotvec()
         if start is not None:
             x = start
+        elif self.closed:
+            x = rng.uniform(self.lo, self.hi, (self.n, self.d)) * 0.72
         elif self.key in ("rx78", "zaku"):
             x = np.linspace(end / self.n, end, self.n)
         else:
@@ -177,7 +200,7 @@ class Search:
             else [(1.6e-5, 0.002), (5.0e-7, 0.025), (3.0e-8, 0.5)]
         )
         for i, (lam, pen) in enumerate(stages):
-            points = grid(self.n, self.n * (8 if i < 2 else 18))[0]
+            points = self.basis(self.opts.knots * (8 if i < 2 else 18))[0]
             r = minimize(
                 objective,
                 x.ravel(),
@@ -206,6 +229,8 @@ class Search:
             start = np.clip(start, self.lo, self.hi)
         rng = np.random.default_rng(self.opts.seed)
         keys = self.long_path(rng, start) if self.long else self.short_path(rng, start)
+        if self.closed:
+            keys = np.vstack((keys, np.zeros((1, self.d))))
         return Curve(self.inv, self.goal, keys)
 
 
@@ -231,13 +256,13 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
     required = max(0.01, req.bounds.get("min_margin", 0.0))
     if np.min(np.minimum(x.q - lo, hi - x.q) / (hi - lo)) < required - 1e-6:
         raise NoSolution("Inadequate joint margin at the start of the spline")
-    config = recipe or SETTINGS[craft.name]
+    config = recipe or (CLOSED if req.closed else SETTINGS)[craft.name]
     if recipe is None and config.interior < required:
         config = replace(config, interior=min(0.40, required + 0.005))
     target = x.R.inv() * req.target
     if target.magnitude() <= 1.0e-7:
         raise NoSolution("Use the standard hold strategy at the target")
-    search = Search(inv, target, config, field)
+    search = Search(inv, target, config, field, closed=req.closed)
     motion = search.solve(start)
     schedule = retime(
         inv, motion, count=config.clock or max(18, round(config.knots * 1.5)), limit=config.limit
@@ -250,7 +275,7 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
         inv, schedule, power=req.bounds.get("peak_power_kW"), work=req.bounds.get("work_kJ")
     )
     detail = dict(
-        stroke="spline",
+        stroke="spline-return" if req.closed else "spline",
         formulation="ambac.spline.1",
         recipe=asdict(config),
         offsets_rad=motion.controls.tolist(),

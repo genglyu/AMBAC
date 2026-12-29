@@ -135,7 +135,6 @@ def select(req, begin):
     if req.search == "spline":
         if (
             req.mode != "ambac"
-            or req.closed
             or req.emergency
             or req.posture != "free"
             or req.rear_deploy
@@ -145,7 +144,7 @@ def select(req, begin):
             or req.passive_policy != "reserve"
             or req.allocation != "bounded"
         ):
-            raise ValueError("Use spline only for open AMBAC with registered physical pairs")
+            raise ValueError("Use spline only for AMBAC with registered physical pairs")
         return smooth_plan(req, begin)
     if (
         req.emergency
