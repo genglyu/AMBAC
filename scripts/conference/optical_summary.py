@@ -15,6 +15,9 @@ from scripts.conference.media import OUT, ROOT, pack, read
 
 DATA = OUT / "data"
 SCHEMA = "ambac.optical/1"
+# Full source vector from a0a257a. Library, sensor and task checks below
+# still apply to archived trajectories when the live predictor evolves.
+ARCHIVED_CODE = "94b023185c01ac243f992bff4e5dc8cc40a77d7befb058d6b7af9d68266681be"
 
 
 def cases(name, record):
@@ -32,6 +35,8 @@ def cases(name, record):
             s: file_digest(ROOT / "ambac/twin/control/adaptive" / (s + ".py")) for s in optical.SOURCES
         },
     }
+    if digest(meta["inputs"]) == ARCHIVED_CODE:
+        expected["inputs"] = meta["inputs"]
     if any(meta[k] != v for k, v in expected.items()) or len(set(meta["peers"])) != 3:
         raise ValueError("Unexpected sensor, planner, protocol or library")
     batch = digest(meta)

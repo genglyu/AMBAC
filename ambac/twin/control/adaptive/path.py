@@ -73,6 +73,7 @@ class Motion:
     trim: int = TRIM
     anticipate: bool = False
     keep_inertia: bool = False
+    interleave: bool = False
 
     @property
     def ticks(self):
@@ -94,6 +95,8 @@ class Motion:
         if self.anticipate:
             ref["anticipate"] = True
             ref["keep_inertia"] = self.keep_inertia
+        if self.interleave:
+            ref["interleave"] = True
         return f"shape.{self.count}.{digest(ref)[:16]}"
 
     def slower(self, state):
@@ -126,7 +129,7 @@ class PathFeedback:
         self.q, self.v = choice.track(state.q[7:])
         self.servo = None
         self.guard = TrimClearance(body)
-        self.preview = Preview(body) if choice.anticipate else None
+        self.preview = Preview(body, interleave=choice.interleave) if choice.anticipate else None
         self.last_review = None
 
     def action(self, i, state):
@@ -253,9 +256,14 @@ class PathBook:
     travel: bool = True
     anticipate: bool = False
     keep_inertia: bool = False
+    interleave: bool = False
 
     @classmethod
-    def read(cls, source, *, deform=True, strokes=None, anticipate=False, keep_inertia=False):
+    def read(
+        cls, source, *, deform=True, strokes=None, anticipate=False, keep_inertia=False, interleave=False
+    ):
+        if type(interleave) is not bool or (interleave and not anticipate):
+            raise ValueError("Intermediate reference checks require anticipation")
         if type(keep_inertia) is not bool or (keep_inertia and not anticipate):
             raise ValueError("Keeping the survey inertia requires anticipation")
         if type(anticipate) is not bool or (anticipate and not deform):
@@ -310,6 +318,7 @@ class PathBook:
             practice=identity,
             anticipate=anticipate,
             keep_inertia=keep_inertia,
+            interleave=interleave,
         )
 
     def record(self):
@@ -322,6 +331,7 @@ class PathBook:
             trim_clearance=self.protect,
             dense=self.dense,
             version=VERSION,
+            **({"interleave": True} if self.interleave else {}),
             **({"anticipate": True, "keep_inertia": self.keep_inertia} if self.anticipate else {}),
         )
 
@@ -381,6 +391,7 @@ class PathBook:
             self.dense,
             anticipate=self.anticipate,
             keep_inertia=self.keep_inertia,
+            interleave=self.interleave,
         )
         return motion, original | dict(
             candidate=motion.name,

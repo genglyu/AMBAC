@@ -59,6 +59,11 @@ def main():
             "--keep-inertia", action="store_true", help="Ablate first-moment refitting in --anticipate"
         )
         command.add_argument(
+            "--coarse-preview",
+            action="store_true",
+            help="Ablation: only check every 40 ms during a revision",
+        )
+        command.add_argument(
             "--neighbours",
             action="store_true",
             help="Try adjacent single-arm templates if the first fails",
@@ -119,6 +124,8 @@ def main():
         if getattr(args, "paths", None):
             from .adaptive.path import PathBook
 
+            if args.coarse_preview and not args.anticipate:
+                raise ValueError("Use --coarse-preview with --anticipate")
             book = PathBook
             if args.neighbours:
                 from .adaptive.neighbour import SearchBook
@@ -132,6 +139,7 @@ def main():
                 strokes=args.strokes,
                 anticipate=args.anticipate,
                 keep_inertia=args.keep_inertia,
+                interleave=args.anticipate and not args.coarse_preview,
             )
         elif (
             getattr(args, "fixed_shape", False)
@@ -139,6 +147,7 @@ def main():
             or getattr(args, "anticipate", False)
             or getattr(args, "keep_inertia", False)
             or getattr(args, "neighbours", False)
+            or getattr(args, "coarse_preview", False)
         ):
             raise ValueError("Shape options including --neighbours require --paths")
         if getattr(args, "adviser", None):

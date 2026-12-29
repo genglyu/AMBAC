@@ -92,8 +92,38 @@ def predict(body, nominal, control, state, reference, rates, guard=None):
     return attitude(x), np.asarray(q), np.asarray(v), float(gap)
 
 
+def interior_gap(guard, q, v):
+    """Test 15 interior states per command using cubic Hermite interpolation.
+
+    This is a sampled veto of a proposed change only. It must neither certify
+    clearance at all times nor replace independent execution evidence.
+    """
+    s = np.arange(1, 16, dtype=float)[:, None] / 16
+    # Flatten interval-major to keep the witness time unambiguous.
+    bases = np.hstack(
+        (
+            1 - 3 * s * s + 2 * s**3,
+            3 * s * s - 2 * s**3,
+            PERIOD * s * (1 - s) ** 2,
+            PERIOD * s * s * (s - 1),
+        )
+    )
+    samples = bases @ np.stack([q[:-1], q[1:], v[:-1], v[1:]], axis=1)
+    m, d = guard.model, guard.data
+    gap, at = 0.1, None
+    for i, angles in enumerate(samples.reshape(-1, q.shape[-1])):
+        d.qpos[7:] = angles
+        mj.mj_fwdPosition(m, d)
+        if d.ncon:
+            value = float(d.contact.dist.min())
+            if value < gap:
+                gap, at = value, (i // 15 + (i % 15 + 1) / 16) * PERIOD
+    return gap, at
+
+
 class Preview:
-    def __init__(self, body):
+    def __init__(self, body, *, interleave=False):
+        self.interleave = interleave
         if body.fixture.contact:
             raise ValueError("Only an isolated body can use the fixed COM condition")
         self.nominal = body
@@ -169,6 +199,13 @@ class Preview:
             record.update(revised_deg=float(np.rad2deg(after)), sampled_gap_m=tested[3])
             if after >= before:
                 return record | dict(kept="no_gain")
+            if self.interleave:
+                gap, at = interior_gap(controller.guard, tested[1], tested[2])
+                record.update(
+                    interior_gap_m=gap, interior_at_s=None if at is None else float(state.t + at)
+                )
+                if gap < 0.008:
+                    return record | dict(kept="interior_clearance")
         except (ArithmeticError, np.linalg.LinAlgError):
             return record | dict(kept="indeterminate")
         # An accepted reference still goes through the regular per-tick servo,

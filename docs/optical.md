@@ -121,3 +121,38 @@ done
 python -m scripts.conference.recovery_summary "$run/search" --output "$run/search-tables"
 python -m pytest -q tests/test_conference_recovery.py tests/test_weftlark_neighbours.py
 ```
+
+## 在两次反馈之间检查
+
+`--anticipate` 现在对跟踪期间拟采纳的新参考增加拍间检查。原流程的离线复核保留 `--coarse-preview`。Python 中给 `PathBook.read` 传 `interleave=True` 启用，原实验脚本各自明确选择复核方法。两种方法都在相同的 40 ms 控制周期读取反馈。新方法用推演得到的相邻关节角和角速度做三次 Hermite 插值，每拍检查内部 15 个姿势，时间间距 2.5 ms。若同一登记表的预计最小间隙低于 8 mm，就保持原参考，等到下一个推演时刻再考虑修正。没有给控制器增加传感器采样或读取仿真真值。实际验收仍独立检查整段运动。
+
+[第 27 项的重放](../results/conference/data/windows.json)从 85.16 s 的实际状态出发，保持记录中的力矩到下一拍 85.20 s。吉翁号缺左臂，右侧刚性载荷 787.10 kg。原来的推演认为在 81.72 s 改参考能使预测角差由 0.04284° 降至 0.00019°，指令边界的最小预测间隙为 21.08 mm（2.5 ms 任务）。新增插值在 85.19 s 给出 −4.38 mm。拒绝三次后，第四次修改能完成任务，全程登记盒的最小间隙为 15.09 mm。
+
+| 重放对应的原任务 | 拍内相交采样的首末时刻 / s | 未加检查的最小距离 / mm | 加检查后的同一对盒在该拍的最小距离 / mm |
+| --- | --- | ---: | ---: |
+| 原例 `cargo/027` | 85.183025 至 85.191850 | −4.420 | +19.021 |
+| 独立抽取 `loaded/122` | 85.187975 至 85.192100 | −2.051 | +19.063 |
+
+上表列出 2.5 ms 批次原始状态和 25 µs 重放栅格，时刻只表示采样点。两批均另用原步长和 125 µs 复核。机身盒 12 与右前臂盒 1 的分离轴判定和引擎几何距离对是否相交逐样本一致。正分离投影不等于欧氏距离，表中取后者。没有引入接触冲量来改变自由运动。5 ms 批次原例在两端有 23.15 和 21.21 mm 间隙。两条轨迹的最小距离差异与原有采样分辨率相符。
+
+[扩展试验](../results/conference/data/sampling.json)分开统计发现问题的原 40 例、为复查该类失误抽取的 240 例和前述 240 例一般单臂任务。带载新组每机 80 例，三种机体都移去左臂，右臂负载均匀取 200 至 2,800 kg。各机一半目标轴球面均匀，一半在原轴旁取均匀方位角和均匀 0 至 2.5° 极角。负载、方向与场景种子固定为 20280412，方法顺序种子 20280413。新出现的一例在原轴附近，这种刻意加密的抽样不能估计一般方向的失效率。
+
+| 对照及处理 | 仅拍末检查通过 | 拍间也检查通过 | 其中按时（两组相同） | 新方法未知 | 细步长推演拒绝修正的拍间反例次数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 原 40 项，单起点 | 38 | 39 | 20 | 1 | 3 |
+| 另抽 240 项带载，追加起点 | 224 | 225 | 3 | 15 | 23 |
+| 重放 240 项一般单臂，追加起点 | 202 | 202 | 48 | 38 | 2 |
+
+在细步长带载组，23 次拒绝分布在 10 个任务上，225 个完成的任务中有 900 次途中推演，其中 610 次因预测角差已小而保留原参考。含全部早退，单次主机耗时中位数 8.44 ms，95 分位 66.44 ms，216 次超过 40 ms。控制器在仿真中可暂停等待推演，未实现设备侧时限保证。一般单臂组中原第 183 项仍仅细步长通过。三组共新增 1,520 次仿真和 1,791,673 拍写入。1,383 次有完整动作，其中 1,790,851 拍从原始观测重建，三个接收器分别核对。
+
+```sh
+for part in cargo loaded transfer
+do
+  python -m scripts.conference.sampling "$run/interior" --suite "$part" --workers 7 \
+    --peer "$WEFTLARK_REPLAY" --peer "$WF_PIN/build/comparison/weftlark-replay" \
+    --peer "$WF_PIN/examples/python_peer.py"
+done
+python -m scripts.conference.sampling_summary "$run/interior" --output "$run/interior-tables"
+python -m scripts.conference.windows "$run/cases" "$run/interior" --output "$run/windows.json"
+python -m pytest -q tests/test_conference_sampling.py tests/test_weftlark_sampling.py
+```

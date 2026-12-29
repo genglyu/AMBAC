@@ -98,7 +98,7 @@ def guide(mode):
     raise ValueError("Invalid method")
 
 
-def evaluate(parameters):
+def evaluate(parameters, *, adviser=None):
     root, peers, inputs, task = parameters
     folder = root / "{case:03d}-{step_us}-{mode}".format(**task)
     result = folder / "readings.json"
@@ -108,7 +108,7 @@ def evaluate(parameters):
         if any(saved[k] != v for k, v in label.items()):
             raise ValueError("Unmatched episode")
         return saved
-    book = guide(task["mode"])
+    book = guide(task["mode"]) if adviser is None else adviser(task["mode"])
     tic = perf_counter()
     try:
         trial = adapt(
