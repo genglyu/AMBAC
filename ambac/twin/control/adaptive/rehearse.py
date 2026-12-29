@@ -75,7 +75,8 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force):
     start = perf_counter()
     strategies = {c.name: c for c in repertoire(estimate.body.fixture.contact)}
     method = dict(
-        version="ambac.rehearse.2",
+        version="ambac.rehearse.3",
+        settling="Free body: fade attitude correction over 15 ticks then damp for 10 ticks",
         shortlist="validated prior plus matched-duration energy allocation",
         engine="MuJoCo",
         engine_version=mj.__version__,

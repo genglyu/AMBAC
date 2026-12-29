@@ -253,3 +253,48 @@ def test_close_scores_keep_an_energy_comparison():
     assert r["suggested"].startswith("motion.") and r["selected"].startswith("energy.")
     assert r["forecasts"] == 2
     assert r["weftlark"]["assessment"]["metrics"]["positive_work_J"] < 900
+
+
+@pytest.mark.parametrize("index", [80, 134])
+def test_angular_noise_must_not_leave_moving_joints_at_cutoff(index):
+    from scripts.study.adaptive_observations import crossed
+
+    # Two independent 10x-noise regressions. A fully weighted servo caused
+    # both excessive pointing error and motion during the unpowered coast.
+    c = list(crossed(20261231, 8))[index]
+    result = adapt(c["job"], c["scene"], seed=c["seed"], noise=c["noise"])
+    s = result.report["weftlark"]
+    assert s["outcome"] == "success"
+    assert s["assessment"]["metrics"]["joint_drift_deg"] < 0.001
+    assert s["assessment"]["metrics"]["target_error_deg"] < 0.001
+    assert s["assessment"]["metrics"]["coast_samples"] == 401
+
+
+def test_only_free_body_settling_transfers_to_joint_damping():
+    from ambac.twin.control.adaptive.body import Sample
+    from ambac.twin.control.adaptive.policy import Feedback, repertoire
+
+    vehicle, angle, goal, _ = parse(example("adapt"))
+    for name in ("push", "rigid", "tow"):
+        body = scene_body(vehicle, angle, example(name + ".scene"))
+        for strategy in repertoire(body.fixture.contact):
+            servo = Feedback(body, Sample.read(body.d), goal, strategy)
+            weights = np.array([servo.attitude_weight(i) for i in range(strategy.ticks)])
+            assert np.all(weights[: strategy.slew_ticks] == 1.0)
+            if body.fixture.contact:
+                assert np.all(weights == 1)
+            else:
+                assert np.all(weights[-10:] == 0)
+                assert np.all(np.diff(weights) <= 0)
+                assert weights[-25] == 1.0 and 0.0 < weights[-15] < 1.0
+
+
+def test_a_stale_free_model_cannot_switch_off_contact_feedback():
+    from ambac.twin.control.adaptive.body import Sample
+    from ambac.twin.control.adaptive.policy import Feedback, repertoire
+
+    vehicle, angle, goal, _ = parse(example("adapt"))
+    nominal = scene_body(vehicle, angle, {})
+    strategy = next(repertoire(contact=True))
+    nominal_servo = Feedback(nominal, Sample.read(nominal.d), goal, strategy)
+    assert all(nominal_servo.attitude_weight(i) == 1 for i in range(strategy.ticks))

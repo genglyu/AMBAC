@@ -15,6 +15,7 @@ class Strategy:
     allocation: str
     slew_ticks: int
     settle_ticks: int
+    coast: bool
 
     @property
     def ticks(self):
@@ -28,7 +29,7 @@ class Strategy:
 def repertoire(contact):
     for ticks in (16, 24) if contact else (24, 36):
         for mode in ("motion", "energy", "margin"):
-            yield Strategy(mode, ticks, 12 if contact else 45)
+            yield Strategy(mode, ticks, 12 if contact else 45, coast=not contact)
 
 
 def attitude(state):
@@ -74,6 +75,19 @@ class Feedback:
         phase = t**3 * (10 - 15 * t + 6 * t * t)
         speed = 30 * t * t * (1 - t) ** 2 / (ticks * PERIOD)
         return phase, speed
+
+    def attitude_weight(self, i):
+        """Hand the final free-body settling interval to joint damping.
+
+        With no external wrench and zero initial momentum, cancelling joint
+        rates also arrests the hull. Continuing to track every optical
+        fluctuation can inject new joint velocity just before motor cutoff.
+        An active push or tow needs full attitude feedback throughout.
+        """
+        if not self.choice.coast or self.body.fixture.contact:
+            return 1.0
+        remaining = self.choice.ticks - i
+        return min(1.0, max(0.0, (remaining - 10) / 15))
 
     def line(self, state, K, b, phase, speed, following):
         """Radial acceleration of the free object relative to the hand.
@@ -142,5 +156,6 @@ class Feedback:
         system = A @ inverse
         if np.linalg.cond(system) > 1e9:
             raise InsufficientEvidence("Insufficient independent attitude axes")
-        ddq = stop + inverse @ np.linalg.solve(system, rhs - A @ stop)
+        correction = inverse @ np.linalg.solve(system, rhs - A @ stop)
+        ddq = stop + self.attitude_weight(i) * correction
         return H @ ddq + M[6:, :6] @ b - f[6:]
