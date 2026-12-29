@@ -5,12 +5,14 @@ model trials grant no command permission. The selected shape still goes through
 the ordinary forecast and the live measurement/command gate.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from ..gate import digest, file_digest
 from .path import DIRECTIONS, PathBook
+from .ranker import Ranker
 from .rehearse import attempt
 
 ADDITIONAL = 4
@@ -42,17 +44,32 @@ class SearchBook(PathBook):
 
     def suggest(self, estimate, state, target, force, turn, *, examine=attempt):
         base = super().suggest
-        initial = base(estimate, state, target, force, turn)
-        if "direction" not in initial[1] or not self.deform or not self.anticipate:
-            return initial
+        if (
+            not self.deform
+            or not self.anticipate
+            or np.linalg.norm(turn) < 1e-6
+            or force is not None
+            or estimate.body.fixture.contact
+            or estimate.body.n < 3
+        ):
+            return base(estimate, state, target, force, turn)
         more = neighbours(self.strokes, estimate, turn)
         if not more:
-            return initial
-
+            return base(estimate, state, target, force, turn)
+        first = int(np.argmax(DIRECTIONS @ turn))
+        order = [first, *more]
+        extra = {}
+        if isinstance(self, SinglePassBook) and self.ranker:
+            order, ranking = self.ranker.order(self.strokes, estimate, turn, order)
+            if sorted(order) != sorted([first, *more]):
+                raise ValueError("Ranking must be a permutation of admissible directions")
+            extra["ranking"] = ranking
         trials = []
-        first = initial[1]["direction"]
-        for i in [first, *more]:
-            path, record = initial if i == first else base(estimate, state, target, force, DIRECTIONS[i])
+        initial = None
+        for i in order:
+            path, record = base(estimate, state, target, force, turn if i == first else DIRECTIONS[i])
+            if i == first:
+                initial = path, record
             row = dict(direction=i, suggestion=digest(record), reviews=[])
             trials.append(row)
             if path is None:
@@ -77,12 +94,23 @@ class SearchBook(PathBook):
                     )
                 )
                 if result["outcome"] == "success":
-                    return path, record | dict(lookups=trials)
-        return initial[0], initial[1] | dict(lookups=trials)
+                    return path, record | extra | dict(lookups=trials)
+        if initial is None:
+            raise ValueError("Missing primary direction")
+        return initial[0], initial[1] | extra | dict(lookups=trials)
 
 
+@dataclass(frozen=True)
 class SinglePassBook(SearchBook):
     """Request sharing of identical rollouts inside this one decision only."""
 
+    ranker: Ranker | None = None
+
     def record(self):
-        return super().record() | dict(review="ambac.local_rollouts.1")
+        row = super().record() | dict(review="ambac.local_rollouts.1")
+        if self.ranker is not None:
+            row.update(
+                ranker=self.ranker.identity,
+                ranker_source=file_digest(Path(__file__).with_name("ranker.py")),
+            )
+        return row

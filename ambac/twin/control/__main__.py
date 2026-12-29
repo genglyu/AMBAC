@@ -64,6 +64,9 @@ def main():
             help="Ablation: only check every 40 ms during a revision",
         )
         command.add_argument(
+            "--ranker", type=Path, help="Order single-arm candidates using a compatible ranker JSON"
+        )
+        command.add_argument(
             "--neighbours",
             action="store_true",
             help="Try adjacent single-arm templates if the first fails",
@@ -141,12 +144,21 @@ def main():
                 keep_inertia=args.keep_inertia,
                 interleave=args.anticipate and not args.coarse_preview,
             )
+            if args.ranker:
+                if not args.neighbours or args.keep_inertia or args.coarse_preview:
+                    raise ValueError("Use --ranker with the complete --neighbours predictor")
+                from dataclasses import replace
+
+                from .adaptive.ranker import Ranker
+
+                adviser = replace(adviser, ranker=Ranker.read(args.ranker, adviser.practice))
         elif (
             getattr(args, "fixed_shape", False)
             or getattr(args, "strokes", None)
             or getattr(args, "anticipate", False)
             or getattr(args, "keep_inertia", False)
             or getattr(args, "neighbours", False)
+            or getattr(args, "ranker", None)
             or getattr(args, "coarse_preview", False)
         ):
             raise ValueError("Shape options including --neighbours require --paths")

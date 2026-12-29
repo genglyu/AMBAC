@@ -177,3 +177,36 @@ python -m scripts.conference.rollouts "$run/cache" --suite reuse --workers 7 \
 python -m scripts.conference.rollout_summary "$run/cache" --output "$run/cache-tables"
 python -m pytest -q tests/test_conference_rollouts.py
 ```
+
+## 小模型先试哪种形状
+
+取回的单臂路径给定的是一次搜索的起点。始终按目标轴夹角由近及远试探，某些机体会先在关节边界处耗费许多迭代。这里让一个小网络为同一集合排顺序。目标姿态、候选数、质量估计、每次迭代和动力学验收保持原样。离目标轴最近的那项沿用原有残差规则，换序不会放宽或收紧它的判据。
+
+[练习记录](../results/conference/data/ranking/practice.json.gz)来自理想化的内部模型。种子 20280509，三种机体，每种 200 项。各有 80 项缺左臂、80 项缺右臂并损失机身质量的 4% 至 19%，另外 40 项缺左臂且右侧固定 200 至 2,800 kg。转角 30°，轴在球面均匀分布。以模型已知的惯量、试探后的无噪声状态逐个推演全部五个起点。标签为预测是否通过、通过时的动作时间。标签只训练排序器，不能授权写入。
+
+输入由 24 个无量纲量组成。机体编码三项、缺损侧、机身损失比例、按 2,800 kg 归一化的刚性负载、目标轴三项。再加候选轴三项、与目标的有符号差和绝对差各三项、轴点积、最近项标志、练习是否存在、时长与离散数的相对值、形状控制点均方根。闭环使用传感器估计的缺损和负载。每次排序同时打分，不能读场景或实际推演结果。
+
+按任务整体划分，前 480 项训练，后 120 项验证。标准化只拟合训练集，标准差下限 0.02。24 维单隐层用双曲正切，两个输出使用 sigmoid，共 650 个参数，另存 48 个标准化常量。第一项交叉熵预测可行性 `p`，第二项只对可行样本拟合驱动时间除以 90 s 的均方损失，权重 0.5。使用全批 Adam，随机种子 20280510，440 步，学习率 0.012，权重平方和系数 0.0003。按 `p (1 − 0.25 t)` 降序试探，保留至小数点后八位，同分沿用原次序。可选参数 `--ranker results/conference/data/orderer.json` 需要同时启用 `--neighbours` 和拍间检查。
+
+[验证集](../results/conference/data/training_orderer.json)按最近轴和网络顺序均有 100 项能找到方案。只试一次分别有 80、88 项找到，前两次有 90、96 项。总尝试次数从 235 降到 217，但按时方案从 22 降到 19。
+
+[独立带噪声闭环](../results/conference/data/ranking.json)重抽 240 项。任务种子 20280619，方法顺序种子 20280620。同一任务、步长两版随机先后执行。以两个步长都通过计，两种方法均为 201 项，另 39 项证据不足。117 项逐拍指令相同。按时结果逐对计，27 项都按时、13 项仅最近轴、9 项仅网络、191 项均未按时。细步长另有两项单独通过，不计为新增通过。
+
+| 5 ms 批次共同通过 201 对 | 首次找到 | 前两次找到 | 总起点数 | 不重复的形状推演 | 驱动中位 / s | 读数到建议中位 / s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 最近轴 | 158 | 187 | 269 | 339 | 52.52 | 1.904 |
+| 以成功和时间排序 | 179 | 194 | 233 | 274 | 54.32 | 2.044 |
+
+118 项换了起点，84 项换了最终动作。39 项更早撤力，44 项更晚，1 项换动作但用时相同。共同通过的 203 对细步长记录中，从读数到建议的中位数则由 2.149 s 降至 2.058 s。动作不同会改变推演长度，尝试数减少并不保证主机时间或动作时间缩短。最近轴仍是默认值。960 场中共 1,063,110 拍写入，有完整动作的 1,062,198 拍从原始观测重建，另由三个协议实现核对事件。
+
+```sh
+python -m scripts.conference.prior_training "$run/practice" --workers 8
+python -m scripts.conference.train_ranker "$run/practice/study.json" --output "$run/model"
+python -m scripts.conference.ranking "$run/frozen" --suite order --workers 8 \
+  --peer "$WEFTLARK_REPLAY" --peer "$WF_PIN/build/comparison/weftlark-replay" \
+  --peer "$WF_PIN/examples/python_peer.py"
+python -m scripts.conference.ranking_summary "$run/frozen" --output "$run/frozen-summary"
+python -m pytest -q tests/test_conference_ranking.py
+```
+
+新训练结果单独保存在 `$run/model`。闭环脚本读取仓库中的冻结权重。用其他权重另做试验时须记录其来源。
