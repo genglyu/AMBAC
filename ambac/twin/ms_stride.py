@@ -24,7 +24,7 @@ EFFORT = TORQUE_NM.copy()
 
 
 def vehicle(key, dt=0.0005):
-    m, _ = plant(key, Gait(), dt=dt)
+    m = plant(key, Gait(), dt=dt)[0] if isinstance(key, str) else key.plant(dt)
     m.actuator_ctrlrange[:] = np.column_stack([-EFFORT, EFFORT])
     return m
 
@@ -361,7 +361,7 @@ def euler_map(angle, vel):
     return E, D
 
 
-def regulator(p, ref, *, strength=1):
+def regulator(p, ref, *, strength=1, output=None):
     """Finite-horizon TVLQR on the free and single-support tangent systems."""
     kinematics = dynamics(p.key, True)
     h = ref["t"][1]
@@ -408,6 +408,9 @@ def regulator(p, ref, *, strength=1):
         K = np.linalg.solve(S + B.T @ H @ B, B.T @ H @ A)
         gain[i] = unit * K @ W
         H = Q + A.T @ H @ (A - B @ K)
+        if output is not None:
+            # A task-space output in the same Euler chart as the state cost.
+            H[:26, :26] += output[i].T @ output[i]
         H = (H + H.T) / 2
     return gain
 
@@ -464,7 +467,13 @@ def execute(m, ref, gain, dt, *, servo):
     def act(i, m, d, u):
         mj.mj_differentiatePos(m, delta[:26], 1, d.qpos, applied[i])
         delta[26:] = corrected[i] - d.qvel
-        return u + gain[gain_at[i]] @ delta
+        u = u + gain[gain_at[i]] @ delta
+        # Inverse dynamics specifies the total joint moment. For the shoulder
+        # support MuJoCo applies the spring load itself, so only command the
+        # remainder at the motor, before the actuator limit check.
+        if m.ntendon:
+            u -= d.qfrc_passive[6:]
+        return u
 
     z = forward(m, ref, t, servo=servo, disturb=act, adjust=phase)
     z["phase"] = extra

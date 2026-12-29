@@ -12,3 +12,6 @@ results/film/*.pdf -diff linguist-generated=true
 results/motion/*-plan.json -diff linguist-generated=true
 results/motion/rx78.json -diff linguist-generated=true
 results/motion/zaku.json -diff linguist-generated=true
+results/motion/armed/*-plan.json -diff linguist-generated=true
+results/motion/armed/*-rifle.json -diff linguist-generated=true
+results/motion/armed/*-launcher.json -diff linguist-generated=true

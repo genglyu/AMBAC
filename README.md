@@ -2,6 +2,12 @@
 
 ## 地球重力下的双足连续动作试验
 
+[持械四组同步对照](results/motion/armed/AMBAC-compare.mp4) · [逐机跟拍](results/motion/armed/AMBAC-armed.mp4) · [武器指向、肩托载荷与质心变化](results/motion/armed/README.md)
+
+高达携左前臂盾牌，扎古保留原装肩甲。两机分别持枪和肩扛火箭筒，使用同一条跑道。四组均有关闭指向反馈的独立复算。
+
+### 无装备基线
+
 [高达与扎古连续跟拍，27 秒](results/motion/AMBAC-motion.mp4) · [固定机位越障对照，5.2 秒](results/motion/AMBAC-hurdle.mp4) · [动作分解、载荷与复算](results/motion/README.md)
 
 两机以 10 m/s 跑入，单脚起跳越过 3 米高障碍，落地接步后加速到 16 m/s。试验采用高出力关节，关闭推进器。两段原速样片保存在本机，数据和拍摄脚本可单独复用。下方的原报告与长片尚未纳入这组新动作。

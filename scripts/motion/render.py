@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 DEST = ROOT / "results/motion"
 WORK = ROOT / ".local-study/motion"
 FRAMES_PER_SECOND = 60
+ARMED = [f"{k}-{w}" for k in ("rx78", "zaku") for w in ("rifle", "launcher")]
 
 
 class Source(http.server.SimpleHTTPRequestHandler):
@@ -101,7 +102,8 @@ def render(tab, key, args):
         "-movflags",
         "+faststart",
     ]
-    path = DEST / (key + ("-fixed" if args.fixed else "") + ".mp4")
+    folder = DEST / "armed" if key in ARMED else DEST
+    path = folder / (key + ("-fixed" if args.fixed else "") + ".mp4")
     start, end = (2.0, 7.2) if args.fixed else (0.0, duration)
     frames = round((end - start) * FRAMES_PER_SECOND)
     with subprocess.Popen([*cfg, path], stdin=subprocess.PIPE) as encoder:
@@ -157,6 +159,56 @@ def combine(fixed):
         subprocess.run(cmd, cwd=DEST, check=True)
 
 
+def contact_sheet():
+    """One synchronized HD montage and one lossless concatenation of the four HD takes."""
+    folder = DEST / "armed"
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y"]
+    inputs = [arg for key in ARMED for arg in ("-i", key + ".mp4")]
+    subprocess.run(
+        [
+            *cmd,
+            *inputs,
+            "-filter_complex",
+            "xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0,scale=1920:1080:flags=lanczos",
+            "-c:v",
+            "libx264",
+            "-threads",
+            "8",
+            "-crf",
+            "16",
+            "-preset",
+            "fast",
+            "-movflags",
+            "+faststart",
+            "AMBAC-compare.mp4",
+        ],
+        cwd=folder,
+        check=True,
+    )
+    manifest = WORK / "armed.txt"
+    manifest.write_text(
+        "".join(f"file '{os.path.relpath(folder / (key + '.mp4'), WORK)}'\n" for key in ARMED)
+    )
+    subprocess.run(
+        [
+            *cmd,
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            manifest,
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            "AMBAC-armed.mp4",
+        ],
+        cwd=folder,
+        check=True,
+    )
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("keys", nargs="*", default=["rx78", "zaku"])
@@ -164,8 +216,10 @@ def main():
     p.add_argument("--fixed", action="store_true")
     p.add_argument("--software", action="store_true")
     args = p.parse_args()
-    if not set(args.keys) <= {"rx78", "zaku"}:
-        p.error("Use rx78 or zaku")
+    if args.keys == ["armed"]:
+        args.keys = ARMED
+    if not set(args.keys) <= {"rx78", "zaku", *ARMED}:
+        p.error("Use rx78, zaku, armed, or a specific loadout")
     build()
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Source) as server, sync_playwright() as play:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -203,6 +257,8 @@ def main():
         server.shutdown()
     if not args.samples and args.keys == ["rx78", "zaku"]:
         combine(args.fixed)
+    if not args.samples and not args.fixed and args.keys == ARMED:
+        contact_sheet()
 
 
 if __name__ == "__main__":

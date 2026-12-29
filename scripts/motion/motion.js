@@ -339,16 +339,52 @@ function footfalls() {
     })
   }
 }
-let data, model, skin, root, key, fixed
+// Both anchor points are the MuJoCo spatial tendon endpoints.
+function makeBrace(group, b) {
+  const mesh = (geometry, color) => {
+    const m = new T.Mesh(
+      geometry,
+      new T.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.28 }),
+    )
+    m.castShadow = true
+    group.add(m)
+    return m
+  }
+  const barrel = mesh(new T.CylinderGeometry(0.27, 0.27, 1, 18), 0x323d49)
+  const rod = mesh(new T.CylinderGeometry(0.16, 0.16, 1, 18), 0xb4bfc7)
+  const cap = mesh(new T.SphereGeometry(0.41, 20, 16), 0x29353b)
+  return (tr) => {
+    const p = v(...b.pad).applyMatrix4(tr.get('upper_r'))
+    const q = v(...b.band).applyMatrix4(tr.get('fore_r'))
+    const delta = q.clone().sub(p)
+    const length = delta.length()
+    barrel.position.copy(p).lerp(q, 0.28)
+    rod.position.copy(p).lerp(q, 0.74)
+    barrel.scale.y = length * 0.56
+    rod.scale.y = length * 0.53
+    barrel.quaternion.setFromUnitVectors(v(0, 1, 0), delta.normalize())
+    rod.quaternion.copy(barrel.quaternion)
+    cap.position.copy(p)
+  }
+}
+let data, model, skin, root, key, fixed, item, brace
 async function start(name, locked) {
-  key = name
+  key = name.split('-')[0]
   fixed = locked
   const load = async (path) => (await fetch(path)).json()
-  ;[data, model] = await Promise.all([load('state/' + key + '.json'), load('survey/' + key + '.json')])
-  const raw = await (await fetch('assets/' + model.member)).arrayBuffer()
-  skin = await bind(key, model, { read: async () => raw })
+  const path = name === key ? key : 'armed/' + name
+  ;[data, model] = await Promise.all([load('state/' + path + '.json'), load('survey/' + key + '.json')])
+  const binary = async (meta) => (await fetch('assets/' + meta.member)).arrayBuffer()
+  const { equipment, shieldRig } = model.latest
+  item = data.mount ? { ...equipment.items[data.mount.item], ...data.mount } : null
+  skin = await bind(key, model, {
+    read: (k, gear) => binary(gear ? equipment : model),
+    hasGear: () => !!item,
+    readShield: item?.plate ? () => binary(shieldRig) : null,
+  })
   root = new T.Group()
   root.add(skin.group)
+  if (item?.brace) brace = makeBrace(root, item.brace)
   root.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true
@@ -376,7 +412,17 @@ function shot(t) {
   root.position.fromArray(q)
   root.quaternion.copy(quat(a)).slerp(quat(b), w)
   const tr = transforms(model, q.slice(7))
-  skin.rebind(tr, 0, handFrames(model, tr, 'mounted'))
+  if (brace) brace(tr)
+  const fore = tr.get('fore_l')
+  const plate = item?.plate
+    ? [
+        ...v(...item.plate)
+          .applyMatrix4(fore)
+          .toArray(),
+        ...new T.Quaternion().setFromRotationMatrix(fore).toArray(),
+      ]
+    : null
+  skin.rebind(tr, 0, handFrames(model, tr, 'mounted'), null, null, item, plate)
   const p = value(data.com),
     speed = value(data.v),
     loads = value(data.loads)
@@ -386,16 +432,18 @@ function shot(t) {
   const centre = 10 * t + (3 * (Math.max(0, t - 8.11) ** 2 - Math.max(0, t - 9.3) ** 2)) / 1.19 - 1.83
   const flight = smooth(2.2, 3.8, t) - smooth(5.25, 6.8, t),
     sprint = smooth(7.25, 10.5, t)
-  const angle =
-    key === 'rx78'
+  const angle = item
+    ? mix(0.84, 0.08, smooth(0, 3.55, t)) - 0.19 * smooth(4.8, 6.7, t) + 2.0 * smooth(6.85, 13.48, t)
+    : key === 'rx78'
       ? mix(0.74, 0.08, smooth(0.3, 3.4, t)) - 0.23 * smooth(4.8, 7, t) + 0.88 * smooth(7.2, 12.7, t)
       : mix(-0.54, 0.14, smooth(0, 3.9, t)) + 0.79 * smooth(7, 13, t)
   const target = v(centre + 2.1, 0, 7.6 + 1.94 * flight - 0.3 * sprint)
-  const radius = 33 + 5 * flight - 2 * sprint
+  const radius = (item ? 35 + 4 * sprint : 33) + 5 * flight - 2 * sprint
+  if (item) target.add(v(1.7, 0, 1.0 + 1.25 * sprint))
   cam.position.set(
     target.x + Math.sin(angle) * radius,
     target.y - Math.cos(angle) * radius,
-    5.4 + 3.8 * flight - 1.55 * sprint,
+    5.4 + 3.8 * flight - 1.55 * sprint + (item ? 11.2 * sprint : 0),
   )
   if (fixed) {
     cam.position.set(44, -49, 6)
@@ -409,9 +457,16 @@ function shot(t) {
   renderer.render(scene, cam)
   if (gl.isContextLost()) throw Error('WebGL context lost')
   ctx.drawImage(renderer.domElement, 0, 0)
-  labels(t, progress, speed[0], loads)
+  let error
+  if (item) {
+    const axis = new T.Vector3(...item.axis.map((row) => row[0]))
+      .transformDirection(tr.get('fore_r'))
+      .applyQuaternion(root.quaternion)
+    error = (Math.atan2(Math.hypot(axis.y, axis.z), axis.x) * 180) / Math.PI
+  }
+  labels(t, progress, speed[0], loads, error)
 }
-function labels(t, d, speed, f) {
+function labels(t, d, speed, f, error) {
   ctx.save()
   const white = '#f8fbff',
     mint = '#88f5de',
@@ -474,6 +529,16 @@ function labels(t, d, speed, f) {
     box(x + 37, H - 121, 9, 48, '#566874')
     const h = 48 * clamp(f[k] / 4)
     box(x + 37, H - 73 - h, 9, h, color)
+  }
+  if (item) {
+    const equip =
+      (item.item === 'launcher' ? '肩扛火箭筒' : key === 'rx78' ? '光束步枪' : '机枪') +
+      (item.plate ? ' ＋ 盾牌' : '')
+    box(55, 129, 476, 63, night)
+    text(equip, 85, 173, 30, white, 600)
+    box(W - 437, H - 142, 382, 90, night)
+    text('指向偏差', W - 409, H - 84, 30, mint)
+    number(error.toFixed(2) + '°', W - 80, H - 80, 41, white)
   }
   ctx.restore()
 }

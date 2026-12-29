@@ -1,0 +1,186 @@
+{
+  "passed": true,
+  "dt_ms": 0.25,
+  "duration_s": 13.48,
+  "travel_m": 164.54594275533918,
+  "mass_kg": 64499.99999999999,
+  "run": {
+    "avg_m_s": 9.988561749513472,
+    "mean_pitch_deg": 17.187419460910565,
+    "knee_range_deg": 84.86141721239649,
+    "shoulder_range_deg": 27.448121923070655,
+    "free_fraction": 0.390078125
+  },
+  "sprint": {
+    "avg_m_s": 15.986404951123276,
+    "mean_pitch_deg": 23.235864359968392,
+    "knee_range_deg": 91.14060683140639,
+    "shoulder_range_deg": 35.72427897038647,
+    "free_fraction": 0.39338235294117646
+  },
+  "hurdle": {
+    "lift_s": 3.68075,
+    "land_s": 5.5065,
+    "flight_s": 1.8257499999999998,
+    "distance_m": 18.456981641675824,
+    "launch_vz_m_s": 9.174148072439522,
+    "landing_vz_m_s": -8.732710136769207,
+    "touchdown_knee_deg": 51.91622199977944,
+    "catch_knee_deg": 81.9747892836311,
+    "catch_peak_BW": 7.818362635166157,
+    "catch_peak_20ms_BW": 7.682801105212673,
+    "rise_m": 4.286661036503121,
+    "apex_s": 4.61575,
+    "apex_m": 13.954106204981965,
+    "wall_gap_m": 0.2885258669735564,
+    "max_ballistic_v_error_m_s": 0.004331857435469476,
+    "phase_shift_ms": 3.3619407186096253
+  },
+  "peak_load_BW": 9.250379220282781,
+  "peak_load_20ms_BW": 8.79382253500522,
+  "peak_ground_overlap_mm": 11.979735292109817,
+  "min_margin_deg": 1.482379718615061,
+  "torque": {
+    "joint": "hip_out_l",
+    "t_s": 3.6,
+    "ratio": 0.7055139075148622
+  },
+  "rate": {
+    "joint": "knee_l",
+    "t_s": 3.7070000000000003,
+    "ratio": 0.6186136282533459
+  },
+  "positive_work_MJ": 94.10616324952446,
+  "impulse_error_m_s": 0.007252595997093051,
+  "self_contact": {
+    "samples": 53921,
+    "body": {},
+    "plume": {},
+    "passed": true
+  },
+  "stances": [
+    {
+      "foot": "L",
+      "support_BWs": 0.7426094753920571,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.011846464935806881
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.7912926779740593,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.020524115401392075
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.8082132402929371,
+      "other_BWs": 0.0009007794946007155,
+      "pad_diagonal_m": 0.017788309670334578
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.7725054489858167,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.019733204897137535
+    },
+    {
+      "foot": "L",
+      "support_BWs": 1.6075800578335777,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.025075469806247645
+    },
+    {
+      "foot": "R",
+      "support_BWs": 1.5390889568036086,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.04263739376876408
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.8026235165292614,
+      "other_BWs": 0.003218874146423313,
+      "pad_diagonal_m": 0.05829485954679623
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.7761884991814608,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 1.9205179174277942
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.9283138942899518,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.018292594238592648
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.5689863101686258,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.013848949160752872
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.6955555572453833,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.03483878212545948
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.6608239924497867,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.04590111729720783
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.6978800421724972,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.050979448160667296
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.662417011792366,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.05637751094389696
+    },
+    {
+      "foot": "L",
+      "support_BWs": 0.6961968264638019,
+      "other_BWs": 0.0,
+      "pad_diagonal_m": 0.053661316177148394
+    },
+    {
+      "foot": "R",
+      "support_BWs": 0.6358799389832651,
+      "other_BWs": 0.04651399723340962,
+      "pad_diagonal_m": 0.0696696357879409
+    }
+  ],
+  "equipment": {
+    "rms_deg": 0.6509533940895296,
+    "p95_deg": 1.536232499629017,
+    "peak_deg": 2.690401599622052,
+    "peak_s": 5.55025,
+    "mean_shift_m": [
+      0.20185467640822224,
+      0.15148225803057827,
+      0.25260215673175485
+    ],
+    "peak_shift_m": 0.4023494121376036,
+    "right_elbow_rom_deg": 2.1721559659724345,
+    "right_shoulder_pitch_rom_deg": 12.311590872994017,
+    "peak_right_motor_fraction": 0.11326041457920841,
+    "peak_right_shoulder_pitch_MNm": 1.5856458041089176,
+    "right_arm_positive_MJ": 0.4236480665419397,
+    "brace_kN": [
+      5.998182940408298,
+      7.758949537227218,
+      9.509108477323664
+    ]
+  },
+  "mesh": {
+    "samples": 2697,
+    "intersections": {},
+    "shoulder_min_m": 0.24891848840159655
+  }
+}

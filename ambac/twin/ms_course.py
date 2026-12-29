@@ -43,8 +43,9 @@ def prepare(key):
     return ref, gain
 
 
-def motion(key, z):
-    m = vehicle(key)
+def motion(key, z, *, m=None, path=None, mount=None):
+    if m is None:
+        m = vehicle(key)
     t = z["t"]
     dt = t[1]
     # An exposure-time average only for displaying contact and for dust.
@@ -56,7 +57,7 @@ def motion(key, z):
         return x[idx].round(n).tolist()
 
     dump(
-        OUT / (key + ".json"),
+        path or OUT / (key + ".json"),
         dict(
             key=key,
             t=take(t, 7),
@@ -66,6 +67,7 @@ def motion(key, z):
             soles=take(z["feet"]),
             loads=take(exposure / weight, 5),
             wall=WALL,
+            **({"mount": mount} if mount else {}),
         ),
     )
 

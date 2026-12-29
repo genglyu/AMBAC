@@ -402,7 +402,12 @@ export async function bind(k,data,source){
         const turn=axis?new T.Matrix4().makeRotationFromQuaternion(housing(b.swivel,axis)):rot([0,1,0],cant*Math.PI/180)
         local=mul(translate(b.pivot),turn,translate(b.pivot.map(v=>-v)))
       }else local=b.side?hands[b.side].matrix:pose.get(mounts?.[b.cap]||b.link)
-      if(b.wrist&&item)local=mul(local,translate(eq.wrist_m),rot([0,0,1],item.wrist_deg*Math.PI/180),translate(eq.wrist_m.map(v=>-v)))
+      if(b.wrist&&item){
+        const turn=item.wrist_rotation
+          ? dockTransform({rotation:item.wrist_rotation,translation_m:[0,0,0]})
+          : rot([0,0,1],item.wrist_deg*Math.PI/180)
+        local=mul(local,translate(eq.wrist_m),turn,translate(eq.wrist_m.map(v=>-v)))
+      }
       if(b.leftWrist&&drawing)local=mul(pose.get('palm_l'),translate(rig.rack.wrist_m.map(v=>-v)))
       const transform=mul(b.node.parent.matrixWorld.clone().invert(),intoWorld,local,b.rest)
       b.node.matrixAutoUpdate=false
