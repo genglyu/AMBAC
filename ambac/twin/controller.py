@@ -100,7 +100,6 @@ def _execute_tracking(req, route, supervision):
     """Run only the selected local reference. Both phases share a single grant."""
     report, candidate = route.report, route.candidate
     craft = req.craft
-    initial = craft.vehicle(req.supply)
     rig = craft.vehicle(req.supply, blocked=candidate.rig.blocked)
     program = replace(candidate, rig=rig)
     duration = report["chosen"]["time_s"]
@@ -116,8 +115,10 @@ def _execute_tracking(req, route, supervision):
         selected=report["chosen"],
     )
     with execution.run():
-        start = Snapshot.start(req, initial)
-        check = capture(craft, initial, start, intervals=route.intervals, execution=execution)
+        # Capture is unpowered at the valves and shares the selected port map.
+        # Changing the axis list mid-grant would invalidate the very first slice.
+        start = Snapshot.start(req, rig)
+        check = capture(craft, rig, start, intervals=route.intervals, execution=execution)
         measured, z = evaluate(req, check, program, execution=execution)
         series = join_series(req, check, z)
         if "contact" in report:

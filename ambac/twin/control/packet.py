@@ -1,6 +1,6 @@
 """One local, immutable command slot for all hinges and nozzles of a body.
 
-The wire exposes the end velocity of every driven hinge and supply limits.
+The wire exposes driven hinge speeds, valve forces and steerable directions.
 The slot and fingerprint select the exact high-rate program. Never reconstruct
 individual valve commands or RK4 references from rounded envelope values.
 """
@@ -79,6 +79,8 @@ def capability(rig, req):
         auxiliary=rig.aux.tolist(),
         bank_N=float(rig.bank),
         steering=[] if not rig.swivel else list(rig.swivel.names),
+        steering_rate_rad_s=[] if not rig.swivel else rig.swivel.rate.tolist(),
+        steering_limit_deg=[] if not rig.swivel else rig.swivel.half.tolist(),
     )
 
 
@@ -90,7 +92,7 @@ def axes(rig, req, ticks):
         axis("slice", "tick", 0, ticks, step=1),
         axis("peak_valve", "ppm", 0, MICRO + 10),
         axis("aux_bank", "ppm", 0, MICRO + 10),
-        axis("total", "cN", 0, max(1, int(np.ceil(100 * rig.caps.sum())) + 1)),
+        axis("total", "cN", 0, max(1, int(np.ceil(100 * rig.caps.sum() * 1.00001)))),
     ]
     result.extend(axis(f"program{i}", "word31", 0, WORD) for i in range(4))
     for i in np.flatnonzero(~rig.passive):
@@ -98,8 +100,28 @@ def axes(rig, req, ticks):
         # non-growth check is applied to measured steps in InnerLoop.
         limit = WORD // 2 if req.emergency else int(np.ceil(rig.speed[i] * MICRO * 1.00001))
         result.append(axis(rig.table[i].name, "urad_s", -limit, limit))
-    if len(result) > 32 or max(a["max_step"] for a in result) > WORD:
-        raise ControlError("Unsupported joint count or integer range")
+    # No placeholder command for a permanently disabled port. Its availability
+    # is still a measured input and the exact local slot must keep it at zero.
+    for i in np.flatnonzero(rig.usable):
+        limit = int(np.ceil(rig.caps[i] * 100 * 1.00001))
+        result.append(axis("valve." + rig.names[i], "cN", 0, limit))
+    if drive := rig.swivel:
+        start = drive.directions(drive.end)
+        for name, direction, rate in zip(drive.names, start, drive.rate, strict=True):
+            step = int(np.ceil(rate * req.control_ms / 1000 * MICRO)) + 1
+            for component, value in zip("xyz", direction, strict=True):
+                result.append(
+                    axis(
+                        f"gimbal.{name}.{component}",
+                        "ppm",
+                        -MICRO,
+                        MICRO,
+                        round(float(value) * MICRO),
+                        step,
+                    )
+                )
+    if any(max(a["max"], a["max_step"]) > WORD for a in result):
+        raise ControlError("Unsupported actuator integer range")
     return result
 
 
@@ -118,6 +140,16 @@ def proposal(motion, rig, measured, tick_s, seq, data, passive, disabled):
     bank = float(levels[rig.aux].sum()) / max(1.0, rig.bank)
     if max(peak, bank) > 1.00001:
         raise ControlError("Thrust limit")
+    directions = []
+    if drive := rig.swivel:
+        if motion.steering is None or not np.array_equal(motion.steering[0], drive.end):
+            raise ControlError("Steering program starts at a different direction")
+        delta = np.linalg.norm(motion.steering[1] - motion.steering[0], axis=1)
+        if np.any(delta > drive.rate * tick_s + 1e-9):
+            raise ControlError("Steering rate limit")
+        directions = (
+            np.rint(drive.directions(motion.steering[1]) * MICRO).astype(np.int32).ravel().tolist()
+        )
     if motion.q is None:
         terminal = measured + tick_s * motion.ddq
     else:
@@ -135,4 +167,6 @@ def proposal(motion, rig, measured, tick_s, seq, data, passive, disabled):
         round(float(levels.sum()) * 100),
         *words(data),
         *velocities(terminal, rig),
+        *np.rint(levels[rig.usable] * 100).astype(np.int64).tolist(),
+        *directions,
     ]

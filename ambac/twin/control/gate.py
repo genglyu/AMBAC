@@ -1,4 +1,4 @@
-"""Simulation-only Weftlark 0.1 / Scope 1 transport and audit log.
+"""Simulation-only Weftlark 0.2 / Scope 1 transport and audit log.
 
 The receiver is the unmodified native weftlark-replay process. The only
 source of time is the local integration clock, frozen during the exchange.
@@ -23,6 +23,7 @@ import numpy as np
 from .. import ROOT
 
 FRAMEWORK = ROOT.parent / "weftlark"
+PROTOCOL = "0.2"
 CLOCK = "mujoco.ns"
 RESOURCE = "ambac.body"
 CHANNELS = {
@@ -101,10 +102,15 @@ def receiver(program, run):
     if program.suffix == ".py":
         command[:0] = [sys.executable, "-B"]
     with _channel(command) as channel, channel.makefile("rb") as stream:
+        limit = 4096
 
         def exchange(packet):
+            nonlocal limit
+            if packet["event"]["op"] == "configure":
+                # Allow a full i32 vector plus whitespace and the scoped reply.
+                limit = max(limit, 4096 + 16 * len(packet["event"].get("axes", ())))
             channel.sendall(encode(packet) + b"\n")
-            line = stream.readline(65536)
+            line = stream.readline(limit)
             if not line.endswith(b"\n"):
                 raise ControlError("Missing or incomplete Weftlark reply")
             return json.loads(line)
@@ -231,7 +237,7 @@ class Gate:
 
     def send(self, op, *, data=None, **fields):
         source, role = CHANNELS[op]
-        e = dict(v="0.1", op=op, resource=RESOURCE, **fields)
+        e = dict(v=PROTOCOL, op=op, resource=RESOURCE, **fields)
         if role:
             e.update(at_ns=str(self.now), by=role)
         if op not in {"configure", "tick", "veto", "context", "reconnect"}:
@@ -267,6 +273,8 @@ class Gate:
                     raise ControlError(f"{op}: write after rejection")
                 self.state = state
                 self.uncertain = False
+                if state["code"] == "unsupported_version":
+                    raise ControlError(f"{op}: unsupported_version, expected Weftlark {PROTOCOL}")
                 raise ControlError(f"{op}: {state['code']}")
             if (state["write"] is not None) != (op == "commit"):
                 raise ControlError(f"{op}: unexpected write status")

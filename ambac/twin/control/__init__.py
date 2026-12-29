@@ -1,1 +1,1 @@
-"""Weftlark integration for the state-based AMBAC flight controller."""
+"""Weftlark delegation, local skills and measured outcomes for AMBAC simulations."""

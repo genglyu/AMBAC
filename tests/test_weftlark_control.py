@@ -15,6 +15,7 @@ from ambac.twin import ROOT
 from ambac.twin.control import gate
 from ambac.twin.control.packet import Motion, words
 from ambac.twin.control.platform import Supervision
+from ambac.twin.control.sensing import Inputs
 from ambac.twin.controller import NoSolution, plan, solve
 from ambac.twin.feedback_flight import InnerLoop, predict, rollout
 
@@ -98,24 +99,127 @@ def test_slew_only_grants_hinges():
     job = json.loads((ROOT / "results/twin/profiles/ms/examples/slew.json").read_text())
     s = solve(job)
     j = s.execution
-    assert events(j, "delegate")[0]["packet"]["event"]["upper"][1:4] == [0, 0, 0]
+    config = events(j, "configure")[0]["packet"]["event"]
+    upper = events(j, "delegate")[0]["packet"]["event"]["upper"]
+    assert config["v"] == "0.2" and config["profile"] == "ambac.body.v2"
+    assert len(config["inputs"]) == 85 and len(config["axes"]) == 51
+    assert upper[1:4] == [0, 0, 0]
+    assert not any(upper[i] for i, a in enumerate(config["axes"]) if a["name"].startswith("valve."))
     assert j.summary["writes"] == 32 and j.summary["outcome"] == "success"
     assert not s.trajectory["u"].any()
     assert s.trajectory["tau"].any()
     assert all(not any(p["data"]["levels_N"]) for p in events(j, "propose"))
+    # A compromised proposal cannot enable a single valve even if all
+    # aggregate thrust fields are zero.
+    with gate.receiver(gate.runtime(), j.manifest["run"]) as ask:
+        for row in j.events[:4]:
+            assert ask(row["packet"])["result"]["ok"]
+        p = j.events[4]["packet"]
+        values = p["event"]["values"].copy()
+        values[-1] = 1
+        rejected = ask(dict(p, event=dict(p["event"], values=values)))["result"]
+        assert rejected["code"] == "out_of_scope" and rejected["write"] is None
 
 
 def test_feedback_ignores_disabled_valves_and_respects_cruise():
     r = rollout(DRIFT, disable={0.08: ["rcs_aux_10"]})
     j = r.execution
     k = r.report["port_names"].index("rcs_aux_10")
+    config = j.events[0]["packet"]["event"]
+    names = [field["name"] for field in config["inputs"]]
     for row in events(j, "observe"):
         late = int(row["packet"]["event"]["sampled_ns"]) >= 80_000_000
         assert ("rcs_aux_10" in row["data"]["disabled"]) == late
+        values = dict(zip(names, row["packet"]["event"]["values"], strict=True))
+        assert values["enabled.rcs_aux_10"] == int(not late)
+        for axis, speed in zip("xyz", row["data"]["velocity_m_s"], strict=True):
+            assert values["velocity." + axis] == round(1e6 * speed)
     assert not r.series["u"][8:, k].any()
     assert r.report["next_state"]["ports"]["rcs_aux_10"] == 0
     assert j.summary["assessment"]["metrics"]["hold_speed_m_s"] < 1e-5
     assert np.linalg.norm(r.series["velocity"][-1]) > 0.05
+
+
+def test_braking_prefix_shares_port_map_with_restricted_powered_stroke():
+    state = dict(vehicle="ball", joints={"pitch_l": dict(rate_deg_s=1.0)})
+    solution = solve(dict(JET, state=state))
+    j = solution.execution
+    selected = solution.report["chosen"]
+    assert selected["blocked"] and selected["capture_s"] > 0
+    config = events(j, "configure")[0]["packet"]["event"]
+    names = [a["name"] for a in config["axes"]]
+    assert not any("valve." + k in names for k in selected["blocked"])
+    proposals = events(j, "propose")
+    prefix = round(selected["capture_s"] / 0.04)
+    assert all(len(p["packet"]["event"]["values"]) == len(names) for p in proposals)
+    assert all(not any(p["data"]["levels_N"]) for p in proposals[:prefix])
+    assert any(any(p["data"]["levels_N"]) for p in proposals[prefix:])
+    assert j.summary["outcome"] == "success"
+
+
+def test_independent_input_and_output_dimensions(jet):
+    j = jet.execution
+    configure, delegate, tick, observe, proposal = [row["packet"] for row in j.events[:5]]
+    config = configure["event"]
+    assert len(config["inputs"]) != len(config["axes"]) > 32
+    assert len(config["inputs"]) == len(observe["event"]["values"])
+    assert len(config["axes"]) == len(proposal["event"]["values"])
+    ports = j.manifest["capability"]["port_names"]
+    for row in events(j, "propose"):
+        for axis, value in zip(config["axes"], row["packet"]["event"]["values"], strict=True):
+            if axis["name"].startswith("valve."):
+                k = ports.index(axis["name"].removeprefix("valve."))
+                assert value == round(100 * row["data"]["levels_N"][k])
+    with gate.receiver(gate.runtime(), j.manifest["run"]) as ask:
+        for packet in (configure, delegate, tick):
+            assert ask(packet)["result"]["ok"]
+        short = dict(observe["event"], values=proposal["event"]["values"])
+        assert ask(dict(observe, event=short))["result"]["code"] == "input_count"
+        assert ask(observe)["result"]["ok"]
+        long = dict(proposal["event"], values=observe["event"]["values"])
+        assert ask(dict(proposal, event=long))["result"]["code"] == "axis_count"
+
+
+def test_no_downgrade_or_retry_after_protocol_mismatch(monkeypatch):
+    monkeypatch.setattr(gate, "PROTOCOL", "0.1")
+    with pytest.raises(gate.ControlError, match="unsupported_version") as denied:
+        rollout(SPIN)
+    j = denied.value.execution
+    assert len(j.events) == 1 and j.summary["writes"] == 0
+
+
+def test_sensor_overflow_is_not_a_clipped_measurement():
+    layout = Inputs.ground(["knee"])
+    frame = np.zeros(len(layout.channels))
+    frame[0] = 3.0
+    with pytest.raises(gate.ControlError, match="range"):
+        layout.read(frame)
+    with pytest.raises(gate.ControlError, match="profile"):
+        layout.read(frame[:-1])
+
+
+def test_swivels_are_bound_to_granted_endpoint_and_next_observation():
+    job = dict(
+        state=dict(vehicle="rx78_ms_grille_roll", omega_body_deg_s=[0.1, 0.0, 0.0]),
+        options=dict(self_contact="allow"),
+    )
+    policy = Supervision(barrier=lambda seq: "veto" if seq == 3 else None)
+    with pytest.raises(gate.ControlError, match="vetoed") as stopped:
+        rollout(job, supervision=policy)
+    j = stopped.value.execution
+    assert j.summary["writes"] == 2
+    config = j.events[0]["packet"]["event"]
+    for write, obs in zip(events(j, "commit"), events(j, "observe")[1:], strict=True):
+        actual = write["reply"]["result"]["write"]["values"]
+        targets = [
+            v for a, v in zip(config["axes"], actual, strict=True) if a["name"].startswith("gimbal.")
+        ]
+        sensed = [
+            v
+            for a, v in zip(config["inputs"], obs["packet"]["event"]["values"], strict=True)
+            if a["name"].startswith("direction.")
+        ]
+        assert len(sensed) == 6 and sensed == targets
 
 
 @pytest.mark.parametrize(

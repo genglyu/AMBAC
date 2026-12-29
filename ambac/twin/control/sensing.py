@@ -1,11 +1,61 @@
-"""Measurements visible to a flight skill. No plant or simulator write handle."""
+"""Body measurements and their independent Weftlark 0.2 input channels."""
 
 from dataclasses import dataclass
 
 import numpy as np
 
 from .gate import ControlError
-from .packet import frozen
+from .packet import MICRO, WORD, frozen
+
+
+class Inputs:
+    """An ordered channel map. Quantization never feeds numerical control."""
+
+    def __init__(self, names, *extra):
+        groups = (
+            ("attitude", "wxyz", "ppb", 1_000_000_000),
+            ("omega", "xyz", "urad_s", MICRO),
+            ("com", "xyz", "mm", 1000),
+            ("velocity", "xyz", "um_s", MICRO),
+            ("position", names, "urad", MICRO),
+            ("rate", names, "urad_s", MICRO),
+            *extra,
+        )
+        self.channels = []
+        scales = []
+        for prefix, keys, unit, scale in groups:
+            for key in keys:
+                self.channels.append(dict(name=f"{prefix}.{key}", unit=unit))
+                scales.append(scale)
+        self.scales = np.array(scales, dtype=float)
+
+    @classmethod
+    def flight(cls, capability):
+        steering = [f"{name}.{axis}" for name in capability["steering"] for axis in "xyz"]
+        return cls(
+            capability["joint_names"],
+            ("contact", ["recent_pairs"], "count", 1),
+            ("enabled", capability["port_names"], "bool", 1),
+            ("direction", steering, "ppm", MICRO),
+        )
+
+    @classmethod
+    def ground(cls, names):
+        return cls(
+            names,
+            ("base", "xyz", "mm", 1000),
+            ("base_velocity", "xyz", "um_s", MICRO),
+            ("contact", ["current"], "count", 1),
+        )
+
+    def read(self, *parts):
+        raw = np.concatenate(parts)
+        if raw.shape != self.scales.shape:
+            raise ControlError("Measurement does not match the input profile")
+        values = np.rint(raw * self.scales)
+        if not (values.min() >= -WORD - 1 and values.max() <= WORD):
+            raise ControlError("Measurement exceeds declared integer range")
+        return values.astype(np.int32).tolist()
 
 
 @dataclass(frozen=True)

@@ -11,9 +11,9 @@ import numpy as np
 from ..common import ISP
 from ..flight import HOLD
 from .evidence import CRITERION, assess
-from .gate import CLOCK, ControlError, Gate, digest, encode, series_digest
-from .packet import Motion, axes, capability, proposal, velocities
-from .sensing import Observation
+from .gate import CLOCK, PROTOCOL, ControlError, Gate, digest, encode, series_digest
+from .packet import Motion, axes, capability, proposal
+from .sensing import Inputs, Observation
 
 NS = 1_000_000_000
 
@@ -46,6 +46,7 @@ class Session:
         tick_ns,
         ticks,
         profile,
+        inputs,
         model_sha256,
         capability,
         supervision,
@@ -67,10 +68,11 @@ class Session:
         self.ticks = ticks
         self.deadline = max(ticks, 1) * tick_ns + 1
         self.axes = profile
+        self.inputs = inputs
         self.upper = [a["max"] for a in profile]
         self.gate = Gate(
             dict(
-                protocol="0.1",
+                protocol=PROTOCOL,
                 task=task,
                 engine="MuJoCo",
                 engine_version=mj.__version__,
@@ -126,6 +128,7 @@ class Session:
             clock=CLOCK,
             tick_ns=str(self.tick_ns),
             ttl_ns=str(2 * self.tick_ns),
+            inputs=self.inputs.channels,
             axes=profile,
         )
         self.gate.send(
@@ -141,7 +144,7 @@ class Session:
         state = self.gate.state or {}
         self.journal.summary = dict(
             **self.gate.scope,
-            protocol="0.1",
+            protocol=PROTOCOL,
             skill=self.identity["skill"],
             task=self.task,
             generation=state.get("generation"),
@@ -292,7 +295,7 @@ class Execution(Session):
         body = capability(rig, req)
         xml = hashlib.sha256(req.craft.plant.xml.encode()).hexdigest()
         identity = dict(
-            profile="ambac.body.v1",
+            profile="ambac.body.v2",
             skill=skill,
             revision="1",
             mode="joint.valve.slice",
@@ -307,30 +310,49 @@ class Execution(Session):
             tick_ns=tick_ns,
             ticks=ticks,
             profile=axes(rig, req, max(1, ticks)),
+            inputs=Inputs.flight(body),
             model_sha256=xml,
             capability=body,
             supervision=supervision,
             experiment=experiment,
-            sensor="ideal.body.v1",
+            sensor="ideal.body.v2",
             verifier="ideal.coast.v1",
             isp_s=ISP,
         )
         if self.passive:
             self.upper[1:4] = [0, 0, 0]
+            for i, axis in enumerate(self.axes):
+                if axis["name"].startswith("valve."):
+                    self.upper[i] = 0
         if not ticks:
             self.upper[0] = 0
-        self.registers = [0] * 8
         self.measurement = None
 
     def observe(self, d, *, disabled=(), touches=(), feedback=False):
         if not self.available(feedback=feedback):
             return None
         frame = self.measurement = Observation.read(d, disabled=disabled, touches=touches)
-        self.record_sample(
-            self.registers + velocities(frame.dq, self.rig),
-            frame.export(self.gate.now / NS, self.req.cruise),
-            clear=frame.clear(self.req, self.rig),
+        data = frame.export(self.gate.now / NS, self.req.cruise)
+        available = [
+            int(ok and name not in frame.disabled)
+            for name, ok in zip(self.rig.names, self.rig.usable, strict=True)
+        ]
+        directions = []
+        if drive := self.rig.swivel:
+            directions = drive.directions(drive.end).ravel().tolist()
+            data["steering_directions"] = directions
+        values = self.inputs.read(
+            frame.attitude,
+            frame.omega,
+            data["com_m"],
+            data["velocity_m_s"],
+            frame.q,
+            frame.dq,
+            [len(frame.touches)],
+            available,
+            directions,
         )
+        self.record_sample(values, data, clear=frame.clear(self.req, self.rig))
         return frame
 
     def dispatch(self, rig, motion: Motion, *, passive=False):
@@ -350,7 +372,6 @@ class Execution(Session):
         )
         self.measurement = None
         self.commit(values, data)
-        self.registers = values[:8]
         return motion
 
     def verify(self, z, metrics, *, capture_step_s=0.0):

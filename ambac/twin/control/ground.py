@@ -13,13 +13,14 @@ from .evidence import Findings
 from .gate import ControlError, Journal, digest, series_digest
 from .packet import WORD, frozen, words
 from .platform import NS, Session
+from .sensing import Inputs
 
 
 def axes(names, caps):
     # The full command, in N m, stays in the local slot. dNm fits even for
     # the high-torque experimental hip and knee actuators.
     limits = np.ceil(caps * 10).astype(np.int64)
-    if len(names) != len(limits) or len(names) > 28 or np.any(limits <= 0) or 2 * max(limits) > WORD:
+    if len(names) != len(limits) or np.any(limits <= 0) or 2 * max(limits) > WORD:
         raise ControlError("Unsupported ground actuator limits")
     channels = [
         dict(name=f"program{i}", unit="word31", min=0, max=WORD, initial=0, max_step=WORD)
@@ -147,7 +148,7 @@ class CourseExecution(Session):
         )
         binary = hashlib.sha256(self.binary).hexdigest()
         binding = dict(
-            profile="ambac.ground.v1",
+            profile="ambac.ground.v2",
             skill="stride",
             revision="1",
             mode="joint.torque",
@@ -162,14 +163,14 @@ class CourseExecution(Session):
             tick_ns=tick_ns,
             ticks=ticks,
             profile=axes(names, self.caps),
+            inputs=Inputs.ground(names),
             model_sha256=binary,
             capability=spec,
             supervision=supervision,
             experiment=dict(contact_sample_at_end=True),
-            sensor="ideal.ground.v1",
+            sensor="ideal.ground.v2",
             verifier="ideal.course.v1",
         )
-        self.previous = [0] * 4
         self.end_state = None
 
     def observe(self, m, d):
@@ -184,12 +185,23 @@ class CourseExecution(Session):
             and np.all(abs(d.qvel[6:]) < RATE)
         )
         self.record_sample(
-            self.previous + torque_values(d.ctrl),
+            self.inputs.read(
+                d.qpos[3:7],
+                d.qvel[3:6],
+                d.subtree_com[1],
+                d.subtree_linvel[1],
+                d.qpos[7:],
+                d.qvel[6:],
+                d.qpos[:3],
+                d.qvel[:3],
+                [d.ncon],
+            ),
             dict(
                 qpos=d.qpos.tolist(),
                 qvel=d.qvel.tolist(),
                 com_m=d.subtree_com[1].tolist(),
                 velocity_m_s=d.subtree_linvel[1].tolist(),
+                contacts=d.ncon,
             ),
             clear=clear,
         )
@@ -201,7 +213,6 @@ class CourseExecution(Session):
         data = dict(tau_Nm=torque.tolist())
         key = words(data)
         self.commit(key + torque_values(torque), data)
-        self.previous = key
         return torque
 
     def complete(self, d):

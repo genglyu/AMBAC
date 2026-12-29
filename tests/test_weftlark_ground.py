@@ -58,6 +58,15 @@ def test_unauthorized_second_torque_never_steps_the_plant(monkeypatch, tmp_path)
     assert j.summary["cause"] == "vetoed" and j.summary["outcome"] == "unknown"
     assert j.summary["writes"] == j.summary["acknowledgements"] == len(stepped) == 1
     rows = list(j.events)
+    config = rows[0]["packet"]["event"]
+    assert config["profile"] == "ambac.ground.v2" and len(config["axes"]) == 24
+    assert len(config["inputs"]) == 60
+    sample = next(row for row in rows if row["packet"]["event"]["op"] == "observe")
+    values = dict(
+        zip((a["name"] for a in config["inputs"]), sample["packet"]["event"]["values"], strict=True)
+    )
+    assert values["base.z"] == round(ref["q"][0, 2] * 1000)
+    assert values["attitude.w"] == round(ref["q"][0, 3] * 1e9)
     assert rows[-1]["packet"]["event"]["op"] == "veto"
     command = next(row for row in rows if row["packet"]["event"]["op"] == "propose")
     assert command["packet"]["event"]["values"] == words(command["data"]) + torque_values(stepped[0])
