@@ -8,6 +8,8 @@
 
 对[起初静止的物体](examples/weftlark/rest.scene.json)，先观察两拍再决定后续试探方向。推拉时用机体和物体的光学轨迹继续校正质量与接触力。[复算和对照](docs/adaptive.md#推拉过程中继续辨识)包括横向运动、观测噪声、初始估计偏差和试探的额外机械功。
 
+[决策计时](docs/adaptive.md#求助后的决策耗时)在两轮各 160 对试验中复核了策略和逐拍指令。加速后中位数约 29 ms，每轮仍有 31 次超过 40 ms。仿真时钟在解算期间暂停。
+
 [自定义航线与本地试飞](docs/weftlark.md#自定义航线)支持一次转姿、连续停稳、飞行中喷口转向以及转移后调姿。七组对照保留原航线判据，逐拍检查所选方案，所有滑行窗口分别验收。
 
 [执行流程、接收器配置和验证记录](docs/weftlark.md) · [状态控制入口](ambac/twin/controller.py) · [铁球消旋消漂输入](examples/weftlark/ball_recovery.json)

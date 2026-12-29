@@ -69,7 +69,16 @@ def test_ask_reobserve_final_write_and_coast(rigid, tmp_path):
     advised = int(events(rigid, "advise")[0]["at_ns"])
     resume = events(rigid, "resume")[0]
     sensor = events(rigid, "observe")[resume["sample"] - 1]
-    assert advised == 240_000_000 and int(sensor["sampled_ns"]) == 280_000_000
+    mid, half = int(sensor["sampled_ns"]), int(sensor["error_ns"])
+    assert advised == 240_000_000
+    assert advised < mid - half == 245_000_000
+    assert mid + half == int(sensor["at_ns"]) == 280_000_000
+    for observation, feedback in zip(
+        events(rigid, "observe")[resume["sample"] - 1 :], rigid.feedback[:-1], strict=True
+    ):
+        stamp, error = int(observation["sampled_ns"]), int(observation["error_ns"])
+        assert stamp - error == round(feedback["frames"][0]["time_s"] * 1e9)
+        assert stamp + error == round(feedback["frames"][-1]["time_s"] * 1e9)
     assert not rigid.series["tau"][48:56].any()
     assert not rigid.series["tau"][-401:].any()
     assert s["assessment"]["metrics"]["coast_samples"] == 401

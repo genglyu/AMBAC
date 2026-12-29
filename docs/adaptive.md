@@ -176,3 +176,38 @@ do
     --peer "$wf/build/comparison/weftlark-replay" --peer "$wf/examples/python_peer.py"
 done
 ```
+
+## 求助后的决策耗时
+
+同一机体重复练习时，只缓存标称构型及其可选分支的编译模板。缓存最多保存 32 项。每次复制出独立的机体标定、模型和积分状态，实际缺损、观测、推定质量、力矩和许可均由当场产生。局部控制改用 MuJoCo 的四元数运算，在一个线性方程组内求出基座加速度映射和偏置。无喷流时仍检查每帧机体碰撞。原有的候选、冲量、力矩、滑行、持续传力和全网格复核都保留。
+
+恢复控制所用的八帧光学观测按真实区间写入协议。0.24 s 收到建议，0.245 至 0.280 s 的观测共同支持第一次恢复。采样时刻记录为中点 0.2625 s，误差半宽 0.0175 s。完整区间都晚于建议。后续每次反馈同样覆盖首帧到末帧。
+
+[交替计时脚本](../scripts/study/adaptive_timing.py)让两个进程分别装载旧实现 `3de1a1d` 和加速版。各自先用相同的 30 场练习生成版本匹配的记忆。随机排列 80 个留出条件，每个条件前后版本相邻执行，两轮交换顺序，共 160 对。顺序种子 20270418，场景种子 20261230，Python 3.14.4，OpenBLAS 和 OpenMP 各 1 线程。两种实现都完成 160 场，各推演 240 条。每一对选择同一策略，最大关节力矩指令差 4.32 × 10⁻⁸ N·m。小于这个误差量级的差异也计入统计。
+
+| 从求助后至送达建议 | 中位数 | 第 95 百分位 | 最大 | 超过 40 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 原实现 | 38.27 ms | 55.52 ms | 57.30 ms | 72/160 |
+| 加速版 | 28.69 ms | 44.37 ms | 46.05 ms | 31/160 |
+
+135 对的加速版耗时更短。中位数降幅约 25%。本次主机负载在变化，其他试验的绝对时间不能直接拼入本表。试探过程、无驱动等待新证据和执行时间另计。主机解算期间仿真时钟暂停，没有检验边执行边等待建议、设备端的实时性或失去时限后的运动能力。
+
+在 `.local-study/weftlark/`，`decision-2/` 保存上述配对。`adapt-rapid-20261230/`、五批 `rapid-validated-*/` 和两批 `contact-rapid-*/` 是另做的 350、1,560、1,152 场复验。与 `3de1a1d` 对应批次逐场核对，3,062 场的选择、推演数、类别判断、写入数、任务结论和拒绝原因均一致。包含沿用原动力学的 38 次失败和固定试探的 3 次未知。三个接收器逐场回放一致，Learning 1 的 80 对离线选择检查通过，未更改默认策略。
+
+按上文配对命令先生成本版本的 `"$out/paired"`，再执行下列步骤。旧版用同一批工况单独产生记忆。明确指定接收器可避免在导出目录下误选其他安装。计时入口不设置 `PYTHONPATH`，两个进程各自检查装载路径。
+
+```sh
+export WEFTLARK_REPLAY="$(realpath ../weftlark/target/release/weftlark-replay)"
+py="$(command -v python)"
+out="$(realpath "$out")"
+mkdir "$out/pre"
+git archive 3de1a1d ambac scripts/study pyproject.toml | tar -x -C "$out/pre"
+ln -s "$PWD/assets" "$PWD/results" "$PWD/examples" "$out/pre/"
+(cd "$out/pre" && PYTHONPATH="$PWD" "$py" scripts/study/adaptive_control.py \
+  "$out/old" --practices 6 --held 16 --seed 20261230 --refine)
+env -u PYTHONPATH "$py" scripts/study/adaptive_timing.py "$out/timing" \
+  --before "$out/pre" "$out/old" --after "$PWD" "$out/paired" \
+  --seed 20270418 --repeats 2
+```
+
+再次用上述导出路径和已经生成的两份冻结记忆重复计时，保存在 `timing.b30dB4J8/timing/`。另 160 对里有 137 对耗时下降，中位数从 38.38 降至 28.82 ms，超过 40 ms 的次数从 74 降至 31。两轮共享工况。另在本机同级织翎仓 `866749c`、协议 `d5822fd` 下取消接收器路径覆盖，AMBAC 的 164 项织翎专项测试通过。

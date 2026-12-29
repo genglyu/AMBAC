@@ -14,9 +14,9 @@ from scipy.integrate import cumulative_trapezoid
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-from ...condition import assemble, limb_roots
+from ...condition import limb_roots
 from ..gate import ControlError
-from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, Sample, tool
+from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, Sample, calibrated, tool
 from .sensors import estimate_state
 
 NPROBE = 6
@@ -467,7 +467,7 @@ def identify(
         or np.any(np.diff([f.t for f in frames]) <= 0)
     ):
         raise InsufficientEvidence("Invalid calibration interval")
-    nominal = Body(assemble(vehicle))
+    nominal = calibrated(vehicle)
     if len(frames) != NPROBE * round(PERIOD / STEP) + 1 or not np.allclose(
         np.diff([f.t for f in frames]), STEP, rtol=0, atol=1e-9
     ):
@@ -531,7 +531,7 @@ def identify(
 
     def branches(missing, part=None):
         if missing not in models:
-            models[missing] = Body(assemble(vehicle, limbs={k: "missing" for k in missing}))
+            models[missing] = calibrated(vehicle, missing)
         bare = models[missing]
         craft = bare.craft
         bare.d.qpos[3:7] = [1.0, 0.0, 0.0, 0.0]

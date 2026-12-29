@@ -58,6 +58,8 @@ class Feedback:
         self.choice = choice
         self.origin = attitude(state)
         self.turn = (self.origin.inv() * goal).as_rotvec()
+        self.start_wxyz = self.origin.as_quat(scalar_first=True)
+        self.base_rhs = np.empty((6, 1 + body.n))
         self.force = force
         if force is not None:
             if not body.fixture.contact:
@@ -137,17 +139,21 @@ class Feedback:
     def action(self, i, state):
         phase, speed = self.phase(i)
         _, following = self.phase(i + 1)
-        ref = self.origin * Rotation.from_rotvec(phase * self.turn)
-        error = attitude(state).inv() * ref
-        angular = (
-            error.apply(((following - speed) / PERIOD + 18 * speed) * self.turn)
-            + 100 * error.as_rotvec()
-            - 18 * state.v[3:6]
-        )
+        ref = self.start_wxyz.copy()
+        inv, error = np.empty(4), np.empty(4)
+        mj.mju_quatIntegrate(ref, self.turn, phase)
+        mj.mju_negQuat(inv, state.q[3:7])
+        mj.mju_mulQuat(error, inv, ref)
+        axis, residual = np.empty(3), np.empty(3)
+        mj.mju_rotVecQuat(axis, self.turn, error)
+        mj.mju_quat2Vel(residual, error, 1.0)
+        angular = ((following - speed) / PERIOD + 18 * speed) * axis + 100 * residual - 18 * state.v[3:6]
         body = self.body
         M, f = body.dynamics(state)
-        K = -np.linalg.solve(M[:6, :6], M[:6, 6:])
-        b = np.linalg.solve(M[:6, :6], f[:6])
+        self.base_rhs[:, :-1] = -M[:6, 6:]
+        self.base_rhs[:, -1] = f[:6]
+        base = np.linalg.solve(M[:6, :6], self.base_rhs)
+        K, b = base[:, :-1], base[:, -1]
         H = M[6:, 6:] + M[6:, :6] @ K
         A = K[3:]
         rhs = angular - b[3:]

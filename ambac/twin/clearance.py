@@ -211,6 +211,8 @@ def audit(
                 collisions[f"{l}/{k}"] = int(i)
                 break
     plume = {}
+    if not enabled.any():
+        return dict(samples=len(q), body=collisions, plume=plume, passed=not collisions)
     axes = frames([p.axis for p in ports])
     slope = np.tan(np.deg2rad(degrees))
     radii = [getattr(p, "radius_m", None) or RADII[p.group] for p in ports]

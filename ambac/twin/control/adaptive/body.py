@@ -1,7 +1,8 @@
 """Analytical payload fixtures, separate motor observations and MuJoCo plants."""
 
-from copy import copy
+from copy import copy, deepcopy
 from dataclasses import dataclass
+from functools import lru_cache
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -135,6 +136,9 @@ class Body:
         b.d = mj.MjData(b.m)
         b.M = np.empty_like(self.M)
         b.low, b.high = b.m.jnt_range[1 : 1 + b.n].T
+        b.effort = self.effort.copy()
+        b.speed = self.speed.copy()
+        b.names = self.names.copy()
         b.stride = round(PERIOD / step)
         if b.stride < 1 or abs(b.stride * step - PERIOD) > 1e-12:
             raise ValueError("Unaligned prediction step")
@@ -182,6 +186,21 @@ class Body:
         a, b, c = p
         h = d.subtree_angmom[0] + np.array([y * c - z * b, z * a - x * c, x * b - y * a])
         return np.r_[p, h]
+
+
+@lru_cache(maxsize=32)
+def _calibration(vehicle, missing):
+    """Only compile fixed catalogue branches, without observations or fitted masses."""
+    return Body(assemble(vehicle, limbs={name: "missing" for name in missing}))
+
+
+def calibrated(vehicle, missing=()):
+    template = _calibration(vehicle, tuple(missing))
+    model = template.replica(step=STEP)
+    model.craft = deepcopy(template.craft)
+    model.d.qpos[7:] = model.craft.q
+    model.forward()
+    return model
 
 
 def scene_body(vehicle, attitude, scene, *, step=STEP):

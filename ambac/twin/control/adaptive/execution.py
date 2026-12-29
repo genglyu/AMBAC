@@ -10,7 +10,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ...build import write
-from ...condition import assemble, checked, number
+from ...condition import checked, number
 from ..gate import ControlError, Journal, digest, encode, series_digest
 from ..model import rotation, vector
 from ..packet import frozen, torque_axes, torque_values, words
@@ -18,7 +18,7 @@ from ..records import fingerprint, preflight, sources
 from ..sensing import Inputs
 from ..session import NS, Session
 from .audit import MIN_FORCE, Trace, evaluate
-from .body import PERIOD, STEP, Body, Sample, scene_body
+from .body import PERIOD, STEP, Sample, calibrated, scene_body
 from .experience import prior, read, recommend, signature
 from .identify import NPROBE, InsufficientEvidence, excite_contact, identify, probes
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
@@ -133,7 +133,7 @@ class AdaptiveSession(Session):
         self.lock = preflight(self, self.behavior, self.environment)
         super().delegate()
 
-    def observe(self, picture, imu, *, clear=True):
+    def observe(self, picture, imu, *, clear=True, since_ns=None):
         self.boundary(picture.t)
         if not self.available():
             raise ControlError("A fresh optical measurement is required")
@@ -155,7 +155,10 @@ class AdaptiveSession(Session):
             zero if picture.target is None else picture.target,
         )
         self.record_sample(
-            values, picture.export() | dict(acceleration_m_s2=imu.tolist()), clear=bool(ok)
+            values,
+            picture.export() | dict(acceleration_m_s2=imu.tolist()),
+            clear=bool(ok),
+            since_ns=since_ns,
         )
 
     def dispatch(self, requested, phase, *, review=None):
@@ -378,7 +381,12 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
         if i == choice.ticks:
             break
         limit = max(0.003, 8 * sensors.noise.get("accel_m_s2", 0), 0.08 * np.linalg.norm(imu))
-        run.observe(images[-1], imu, clear=discrepancy < limit and valid_feedback(tracker, images[-1]))
+        run.observe(
+            images[-1],
+            imu,
+            clear=discrepancy < limit and valid_feedback(tracker, images[-1]),
+            since_ns=round(images[0].t * NS),
+        )
         try:
             review = transfer.append(images) if transfer is not None else None
             if review is not None:
@@ -445,7 +453,7 @@ def adapt(
         raise ValueError("Invalid integration step, random seed or comparison")
     noise = checked({} if noise is None else noise, ("position_m", "angle_rad", "accel_m_s2"), "noise")
     noise = {k: number(v, k, 0.0) for k, v in noise.items()}
-    nominal = Body(assemble(vehicle))
+    nominal = calibrated(vehicle)
     if not set(occluded) <= set(nominal.names) | {"tip", "object"}:
         raise ValueError("Unknown optical channel")
     profile = public_profile(nominal)
