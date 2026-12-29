@@ -178,3 +178,39 @@ def test_unloaded_course_corrects_an_unannounced_airborne_impulse():
     assert np.any(series["balance_offset"][~before, 0] > 0.05)
     assert report["hurdle"]["wall_gap_m"] > 0
     assert sum(e["phase"] == "landing" for e in report["balance"]["transitions"]) == 1
+
+
+def test_profile_acts_only_on_a_detected_side_push_and_has_bounded_placement():
+    from ambac.twin.control.placement import PROFILES
+    from ambac.twin.control.primitives import LATERAL_DEADBAND
+
+    profile = PROFILES["zaku-rifle"]
+    for v in (-0.5, -0.03, 0, LATERAL_DEADBAND):
+        assert profile.placement(v, LATERAL_DEADBAND) == 0
+    assert 0 < profile.placement(0.035, LATERAL_DEADBAND) < profile.positive_limit_m
+    assert profile.placement(0.9, LATERAL_DEADBAND) <= profile.positive_limit_m
+
+
+def test_loaded_positive_disturbance_keeps_joint_limits_through_handoff():
+    program = prepare("zaku-rifle")
+    push = Push(4.23, 0.08)
+    with pytest.raises(ControlError, match="outside body limits") as exc:
+        perform(program, push=push, mode="shared")
+    stopped = exc.value.execution.summary
+    assert stopped["writes"] == stopped["acknowledgements"]
+    assert stopped["outcome"] == "unknown" and stopped["cause"] == "vetoed"
+    result = perform(program, push=push)
+    row = result.report
+    assert row["passed"]
+    info = row["balance"]
+    assert info["terminal_contact_BW_s"] < 0.1
+    assert info["swing_corrections"] > 0
+    z = result.series
+    active, height, _, force = z["swing_foot"].T
+    used = active > 0
+    assert np.all(z["t"][used] >= z["t"][-1] - 0.21 - 1e-9)
+    assert not np.any(force[~used])
+    assert force.max() <= 0.45
+    np.testing.assert_allclose(height[used], z["lowest"][used, 0], atol=1e-10, rtol=0)
+    assert not z["balance_offset"][z["t"] <= push.time_s].any()
+    np.testing.assert_array_equal(z["tau"], z["request"])

@@ -143,6 +143,10 @@ class CourseExecution(Session):
             request["options"].update(
                 feedback=balance.mode, placement_gain=balance.lead, decay_s=balance.decay
             )
+            if balance.foot is not None:
+                request["options"].update(
+                    placement_gain=None, landing_profile=asdict(balance.foot.profile)
+                )
             experiment.update(stimulus=stimulus)
             spec["pressure_interval_ns"] = tick_ns
         binary = hashlib.sha256(self.binary).hexdigest()
@@ -242,6 +246,12 @@ class CourseExecution(Session):
         if self.balance:
             y, vy = self.balance.offsets[-1]
             data.update(phase=self.balance.phase.phase, lateral_m=float(y), lateral_m_s=float(vy))
+            if self.balance.foot is not None:
+                active, z, speed, effort = self.balance.foot.log[self.balance.phase.last]
+                if active:
+                    data.update(
+                        sole_height_m=float(z), sole_speed_m_s=float(speed), swing_BW=float(effort)
+                    )
         key = words(data)
         self.commit(key + torque_values(torque), data)
         return torque

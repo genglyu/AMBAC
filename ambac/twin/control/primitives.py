@@ -6,6 +6,8 @@ import numpy as np
 
 from .gate import ControlError
 
+LATERAL_DEADBAND = 0.005
+
 
 @dataclass(frozen=True)
 class Block:
@@ -242,7 +244,7 @@ class Drift:
             self.touched = t
             return
         shift = vy - self.launch_velocity
-        self.speed = shift if abs(shift) > 0.005 else 0.0
+        self.speed = shift if abs(shift) > LATERAL_DEADBAND else 0.0
         self.offset += self.speed * dt
         self.placement = self.lead * (self.offset + self.speed * max(0.0, remaining))
 
@@ -267,8 +269,8 @@ class Balance:
     def __init__(self, recipe, ref, dt, mass, *, mode="sensed", lead=0.0, decay=0.5):
         from ..common import G0
 
-        if mode not in ("sensed", "timed", "joint"):
-            raise ValueError("Choose sensed, timed or joint feedback")
+        if mode not in ("sensed", "shared", "timed", "joint"):
+            raise ValueError("Choose sensed, shared, timed or joint feedback")
         self.phase = Phase(schedule(recipe, ref), dt)
         self.recipe = recipe
         self.mode = mode
@@ -284,6 +286,7 @@ class Balance:
         self.previous = None
         self.pressure = None
         self.drifts = []
+        self.foot = None
         self.offsets = []
         self.errors = []
 
@@ -297,9 +300,10 @@ class Balance:
             distance = float(height) - self.landings[self.phase.index]
             v = float(velocity[2])
             remaining = (v + np.sqrt(max(0.0, v * v + 2 * self.gravity * distance))) / self.gravity
-            self.drifts[-1].measure(
-                t, self.phase.dt, float(sum(self.pressure)), float(velocity[1]), remaining
-            )
+            drift = self.drifts[-1]
+            drift.measure(t, self.phase.dt, float(sum(self.pressure)), float(velocity[1]), remaining)
+            if self.foot is not None and drift.touched is None:
+                drift.placement = self.foot.profile.placement(drift.speed, LATERAL_DEADBAND)
         self.previous = state
 
     def adjust(self, i, delta):
@@ -311,7 +315,7 @@ class Balance:
         if not np.isfinite(angle + rate) or angle > np.deg2rad(12) or rate > np.deg2rad(65):
             raise ControlError("Lost balance outside the monitored envelope")
         y = v = 0.0
-        if self.mode == "sensed":
+        if self.mode in ("sensed", "shared"):
             for drift in self.drifts:
                 shift, speed = drift.reference(i * self.phase.dt)
                 y += shift
@@ -320,6 +324,14 @@ class Balance:
             delta[27] += v
         self.offsets.append((y, v))
 
+    def clearance_feedback(self, i, m, d, tau):
+        if self.foot is None:
+            return tau
+        triggered = self.phase.complete and any(drift.speed for drift in self.drifts)
+        return self.foot.command(i, m, d, tau, triggered)
+
     def finish(self, z):
         z["balance_offset"] = np.asarray(self.offsets)
         z["posture_error"] = np.asarray(self.errors)
+        if self.foot is not None:
+            z["swing_foot"] = self.foot.log

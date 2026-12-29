@@ -12,6 +12,7 @@ from ..ms_gravity import model
 from ..ms_stride import EFFORT, RATE, evaluate, execute, regulator, vehicle
 from .evidence import Findings
 from .ground import CourseExecution, CourseResult, assess_course
+from .placement import PROFILES, SwingFoot
 from .primitives import COURSE, Balance, Recipe
 
 # Fixed before the paired evaluation on the two calibrated chassis.
@@ -218,6 +219,16 @@ def assessment(program, m, z, control, goal):
         if "external_N" not in z
         else float(z["external_N"][:-1, 1].sum() * m.opt.timestep / m.body_mass.sum()),
     )
+    if control.foot is not None:
+        active, _, _, effort = z["swing_foot"].T
+        info.update(
+            swing_observations=int(active.sum()),
+            swing_corrections=int(np.count_nonzero(effort)),
+            peak_swing_BW=float(effort.max()),
+        )
+        f.require(
+            "history", "swing_limit", np.all((effort >= 0) & (effort <= control.foot.profile.maximum_BW))
+        )
     f.metrics.update(info)
     row["balance"] = info | dict(
         transitions=control.phase.transitions,
@@ -242,6 +253,15 @@ def perform(program, *, step_us=500, mode="sensed", push=None, supervision=None)
         lead=PLACEMENT[program.key],
         decay=1.0,
     )
+    if mode == "sensed" and program.loaded and program.body.name in PROFILES:
+        controller.foot = SwingFoot(
+            m,
+            PROFILES[program.body.name],
+            1 - controller.phase.stances[-1].foot,
+            count=round(program.ref["t"][-1] / dt) + 1,
+            dt=dt,
+            weight=controller.weight,
+        )
     external = push.history(m, program.ref["t"][-1]) if push else None
     run = CourseExecution(
         program.body,

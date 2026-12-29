@@ -18,6 +18,7 @@ from ambac.twin.ms_carrier import CASES
 
 BARE = ("rx78", "zaku")
 SUITES = ("baseline", "compose", "running", "air", "refine", "loaded", "stress")
+EXTRA = ("placement", "handoff")
 PROGRAMS = (
     "run:4",
     "sprint:6",
@@ -70,6 +71,18 @@ def cases(group):
         for key in BARE:
             for speed in (-0.3, 0.3):
                 yield Trial(group, key, time=4.2, side=speed)
+    elif group == "placement":
+        # Previously unseen times and impulses. Simulate the ablation and
+        # the new response with exactly the same disturbance and step.
+        for t in (4.08, 4.41, 4.79):
+            for speed in (-0.074, -0.035, 0.035, 0.074):
+                for step in (500, 250):
+                    for mode in ("shared", "sensed"):
+                        yield Trial(group, "zaku-rifle", step_us=step, mode=mode, time=t, side=speed)
+    elif group == "handoff":
+        for step in (500, 250, 125):
+            for speed in (0.0, -0.08, 0.08):
+                yield Trial(group, "zaku-rifle", step_us=step, time=4.23, side=speed)
 
 
 @lru_cache(maxsize=3)
@@ -166,7 +179,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
     p.add_argument("--reference", type=Path)
-    p.add_argument("--suite", choices=SUITES, action="append")
+    p.add_argument("--suite", choices=SUITES + EXTRA, action="append")
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--peer", type=Path, action="append")
     p.add_argument("--replay-only", action="store_true")

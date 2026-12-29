@@ -32,7 +32,7 @@ def main():
     move = commands.add_parser("move", help="Execute a composed running sequence with measured support")
     move.add_argument("name", help="rx78, zaku or an existing loaded course")
     move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
-    move.add_argument("--feedback", choices=("sensed", "timed", "joint"), default="sensed")
+    move.add_argument("--feedback", choices=("sensed", "shared", "timed", "joint"), default="sensed")
     move.add_argument(
         "--side-push",
         nargs=2,

@@ -474,6 +474,8 @@ def execute(m, ref, gain, dt, *, servo, execution=None, balance=None, external=N
             balance.adjust(i, delta)
         if balance is None or balance.mode != "joint":
             u = u + gain[gain_at[i]] @ delta
+        if balance is not None:
+            u = balance.clearance_feedback(i, m, d, u)
         # Inverse dynamics specifies the total joint moment. For the shoulder
         # support MuJoCo applies the spring load itself, so only command the
         # remainder at the motor, before the actuator limit check.
