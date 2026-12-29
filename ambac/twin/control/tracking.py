@@ -324,6 +324,8 @@ def evaluate(req, checkpoint, candidate, *, fine=False, execution=None):
         raise AssertionError("State reset between phases")
     if p.passive and z["u"].any():
         raise AssertionError("Uncommanded thrust")
+    if p.name == "ambac-spline" and s["reserve"] < max(0.01, req.bounds.get("min_margin", 0)) - 1e-6:
+        raise NoSolution("Spline joint margin below the required reserve")
     coast = np.searchsorted(z["t"], s["total_s"] - 1e-9)
     target_error = float(
         (req.target.inv() * Rotation.from_quat(z["qpos"][coast:, 3:7], scalar_first=True))
@@ -355,12 +357,13 @@ def evaluate(req, checkpoint, candidate, *, fine=False, execution=None):
     if checkpoint.z is not None:
         D = max(D, float(np.linalg.norm(checkpoint.z["com"] - req.position, axis=1).max()))
     fuels = s["fuel_kg"]
-    metrics, score = performance(req, rig, final, t, fuels, W, D)
+    metrics, score = performance(req, rig, final, t, fuels, W, D, peak_power_kW=s["peak_power_kW"])
     return dict(
         name=p.name,
         score=float(score),
         **metrics,
         **p.detail,
+        **(dict(path_margin=s["reserve"]) if p.name == "ambac-spline" else {}),
         capture_s=checkpoint.T,
         route_s=p.T,
         settle_s=p.settle,
@@ -419,6 +422,15 @@ def join_series(req, check, z):
     series["com"] += shift
     series["qvel"][:, :3] += req.cruise
     series["velocity"] += req.cruise
+    if req.search == "spline" and req.nozzle_axes is not None:
+        # All valves are shut. Carry the local axes through untouched, including
+        # a non-neutral starting direction, without commanding the gimbals.
+        if np.any(series["u"]):
+            raise AssertionError("Spline route attempted thrust")
+        axes = np.asarray(list(req.nozzle_axes.values()))
+        count = len(series["t"])
+        series["gimbal"] = np.broadcast_to(axes, (count, *axes.shape)).copy()
+        series["steer_deploy"] = np.full(count, req.rear_deploy, dtype=bool)
     if not np.all(np.diff(series["t"]) > 0):
         raise AssertionError("Duplicate servo tick")
     return series

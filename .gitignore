@@ -159,3 +159,6 @@ AMBAC-twin-core.zip
 !/results/motion/README.md
 !/results/motion/armed/*.json
 !/results/motion/armed/README.md
+
+# Compact numerical evidence for the Chinese paper. Dense solver archives stay local.
+!/results/conference/data/*.json

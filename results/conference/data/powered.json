@@ -1,0 +1,2092 @@
+{
+  "method": "3d280d4dba3abe6446697f4d5ad7829b075686c6da425f9e9ea0266c68b9efa2",
+  "source": "259755017367673b097c0bcc72ed7f6d6d7ae4455f2bcd7e95d527f95610a2c1",
+  "isp_s": 2000.0,
+  "native_isp_s": 220.0,
+  "seconds_per_tick": 0.04,
+  "trials": [
+    {
+      "vehicle": "rx78",
+      "gain": 0.0,
+      "previous": "rx78_jets_flow_0460",
+      "previous_s": 4.6,
+      "lower_tick": 112,
+      "attempts": [
+        {
+          "ticks": 59,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.0800s"
+        },
+        {
+          "ticks": 87,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.2400s"
+        },
+        {
+          "ticks": 101,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 108,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.6400s"
+        },
+        {
+          "ticks": 111,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.7600s"
+        },
+        {
+          "ticks": 113,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 112,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.8400s"
+        },
+        {
+          "ticks": 113,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 113,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "rx78",
+        "id": "rx78_jets_flow_0452",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.52,
+        "within_18s": true,
+        "fuel_kg": 54.73476818241166,
+        "work_kJ": 2.1717229960820663e-16,
+        "load": 0.037881447869083575,
+        "limiter": "knee_l",
+        "peak_Nm": 31441.601731339364,
+        "rating_Nm": 830000.0,
+        "margin": 0.22388059701492538,
+        "hold_s": 2.0,
+        "error_deg": 4.406532204672865e-05,
+        "spin_deg_s": 2.5621109295942167e-05,
+        "hold_m": 7.785143346920747e-15,
+        "hold_speed": 6.378908968117284e-17,
+        "drift_deg": 7.96029225676689e-11,
+        "delta_joint_deg": 3.071608058266174e-17,
+        "P_error_Ns": 4.195887219487286e-11,
+        "H_error_Nms": 1.992510066057411e-09,
+        "scalar_Ns": 118088.2371671304,
+        "kg_2000": 6.020824500065283
+      },
+      "refined": {
+        "vehicle": "rx78",
+        "id": "rx78_jets_flow_0452",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.52,
+        "within_18s": true,
+        "fuel_kg": 54.73476818241626,
+        "work_kJ": 2.1763692222843053e-16,
+        "load": 0.03788144786908343,
+        "limiter": "knee_l",
+        "peak_Nm": 31441.601731339244,
+        "rating_Nm": 830000.0,
+        "margin": 0.22388059701492538,
+        "hold_s": 2.0,
+        "error_deg": 4.406532062248117e-05,
+        "spin_deg_s": 2.5621109265960874e-05,
+        "hold_m": 2.6134314605723947e-14,
+        "hold_speed": 3.330211610537114e-16,
+        "drift_deg": 7.947570038041035e-11,
+        "delta_joint_deg": 2.594994406454578e-17,
+        "P_error_Ns": 4.6099233337783524e-11,
+        "H_error_Nms": 2.918230500096717e-09,
+        "scalar_Ns": 118088.23716714032,
+        "kg_2000": 6.020824500065788
+      },
+      "peak_hull_rate_deg_s": 12.442728620787733,
+      "record": "9bb56b0747336e70eda4bb261d568caf1e0ec50eaf9f7ce77fc595251a6c08ee"
+    },
+    {
+      "vehicle": "zaku",
+      "gain": 0.0,
+      "previous": "zaku_jets_flow_1276",
+      "previous_s": 12.76,
+      "lower_tick": 317,
+      "attempts": [
+        {
+          "ticks": 161,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=0.1600s"
+        },
+        {
+          "ticks": 240,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=0.6800s"
+        },
+        {
+          "ticks": 279,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=1.2000s"
+        },
+        {
+          "ticks": 299,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=1.6800s"
+        },
+        {
+          "ticks": 309,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=2.0400s"
+        },
+        {
+          "ticks": 314,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=2.3200s"
+        },
+        {
+          "ticks": 316,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=2.4800s"
+        },
+        {
+          "ticks": 317,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=2.6400s"
+        },
+        {
+          "ticks": 318,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 318,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 318,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zaku",
+        "id": "zaku_jets_flow_1272",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 51600.0,
+        "time_s": 12.72,
+        "within_18s": true,
+        "fuel_kg": 174.2113841387599,
+        "work_kJ": 5.111550373853774e-17,
+        "load": 0.030884609691883762,
+        "limiter": "knee_l",
+        "peak_Nm": 25634.226044263523,
+        "rating_Nm": 830000.0,
+        "margin": 0.22388059701492538,
+        "hold_s": 2.0,
+        "error_deg": 1.9344063590578876e-07,
+        "spin_deg_s": 1.1185586664581149e-07,
+        "hold_m": 3.470019996348611e-14,
+        "hold_speed": 1.5019475991819906e-16,
+        "drift_deg": 3.9329600522014375e-16,
+        "delta_joint_deg": 3.633179130013708e-18,
+        "P_error_Ns": 2.1062126163780587e-11,
+        "H_error_Nms": 1.690294373962109e-09,
+        "scalar_Ns": 375854.61545816134,
+        "kg_2000": 19.16325225526359
+      },
+      "refined": {
+        "vehicle": "zaku",
+        "id": "zaku_jets_flow_1272",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 51600.0,
+        "time_s": 12.72,
+        "within_18s": true,
+        "fuel_kg": 174.21138413882574,
+        "work_kJ": 4.7052559497783504e-17,
+        "load": 0.03088460969188526,
+        "limiter": "knee_l",
+        "peak_Nm": 25634.226044264768,
+        "rating_Nm": 830000.0,
+        "margin": 0.22388059701492538,
+        "hold_s": 2.0,
+        "error_deg": 1.934478361961769e-07,
+        "spin_deg_s": 1.1185580404778948e-07,
+        "hold_m": 5.3745526557959686e-14,
+        "hold_speed": 1.047001725228858e-15,
+        "drift_deg": 3.932215494275481e-16,
+        "delta_joint_deg": 3.1293742621852054e-18,
+        "P_error_Ns": 2.2628160054442092e-11,
+        "H_error_Nms": 1.6461612908357944e-09,
+        "scalar_Ns": 375854.61545830336,
+        "kg_2000": 19.16325225527083
+      },
+      "peak_hull_rate_deg_s": 4.422169575995924,
+      "record": "6998170d1d1ac4c7992d47e875afd3cd78ab152f27a534ef674aebfd551be81f"
+    },
+    {
+      "vehicle": "ball",
+      "gain": 0.0,
+      "previous": "ball_jets_flow_0576",
+      "previous_s": 5.76,
+      "lower_tick": 142,
+      "attempts": [
+        {
+          "ticks": 73,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.1200s"
+        },
+        {
+          "ticks": 108,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 126,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.3600s"
+        },
+        {
+          "ticks": 135,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.8400s"
+        },
+        {
+          "ticks": 139,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.0800s"
+        },
+        {
+          "ticks": 141,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.2400s"
+        },
+        {
+          "ticks": 142,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.3600s"
+        },
+        {
+          "ticks": 143,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 143,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 143,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "ball",
+        "id": "ball_jets_flow_0572",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.72,
+        "within_18s": true,
+        "fuel_kg": 39.752423136161724,
+        "work_kJ": 3.51424463635358e-18,
+        "load": 0.07635935783348576,
+        "limiter": "pitch_l",
+        "peak_Nm": 4734.280185676117,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 7.553246490254807e-06,
+        "spin_deg_s": 4.382385211550778e-06,
+        "hold_m": 1.7391281111123e-13,
+        "hold_speed": 1.895137912915338e-15,
+        "drift_deg": 1.245396633391118e-12,
+        "delta_joint_deg": 6.29631956709849e-18,
+        "P_error_Ns": 1.4080691527234637e-11,
+        "H_error_Nms": 5.257099664466303e-10,
+        "scalar_Ns": 85764.38207661288,
+        "kg_2000": 4.3727665449777895
+      },
+      "refined": {
+        "vehicle": "ball",
+        "id": "ball_jets_flow_0572",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.72,
+        "within_18s": true,
+        "fuel_kg": 39.75242313616056,
+        "work_kJ": 2.85404335186807e-18,
+        "load": 0.07635935783348444,
+        "limiter": "pitch_l",
+        "peak_Nm": 4734.280185676035,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 7.5532629343985025e-06,
+        "spin_deg_s": 4.382385345822234e-06,
+        "hold_m": 1.1242506628663544e-13,
+        "hold_speed": 3.6419827510934476e-15,
+        "drift_deg": 1.2453990850277502e-12,
+        "delta_joint_deg": 6.0541787326049704e-18,
+        "P_error_Ns": 1.9594780766302692e-11,
+        "H_error_Nms": 7.446845758744776e-10,
+        "scalar_Ns": 85764.38207661036,
+        "kg_2000": 4.372766544977662
+      },
+      "peak_hull_rate_deg_s": 9.832954005142252,
+      "record": "55ca07784503757a51bbfdd70e881b3cbe73a3f69e5d483bf8acfef0b7f8ca12"
+    },
+    {
+      "vehicle": "zeong",
+      "gain": 0.0,
+      "previous": "zeong_jets_flow_0404",
+      "previous_s": 4.04,
+      "lower_tick": 100,
+      "attempts": [
+        {
+          "ticks": 52,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.0400s"
+        },
+        {
+          "ticks": 76,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.2000s"
+        },
+        {
+          "ticks": 88,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.3600s"
+        },
+        {
+          "ticks": 94,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.4800s"
+        },
+        {
+          "ticks": 97,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.5600s"
+        },
+        {
+          "ticks": 99,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.6800s"
+        },
+        {
+          "ticks": 100,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.7200s"
+        },
+        {
+          "ticks": 101,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 101,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zeong",
+        "id": "zeong_jets_flow_0404",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 187000.0,
+        "time_s": 4.04,
+        "within_18s": true,
+        "fuel_kg": 246.01565530539574,
+        "work_kJ": 1.1989315189633436e-16,
+        "load": 0.037266999215802725,
+        "limiter": "pitch_l",
+        "peak_Nm": 87577.4481571364,
+        "rating_Nm": 2350000.0,
+        "margin": 0.29000000000000004,
+        "hold_s": 2.0,
+        "error_deg": 3.026647772783077e-05,
+        "spin_deg_s": 1.7621289800375754e-05,
+        "hold_m": 2.3450890374964773e-13,
+        "hold_speed": 4.270810821659176e-15,
+        "drift_deg": 2.0279216649011382e-11,
+        "delta_joint_deg": 0.0,
+        "P_error_Ns": 4.855117637244655e-10,
+        "H_error_Nms": 1.2932584336977862e-08,
+        "scalar_Ns": 530769.673742145,
+        "kg_2000": 27.06172208359353
+      },
+      "refined": {
+        "vehicle": "zeong",
+        "id": "zeong_jets_flow_0404",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 187000.0,
+        "time_s": 4.04,
+        "within_18s": true,
+        "fuel_kg": 246.01565530540077,
+        "work_kJ": 1.0744107501401238e-16,
+        "load": 0.037266999215802656,
+        "limiter": "pitch_l",
+        "peak_Nm": 87577.44815713624,
+        "rating_Nm": 2350000.0,
+        "margin": 0.29000000000000004,
+        "hold_s": 2.0,
+        "error_deg": 3.0266484468587102e-05,
+        "spin_deg_s": 1.7621289702392988e-05,
+        "hold_m": 3.908057161458594e-13,
+        "hold_speed": 3.2729702920687045e-15,
+        "drift_deg": 1.919146694795086e-11,
+        "delta_joint_deg": 0.0,
+        "P_error_Ns": 4.797041055145522e-10,
+        "H_error_Nms": 2.086409740163037e-08,
+        "scalar_Ns": 530769.6737421558,
+        "kg_2000": 27.06172208359408
+      },
+      "peak_hull_rate_deg_s": 13.920536676856896,
+      "record": "4ed944d177cc8a5f94fc284dcb5fc3586cb706e0fd9134e7847280a2f0b63a46"
+    },
+    {
+      "vehicle": "oggo",
+      "gain": 0.0,
+      "previous": "oggo_jets_flow_0344",
+      "previous_s": 3.44,
+      "lower_tick": 84,
+      "attempts": [
+        {
+          "ticks": 44,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.0400s"
+        },
+        {
+          "ticks": 65,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.2000s"
+        },
+        {
+          "ticks": 75,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.3200s"
+        },
+        {
+          "ticks": 80,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 83,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.5600s"
+        },
+        {
+          "ticks": 84,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.6800s"
+        },
+        {
+          "ticks": 85,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 85,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 85,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "oggo",
+        "id": "oggo_jets_flow_0340",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 48400.0,
+        "time_s": 3.4,
+        "within_18s": true,
+        "fuel_kg": 49.67968573668185,
+        "work_kJ": 4.220938838260138e-18,
+        "load": 0.024316096603445976,
+        "limiter": "elbow_l",
+        "peak_Nm": 4376.897388620276,
+        "rating_Nm": 180000.0,
+        "margin": 0.21739130434782608,
+        "hold_s": 2.0,
+        "error_deg": 7.712455513414794e-05,
+        "spin_deg_s": 4.5023062823156534e-05,
+        "hold_m": 1.140644814951476e-14,
+        "hold_speed": 9.770569191620766e-16,
+        "drift_deg": 9.79351001845744e-11,
+        "delta_joint_deg": 6.798848328384693e-18,
+        "P_error_Ns": 2.6746356747936294e-11,
+        "H_error_Nms": 9.095529075713158e-10,
+        "scalar_Ns": 107182.08382851882,
+        "kg_2000": 5.464765431035003
+      },
+      "refined": {
+        "vehicle": "oggo",
+        "id": "oggo_jets_flow_0340",
+        "kind": "jets",
+        "gain": 0.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 48400.0,
+        "time_s": 3.4,
+        "within_18s": true,
+        "fuel_kg": 49.679685736684846,
+        "work_kJ": 3.6637756996790116e-18,
+        "load": 0.0243160966034456,
+        "limiter": "elbow_l",
+        "peak_Nm": 4376.897388620208,
+        "rating_Nm": 180000.0,
+        "margin": 0.21739130434782608,
+        "hold_s": 2.0,
+        "error_deg": 7.712455514646489e-05,
+        "spin_deg_s": 4.502306284668685e-05,
+        "hold_m": 3.9100736989167645e-14,
+        "hold_speed": 1.126523689724256e-15,
+        "drift_deg": 9.793509159275193e-11,
+        "delta_joint_deg": 6.413984876613378e-18,
+        "P_error_Ns": 4.089751129784345e-11,
+        "H_error_Nms": 1.4302763532749683e-09,
+        "scalar_Ns": 107182.08382852528,
+        "kg_2000": 5.464765431035333
+      },
+      "peak_hull_rate_deg_s": 16.539535975842515,
+      "record": "478b4e26165e885349f36abc5910257b89217210e7278bb854339c52c49f86a5"
+    },
+    {
+      "vehicle": "ball",
+      "gain": 0.08,
+      "previous": "ball_assist8_flow_0564",
+      "previous_s": 5.64,
+      "lower_tick": 139,
+      "attempts": [
+        {
+          "ticks": 72,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.1200s"
+        },
+        {
+          "ticks": 106,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 123,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=1.0000s"
+        },
+        {
+          "ticks": 132,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.7200s"
+        },
+        {
+          "ticks": 136,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.0000s"
+        },
+        {
+          "ticks": 138,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.1600s"
+        },
+        {
+          "ticks": 139,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.3200s"
+        },
+        {
+          "ticks": 140,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 140,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 140,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "ball",
+        "id": "ball_assist8_flow_0560",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.6,
+        "within_18s": true,
+        "fuel_kg": 38.85244834082079,
+        "work_kJ": 0.28656230665104815,
+        "load": 0.06221879946315577,
+        "limiter": "pitch_r",
+        "peak_Nm": 3857.5655667156575,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 4.764489210262594e-05,
+        "spin_deg_s": 3.0221941262396802e-05,
+        "hold_m": 3.4322903356904504e-14,
+        "hold_speed": 2.2589361513812452e-15,
+        "drift_deg": 4.451186276708192e-11,
+        "delta_joint_deg": 5.9999999999996065,
+        "P_error_Ns": 4.143530976983989e-11,
+        "H_error_Nms": 6.380479686309628e-10,
+        "scalar_Ns": 83822.71975473224,
+        "kg_2000": 4.273769317490287
+      },
+      "refined": {
+        "vehicle": "ball",
+        "id": "ball_assist8_flow_0560",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.6,
+        "within_18s": true,
+        "fuel_kg": 38.85244834078727,
+        "work_kJ": 0.28656230659394033,
+        "load": 0.062218383233120865,
+        "limiter": "pitch_r",
+        "peak_Nm": 3857.5397604534937,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 4.764490198572334e-05,
+        "spin_deg_s": 3.0221946678152516e-05,
+        "hold_m": 1.6444830814963916e-13,
+        "hold_speed": 3.384572657690856e-15,
+        "drift_deg": 3.035362360254707e-11,
+        "delta_joint_deg": 5.999999999999979,
+        "P_error_Ns": 1.902450646465459e-11,
+        "H_error_Nms": 6.21029728504622e-10,
+        "scalar_Ns": 83822.71975465992,
+        "kg_2000": 4.273769317486599
+      },
+      "peak_hull_rate_deg_s": 10.044621692340877,
+      "record": "d05b16e754b2d2c8ff40ece876f21fe518c45238a51b35f0b744a87e2adefcdc"
+    },
+    {
+      "vehicle": "zeong",
+      "gain": 0.08,
+      "previous": "zeong_assist8_flow_0404",
+      "previous_s": 4.04,
+      "lower_tick": 99,
+      "attempts": [
+        {
+          "ticks": 52,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.0400s"
+        },
+        {
+          "ticks": 76,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.2000s"
+        },
+        {
+          "ticks": 88,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.3600s"
+        },
+        {
+          "ticks": 94,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.5200s"
+        },
+        {
+          "ticks": 97,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.6000s"
+        },
+        {
+          "ticks": 99,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zeong allocation failed at t=0.7200s"
+        },
+        {
+          "ticks": 100,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 100,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 100,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zeong",
+        "id": "zeong_assist8_flow_0400",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 187000.0,
+        "time_s": 4.0,
+        "within_18s": true,
+        "fuel_kg": 245.89721222918118,
+        "work_kJ": 4.950035070297668,
+        "load": 0.031015568227530523,
+        "limiter": "elbow_l",
+        "peak_Nm": 47376.280467552875,
+        "rating_Nm": 1527500.0,
+        "margin": 0.280184360089109,
+        "hold_s": 2.0,
+        "error_deg": 8.066366078198712e-05,
+        "spin_deg_s": 5.0382336465697195e-05,
+        "hold_m": 6.55028682746365e-14,
+        "hold_speed": 9.491861737881962e-15,
+        "drift_deg": 1.3218385256162377e-10,
+        "delta_joint_deg": 5.9999999999989395,
+        "P_error_Ns": 3.671902428139533e-09,
+        "H_error_Nms": 1.3693035207878929e-08,
+        "scalar_Ns": 530514.1371876058,
+        "kg_2000": 27.048693345209927
+      },
+      "refined": {
+        "vehicle": "zeong",
+        "id": "zeong_assist8_flow_0400",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 187000.0,
+        "time_s": 4.0,
+        "within_18s": true,
+        "fuel_kg": 245.89721222885493,
+        "work_kJ": 4.950035062426382,
+        "load": 0.031015575882887163,
+        "limiter": "elbow_l",
+        "peak_Nm": 47376.29216111014,
+        "rating_Nm": 1527500.0,
+        "margin": 0.2801843600891073,
+        "hold_s": 2.0,
+        "error_deg": 8.06636714967466e-05,
+        "spin_deg_s": 5.038234325228953e-05,
+        "hold_m": 2.139860252320932e-13,
+        "hold_speed": 6.539336981744826e-15,
+        "drift_deg": 9.921422273357294e-11,
+        "delta_joint_deg": 5.999999999999964,
+        "P_error_Ns": 8.02254801825438e-10,
+        "H_error_Nms": 1.3977597486044871e-08,
+        "scalar_Ns": 530514.137186902,
+        "kg_2000": 27.04869334517404
+      },
+      "peak_hull_rate_deg_s": 14.062457398320669,
+      "record": "f3efd63121e8bb8f9b3ded03976716933df5c2e086ed4362f6b9fe4aebf1a580"
+    },
+    {
+      "vehicle": "oggo",
+      "gain": 0.08,
+      "previous": "oggo_assist8_flow_0380",
+      "previous_s": 3.8,
+      "lower_tick": 88,
+      "attempts": [
+        {
+          "ticks": 49,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.0800s"
+        },
+        {
+          "ticks": 72,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.2400s"
+        },
+        {
+          "ticks": 83,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 89,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 86,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.5200s"
+        },
+        {
+          "ticks": 87,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.5600s"
+        },
+        {
+          "ticks": 88,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "oggo allocation failed at t=0.6000s"
+        },
+        {
+          "ticks": 89,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 89,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "oggo",
+        "id": "oggo_assist8_flow_0356",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 48400.0,
+        "time_s": 3.56,
+        "within_18s": true,
+        "fuel_kg": 44.22231133309579,
+        "work_kJ": 0.44084448006722204,
+        "load": 0.015855845939358692,
+        "limiter": "elbow_l",
+        "peak_Nm": 2854.0522690845646,
+        "rating_Nm": 180000.0,
+        "margin": 0.20960000000000198,
+        "hold_s": 2.0000000000000004,
+        "error_deg": 0.00012764385340277923,
+        "spin_deg_s": 8.097904064041701e-05,
+        "hold_m": 8.549534411424854e-15,
+        "hold_speed": 2.7868023078561725e-15,
+        "drift_deg": 2.724614216489018e-10,
+        "delta_joint_deg": 5.999999999998483,
+        "P_error_Ns": 4.3199976439503794e-10,
+        "H_error_Nms": 9.666418441334416e-10,
+        "scalar_Ns": 95408.00047563482,
+        "kg_2000": 4.864454246640536
+      },
+      "refined": {
+        "vehicle": "oggo",
+        "id": "oggo_assist8_flow_0356",
+        "kind": "assist8",
+        "gain": 0.08,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 48400.0,
+        "time_s": 3.56,
+        "within_18s": true,
+        "fuel_kg": 44.22231133281037,
+        "work_kJ": 0.44084448473148674,
+        "load": 0.015855845927535143,
+        "limiter": "elbow_l",
+        "peak_Nm": 2854.0522669563256,
+        "rating_Nm": 180000.0,
+        "margin": 0.2096000000000001,
+        "hold_s": 2.0000000000000004,
+        "error_deg": 0.00012764387156003374,
+        "spin_deg_s": 8.09790529165839e-05,
+        "hold_m": 1.9688410730950748e-14,
+        "hold_speed": 1.5685912136356768e-16,
+        "drift_deg": 2.214989964184767e-10,
+        "delta_joint_deg": 5.999999999999905,
+        "P_error_Ns": 3.6349414589016406e-11,
+        "H_error_Nms": 1.0362046804387792e-09,
+        "scalar_Ns": 95408.00047501906,
+        "kg_2000": 4.8644542466091405
+      },
+      "peak_hull_rate_deg_s": 15.796634794998909,
+      "record": "981694015abeb9c7dd6645957853ef4f874c5ac2f93f1bba4894a06ff9f3a9a5"
+    },
+    {
+      "vehicle": "ball",
+      "gain": 0.15,
+      "previous": "ball_assist15_flow_0564",
+      "previous_s": 5.64,
+      "lower_tick": 136,
+      "attempts": [
+        {
+          "ticks": 72,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.1200s"
+        },
+        {
+          "ticks": 106,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 123,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.3200s"
+        },
+        {
+          "ticks": 132,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.8000s"
+        },
+        {
+          "ticks": 136,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.1600s"
+        },
+        {
+          "ticks": 138,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 137,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 137,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 137,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "ball",
+        "id": "ball_assist15_flow_0548",
+        "kind": "assist15",
+        "gain": 0.15,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.48,
+        "within_18s": true,
+        "fuel_kg": 38.287174828659396,
+        "work_kJ": 0.4538316701740899,
+        "load": 0.07758597249060453,
+        "limiter": "pitch_r",
+        "peak_Nm": 4810.330294417481,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 8.853623253674555e-05,
+        "spin_deg_s": 5.62107364578767e-05,
+        "hold_m": 3.5699028364203404e-14,
+        "hold_speed": 1.5075663889687444e-15,
+        "drift_deg": 7.330542429837113e-11,
+        "delta_joint_deg": 11.249999999999213,
+        "P_error_Ns": 1.9927054843120543e-10,
+        "H_error_Nms": 1.0262598936401868e-09,
+        "scalar_Ns": 82603.16306736397,
+        "kg_2000": 4.211589231152533
+      },
+      "refined": {
+        "vehicle": "ball",
+        "id": "ball_assist15_flow_0548",
+        "kind": "assist15",
+        "gain": 0.15,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.48,
+        "within_18s": true,
+        "fuel_kg": 38.287174828584604,
+        "work_kJ": 0.4538316719330832,
+        "load": 0.07758515215742359,
+        "limiter": "pitch_r",
+        "peak_Nm": 4810.279433760263,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 8.853625192147514e-05,
+        "spin_deg_s": 5.621074660171284e-05,
+        "hold_m": 6.5498252178133e-14,
+        "hold_speed": 1.2839885865466056e-15,
+        "drift_deg": 7.276298972659248e-11,
+        "delta_joint_deg": 11.249999999999945,
+        "P_error_Ns": 2.0280260290185265e-11,
+        "H_error_Nms": 7.094898157729043e-10,
+        "scalar_Ns": 82603.16306720262,
+        "kg_2000": 4.211589231144306
+      },
+      "peak_hull_rate_deg_s": 10.263534939098582,
+      "record": "c3f1e280edf8f55d232dbdfb7bf352bd5911fa31e92e25f395550e174b8aac4d"
+    },
+    {
+      "vehicle": "rx78",
+      "gain": 0.25,
+      "previous": "rx78_assist25_flow_0408",
+      "previous_s": 4.08,
+      "lower_tick": 100,
+      "attempts": [
+        {
+          "ticks": 52,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.0400s"
+        },
+        {
+          "ticks": 77,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.2000s"
+        },
+        {
+          "ticks": 89,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.4000s"
+        },
+        {
+          "ticks": 95,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.5200s"
+        },
+        {
+          "ticks": 98,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.6400s"
+        },
+        {
+          "ticks": 100,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.7200s"
+        },
+        {
+          "ticks": 101,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 101,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 101,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "rx78",
+        "id": "rx78_assist25_flow_0404",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.04,
+        "within_18s": true,
+        "fuel_kg": 48.58425950846759,
+        "work_kJ": 4.298985514071066,
+        "load": 0.04369772909807716,
+        "limiter": "knee_l",
+        "peak_Nm": 36269.11515140405,
+        "rating_Nm": 830000.0,
+        "margin": 0.1979104477611986,
+        "hold_s": 2.0,
+        "error_deg": 0.0006155743053599449,
+        "spin_deg_s": 0.00039204860727847706,
+        "hold_m": 5.695397220188434e-07,
+        "hold_speed": 3.475853744340111e-07,
+        "drift_deg": 1.6866710475738095e-08,
+        "delta_joint_deg": 9.003156092070345,
+        "P_error_Ns": 7.51449874655009e-09,
+        "H_error_Nms": 1.196182164043429e-08,
+        "scalar_Ns": 104818.742271917,
+        "kg_2000": 5.344268545931435
+      },
+      "refined": {
+        "vehicle": "rx78",
+        "id": "rx78_assist25_flow_0404",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.04,
+        "within_18s": true,
+        "fuel_kg": 48.58425950732643,
+        "work_kJ": 4.298985513632378,
+        "load": 0.04369762153118445,
+        "limiter": "knee_l",
+        "peak_Nm": 36269.025870883095,
+        "rating_Nm": 830000.0,
+        "margin": 0.1979104477611943,
+        "hold_s": 2.0,
+        "error_deg": 0.0006155744024910619,
+        "spin_deg_s": 0.00039204867295897927,
+        "hold_m": 5.695396986974183e-07,
+        "hold_speed": 3.475853603762157e-07,
+        "drift_deg": 1.683914778886853e-08,
+        "delta_joint_deg": 9.00315609207183,
+        "P_error_Ns": 5.031802711072773e-10,
+        "H_error_Nms": 4.1610924245620626e-09,
+        "scalar_Ns": 104818.74226945499,
+        "kg_2000": 5.344268545805907
+      },
+      "peak_hull_rate_deg_s": 13.920785677844828,
+      "record": "ab64be3bbf7164ba35b5ad88013e240811920f1344ab6f98770c53e63296bff4"
+    },
+    {
+      "vehicle": "zaku",
+      "gain": 0.25,
+      "previous": "zaku_assist25_flow_1416",
+      "previous_s": 14.16,
+      "lower_tick": 327,
+      "attempts": [
+        {
+          "ticks": 178,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=0.2800s"
+        },
+        {
+          "ticks": 266,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=1.3600s"
+        },
+        {
+          "ticks": 310,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=9.0000s"
+        },
+        {
+          "ticks": 332,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 321,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=9.6800s"
+        },
+        {
+          "ticks": 326,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=10.1200s"
+        },
+        {
+          "ticks": 329,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 327,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=10.2800s"
+        },
+        {
+          "ticks": 328,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 328,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 328,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zaku",
+        "id": "zaku_assist25_flow_1312",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 51600.0,
+        "time_s": 13.12,
+        "within_18s": true,
+        "fuel_kg": 151.9591708961663,
+        "work_kJ": 1.5136997158150014,
+        "load": 0.026108435184896226,
+        "limiter": "knee_r",
+        "peak_Nm": 21670.001203463868,
+        "rating_Nm": 830000.0,
+        "margin": 0.19791044776119418,
+        "hold_s": 2.0,
+        "error_deg": 2.867532331716615e-05,
+        "spin_deg_s": 1.8020882645086008e-05,
+        "hold_m": 3.009059612706559e-08,
+        "hold_speed": 1.8135439596279277e-08,
+        "drift_deg": 3.786768403750463e-11,
+        "delta_joint_deg": 9.375346303777073,
+        "P_error_Ns": 2.8659904484252395e-10,
+        "H_error_Nms": 1.1246371803521047e-09,
+        "scalar_Ns": 327846.28871915565,
+        "kg_2000": 16.715508798578295
+      },
+      "refined": {
+        "vehicle": "zaku",
+        "id": "zaku_assist25_flow_1312",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 51600.0,
+        "time_s": 13.12,
+        "within_18s": true,
+        "fuel_kg": 151.9591708955039,
+        "work_kJ": 1.5136997157409002,
+        "load": 0.026108435184819735,
+        "limiter": "knee_r",
+        "peak_Nm": 21670.00120340038,
+        "rating_Nm": 830000.0,
+        "margin": 0.19791044776119399,
+        "hold_s": 2.0,
+        "error_deg": 2.8675334570501338e-05,
+        "spin_deg_s": 1.802088571712421e-05,
+        "hold_m": 3.009060287525755e-08,
+        "hold_speed": 1.8135439671991988e-08,
+        "drift_deg": 3.5921184572448956e-11,
+        "delta_joint_deg": 9.375346303777112,
+        "P_error_Ns": 4.9891684727256734e-11,
+        "H_error_Nms": 1.3617817732066075e-09,
+        "scalar_Ns": 327846.2887177265,
+        "kg_2000": 16.71550879850543
+      },
+      "peak_hull_rate_deg_s": 4.287336476560952,
+      "record": "fa6be2e15ae583e259f85b8176f9374fb29340b94e600652e8f9ba3924274d24"
+    },
+    {
+      "vehicle": "ball",
+      "gain": 0.25,
+      "previous": "ball_assist25_flow_0564",
+      "previous_s": 5.64,
+      "lower_tick": 132,
+      "attempts": [
+        {
+          "ticks": 72,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.0800s"
+        },
+        {
+          "ticks": 106,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.3200s"
+        },
+        {
+          "ticks": 123,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.6400s"
+        },
+        {
+          "ticks": 132,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=4.0000s"
+        },
+        {
+          "ticks": 136,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 134,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 133,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 133,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 133,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "ball",
+        "id": "ball_assist25_flow_0532",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.32,
+        "within_18s": true,
+        "fuel_kg": 42.914919822677746,
+        "work_kJ": 0.6917418170044698,
+        "load": 0.1014721664768533,
+        "limiter": "pitch_r",
+        "peak_Nm": 6291.274321564904,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 0.00014291455521376034,
+        "spin_deg_s": 9.073005836084192e-05,
+        "hold_m": 7.977175903535627e-15,
+        "hold_speed": 1.4464640477145083e-15,
+        "drift_deg": 1.6786035921575112e-10,
+        "delta_joint_deg": 18.749999999998558,
+        "P_error_Ns": 6.270935925565195e-10,
+        "H_error_Nms": 2.714171697787216e-09,
+        "scalar_Ns": 92587.35166539378,
+        "kg_2000": 4.720641180494551
+      },
+      "refined": {
+        "vehicle": "ball",
+        "id": "ball_assist25_flow_0532",
+        "kind": "assist25",
+        "gain": 0.25,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.32,
+        "within_18s": true,
+        "fuel_kg": 42.91491982254115,
+        "work_kJ": 0.6917418187594085,
+        "load": 0.10147104780167217,
+        "limiter": "pitch_r",
+        "peak_Nm": 6291.204963703674,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.0,
+        "error_deg": 0.00014291458273787,
+        "spin_deg_s": 9.073007439762594e-05,
+        "hold_m": 2.4257060880746576e-14,
+        "hold_speed": 1.6694078949472943e-15,
+        "drift_deg": 1.6786051793862765e-10,
+        "delta_joint_deg": 18.749999999999922,
+        "P_error_Ns": 3.870176051353817e-11,
+        "H_error_Nms": 7.441000762941399e-10,
+        "scalar_Ns": 92587.3516650991,
+        "kg_2000": 4.720641180479526
+      },
+      "peak_hull_rate_deg_s": 10.572162525630329,
+      "record": "83b407f83ca1838f0364dd9dd0c76aa9233a8b49ef5aa08914ee9d273f58c0d9"
+    },
+    {
+      "vehicle": "rx78",
+      "gain": 0.5,
+      "previous": "rx78_assist50_flow_0448",
+      "previous_s": 4.48,
+      "lower_tick": 105,
+      "attempts": [
+        {
+          "ticks": 57,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.1200s"
+        },
+        {
+          "ticks": 84,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "rx78 allocation failed at t=0.4400s"
+        },
+        {
+          "ticks": 98,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 3.92 s (0.0011946 deg)"
+        },
+        {
+          "ticks": 105,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 4.2 s (0.00101777 deg)"
+        },
+        {
+          "ticks": 108,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 106,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 106,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 106,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "rx78",
+        "id": "rx78_assist50_flow_0424",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.24,
+        "within_18s": true,
+        "fuel_kg": 33.912076335765256,
+        "work_kJ": 7.212486033482556,
+        "load": 0.03780518199145841,
+        "limiter": "knee_l",
+        "peak_Nm": 31378.30105291048,
+        "rating_Nm": 830000.0,
+        "margin": 0.17194029850747053,
+        "hold_s": 2.0,
+        "error_deg": 0.0009955849622700632,
+        "spin_deg_s": 0.0006332074237385865,
+        "hold_m": 8.232654069052045e-07,
+        "hold_speed": 5.022559268322681e-07,
+        "drift_deg": 5.049071716561726e-08,
+        "delta_joint_deg": 18.00631218414111,
+        "P_error_Ns": 1.3612242437861866e-08,
+        "H_error_Nms": 4.025492302207488e-08,
+        "scalar_Ns": 73164.04994758911,
+        "kg_2000": 3.730328396934178
+      },
+      "refined": {
+        "vehicle": "rx78",
+        "id": "rx78_assist50_flow_0424",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 55500.0,
+        "time_s": 4.24,
+        "within_18s": true,
+        "fuel_kg": 33.912076334979346,
+        "work_kJ": 7.212486034089339,
+        "load": 0.03780518201198634,
+        "limiter": "knee_l",
+        "peak_Nm": 31378.301069948666,
+        "rating_Nm": 830000.0,
+        "margin": 0.17194029850746315,
+        "hold_s": 2.0,
+        "error_deg": 0.0009955851221866458,
+        "spin_deg_s": 0.0006332075309850616,
+        "hold_m": 8.232653818251697e-07,
+        "hold_speed": 5.02255911180134e-07,
+        "drift_deg": 5.044499351151654e-08,
+        "delta_joint_deg": 18.00631218414366,
+        "P_error_Ns": 8.554748617049153e-10,
+        "H_error_Nms": 1.9959246140436223e-09,
+        "scalar_Ns": 73164.04994589354,
+        "kg_2000": 3.7303283968477277
+      },
+      "peak_hull_rate_deg_s": 13.265917635651665,
+      "record": "53afde911737972442c688e26373b577498409207069696419c05cbefe4a7904"
+    },
+    {
+      "vehicle": "zaku",
+      "gain": 0.5,
+      "previous": "zaku_assist50_flow_1772",
+      "previous_s": 17.72,
+      "lower_tick": 377,
+      "attempts": [
+        {
+          "ticks": 223,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=0.8800s"
+        },
+        {
+          "ticks": 333,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=9.2800s"
+        },
+        {
+          "ticks": 388,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 360,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=10.7200s"
+        },
+        {
+          "ticks": 374,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=11.7200s"
+        },
+        {
+          "ticks": 381,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 377,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=12.0800s"
+        },
+        {
+          "ticks": 379,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 378,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 378,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 378,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zaku",
+        "id": "zaku_assist50_flow_1512",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 51600.0,
+        "time_s": 15.12,
+        "within_18s": true,
+        "fuel_kg": 98.74001485934633,
+        "work_kJ": 1.9419428173113846,
+        "load": 0.017217428458002813,
+        "limiter": "hip_pitch_r",
+        "peak_Nm": 16356.55703510267,
+        "rating_Nm": 950000.0,
+        "margin": 0.1719402985074628,
+        "hold_s": 2.0,
+        "error_deg": 3.428383687122491e-05,
+        "spin_deg_s": 2.1538829110157144e-05,
+        "hold_m": 3.450035787371015e-09,
+        "hold_speed": 2.0736712619506e-09,
+        "drift_deg": 5.97085530351146e-11,
+        "delta_joint_deg": 18.750692607554164,
+        "P_error_Ns": 3.8340731153962236e-10,
+        "H_error_Nms": 1.1745954180107703e-09,
+        "scalar_Ns": 213027.9286784899,
+        "kg_2000": 10.861401634528097
+      },
+      "refined": {
+        "vehicle": "zaku",
+        "id": "zaku_assist50_flow_1512",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 51600.0,
+        "time_s": 15.12,
+        "within_18s": true,
+        "fuel_kg": 98.74001485857875,
+        "work_kJ": 1.9419428172673932,
+        "load": 0.017217428458163382,
+        "limiter": "hip_pitch_r",
+        "peak_Nm": 16356.557035255213,
+        "rating_Nm": 950000.0,
+        "margin": 0.17194029850746284,
+        "hold_s": 2.0,
+        "error_deg": 3.428383940445343e-05,
+        "spin_deg_s": 2.1538833232748213e-05,
+        "hold_m": 3.4500517629829234e-09,
+        "hold_speed": 2.0736710300344655e-09,
+        "drift_deg": 5.859853945128383e-11,
+        "delta_joint_deg": 18.750692607554218,
+        "P_error_Ns": 4.74856148663599e-11,
+        "H_error_Nms": 2.3470017859803123e-09,
+        "scalar_Ns": 213027.92867683386,
+        "kg_2000": 10.861401634443661
+      },
+      "peak_hull_rate_deg_s": 3.720223519221697,
+      "record": "0f6f9df67214915aaf21923c2d31daa07e9bdbae6fadadbc7e6998a1ff9ab79f"
+    },
+    {
+      "vehicle": "ball",
+      "gain": 0.5,
+      "previous": "ball_assist50_flow_0512",
+      "previous_s": 5.12,
+      "lower_tick": 124,
+      "attempts": [
+        {
+          "ticks": 65,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.0800s"
+        },
+        {
+          "ticks": 96,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.2800s"
+        },
+        {
+          "ticks": 112,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.5200s"
+        },
+        {
+          "ticks": 120,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=0.8000s"
+        },
+        {
+          "ticks": 124,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "ball allocation failed at t=3.7600s"
+        },
+        {
+          "ticks": 126,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 125,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 125,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 125,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "ball",
+        "id": "ball_assist50_flow_0500",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.0,
+        "within_18s": true,
+        "fuel_kg": 40.77926850156151,
+        "work_kJ": 4.112169672347375,
+        "load": 0.1688778886552956,
+        "limiter": "pitch_r",
+        "peak_Nm": 10470.429096628328,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.000000000000001,
+        "error_deg": 0.00023763138657824695,
+        "spin_deg_s": 0.00015123914244915952,
+        "hold_m": 1.5420699245326252e-14,
+        "hold_speed": 9.125696999063704e-15,
+        "drift_deg": 1.68507695356746e-09,
+        "delta_joint_deg": 37.499999999996504,
+        "P_error_Ns": 2.982454318042823e-09,
+        "H_error_Nms": 1.2589029407244763e-08,
+        "scalar_Ns": 87979.76295918439,
+        "kg_2000": 4.485719535171766
+      },
+      "refined": {
+        "vehicle": "ball",
+        "id": "ball_assist50_flow_0500",
+        "kind": "assist50",
+        "gain": 0.5,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 24000.0,
+        "time_s": 5.0,
+        "within_18s": true,
+        "fuel_kg": 40.77926850133263,
+        "work_kJ": 4.1121696623350035,
+        "load": 0.1688769213077955,
+        "limiter": "pitch_r",
+        "peak_Nm": 10470.36912108332,
+        "rating_Nm": 62000.0,
+        "margin": 0.09999999999999999,
+        "hold_s": 2.000000000000001,
+        "error_deg": 0.0002376314286548293,
+        "spin_deg_s": 0.00015123917011678666,
+        "hold_m": 1.1418100178194228e-14,
+        "hold_speed": 2.7899426537175213e-15,
+        "drift_deg": 1.8082980030367194e-09,
+        "delta_joint_deg": 37.49999999999982,
+        "P_error_Ns": 1.9172083707329688e-10,
+        "H_error_Nms": 1.2601803153532454e-09,
+        "scalar_Ns": 87979.7629586906,
+        "kg_2000": 4.48571953514659
+      },
+      "peak_hull_rate_deg_s": 11.248634905459756,
+      "record": "6e2fe3d98028f67fc50bf9ee16241c9dfc5db029688aea1cf92fd60e4d08d842"
+    },
+    {
+      "vehicle": "rx78",
+      "gain": 1.0,
+      "previous": "rx78_assist100_flow_0636",
+      "previous_s": 6.36,
+      "lower_tick": 128,
+      "attempts": [
+        {
+          "ticks": 81,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 3.24 s (0.00303092 deg)"
+        },
+        {
+          "ticks": 120,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 4.8 s (0.00118705 deg)"
+        },
+        {
+          "ticks": 139,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 129,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 124,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 4.96 s (0.00109354 deg)"
+        },
+        {
+          "ticks": 126,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 5.04 s (0.00105043 deg)"
+        },
+        {
+          "ticks": 127,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 5.08 s (0.00102972 deg)"
+        },
+        {
+          "ticks": 128,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "Failed coast or momentum at 5.12 s (0.00100955 deg)"
+        },
+        {
+          "ticks": 129,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 129,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "rx78",
+        "id": "rx78_assist100_flow_0516",
+        "kind": "assist100",
+        "gain": 1.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 55500.0,
+        "time_s": 5.16,
+        "within_18s": true,
+        "fuel_kg": 13.600857682196168,
+        "work_kJ": 10.911601624734695,
+        "load": 0.02402053755403133,
+        "limiter": "hip_out_l",
+        "peak_Nm": 22819.510676329763,
+        "rating_Nm": 950000.0,
+        "margin": 0.12000000000000878,
+        "hold_s": 2.0,
+        "error_deg": 0.0009901447973776573,
+        "spin_deg_s": 0.0006268809740789095,
+        "hold_m": 4.47210408139948e-07,
+        "hold_speed": 2.724133908785959e-07,
+        "drift_deg": 5.0303754619776786e-08,
+        "delta_joint_deg": 36.01262436828465,
+        "P_error_Ns": 1.9153656277403995e-08,
+        "H_error_Nms": 8.934160020860996e-08,
+        "scalar_Ns": 29343.347217603987,
+        "kg_2000": 1.4960943450415782
+      },
+      "refined": {
+        "vehicle": "rx78",
+        "id": "rx78_assist100_flow_0516",
+        "kind": "assist100",
+        "gain": 1.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 55500.0,
+        "time_s": 5.16,
+        "within_18s": true,
+        "fuel_kg": 13.600857681804566,
+        "work_kJ": 10.911601637068925,
+        "load": 0.02402051996763594,
+        "limiter": "hip_out_l",
+        "peak_Nm": 22819.493969254145,
+        "rating_Nm": 950000.0,
+        "margin": 0.12000000000000059,
+        "hold_s": 2.0,
+        "error_deg": 0.0009901449619778187,
+        "spin_deg_s": 0.0006268810822743996,
+        "hold_m": 4.472103935771047e-07,
+        "hold_speed": 2.724133818563262e-07,
+        "drift_deg": 5.025278305045165e-08,
+        "delta_joint_deg": 36.012624368287504,
+        "P_error_Ns": 1.0478985907566608e-09,
+        "H_error_Nms": 5.445946810093605e-09,
+        "scalar_Ns": 29343.34721675912,
+        "kg_2000": 1.496094344998502
+      },
+      "peak_hull_rate_deg_s": 10.900161957464652,
+      "record": "034c735385e1316e704ab4f31d33add4f0a43e52f0ecbae72af725bfd26d6aaa"
+    },
+    {
+      "vehicle": "zaku",
+      "gain": 1.0,
+      "previous": "zaku_assist100_flow_1136",
+      "previous_s": 11.36,
+      "lower_tick": 263,
+      "attempts": [
+        {
+          "ticks": 143,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=0.4000s"
+        },
+        {
+          "ticks": 213,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=3.9200s"
+        },
+        {
+          "ticks": 248,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=4.7600s"
+        },
+        {
+          "ticks": 266,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 257,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=5.0400s"
+        },
+        {
+          "ticks": 261,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=5.2400s"
+        },
+        {
+          "ticks": 263,
+          "resolution": 2,
+          "accepted": false,
+          "reason": "zaku allocation failed at t=5.4000s"
+        },
+        {
+          "ticks": 264,
+          "resolution": 2,
+          "accepted": true
+        },
+        {
+          "ticks": 264,
+          "resolution": 12,
+          "accepted": true
+        },
+        {
+          "ticks": 264,
+          "resolution": 24,
+          "accepted": true
+        }
+      ],
+      "nominal": {
+        "vehicle": "zaku",
+        "id": "zaku_assist100_flow_1056",
+        "kind": "assist100",
+        "gain": 1.0,
+        "policy": "flow",
+        "step_s": 0.0008333333333333334,
+        "thrust_kgf": 51600.0,
+        "time_s": 10.56,
+        "within_18s": true,
+        "fuel_kg": 45.43250021793629,
+        "work_kJ": 4.64678664628071,
+        "load": 0.01569699055740358,
+        "limiter": "knee_r",
+        "peak_Nm": 13028.50216264497,
+        "rating_Nm": 830000.0,
+        "margin": 0.12000000000000102,
+        "hold_s": 2.0,
+        "error_deg": 0.00014595083827730212,
+        "spin_deg_s": 9.186560455231307e-05,
+        "hold_m": 1.3622838754578395e-08,
+        "hold_speed": 8.21970050396984e-09,
+        "drift_deg": 1.049544878226783e-09,
+        "delta_joint_deg": 37.50138521510808,
+        "P_error_Ns": 2.8864954195230346e-09,
+        "H_error_Nms": 1.4141648581050075e-08,
+        "scalar_Ns": 98018.93821768946,
+        "kg_2000": 4.997575023972991
+      },
+      "refined": {
+        "vehicle": "zaku",
+        "id": "zaku_assist100_flow_1056",
+        "kind": "assist100",
+        "gain": 1.0,
+        "policy": "flow",
+        "step_s": 0.0004166666666666667,
+        "thrust_kgf": 51600.0,
+        "time_s": 10.56,
+        "within_18s": true,
+        "fuel_kg": 45.43250021817997,
+        "work_kJ": 4.646786649242707,
+        "load": 0.015696990605591505,
+        "limiter": "knee_r",
+        "peak_Nm": 13028.50220264095,
+        "rating_Nm": 830000.0,
+        "margin": 0.12000000000000008,
+        "hold_s": 2.0,
+        "error_deg": 0.00014595086426952083,
+        "spin_deg_s": 9.186562096902392e-05,
+        "hold_m": 1.3622836427246327e-08,
+        "hold_speed": 8.219701130713947e-09,
+        "drift_deg": 1.0437021992769344e-09,
+        "delta_joint_deg": 37.50138521510845,
+        "P_error_Ns": 2.8643764408911026e-10,
+        "H_error_Nms": 1.7008973469010487e-09,
+        "scalar_Ns": 98018.93821821519,
+        "kg_2000": 4.997575023999795
+      },
+      "peak_hull_rate_deg_s": 5.326606583730646,
+      "record": "294250cda9a5daf42db3b97a4ab1625b8da11f1b3c1653714e59cf1fded643b2"
+    }
+  ]
+}

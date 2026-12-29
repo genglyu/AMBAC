@@ -1,0 +1,4158 @@
+{
+  "method": "00f2ca9d5988e1a44c1b874c23a3e82a252cfa10907a40b54290e73ed8910fc1",
+  "solver": {
+    "spline.py": "bb4d86d4877d2cd5c83d82c3ff9fa1d8733f532f0b7af7c75b3e626c9c30fb4b",
+    "spline_clearance.py": "91cfeb13585991b751a752f64c749361a61b367af2685bee3d6e4467f9531c9e",
+    "spline_clock.py": "f988780f87f915654649d7d3950d30963f342a23739ebdd9aeb53fea0815effb",
+    "planning.py": "0185016a3492fa590b6d0f5a68822e462d3e1e42996157510f90efc9f6eec47c",
+    "tracking.py": "693068e3de266f3ea677544094588b50362753764ed72abe3ff95dd9412113a6",
+    "evidence.py": "745b53b4610c7dba884a27a044253ebc8160fc2f758a00468ca23015413fccec"
+  },
+  "engine": "4.2.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "receivers": [
+    "cb8941054f7d57cdc5585520e21b504fc46cd13f53f659ea125743191f60c93c",
+    "caa4cf042b9a2e65f59f945071644072e4f1d3586267cc48c308c0cfbc79d310",
+    "48cce8daa1c9e7430367a89d5ceb3af7d1bd77b377d316df4e965b4c74a6159c"
+  ],
+  "vehicles": {
+    "rx78": {
+      "controls": {
+        "offsets_rad": [
+          [
+            0.17874146099276153,
+            -0.04709265557476156,
+            -0.03375275204385971,
+            0.1730763671090809,
+            -0.13623475358043285,
+            -0.09721989151124032,
+            0.005499932273838812,
+            -0.10152913987968196,
+            0.2808478582335287,
+            0.2943946913019521,
+            -0.06905946822676547,
+            -0.19460804729573386,
+            0.04259950705904994,
+            0.03870718795257856,
+            0.15169960180646985,
+            -0.18094935118585226,
+            0.3291578113906808,
+            0.1258878722715705,
+            -0.046299640742693,
+            0.035171596347693256
+          ],
+          [
+            0.3300470798614342,
+            -0.04794208339725735,
+            -0.04993668843834088,
+            0.29848264058366614,
+            -0.23230032225161099,
+            -0.14025488741819714,
+            -0.007415826759642383,
+            -0.1661374493534295,
+            0.6675399599420182,
+            0.3810442392873217,
+            -0.11016202465433239,
+            -0.4388694784682735,
+            0.042909874556097585,
+            0.019306550827875055,
+            0.4185671824665204,
+            -0.2267370792168326,
+            0.6352222125491842,
+            0.16148758979784167,
+            -0.10118945603861419,
+            0.043752971983602736
+          ]
+        ],
+        "clock_coefficients": [
+          36323.787359097696,
+          12200.302055314032,
+          6032.280296392476,
+          4084.0208081780465,
+          3433.769694548734,
+          3259.4436285441043,
+          3464.7089810791913,
+          2504.949959567646,
+          1888.0048507458548,
+          1630.1805395893296,
+          1545.185174011094,
+          1653.8330165892462,
+          1944.5901837625404,
+          2781.0989663281657,
+          3512.9584027010565,
+          3653.3097545970045,
+          4444.3591868875965,
+          6409.822151906241,
+          12781.93225311359,
+          37592.46170906469
+        ]
+      },
+      "trials": {
+        "rated": {
+          "vehicle": "rx78",
+          "budget": "rated",
+          "job": {
+            "state": {
+              "vehicle": "rx78_ms_grille"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01
+              }
+            }
+          },
+          "mass_kg": 59999.99999999999,
+          "wall_s": 2.476491012959741,
+          "planned_shape": "f9ba82525c0be62b7fcf5c4783ecdeb02e5603049c73de94b1e6dfdb69b0ad34",
+          "model": "41556b98c9320e345ef064e50a21d64a5dcf37d810f2b6429563453ce962e82b",
+          "record": "482fe384ab46b5282c8ae0c951c59a0f9275ecf4e9f6a9d692ca802fc9daae23",
+          "request": "de19d1a3430a438147450ccf7fe8fdd48ad81556d30a81ed46d4cd9c4a91abf5",
+          "run": "5fd2c50222644636b2d0c8046b938eb6",
+          "events": 87,
+          "writes": 16,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 2304.9469042227106,
+              "path_margin": 0.029983813179255723,
+              "target_error_deg": 4.0004922264925926e-05,
+              "hold_speed_m_s": 1.1374921245611123e-09,
+              "hold_rate_deg_s": 2.0052762251867583e-05,
+              "joint_drift_deg": 6.176770648112694e-05,
+              "hold_position_m": 2.275054326767363e-09,
+              "P_error_Ns": 6.824952747366673e-05,
+              "H_error_Nms": 0.00031417623221885856,
+              "jet_frac": 0.0,
+              "torque_frac": 0.911514777147496,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.13725827577702346,
+            "time_s": 0.64,
+            "fuel_kg": 0.0,
+            "work_kJ": 293.0331030991433,
+            "distance_m": 4.475250303844512e-10,
+            "min_margin": 0.029983813179255723,
+            "peak_power_kW": 2304.9469042227106,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 2304.853943322535,
+            "planned_work_kJ": 293.03314623789,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029983914953665508,
+            "capture_s": 0.0,
+            "route_s": 0.64,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 4.0004922264925926e-05,
+            "velocity_error_m_s": 1.1374921245611123e-09,
+            "hold_rate_deg_s": 2.0052762251867583e-05,
+            "joint_drift_deg": 6.176770648112694e-05,
+            "hold_error_m": 2.7200057145865504e-09,
+            "peak_jet": 0.0,
+            "peak_torque": 0.911514777147496,
+            "peak_rate": 0.9358915064936845,
+            "max_P_error_Ns": 6.824952747366673e-05,
+            "max_H_error_Nms": 0.00031417623221885856,
+            "position_end_m": [
+              3.271095636137034e-10,
+              -3.021421131658523e-10,
+              -4.4588447660013724e-11
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.13725819422956226,
+            "time_s": 0.64,
+            "fuel_kg": 0.0,
+            "work_kJ": 293.0327769177303,
+            "distance_m": 2.5935577028094442e-11,
+            "min_margin": 0.029983907941771155,
+            "peak_power_kW": 2304.908591531096,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 2304.853943322535,
+            "planned_work_kJ": 293.03314623789,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029983914939513634,
+            "capture_s": 0.0,
+            "route_s": 0.64,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 2.634009364764193e-06,
+            "velocity_error_m_s": 7.108576595458464e-11,
+            "hold_rate_deg_s": 1.3571566209411918e-06,
+            "joint_drift_deg": 4.180317517816033e-06,
+            "hold_error_m": 1.6783957858039036e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9115431317616485,
+            "peak_rate": 0.9358905886847537,
+            "max_P_error_Ns": 4.265145957275078e-06,
+            "max_H_error_Nms": 1.9788078182205163e-05,
+            "position_end_m": [
+              1.8962019036431836e-11,
+              -1.7503164902639888e-11,
+              -2.5952279732640214e-12
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.527898299113471,
+          "peak_hull_rate_deg_s": 69.74865071875168,
+          "com_m": 2.7200057381874443e-09
+        },
+        "plant": {
+          "vehicle": "rx78",
+          "budget": "plant",
+          "job": {
+            "state": {
+              "vehicle": "rx78_ms_grille"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 1380.0
+              }
+            }
+          },
+          "mass_kg": 59999.99999999999,
+          "wall_s": 3.5271561769768596,
+          "planned_shape": "f9ba82525c0be62b7fcf5c4783ecdeb02e5603049c73de94b1e6dfdb69b0ad34",
+          "model": "41556b98c9320e345ef064e50a21d64a5dcf37d810f2b6429563453ce962e82b",
+          "record": "f47b84091f9fefdb16eea27ef32c88fbf34469792dd699fb908c0d9ab66043bf",
+          "request": "d73d897d4ecbf69fb79d29695d79c2e22ac07868d63483aa31086e464f8bb930",
+          "run": "c35e87151a2047c08bbcb7646149962a",
+          "events": 107,
+          "writes": 20,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 1180.1305358503482,
+              "path_margin": 0.029983893898639178,
+              "target_error_deg": 9.142283193978172e-06,
+              "hold_speed_m_s": 3.3764266733259713e-10,
+              "hold_rate_deg_s": 4.655322338934326e-06,
+              "joint_drift_deg": 1.4340403525582859e-05,
+              "hold_position_m": 6.753152138706633e-10,
+              "P_error_Ns": 2.0258560039955828e-05,
+              "H_error_Nms": 9.401707912894215e-05,
+              "jet_frac": 0.0,
+              "torque_frac": 0.5833944187516454,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.12688517375946964,
+            "time_s": 0.8,
+            "fuel_kg": 0.0,
+            "work_kJ": 187.5406950346857,
+            "distance_m": 1.596432864066744e-10,
+            "min_margin": 0.029983893898639178,
+            "peak_power_kW": 1180.1305358503482,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 1180.0852189811378,
+            "planned_work_kJ": 187.54121359224956,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.02998391519158586,
+            "capture_s": 0.0,
+            "route_s": 0.8,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 9.142283193978172e-06,
+            "velocity_error_m_s": 3.3764266733259713e-10,
+            "hold_rate_deg_s": 4.655322338934326e-06,
+            "joint_drift_deg": 1.4340403525582859e-05,
+            "hold_error_m": 8.338444445385473e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.5833944187516454,
+            "peak_rate": 0.7487129119422706,
+            "max_P_error_Ns": 2.0258560039955828e-05,
+            "max_H_error_Nms": 9.401707912894215e-05,
+            "position_end_m": [
+              1.1652812948644471e-10,
+              -1.0783620988756108e-10,
+              -1.6689091353327967e-11
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.12688525850660642,
+            "time_s": 0.8,
+            "fuel_kg": 0.0,
+            "work_kJ": 187.5410340262402,
+            "distance_m": 9.276550397855377e-12,
+            "min_margin": 0.029983912503390737,
+            "peak_power_kW": 1180.1182543996356,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 1180.0852189811378,
+            "planned_work_kJ": 187.54121359224956,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029983914931972094,
+            "capture_s": 0.0,
+            "route_s": 0.8,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 8.52477139215214e-07,
+            "velocity_error_m_s": 2.1048594424452542e-11,
+            "hold_rate_deg_s": 4.643257002472233e-07,
+            "joint_drift_deg": 1.4301504069606687e-06,
+            "hold_error_m": 5.121766256186755e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.5834083152615127,
+            "peak_rate": 0.7487123231816876,
+            "max_P_error_Ns": 1.2629156654671524e-06,
+            "max_H_error_Nms": 5.899342985020756e-06,
+            "position_end_m": [
+              6.7747824535520825e-12,
+              -6.261446590845784e-12,
+              -9.751905357309928e-13
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.527894042656385,
+          "peak_hull_rate_deg_s": 55.799047586346916,
+          "com_m": 8.338444681385528e-10
+        },
+        "half": {
+          "vehicle": "rx78",
+          "budget": "half",
+          "job": {
+            "state": {
+              "vehicle": "rx78_ms_grille"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 690.0
+              }
+            }
+          },
+          "mass_kg": 59999.99999999999,
+          "wall_s": 3.5860430219909176,
+          "planned_shape": "f9ba82525c0be62b7fcf5c4783ecdeb02e5603049c73de94b1e6dfdb69b0ad34",
+          "model": "41556b98c9320e345ef064e50a21d64a5dcf37d810f2b6429563453ce962e82b",
+          "record": "5ef073b63db43bcb9d75b3f26ff980c0594453a51667926ab3217f746b1ab31d",
+          "request": "120afe950e09603991006d8c6b533b190b312980cbc7e3a99bf53553fb4616bf",
+          "run": "4615f0f9e0a744a694b0ffef29421e35",
+          "events": 127,
+          "writes": 24,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 682.941886718998,
+              "path_margin": 0.029983902628080428,
+              "target_error_deg": 4.930762994067337e-06,
+              "hold_speed_m_s": 1.1810729620962267e-10,
+              "hold_rate_deg_s": 2.518611868942894e-06,
+              "joint_drift_deg": 7.757922467938474e-06,
+              "hold_position_m": 2.3639074359970684e-10,
+              "P_error_Ns": 7.0864377725773595e-06,
+              "H_error_Nms": 3.319922696757609e-05,
+              "jet_frac": 0.0,
+              "torque_frac": 0.4051174816532982,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.1285592236875654,
+            "time_s": 0.9600000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 130.2368947489709,
+            "distance_m": 6.453232376868862e-11,
+            "min_margin": 0.029983902628080428,
+            "peak_power_kW": 682.941886718998,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 682.919686910381,
+            "planned_work_kJ": 130.2369538835067,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029983915014339536,
+            "capture_s": 0.0,
+            "route_s": 0.96,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0000000000000004,
+            "target_error_deg": 4.930762994067337e-06,
+            "velocity_error_m_s": 1.1810729620962267e-10,
+            "hold_rate_deg_s": 2.518611868942894e-06,
+            "joint_drift_deg": 7.757922467938474e-06,
+            "hold_error_m": 3.0035183830533655e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.4051174816532982,
+            "peak_rate": 0.6239272640609349,
+            "max_P_error_Ns": 7.0864377725773595e-06,
+            "max_H_error_Nms": 3.319922696757609e-05,
+            "position_end_m": [
+              4.693600506773995e-11,
+              -4.369127661144982e-11,
+              -7.2460049220050375e-12
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.12855920291094164,
+            "time_s": 0.9600000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 130.23681164369168,
+            "distance_m": 3.7419051164207155e-12,
+            "min_margin": 0.0299839158147471,
+            "peak_power_kW": 682.9396041478867,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.8790989039712871,
+            "uncapped_s": 0.64,
+            "planned_peak_power_kW": 682.919686910381,
+            "planned_work_kJ": 130.2369538835067,
+            "clearance_samples": 201,
+            "clearance_m": 0.10109538243296957,
+            "search_iterations": [
+              {
+                "angular_rad": 3.2733491855344776e-08,
+                "penalty": 80.0,
+                "iterations": 11
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029983914976547517,
+            "capture_s": 0.0,
+            "route_s": 0.96,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0000000000000004,
+            "target_error_deg": 3.2933962837798515e-07,
+            "velocity_error_m_s": 7.346534664992772e-12,
+            "hold_rate_deg_s": 1.1835242520228451e-07,
+            "joint_drift_deg": 3.6365190005981266e-07,
+            "hold_error_m": 1.858683665141421e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.40514654222465524,
+            "peak_rate": 0.6239268544145746,
+            "max_P_error_Ns": 4.407920798995663e-07,
+            "max_H_error_Nms": 2.0802106236798876e-06,
+            "position_end_m": [
+              2.720728768205542e-12,
+              -2.533549074238787e-12,
+              -4.249917158934598e-13
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.527893498623568,
+          "peak_hull_rate_deg_s": 46.4990998898577,
+          "com_m": 3.003518623833867e-10
+        }
+      }
+    },
+    "zaku": {
+      "controls": {
+        "offsets_rad": [
+          [
+            0.18085848422176976,
+            -0.035749076050639934,
+            -0.0423062407453222,
+            0.177348720133172,
+            -0.14005905976411862,
+            -0.12714180326017124,
+            0.0457890354859654,
+            -0.1042506572917335,
+            0.29344259428612063,
+            0.29703473148308407,
+            -0.09308494249980939,
+            -0.19495144824471297,
+            0.03956175983345573,
+            0.01902714712337438,
+            0.14234551012765392,
+            -0.17940970318826943,
+            0.34586470823229226,
+            0.1285430835123112,
+            -0.03875462713107991,
+            0.012832590555058988
+          ],
+          [
+            0.340653423939797,
+            -0.029475075190519267,
+            -0.0749083972048784,
+            0.308518988150054,
+            -0.23911792146683938,
+            -0.1888160740411501,
+            0.05736490446929831,
+            -0.1714167252771997,
+            0.6985580498595035,
+            0.3846185203737616,
+            -0.152054279379789,
+            -0.440749011853657,
+            0.0439541955750621,
+            0.010062274258902642,
+            0.39670422514194037,
+            -0.22674354901826535,
+            0.6732158968493022,
+            0.17783392694038747,
+            -0.08426597632979757,
+            0.017518755815710083
+          ]
+        ],
+        "clock_coefficients": [
+          28541.129226254096,
+          9583.394082481862,
+          4735.253751912774,
+          3204.0616884711394,
+          2688.944552440591,
+          2555.1931367229904,
+          2705.9121626696274,
+          2331.4495437952405,
+          1701.9395588944067,
+          1495.2520282899868,
+          1403.7262332628568,
+          1517.2610347314537,
+          1734.3771265635198,
+          2598.7033506901303,
+          2798.929507077007,
+          2962.2221985458345,
+          3543.367037162599,
+          5130.411825822124,
+          10192.974347833075,
+          29964.933772607943
+        ]
+      },
+      "trials": {
+        "rated": {
+          "vehicle": "zaku",
+          "budget": "rated",
+          "job": {
+            "state": {
+              "vehicle": "zaku_ms_outer"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01
+              }
+            }
+          },
+          "mass_kg": 74500.0,
+          "wall_s": 3.213102957000956,
+          "planned_shape": "4cb362ef23a549b84029f245cc500babdca5b1c92164ff951cb73d493b75bf24",
+          "model": "6c755e99ec965a1c2cfd57c058bc188e6531bf6d59fa7c48d8e8d0be546f8b61",
+          "record": "8c2280cf5ac6671de28f019dc5bc27023c58d4761f70c037c2eca3c1bd0b7917",
+          "request": "e76c35579075347e1a7c2a77f44506e001bd1a83949eb9ab2023a54ae6482a5d",
+          "run": "ce33c9035cc84d24881772eefcea3160",
+          "events": 92,
+          "writes": 17,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 2306.887944507749,
+              "path_margin": 0.029978316111587487,
+              "target_error_deg": 2.5443275725727955e-05,
+              "hold_speed_m_s": 6.615905192557047e-10,
+              "hold_rate_deg_s": 1.277180222223549e-05,
+              "joint_drift_deg": 4.1048582098012665e-05,
+              "hold_position_m": 1.3232048164876804e-09,
+              "P_error_Ns": 4.928849368455e-05,
+              "H_error_Nms": 0.00023059672483429568,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9488542303972058,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.15564216659369073,
+            "time_s": 0.68,
+            "fuel_kg": 0.0,
+            "work_kJ": 350.56866636952986,
+            "distance_m": 2.6165135106390144e-10,
+            "min_margin": 0.029978316111587487,
+            "peak_power_kW": 2306.887944507749,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 2306.842438242035,
+            "planned_work_kJ": 350.56868012565633,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029978382235156743,
+            "capture_s": 0.0,
+            "route_s": 0.68,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 2.5443275725727955e-05,
+            "velocity_error_m_s": 6.615905192557047e-10,
+            "hold_rate_deg_s": 1.277180222223549e-05,
+            "joint_drift_deg": 4.1048582098012665e-05,
+            "hold_error_m": 1.5828131083134354e-09,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9488542303972058,
+            "peak_rate": 0.9549511433260541,
+            "max_P_error_Ns": 4.928849368455e-05,
+            "max_H_error_Nms": 0.00023059672483429568,
+            "position_end_m": [
+              1.9304916227858315e-10,
+              -1.7322438742477922e-10,
+              -3.444941303436488e-11
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.15564217751801857,
+            "time_s": 0.68,
+            "fuel_kg": 0.0,
+            "work_kJ": 350.56871007177125,
+            "distance_m": 1.5149164694413313e-11,
+            "min_margin": 0.029978381007358418,
+            "peak_power_kW": 2306.8553843927352,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 2306.842438242035,
+            "planned_work_kJ": 350.56868012565633,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.02997838224784595,
+            "capture_s": 0.0,
+            "route_s": 0.68,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 6.844081646705697e-07,
+            "velocity_error_m_s": 4.1420349249396795e-11,
+            "hold_rate_deg_s": 3.8897729611435577e-07,
+            "joint_drift_deg": 1.2500648564524593e-06,
+            "hold_error_m": 9.751322444977286e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9489643152899531,
+            "peak_rate": 0.9549476619558428,
+            "max_P_error_Ns": 3.0858160190800615e-06,
+            "max_H_error_Nms": 1.4559961229261888e-05,
+            "position_end_m": [
+              1.1179865957683127e-11,
+              -1.0024755802505569e-11,
+              -2.0030125328683413e-12
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.719914314793499,
+          "peak_hull_rate_deg_s": 67.02425410333477,
+          "com_m": 1.582813065179412e-09
+        },
+        "plant": {
+          "vehicle": "zaku",
+          "budget": "plant",
+          "job": {
+            "state": {
+              "vehicle": "zaku_ms_outer"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 976.0
+              }
+            }
+          },
+          "mass_kg": 74500.0,
+          "wall_s": 2.7760554280830547,
+          "planned_shape": "4cb362ef23a549b84029f245cc500babdca5b1c92164ff951cb73d493b75bf24",
+          "model": "6c755e99ec965a1c2cfd57c058bc188e6531bf6d59fa7c48d8e8d0be546f8b61",
+          "record": "67ad0124e8fb52274af1702d43fff908643fe0b11311ddb3ade5c323bb7b73f5",
+          "request": "ec67dfc96f3c54767f0eed8c8ba55d936983c9ca200bb6901c602fc39251e3c9",
+          "run": "85e8ec80896f45e3ba74d7e91bebd6a0",
+          "events": 122,
+          "writes": 23,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 931.5211006983492,
+              "path_margin": 0.029978370474347364,
+              "target_error_deg": 4.683355970297751e-06,
+              "hold_speed_m_s": 1.171304054660191e-10,
+              "hold_rate_deg_s": 2.406013475986399e-06,
+              "joint_drift_deg": 7.733908007871553e-06,
+              "hold_position_m": 2.343566316393287e-10,
+              "P_error_Ns": 8.72621520721842e-06,
+              "H_error_Nms": 4.150015214689842e-05,
+              "jet_frac": 0.0,
+              "torque_frac": 0.5184127632425377,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.13988010899572026,
+            "time_s": 0.92,
+            "fuel_kg": 0.0,
+            "work_kJ": 191.52043598171116,
+            "distance_m": 5.849215526853765e-11,
+            "min_margin": 0.029978370474347364,
+            "peak_power_kW": 931.5211006983492,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 931.4964164611754,
+            "planned_work_kJ": 191.52050766789168,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029978382366544258,
+            "capture_s": 0.0,
+            "route_s": 0.92,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0000000000000004,
+            "target_error_deg": 4.683355970297751e-06,
+            "velocity_error_m_s": 1.171304054660191e-10,
+            "hold_rate_deg_s": 2.406013475986399e-06,
+            "joint_drift_deg": 7.733908007871553e-06,
+            "hold_error_m": 2.921408507605204e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.5184127632425377,
+            "peak_rate": 0.7058304048371885,
+            "max_P_error_Ns": 8.72621520721842e-06,
+            "max_H_error_Nms": 4.150015214689842e-05,
+            "position_end_m": [
+              4.273375306116736e-11,
+              -3.901798193711762e-11,
+              -8.529693008581764e-12
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.1398801187570358,
+            "time_s": 0.92,
+            "fuel_kg": 0.0,
+            "work_kJ": 191.52047502807574,
+            "distance_m": 3.3705298148271612e-12,
+            "min_margin": 0.02997838147784889,
+            "peak_power_kW": 931.5013281993963,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 931.4964164611754,
+            "planned_work_kJ": 191.52050766789168,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029978382232793893,
+            "capture_s": 0.0,
+            "route_s": 0.92,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0000000000000004,
+            "target_error_deg": 2.1080591763745805e-07,
+            "velocity_error_m_s": 7.302661860505221e-12,
+            "hold_rate_deg_s": 1.4539553863693514e-07,
+            "joint_drift_deg": 4.673125382380716e-07,
+            "hold_error_m": 1.8156970067766356e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.5184451565665527,
+            "peak_rate": 0.7058303014873334,
+            "max_P_error_Ns": 5.440483086076391e-07,
+            "max_H_error_Nms": 2.6087296966076668e-06,
+            "position_end_m": [
+              2.4615138383963514e-12,
+              -2.2473430961070447e-12,
+              -5.008691090515396e-13
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.719911319555408,
+          "peak_hull_rate_deg_s": 49.53971019278767,
+          "com_m": 2.9214080777063624e-10
+        },
+        "half": {
+          "vehicle": "zaku",
+          "budget": "half",
+          "job": {
+            "state": {
+              "vehicle": "zaku_ms_outer"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 488.0
+              }
+            }
+          },
+          "mass_kg": 74500.0,
+          "wall_s": 3.383688537054695,
+          "planned_shape": "4cb362ef23a549b84029f245cc500babdca5b1c92164ff951cb73d493b75bf24",
+          "model": "6c755e99ec965a1c2cfd57c058bc188e6531bf6d59fa7c48d8e8d0be546f8b61",
+          "record": "b1890c6eb8e451328a8bdea28bae22aa0d34f77b6ee38253d8886310c86f2382",
+          "request": "5e1320ca7a24204bc3e565c0f20e983b1a47349849627dfb3ec7801b93a03aca",
+          "run": "29b79ff86d6d4a0faa47b9f562dfc580",
+          "events": 152,
+          "writes": 29,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 464.7118060440715,
+              "path_margin": 0.02997837592082594,
+              "target_error_deg": 2.3051739887123954e-06,
+              "hold_speed_m_s": 2.4846769840537062e-11,
+              "hold_rate_deg_s": 1.1955967337551218e-06,
+              "joint_drift_deg": 3.8419472108082375e-06,
+              "hold_position_m": 4.982068544548366e-11,
+              "P_error_Ns": 2.15574999750088e-06,
+              "H_error_Nms": 9.232267096331732e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.3261083104953329,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.14611722657137802,
+            "time_s": 1.1600000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 120.46890628521687,
+            "distance_m": 1.4756701813471006e-11,
+            "min_margin": 0.02997837592082594,
+            "peak_power_kW": 464.7118060440715,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 464.69789245492314,
+            "planned_work_kJ": 120.46890434757991,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029978382237934465,
+            "capture_s": 0.0,
+            "route_s": 1.16,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 2.3051739887123954e-06,
+            "velocity_error_m_s": 2.4846769840537062e-11,
+            "hold_rate_deg_s": 1.1955967337551218e-06,
+            "joint_drift_deg": 3.8419472108082375e-06,
+            "hold_error_m": 6.356550038203919e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.3261083104953329,
+            "peak_rate": 0.5597971793520246,
+            "max_P_error_Ns": 2.15574999750088e-06,
+            "max_H_error_Nms": 9.232267096331732e-06,
+            "position_end_m": [
+              9.961274293120076e-12,
+              -9.656172392627337e-12,
+              -2.59009441485841e-12
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.1461172180759611,
+            "time_s": 1.1600000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 120.46887230382715,
+            "distance_m": 8.541768828375297e-13,
+            "min_margin": 0.029978382267826956,
+            "peak_power_kW": 464.7008483347428,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 2,
+              "seed": 0,
+              "inertia": 2,
+              "guard": 0.0,
+              "interior": 0.03,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 0.9200314438130023,
+            "uncapped_s": 0.68,
+            "planned_peak_power_kW": 464.69789245492314,
+            "planned_work_kJ": 120.46890434757991,
+            "clearance_samples": 201,
+            "clearance_m": 0.10486326813071933,
+            "search_iterations": [
+              {
+                "angular_rad": 2.2995459484651427e-08,
+                "penalty": 80.0,
+                "iterations": 12
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.029978382233320312,
+            "capture_s": 0.0,
+            "route_s": 1.16,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 9.275141906605006e-08,
+            "velocity_error_m_s": 1.5452781925199075e-12,
+            "hold_rate_deg_s": 1.6148255745341856e-09,
+            "joint_drift_deg": 3.81666561775622e-09,
+            "hold_error_m": 3.751281141068143e-12,
+            "peak_jet": 0.0,
+            "peak_torque": 0.32610117723096677,
+            "peak_rate": 0.5597965906126663,
+            "max_P_error_Ns": 1.2852350782317704e-07,
+            "max_H_error_Nms": 5.707650422289937e-07,
+            "position_end_m": [
+              5.548619639812876e-13,
+              -5.422297540127031e-13,
+              -1.5069533689510102e-13
+            ],
+            "blocked": [
+              "main_l",
+              "main_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 4.719910980070974,
+          "peak_hull_rate_deg_s": 39.29006424036792,
+          "com_m": 6.356545668516358e-11
+        }
+      }
+    },
+    "ball": {
+      "controls": {
+        "offsets_rad": [
+          [
+            -0.06037745082959431,
+            -0.14312332793923113,
+            -0.17552122626633795,
+            0.20748165257180137,
+            -0.1431198536060847,
+            0.05195359953555478
+          ],
+          [
+            -0.1922654376350147,
+            -0.1431241781957907,
+            -0.30659487193429247,
+            0.3482334531257881,
+            -0.024875904040627093,
+            0.1020480575604192
+          ],
+          [
+            -0.3624981978929774,
+            -0.14312136027332834,
+            -0.5161964981155972,
+            0.580029649327203,
+            0.22909133066721302,
+            0.1063936647195332
+          ],
+          [
+            -0.31318310009829803,
+            0.2176853501230859,
+            -0.4343877479892733,
+            0.7444633473344432,
+            0.470233002088286,
+            0.12979627028563995
+          ],
+          [
+            -0.10765398215666999,
+            0.2949412199140224,
+            -0.2683245269661081,
+            0.9704532611554897,
+            0.6975552242119835,
+            0.12995243051787578
+          ],
+          [
+            0.17719118376345258,
+            0.2851218617934531,
+            -0.09922505997228587,
+            1.1829828632512325,
+            0.9213670538489511,
+            0.24798764105228244
+          ],
+          [
+            0.4095050466142689,
+            0.13208701727136934,
+            -0.013216745745876637,
+            1.386729709580586,
+            1.115771076542214,
+            0.29691101747999527
+          ],
+          [
+            0.7240398041502184,
+            -0.03379929011212532,
+            0.09733988738255739,
+            1.5654488231796533,
+            1.3364824557319182,
+            0.6902874797400671
+          ],
+          [
+            0.842379527995136,
+            -0.12124604415646863,
+            0.1177089509378793,
+            1.6461708984011496,
+            1.4264403270137034,
+            0.750505786768231
+          ],
+          [
+            1.1065926645869542,
+            -0.11558536821890258,
+            0.24517391096193425,
+            1.705371298286391,
+            1.5393747126286628,
+            1.3148682159253184
+          ]
+        ],
+        "clock_coefficients": [
+          100.36484105218213,
+          32.83232351918708,
+          31.08025361619601,
+          47.38730866284779,
+          45.067294236643846,
+          83.32574101058303,
+          66.52696273825846,
+          77.49049258309441,
+          95.3544334594851,
+          116.9738511798517,
+          149.47334855468472,
+          170.37413717545712,
+          190.18685531961535,
+          207.00999447116104,
+          158.84498748568453,
+          141.59343935563325,
+          50.72791102504877,
+          20.98711951916135,
+          28.781612526445123,
+          60.58068226448285
+        ]
+      },
+      "trials": {
+        "rated": {
+          "vehicle": "ball",
+          "budget": "rated",
+          "job": {
+            "state": {
+              "vehicle": "ball_ms_crown"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01
+              }
+            }
+          },
+          "mass_kg": 24999.999999999996,
+          "wall_s": 11.491867734934203,
+          "planned_shape": "9141e89f7c7999dfef84006387dfe3a09ead9d3526668dc3c4aa768ce5fc355e",
+          "model": "87c8b140465b52a4ea4a93bfaff15545743a31d6f920ac6648462d3edcf88ea7",
+          "record": "31af553dca3854818798a9e63f9dfb117ea8336465d77b259f6808baa6381783",
+          "request": "3e9c06344d596defa899e53da46dc66adb68d14d2c3fd25245b7f392cf64810b",
+          "run": "92cdb8582cba48bc8685b017f0b5b19f",
+          "events": 502,
+          "writes": 99,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 88.05914148881483,
+              "path_margin": 0.017997301121831594,
+              "target_error_deg": 6.678812420862893e-09,
+              "hold_speed_m_s": 4.5191130230727954e-12,
+              "hold_rate_deg_s": 2.5606030575127266e-09,
+              "joint_drift_deg": 4.6593853861567936e-08,
+              "hold_position_m": 9.087166256267961e-12,
+              "P_error_Ns": 1.1634446139026935e-07,
+              "H_error_Nms": 1.118717143115194e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9653345206240805,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.4190787715806286,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508632228682,
+            "distance_m": 1.1377286379823662e-11,
+            "min_margin": 0.017997301121831594,
+            "peak_power_kW": 88.05914148881483,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730143665493,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.678812420862893e-09,
+            "velocity_error_m_s": 4.5191130230727954e-12,
+            "hold_rate_deg_s": 2.5606030575127266e-09,
+            "joint_drift_deg": 4.6593853861567936e-08,
+            "hold_error_m": 2.0437300951861738e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653345206240805,
+            "peak_rate": 0.8831578244895979,
+            "max_P_error_Ns": 1.1634446139026935e-07,
+            "max_H_error_Nms": 1.118717143115194e-06,
+            "position_end_m": [
+              -1.1336524039506913e-11,
+              5.13846316607669e-13,
+              8.135293683153578e-13
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.41907877170734914,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508682938218,
+            "distance_m": 7.08280738055225e-13,
+            "min_margin": 0.01799730143679178,
+            "peak_power_kW": 88.05738948130467,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730142853953,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.860185787498341e-09,
+            "velocity_error_m_s": 2.8118905325315003e-13,
+            "hold_rate_deg_s": 6.872436500680381e-11,
+            "joint_drift_deg": 1.2213329976819904e-09,
+            "hold_error_m": 1.1152692526327482e-12,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653142284615819,
+            "peak_rate": 0.8831572910032685,
+            "max_P_error_Ns": 7.234265902214609e-09,
+            "max_H_error_Nms": 6.953306483083519e-08,
+            "position_end_m": [
+              -7.054950401652605e-13,
+              3.2650859793648125e-14,
+              5.3170197134022607e-14
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 8.542878700849545,
+          "peak_hull_rate_deg_s": 22.44307255615559,
+          "com_m": 2.043744322676523e-11
+        },
+        "plant": {
+          "vehicle": "ball",
+          "budget": "plant",
+          "job": {
+            "state": {
+              "vehicle": "ball_ms_crown"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 400.0
+              }
+            }
+          },
+          "mass_kg": 24999.999999999996,
+          "wall_s": 16.76896233309526,
+          "planned_shape": "9141e89f7c7999dfef84006387dfe3a09ead9d3526668dc3c4aa768ce5fc355e",
+          "model": "87c8b140465b52a4ea4a93bfaff15545743a31d6f920ac6648462d3edcf88ea7",
+          "record": "31af553dca3854818798a9e63f9dfb117ea8336465d77b259f6808baa6381783",
+          "request": "61230a4e2e46636d2365edfd5bd3d3a697f91d56e4053a3040df535781b1baa5",
+          "run": "ad7106d7002f497392de1c40e5c3d2cd",
+          "events": 502,
+          "writes": 99,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 88.05914148881483,
+              "path_margin": 0.017997301121831594,
+              "target_error_deg": 6.678812420862893e-09,
+              "hold_speed_m_s": 4.5191130230727954e-12,
+              "hold_rate_deg_s": 2.5606030575127266e-09,
+              "joint_drift_deg": 4.6593853861567936e-08,
+              "hold_position_m": 9.087166256267961e-12,
+              "P_error_Ns": 1.1634446139026935e-07,
+              "H_error_Nms": 1.118717143115194e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9653345206240805,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.4190787715806286,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508632228682,
+            "distance_m": 1.1377286379823662e-11,
+            "min_margin": 0.017997301121831594,
+            "peak_power_kW": 88.05914148881483,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730143665493,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.678812420862893e-09,
+            "velocity_error_m_s": 4.5191130230727954e-12,
+            "hold_rate_deg_s": 2.5606030575127266e-09,
+            "joint_drift_deg": 4.6593853861567936e-08,
+            "hold_error_m": 2.0437300951861738e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653345206240805,
+            "peak_rate": 0.8831578244895979,
+            "max_P_error_Ns": 1.1634446139026935e-07,
+            "max_H_error_Nms": 1.118717143115194e-06,
+            "position_end_m": [
+              -1.1336524039506913e-11,
+              5.13846316607669e-13,
+              8.135293683153578e-13
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.41907877170734914,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508682938218,
+            "distance_m": 7.08280738055225e-13,
+            "min_margin": 0.01799730143679178,
+            "peak_power_kW": 88.05738948130467,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730142853953,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.860185787498341e-09,
+            "velocity_error_m_s": 2.8118905325315003e-13,
+            "hold_rate_deg_s": 6.872436500680381e-11,
+            "joint_drift_deg": 1.2213329976819904e-09,
+            "hold_error_m": 1.1152692526327482e-12,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653142284615819,
+            "peak_rate": 0.8831572910032685,
+            "max_P_error_Ns": 7.234265902214609e-09,
+            "max_H_error_Nms": 6.953306483083519e-08,
+            "position_end_m": [
+              -7.054950401652605e-13,
+              3.2650859793648125e-14,
+              5.3170197134022607e-14
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 8.542878700849545,
+          "peak_hull_rate_deg_s": 22.44307255615559,
+          "com_m": 2.043744322676523e-11
+        },
+        "half": {
+          "vehicle": "ball",
+          "budget": "half",
+          "job": {
+            "state": {
+              "vehicle": "ball_ms_crown"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 200.0
+              }
+            }
+          },
+          "mass_kg": 24999.999999999996,
+          "wall_s": 11.590915095061064,
+          "planned_shape": "9141e89f7c7999dfef84006387dfe3a09ead9d3526668dc3c4aa768ce5fc355e",
+          "model": "87c8b140465b52a4ea4a93bfaff15545743a31d6f920ac6648462d3edcf88ea7",
+          "record": "31af553dca3854818798a9e63f9dfb117ea8336465d77b259f6808baa6381783",
+          "request": "4c32dd96745a4907faee65fbf6f31f05b7e283b8a42bf82b6c9b36650b52a9e0",
+          "run": "ad7bb66905be48b49051be20378ad4bc",
+          "events": 502,
+          "writes": 99,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 88.05914148881483,
+              "path_margin": 0.017997301121831594,
+              "target_error_deg": 6.678812420862893e-09,
+              "hold_speed_m_s": 4.5191130230727954e-12,
+              "hold_rate_deg_s": 2.5606030575127266e-09,
+              "joint_drift_deg": 4.6593853861567936e-08,
+              "hold_position_m": 9.087166256267961e-12,
+              "P_error_Ns": 1.1634446139026935e-07,
+              "H_error_Nms": 1.118717143115194e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9653345206240805,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 0.4190787715806286,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508632228682,
+            "distance_m": 1.1377286379823662e-11,
+            "min_margin": 0.017997301121831594,
+            "peak_power_kW": 88.05914148881483,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730143665493,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.678812420862893e-09,
+            "velocity_error_m_s": 4.5191130230727954e-12,
+            "hold_rate_deg_s": 2.5606030575127266e-09,
+            "joint_drift_deg": 4.6593853861567936e-08,
+            "hold_error_m": 2.0437300951861738e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653345206240805,
+            "peak_rate": 0.8831578244895979,
+            "max_P_error_Ns": 1.1634446139026935e-07,
+            "max_H_error_Nms": 1.118717143115194e-06,
+            "position_end_m": [
+              -1.1336524039506913e-11,
+              5.13846316607669e-13,
+              8.135293683153578e-13
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 0.41907877170734914,
+            "time_s": 3.9600000000000004,
+            "fuel_kg": 0.0,
+            "work_kJ": 92.31508682938218,
+            "distance_m": 7.08280738055225e-13,
+            "min_margin": 0.01799730143679178,
+            "peak_power_kW": 88.05738948130467,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 10,
+              "seed": 1,
+              "inertia": 3,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.965,
+              "clock": 20
+            },
+            "uniform_at_limit_s": 6.823734241036735,
+            "uncapped_s": 3.96,
+            "planned_peak_power_kW": 88.04396261705767,
+            "planned_work_kJ": 92.31467337159623,
+            "clearance_samples": 1001,
+            "clearance_m": 0.03841309592041164,
+            "search_iterations": [
+              {
+                "angular_rad": 3.553206842703578e-09,
+                "penalty": 80.0,
+                "iterations": 48
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.01799730142853953,
+            "capture_s": 0.0,
+            "route_s": 3.96,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 1.9999999999999996,
+            "target_error_deg": 6.860185787498341e-09,
+            "velocity_error_m_s": 2.8118905325315003e-13,
+            "hold_rate_deg_s": 6.872436500680381e-11,
+            "joint_drift_deg": 1.2213329976819904e-09,
+            "hold_error_m": 1.1152692526327482e-12,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9653142284615819,
+            "peak_rate": 0.8831572910032685,
+            "max_P_error_Ns": 7.234265902214609e-09,
+            "max_H_error_Nms": 6.953306483083519e-08,
+            "position_end_m": [
+              -7.054950401652605e-13,
+              3.2650859793648125e-14,
+              5.3170197134022607e-14
+            ],
+            "blocked": [
+              "rcs_aux_10",
+              "rcs_aux_12",
+              "rcs_aux_28",
+              "rcs_aux_29",
+              "rcs_aux_6",
+              "rcs_aux_8"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 8.542878700849545,
+          "peak_hull_rate_deg_s": 22.44307255615559,
+          "com_m": 2.043744322676523e-11
+        }
+      }
+    },
+    "zeong": {
+      "controls": {
+        "offsets_rad": [
+          [
+            0.15246943573409558,
+            0.0837180075862904,
+            -0.38664252350396877,
+            0.05488777188073046,
+            0.05001107091271782,
+            -0.1891069945964794
+          ],
+          [
+            0.5716610337042507,
+            0.07677586332528057,
+            -0.5231290266926267,
+            0.1437047522919679,
+            -0.0431378576240832,
+            -0.30219001555695435
+          ],
+          [
+            1.1449519469407226,
+            0.08353667681905831,
+            -0.6010836936476682,
+            0.39117420451393486,
+            0.014412020177943827,
+            -0.6884663895235414
+          ],
+          [
+            1.4760935774243356,
+            -0.29581305557564486,
+            -0.43210187696419994,
+            0.5316926161678894,
+            -0.04733801867274505,
+            -0.6982291734535325
+          ],
+          [
+            1.4951973072543236,
+            -0.4015818570723013,
+            -0.10867894644519074,
+            0.9961439196057956,
+            -0.294306788272042,
+            -0.6982039571613797
+          ],
+          [
+            1.1110443179465201,
+            -0.401579856248513,
+            0.21293155193653845,
+            1.543518288706045,
+            -0.36404332659535543,
+            -0.5545490987873419
+          ],
+          [
+            0.7127495405040188,
+            -0.31246436947967987,
+            0.2154244415788137,
+            1.7944219959515528,
+            -0.18831237011919166,
+            -0.48871464895298894
+          ],
+          [
+            0.10488457947680904,
+            0.08218953193400917,
+            0.3333972386817638,
+            1.7743665257628987,
+            0.07474916103052792,
+            -0.3213982977509478
+          ],
+          [
+            -0.12186463222350631,
+            -0.02967149754706061,
+            0.030561279769682412,
+            1.3987955299739572,
+            0.07877002890413921,
+            -0.32444773255688736
+          ],
+          [
+            0.12575146446947907,
+            0.08333114689936177,
+            -0.348481150210305,
+            0.8916512086242548,
+            0.07462883770505338,
+            -0.5041790568403365
+          ],
+          [
+            0.3210655630106152,
+            0.07336297113797136,
+            -0.6612117021615326,
+            0.3947038475579187,
+            0.07896064230480696,
+            -0.69774759241218
+          ],
+          [
+            0.9252401287894924,
+            0.08359592349768394,
+            -0.6277246644102354,
+            0.23882568810825594,
+            0.0732870700162641,
+            -0.6982214088508167
+          ],
+          [
+            1.3071384092167397,
+            -0.025473772162922542,
+            -0.5551271202300463,
+            0.5416442580937434,
+            -0.039022352768409624,
+            -0.6982690715074573
+          ],
+          [
+            1.513166736345466,
+            -0.4016301162609639,
+            -0.2388787657413617,
+            0.80745705872593,
+            -0.25352805738437073,
+            -0.6982287941577527
+          ],
+          [
+            1.2440552519270203,
+            -0.40156666346277664,
+            0.18325353269537462,
+            1.4263254947702524,
+            -0.322628242046227,
+            -0.5535240016010486
+          ],
+          [
+            0.7812661851916687,
+            -0.3672929975532661,
+            0.2134671175434793,
+            1.7016280702792002,
+            -0.19175842287094805,
+            -0.49959730724461554
+          ],
+          [
+            0.1753444446280536,
+            0.07729825823995977,
+            0.34157145524101884,
+            1.7168814166691542,
+            0.06920587088108086,
+            -0.3457389343802392
+          ],
+          [
+            -0.1923537026771095,
+            -0.048876477988883386,
+            0.13968736135630502,
+            1.3615658199256242,
+            0.08029440015078261,
+            -0.3346408955411765
+          ],
+          [
+            0.06457903167989383,
+            0.08385174018110123,
+            -0.2495171087687685,
+            0.8592167165326676,
+            0.0737207408230845,
+            -0.5155712268593656
+          ],
+          [
+            0.31597989957101175,
+            0.07537985244504951,
+            -0.6537101239631168,
+            0.3541131655272289,
+            0.07956476748209466,
+            -0.6981726143879438
+          ],
+          [
+            0.9964638907143165,
+            0.08360863660658843,
+            -0.5898834482422151,
+            0.2599677434734615,
+            0.07275605070491106,
+            -0.6982483591377271
+          ],
+          [
+            1.3411012243527525,
+            -0.1638101059888591,
+            -0.49400544267609664,
+            0.5479086483215952,
+            -0.052930272262334876,
+            -0.6982869108696205
+          ],
+          [
+            1.45132855007687,
+            -0.4016179128954322,
+            -0.03982542871804533,
+            0.9589207212910549,
+            -0.32435860903679664,
+            -0.6801859473647068
+          ],
+          [
+            1.033952532680727,
+            -0.4015211560267488,
+            0.2812290760860921,
+            1.5482024618211179,
+            -0.26563384701250614,
+            -0.5056358320438421
+          ],
+          [
+            0.49675057344760304,
+            -0.018409481170280566,
+            0.34935257394371333,
+            1.6812667027661117,
+            -0.04470444679811508,
+            -0.4443042775462363
+          ],
+          [
+            -0.1729051901942634,
+            -0.04890649276440748,
+            0.34912800988268977,
+            1.4956752316620299,
+            0.08409510302981418,
+            -0.3406278343642791
+          ],
+          [
+            -0.039947833204393275,
+            0.06519794289257767,
+            -0.17541901034364105,
+            0.9986573122550894,
+            0.07558883276883378,
+            -0.4788425978670665
+          ],
+          [
+            0.2641839779317527,
+            0.08045389623049225,
+            -0.568605831234118,
+            0.4166487067307096,
+            0.07544436664046003,
+            -0.698172311755701
+          ],
+          [
+            0.8368770210644301,
+            0.08366712769779501,
+            -0.609689000480991,
+            0.2342224912025442,
+            0.08357602434278007,
+            -0.6982617068043732
+          ],
+          [
+            1.2943975507603678,
+            -0.05427221972382376,
+            -0.48145982042393237,
+            0.5546074734163539,
+            -0.052369986095809194,
+            -0.6983013638364785
+          ],
+          [
+            1.3336080077836279,
+            -0.40162653130698983,
+            -0.045293995753425964,
+            0.9569324223146077,
+            -0.33424428648386617,
+            -0.6877773334617069
+          ],
+          [
+            0.9283561282622289,
+            -0.40156169432017874,
+            0.2642925000976686,
+            1.546017625072957,
+            -0.2385789706891157,
+            -0.4930493551942678
+          ],
+          [
+            0.2085347876798289,
+            0.05634696956081741,
+            0.34932192875063417,
+            1.6016187929473795,
+            0.03768021511316902,
+            -0.42732591935034386
+          ],
+          [
+            -0.201518882149414,
+            -0.04935529564092866,
+            0.23536210826298798,
+            1.3438852989119503,
+            0.08415226023826146,
+            -0.3502777777777514
+          ],
+          [
+            0.01287316118760248,
+            0.08386263943762236,
+            -0.21011993224232986,
+            0.8251938383654699,
+            0.07193867842746723,
+            -0.5397259633993485
+          ],
+          [
+            0.3004860897883709,
+            0.0751460597308287,
+            -0.6284690897838145,
+            0.34527630297263473,
+            0.08252350798897172,
+            -0.6884402054497359
+          ],
+          [
+            1.001343998841603,
+            0.08365431618897812,
+            -0.6253145471907843,
+            0.25842527035077656,
+            0.06179562495756982,
+            -0.698271139677097
+          ],
+          [
+            1.3712171709923566,
+            -0.14091443735850429,
+            -0.6448778446129625,
+            0.5661950083005551,
+            -0.03845607018971258,
+            -0.6983084016834461
+          ],
+          [
+            1.7602990945494237,
+            -0.40186153337289315,
+            -0.5556248634233413,
+            0.9164717180351875,
+            -0.3688071762634533,
+            -0.6982532639704052
+          ],
+          [
+            1.8326952703802104,
+            -0.40164243833318736,
+            -0.23819998257768865,
+            1.470684818414477,
+            -0.11958949413192352,
+            -0.4452888963444266
+          ],
+          [
+            1.8326726826863975,
+            -0.3711908651803056,
+            -0.2557660802173237,
+            1.7427647702395441,
+            0.08411894950676863,
+            -0.23133664662854633
+          ],
+          [
+            1.8337893402901113,
+            -0.40227214696639085,
+            -0.30364862115149527,
+            1.8358739745653192,
+            0.07705696107772447,
+            0.3507635973155824
+          ]
+        ],
+        "clock_coefficients": [
+          41.12218796465327,
+          18.808160414397364,
+          13.847285732233441,
+          4.943988554215044,
+          4.244975976026876,
+          4.150274121503649,
+          10.509074726967587,
+          9.218505946571684,
+          4.078158166231503,
+          5.707115683252172,
+          7.3703543449874225,
+          4.540008586811484,
+          4.71765736072014,
+          10.741637040133789,
+          5.410539479998709,
+          4.616549218540666,
+          6.120608762467386,
+          6.61504286471741,
+          3.533802639315916,
+          8.940324479797937,
+          11.865076923936776,
+          5.358910539482959,
+          5.0806460644303835,
+          6.2870445372494155,
+          3.8761018544460772,
+          3.9668162382579504,
+          9.451481204001825,
+          5.83917953509173,
+          4.347428775837242,
+          7.052233406288305,
+          4.369176453830496,
+          3.51901045608496,
+          11.295415287491643,
+          6.997214478058058,
+          4.551265231632972,
+          6.161549739202263,
+          4.004893384701126,
+          2.527263087424758,
+          8.476836834022082,
+          5.073357777418676,
+          4.048217680783793,
+          7.115940723304168,
+          3.335120477642317,
+          6.688011992436919,
+          9.609466170075583,
+          4.556693462182422,
+          6.13855419888001,
+          3.3463604717295197,
+          2.684476038420744,
+          9.04418474130968,
+          5.965141749159022,
+          4.7859819685424325,
+          7.263588141083702,
+          2.875368743265843,
+          4.4741920563790885,
+          7.681172470394342,
+          8.952924320527151,
+          4.427111952304161,
+          6.209822215554562,
+          7.094016622757329,
+          2.706053664778217,
+          6.4879522625047255,
+          11.01456910153633
+        ]
+      },
+      "trials": {
+        "rated": {
+          "vehicle": "zeong",
+          "budget": "rated",
+          "job": {
+            "state": {
+              "vehicle": "zeong_ms_wire"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01
+              }
+            }
+          },
+          "mass_kg": 231899.99999999997,
+          "wall_s": 48.62615944701247,
+          "planned_shape": "49d92f82a0de68c1b630b514df3c333cf3f6c09a16d869a6eeb0893e2e99805b",
+          "model": "7d6054e6f809f27fe0a3cf443aee23d1abb11e465b61e435c14dd595b2d33217",
+          "record": "b785bd27bb2d45728e6930e867d69e200293f7d111d9f6434528c5f3fd653f04",
+          "request": "c9554879fe5842b8d885a36cae143ba2dc04bd0ed946949303189c97e4be32c5",
+          "run": "5c3617849fbb4f0c909c8c2a74372155",
+          "events": 1812,
+          "writes": 361,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 3164.655473980478,
+              "path_margin": 0.020606321827202886,
+              "target_error_deg": 2.949028777961297e-08,
+              "hold_speed_m_s": 2.1714771377489425e-10,
+              "hold_rate_deg_s": 5.854823983696381e-09,
+              "joint_drift_deg": 9.256177456182384e-08,
+              "hold_position_m": 4.341511998452253e-10,
+              "P_error_Ns": 5.035655482439797e-05,
+              "H_error_Nms": 0.00025331183316257104,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9504666647671568,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 5.028268134376167,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072537475286,
+            "distance_m": 1.4690630114072824e-09,
+            "min_margin": 0.0206063219471906,
+            "peak_power_kW": 3164.655473980478,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321827202886,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 2.9490287779612966e-08,
+            "velocity_error_m_s": 2.1714771377489425e-10,
+            "hold_rate_deg_s": 5.854823983696381e-09,
+            "joint_drift_deg": 9.256177456182384e-08,
+            "hold_error_m": 1.9030990017722873e-09,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9504666647671568,
+            "peak_rate": 0.9461622961303153,
+            "max_P_error_Ns": 5.035655482439797e-05,
+            "max_H_error_Nms": 0.00025331183316257104,
+            "position_end_m": [
+              -1.2352049680858042e-09,
+              -4.50205760267003e-11,
+              7.93969751335279e-10
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 5.0282680216169275,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072086465876,
+            "distance_m": 9.172264398171252e-11,
+            "min_margin": 0.020606321670988345,
+            "peak_power_kW": 3164.650610838665,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321840324515,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 7.956644743883957e-09,
+            "velocity_error_m_s": 1.3533968340889555e-11,
+            "hold_rate_deg_s": 7.405936119455663e-09,
+            "joint_drift_deg": 1.5471235748136614e-07,
+            "hold_error_m": 1.1820404319342748e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.950438440333037,
+            "peak_rate": 0.9461613787119753,
+            "max_P_error_Ns": 3.138527258252287e-06,
+            "max_H_error_Nms": 1.579206408707178e-05,
+            "position_end_m": [
+              -7.704162936852046e-11,
+              -2.7804888476452577e-12,
+              4.9698084922938736e-11
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 45.13278146737699,
+          "peak_hull_rate_deg_s": 13.49802085845993,
+          "com_m": 1.903099141113659e-09
+        },
+        "plant": {
+          "vehicle": "zeong",
+          "budget": "plant",
+          "job": {
+            "state": {
+              "vehicle": "zeong_ms_wire"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 9400.0
+              }
+            }
+          },
+          "mass_kg": 231899.99999999997,
+          "wall_s": 50.335808417992666,
+          "planned_shape": "49d92f82a0de68c1b630b514df3c333cf3f6c09a16d869a6eeb0893e2e99805b",
+          "model": "7d6054e6f809f27fe0a3cf443aee23d1abb11e465b61e435c14dd595b2d33217",
+          "record": "b785bd27bb2d45728e6930e867d69e200293f7d111d9f6434528c5f3fd653f04",
+          "request": "e6e72ca8f594c5d966894d71e6abb1083a046d7adb62457dcf27f77689754900",
+          "run": "c9d79fc535ee44f0b3ab805139b58de1",
+          "events": 1812,
+          "writes": 361,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 3164.655473980478,
+              "path_margin": 0.020606321827202886,
+              "target_error_deg": 2.949028777961297e-08,
+              "hold_speed_m_s": 2.1714771377489425e-10,
+              "hold_rate_deg_s": 5.854823983696381e-09,
+              "joint_drift_deg": 9.256177456182384e-08,
+              "hold_position_m": 4.341511998452253e-10,
+              "P_error_Ns": 5.035655482439797e-05,
+              "H_error_Nms": 0.00025331183316257104,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9504666647671568,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 5.028268134376167,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072537475286,
+            "distance_m": 1.4690630114072824e-09,
+            "min_margin": 0.0206063219471906,
+            "peak_power_kW": 3164.655473980478,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321827202886,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 2.9490287779612966e-08,
+            "velocity_error_m_s": 2.1714771377489425e-10,
+            "hold_rate_deg_s": 5.854823983696381e-09,
+            "joint_drift_deg": 9.256177456182384e-08,
+            "hold_error_m": 1.9030990017722873e-09,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9504666647671568,
+            "peak_rate": 0.9461622961303153,
+            "max_P_error_Ns": 5.035655482439797e-05,
+            "max_H_error_Nms": 0.00025331183316257104,
+            "position_end_m": [
+              -1.2352049680858042e-09,
+              -4.50205760267003e-11,
+              7.93969751335279e-10
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 5.0282680216169275,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072086465876,
+            "distance_m": 9.172264398171252e-11,
+            "min_margin": 0.020606321670988345,
+            "peak_power_kW": 3164.650610838665,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321840324515,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 7.956644743883957e-09,
+            "velocity_error_m_s": 1.3533968340889555e-11,
+            "hold_rate_deg_s": 7.405936119455663e-09,
+            "joint_drift_deg": 1.5471235748136614e-07,
+            "hold_error_m": 1.1820404319342748e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.950438440333037,
+            "peak_rate": 0.9461613787119753,
+            "max_P_error_Ns": 3.138527258252287e-06,
+            "max_H_error_Nms": 1.579206408707178e-05,
+            "position_end_m": [
+              -7.704162936852046e-11,
+              -2.7804888476452577e-12,
+              4.9698084922938736e-11
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 45.13278146737699,
+          "peak_hull_rate_deg_s": 13.49802085845993,
+          "com_m": 1.903099141113659e-09
+        },
+        "half": {
+          "vehicle": "zeong",
+          "budget": "half",
+          "job": {
+            "state": {
+              "vehicle": "zeong_ms_wire"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 4700.0
+              }
+            }
+          },
+          "mass_kg": 231899.99999999997,
+          "wall_s": 45.58389365498442,
+          "planned_shape": "49d92f82a0de68c1b630b514df3c333cf3f6c09a16d869a6eeb0893e2e99805b",
+          "model": "7d6054e6f809f27fe0a3cf443aee23d1abb11e465b61e435c14dd595b2d33217",
+          "record": "b785bd27bb2d45728e6930e867d69e200293f7d111d9f6434528c5f3fd653f04",
+          "request": "d166db34292b317fd64c3670df696937f6450ef2b80cc9b467b0a46d64650518",
+          "run": "1670cc5ddfc84327ba672fb366bb0014",
+          "events": 1812,
+          "writes": 361,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 3164.655473980478,
+              "path_margin": 0.020606321827202886,
+              "target_error_deg": 2.949028777961297e-08,
+              "hold_speed_m_s": 2.1714771377489425e-10,
+              "hold_rate_deg_s": 5.854823983696381e-09,
+              "joint_drift_deg": 9.256177456182384e-08,
+              "hold_position_m": 4.341511998452253e-10,
+              "P_error_Ns": 5.035655482439797e-05,
+              "H_error_Nms": 0.00025331183316257104,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9504666647671568,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 5.028268134376167,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072537475286,
+            "distance_m": 1.4690630114072824e-09,
+            "min_margin": 0.0206063219471906,
+            "peak_power_kW": 3164.655473980478,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321827202886,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 2.9490287779612966e-08,
+            "velocity_error_m_s": 2.1714771377489425e-10,
+            "hold_rate_deg_s": 5.854823983696381e-09,
+            "joint_drift_deg": 9.256177456182384e-08,
+            "hold_error_m": 1.9030990017722873e-09,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9504666647671568,
+            "peak_rate": 0.9461622961303153,
+            "max_P_error_Ns": 5.035655482439797e-05,
+            "max_H_error_Nms": 0.00025331183316257104,
+            "position_end_m": [
+              -1.2352049680858042e-09,
+              -4.50205760267003e-11,
+              7.93969751335279e-10
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 5.0282680216169275,
+            "time_s": 14.440000000000001,
+            "fuel_kg": 0.0,
+            "work_kJ": 14337.072086465876,
+            "distance_m": 9.172264398171252e-11,
+            "min_margin": 0.020606321670988345,
+            "peak_power_kW": 3164.650610838665,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 42,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.023,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 18.739349252994025,
+            "uncapped_s": 14.44,
+            "planned_peak_power_kW": 3164.5739172389813,
+            "planned_work_kJ": 14337.097693354497,
+            "clearance_samples": 4201,
+            "clearance_m": 0.01398361432112316,
+            "search_iterations": [
+              {
+                "angular_rad": 0.01923126263087467,
+                "penalty": 0.003,
+                "smoothing": 1.6e-05,
+                "iterations": 175
+              },
+              {
+                "angular_rad": 0.0011702537162690389,
+                "penalty": 0.04,
+                "smoothing": 5e-07,
+                "iterations": 175
+              }
+            ],
+            "arm_field": {
+              "shape": [
+                123,
+                67,
+                99
+              ],
+              "spacing_deg": 1.5,
+              "margin_m": 0.028,
+              "free": 50114,
+              "connected": 44905,
+              "field": "dbddd7205a3ed3dfefea26e0cefe896adb3a70dba5acd3bdd08be64d7aa5b1f2"
+            },
+            "path_margin": 0.020606321840324515,
+            "capture_s": 0.0,
+            "route_s": 14.44,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 7.956644743883957e-09,
+            "velocity_error_m_s": 1.3533968340889555e-11,
+            "hold_rate_deg_s": 7.405936119455663e-09,
+            "joint_drift_deg": 1.5471235748136614e-07,
+            "hold_error_m": 1.1820404319342748e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.950438440333037,
+            "peak_rate": 0.9461613787119753,
+            "max_P_error_Ns": 3.138527258252287e-06,
+            "max_H_error_Nms": 1.579206408707178e-05,
+            "position_end_m": [
+              -7.704162936852046e-11,
+              -2.7804888476452577e-12,
+              4.9698084922938736e-11
+            ],
+            "blocked": [
+              "back_l",
+              "back_r",
+              "chest_l",
+              "chest_r"
+            ],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 45.13278146737699,
+          "peak_hull_rate_deg_s": 13.49802085845993,
+          "com_m": 1.903099141113659e-09
+        }
+      }
+    },
+    "oggo": {
+      "controls": {
+        "offsets_rad": [
+          [
+            -0.1493148332670968,
+            0.00689251944330265,
+            0.22645915567221914,
+            0.14929151754972841,
+            0.3098223265187912,
+            -0.1398450058612431
+          ],
+          [
+            -0.1493126795804721,
+            0.18604559060551418,
+            0.48541626636804874,
+            0.14927995820018455,
+            0.9136316984104678,
+            -0.3202498469972936
+          ],
+          [
+            0.005348161795515287,
+            0.4591761842229006,
+            0.6576047020372359,
+            -0.14956347081396743,
+            1.2284083072809853,
+            -0.10680344872458634
+          ],
+          [
+            0.14946428873331266,
+            0.6621265229661562,
+            0.9546492344445417,
+            -0.14997873826217883,
+            1.2284450033062477,
+            0.736966593051651
+          ],
+          [
+            0.1497280462563387,
+            1.0103113302779299,
+            1.302510332738986,
+            -0.14987154134158576,
+            1.2280105703870898,
+            1.432648738919285
+          ],
+          [
+            0.14983081888258015,
+            1.2279608487514144,
+            2.1782963442436727,
+            -0.14960384711379177,
+            0.4180130854480128,
+            1.5498293093605449
+          ],
+          [
+            0.1494612753724049,
+            1.2278580691992735,
+            2.17883109900689,
+            -0.033270026568300644,
+            -0.015613907821919088,
+            1.0351601416380054
+          ],
+          [
+            -0.14960063203529936,
+            0.9761867545873911,
+            2.178951066564648,
+            0.1494281040818667,
+            0.036100766966567666,
+            0.3482735398594049
+          ],
+          [
+            -0.1501029124514121,
+            0.7282773240567274,
+            2.1784366174392424,
+            0.1496984734339634,
+            0.581309253174665,
+            -0.276502910613576
+          ],
+          [
+            -0.14981561493264722,
+            0.8731760773892698,
+            1.2106640085269686,
+            0.14936123487108813,
+            1.2282254992559527,
+            -0.38700123858081237
+          ],
+          [
+            0.1493006064467718,
+            0.9806340510465922,
+            1.1655536136231275,
+            -0.14982476074028486,
+            1.2285347605047532,
+            0.20626727298995853
+          ],
+          [
+            0.14976873172579327,
+            1.1907275737956728,
+            1.254312167354915,
+            -0.15008478259708427,
+            1.2282625465411106,
+            1.1276531121198696
+          ],
+          [
+            0.14987792843604653,
+            1.2279428417340357,
+            2.0714467984567126,
+            -0.1497728108735492,
+            0.6307208367751201,
+            1.5083430919537313
+          ],
+          [
+            0.1495298643992714,
+            1.2278989357665888,
+            2.1787614387548966,
+            -0.1494109157889975,
+            -0.05857011583278179,
+            1.1293499344093798
+          ],
+          [
+            -0.14954510876183522,
+            1.0458535062534455,
+            2.178946684573896,
+            0.14935885153990394,
+            -0.05248910475157349,
+            0.4543870496396209
+          ],
+          [
+            -0.15017308049751166,
+            0.7646846848481967,
+            2.17853983190635,
+            0.14965391096875152,
+            0.40783117327855917,
+            -0.19593591150935782
+          ],
+          [
+            -0.15004119587295503,
+            0.846218100649288,
+            1.2734568535728494,
+            0.14952192978980358,
+            1.1671531586078943,
+            -0.4499306043856414
+          ],
+          [
+            -0.14945533141470707,
+            0.8008397562722745,
+            0.6919831432961226,
+            -0.14952294606678299,
+            1.2283152665559427,
+            -0.11835167397583095
+          ],
+          [
+            0.14918815878950362,
+            0.47888058177786424,
+            0.2992675034442531,
+            -0.1499642617048702,
+            1.2283811451548392,
+            0.6118995212794647
+          ],
+          [
+            0.14914192553271877,
+            0.11133970105576933,
+            0.15794294022750252,
+            -0.14983794409556364,
+            1.0790660731347108,
+            1.2990873835022079
+          ],
+          [
+            0.14918832812507823,
+            -0.32015607462628526,
+            0.16579865968913987,
+            -0.1494728446385776,
+            0.09820353887703913,
+            1.3574517967618194
+          ],
+          [
+            -0.09878386946356571,
+            -0.320322820488567,
+            0.45575552446483913,
+            -0.05516848149739924,
+            -0.3201758760362642,
+            0.8065796652173498
+          ],
+          [
+            -0.14941506906463406,
+            -0.3203771016902551,
+            1.0410240621596738,
+            0.1492088108137784,
+            -0.18197651555549352,
+            0.2539597399297847
+          ],
+          [
+            -0.1495429473169363,
+            0.1172774661451539,
+            1.2820012347266303,
+            0.1492083139270862,
+            0.42558358331456886,
+            -0.1283142920501702
+          ],
+          [
+            -0.14948298280044686,
+            0.5832991811195178,
+            0.9159683040641733,
+            0.1491673794795449,
+            1.22798585130508,
+            -0.22752911046155228
+          ],
+          [
+            0.05588641569955058,
+            0.6277882370413183,
+            0.4633234505619572,
+            -0.14966038649615573,
+            1.2281991169302926,
+            0.18660106897129408
+          ],
+          [
+            0.14922296917023964,
+            0.3694248230309276,
+            0.176741487987181,
+            -0.14991807246668606,
+            1.2281521217106672,
+            0.9565440651179588
+          ],
+          [
+            0.14916283286514162,
+            0.0024269114661617684,
+            0.09133027890823515,
+            -0.14969710089417942,
+            0.6625866672600517,
+            1.4164037397684055
+          ],
+          [
+            0.14921576479139373,
+            -0.32013903467934557,
+            0.16014061035152483,
+            -0.14943540990193221,
+            -0.22975021978223964,
+            1.2432952215342314
+          ],
+          [
+            -0.11706618702511001,
+            -0.3203303479078019,
+            0.4686077535055871,
+            -0.06826221585380408,
+            -0.32022974776897434,
+            0.6592072620986602
+          ],
+          [
+            -0.14943668381987843,
+            -0.32036869588766154,
+            1.0530572282718662,
+            0.14916757955616156,
+            -0.319964093432617,
+            0.19138820318953847
+          ],
+          [
+            -0.1495533922751175,
+            0.1957082886769935,
+            1.225285560107863,
+            0.1490909291449144,
+            0.3617649542988497,
+            -0.07371857450562848
+          ],
+          [
+            -0.14950717967915836,
+            0.6368758125424716,
+            0.8019061462919698,
+            0.14912671048409437,
+            0.9259754076035863,
+            -0.22185172496685374
+          ],
+          [
+            0.09109760977635566,
+            0.4435436638437651,
+            0.2226083910487967,
+            -0.07751197094780424,
+            1.2278329083986768,
+            0.0023742780616176763
+          ],
+          [
+            0.14907648470697063,
+            0.07814942315732072,
+            -0.024397343630314056,
+            -0.14938184826879433,
+            1.2278665893850713,
+            0.29597533619675154
+          ],
+          [
+            0.14938181026790143,
+            -0.3218445477404203,
+            -0.32135778862724007,
+            -0.15146863006380104,
+            1.2294769062795263,
+            0.6621110343234883
+          ]
+        ],
+        "clock_coefficients": [
+          44.33587191430118,
+          23.07734530895919,
+          6.891482257823639,
+          3.2578915684688585,
+          6.833102088035978,
+          9.237833478276553,
+          2.977746624825757,
+          4.076282262779148,
+          7.732278155135491,
+          2.8695834901740387,
+          7.263061104215682,
+          6.248873948722059,
+          3.988633346110468,
+          7.208811196009862,
+          4.394082035491389,
+          7.440941199202165,
+          6.785943122570352,
+          1.708805443214014,
+          6.069736749647053,
+          4.977040373802591,
+          4.336737042866651,
+          7.796133436104828,
+          3.7459179715429944,
+          6.984699220157047,
+          4.310736190715178,
+          3.5087655423981015,
+          6.3858513618984825,
+          5.66825297625359,
+          3.5758040335038483,
+          8.25658879545311,
+          1.3072623267118668,
+          4.988873450819699,
+          7.717812870507389,
+          7.589606480131918,
+          6.477282341848232,
+          2.8972354996665497,
+          4.483091206065299,
+          14.500442908552932,
+          3.4386956071190204,
+          6.056734575781025,
+          5.875573563997812,
+          1.8669026553171466,
+          5.910648344237751,
+          8.23801717594446,
+          8.571343232712525,
+          10.128414967913665,
+          3.235861036233158,
+          5.839926012029399,
+          7.84576594628589,
+          9.687688607183931,
+          7.9152812289988015,
+          3.1393958376360804,
+          28.243328404537145,
+          59.13288610344751
+        ]
+      },
+      "trials": {
+        "rated": {
+          "vehicle": "oggo",
+          "budget": "rated",
+          "job": {
+            "state": {
+              "vehicle": "oggo_ms_rcs"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01
+              }
+            }
+          },
+          "mass_kg": 57800.00000000001,
+          "wall_s": 45.7705919489963,
+          "planned_shape": "37cfcff288aff51a7864d1e6ea991b50fbd0dd7b93907b5b911ecf3bd1a25f47",
+          "model": "593bf8b31b748feb1ea5aaef8e50613f9b162844d2be52ff159f0fcb6eb33b01",
+          "record": "adce3c5adc1c27520b6f346f11e8698025df7d47cd13fa9da2180ec109e51ab0",
+          "request": "faaef37a900aa7d5709939c5c2c98414369f040fb642a24ad9e9aca7a34bd044",
+          "run": "fd8b6e28560b4260a86b6d87da450ebe",
+          "events": 1817,
+          "writes": 362,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 283.51921353387104,
+              "path_margin": 0.016914807175816494,
+              "target_error_deg": 6.310013851147719e-08,
+              "hold_speed_m_s": 1.833319786528362e-11,
+              "hold_rate_deg_s": 3.474279657525736e-08,
+              "joint_drift_deg": 1.0521478441780927e-06,
+              "hold_position_m": 3.662947428487957e-11,
+              "P_error_Ns": 2.0475704456253373e-06,
+              "H_error_Nms": 7.090077233164409e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9495286964262322,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 1.5473609373963169,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437495821976,
+            "distance_m": 1.535067083159482e-10,
+            "min_margin": 0.016914807366317893,
+            "peak_power_kW": 283.51921353387104,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.016914807175816494,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 6.310013851147719e-08,
+            "velocity_error_m_s": 1.833319786528362e-11,
+            "hold_rate_deg_s": 3.474279657525736e-08,
+            "joint_drift_deg": 1.0521478441780927e-06,
+            "hold_error_m": 1.8532186373204611e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286964262322,
+            "peak_rate": 0.9499513453167029,
+            "max_P_error_Ns": 2.0475704456253373e-06,
+            "max_H_error_Nms": 7.090077233164409e-06,
+            "position_end_m": [
+              -1.7047659954205994e-11,
+              7.582114301267432e-11,
+              1.3238142264054633e-10
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 1.547360934466254,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437378648246,
+            "distance_m": 9.596591536414148e-12,
+            "min_margin": 0.01691480714783052,
+            "peak_power_kW": 283.51845468797416,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.0169148071896479,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 2.6532989317985668e-08,
+            "velocity_error_m_s": 1.1398357325991979e-12,
+            "hold_rate_deg_s": 1.283594979671477e-08,
+            "joint_drift_deg": 4.3574108024799215e-07,
+            "hold_error_m": 1.1500206581504323e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286243787603,
+            "peak_rate": 0.9499507958136331,
+            "max_P_error_Ns": 1.2785562867132277e-07,
+            "max_H_error_Nms": 4.4459189998002495e-07,
+            "position_end_m": [
+              -1.1775360079554707e-12,
+              4.713542835551692e-12,
+              8.275898259655158e-12
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 47.961810319719035,
+          "peak_hull_rate_deg_s": 12.529503554753395,
+          "com_m": 1.853219751338063e-10
+        },
+        "plant": {
+          "vehicle": "oggo",
+          "budget": "plant",
+          "job": {
+            "state": {
+              "vehicle": "oggo_ms_rcs"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 976.0
+              }
+            }
+          },
+          "mass_kg": 57800.00000000001,
+          "wall_s": 48.80163711402565,
+          "planned_shape": "37cfcff288aff51a7864d1e6ea991b50fbd0dd7b93907b5b911ecf3bd1a25f47",
+          "model": "593bf8b31b748feb1ea5aaef8e50613f9b162844d2be52ff159f0fcb6eb33b01",
+          "record": "adce3c5adc1c27520b6f346f11e8698025df7d47cd13fa9da2180ec109e51ab0",
+          "request": "fd614000368e9e21ec2e3935ff941450f30ccf66e4858b4db1d0947ffa0b54a7",
+          "run": "b21adb7fc963492abea8eae1f5a37468",
+          "events": 1817,
+          "writes": 362,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 283.51921353387104,
+              "path_margin": 0.016914807175816494,
+              "target_error_deg": 6.310013851147719e-08,
+              "hold_speed_m_s": 1.833319786528362e-11,
+              "hold_rate_deg_s": 3.474279657525736e-08,
+              "joint_drift_deg": 1.0521478441780927e-06,
+              "hold_position_m": 3.662947428487957e-11,
+              "P_error_Ns": 2.0475704456253373e-06,
+              "H_error_Nms": 7.090077233164409e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9495286964262322,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 1.5473609373963169,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437495821976,
+            "distance_m": 1.535067083159482e-10,
+            "min_margin": 0.016914807366317893,
+            "peak_power_kW": 283.51921353387104,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.016914807175816494,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 6.310013851147719e-08,
+            "velocity_error_m_s": 1.833319786528362e-11,
+            "hold_rate_deg_s": 3.474279657525736e-08,
+            "joint_drift_deg": 1.0521478441780927e-06,
+            "hold_error_m": 1.8532186373204611e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286964262322,
+            "peak_rate": 0.9499513453167029,
+            "max_P_error_Ns": 2.0475704456253373e-06,
+            "max_H_error_Nms": 7.090077233164409e-06,
+            "position_end_m": [
+              -1.7047659954205994e-11,
+              7.582114301267432e-11,
+              1.3238142264054633e-10
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 1.547360934466254,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437378648246,
+            "distance_m": 9.596591536414148e-12,
+            "min_margin": 0.01691480714783052,
+            "peak_power_kW": 283.51845468797416,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.0169148071896479,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 2.6532989317985668e-08,
+            "velocity_error_m_s": 1.1398357325991979e-12,
+            "hold_rate_deg_s": 1.283594979671477e-08,
+            "joint_drift_deg": 4.3574108024799215e-07,
+            "hold_error_m": 1.1500206581504323e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286243787603,
+            "peak_rate": 0.9499507958136331,
+            "max_P_error_Ns": 1.2785562867132277e-07,
+            "max_H_error_Nms": 4.4459189998002495e-07,
+            "position_end_m": [
+              -1.1775360079554707e-12,
+              4.713542835551692e-12,
+              8.275898259655158e-12
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 47.961810319719035,
+          "peak_hull_rate_deg_s": 12.529503554753395,
+          "com_m": 1.853219751338063e-10
+        },
+        "half": {
+          "vehicle": "oggo",
+          "budget": "half",
+          "job": {
+            "state": {
+              "vehicle": "oggo_ms_rcs"
+            },
+            "goal": {
+              "attitude_wxyz": [
+                0.9659258262890683,
+                -0.14942924536134228,
+                0.14942924536134228,
+                0.14942924536134228
+              ]
+            },
+            "options": {
+              "mode": "ambac",
+              "search": "spline",
+              "bounds": {
+                "time_s": 18.0,
+                "min_margin": 0.01,
+                "peak_power_kW": 488.0
+              }
+            }
+          },
+          "mass_kg": 57800.00000000001,
+          "wall_s": 31.29116348910611,
+          "planned_shape": "37cfcff288aff51a7864d1e6ea991b50fbd0dd7b93907b5b911ecf3bd1a25f47",
+          "model": "593bf8b31b748feb1ea5aaef8e50613f9b162844d2be52ff159f0fcb6eb33b01",
+          "record": "adce3c5adc1c27520b6f346f11e8698025df7d47cd13fa9da2180ec109e51ab0",
+          "request": "0d9096c2f7bb934b7377d9e542d2427e741ae15abf3449cb5e7bb75ddcf14980",
+          "run": "44492c075b95422887e26a3d3a0afac0",
+          "events": 1817,
+          "writes": 362,
+          "independently_checked": {
+            "outcome": "success",
+            "grades": {
+              "target": "pass",
+              "constraints": "pass",
+              "history": "pass"
+            },
+            "failed": [],
+            "missing": [],
+            "metrics": {
+              "peak_power_kW": 283.51921353387104,
+              "path_margin": 0.016914807175816494,
+              "target_error_deg": 6.310013851147719e-08,
+              "hold_speed_m_s": 1.833319786528362e-11,
+              "hold_rate_deg_s": 3.474279657525736e-08,
+              "joint_drift_deg": 1.0521478441780927e-06,
+              "hold_position_m": 3.662947428487957e-11,
+              "P_error_Ns": 2.0475704456253373e-06,
+              "H_error_Nms": 7.090077233164409e-06,
+              "jet_frac": 0.0,
+              "torque_frac": 0.9495286964262322,
+              "coast_samples": 2401,
+              "unpowered": true
+            }
+          },
+          "nominal": {
+            "name": "ambac-spline",
+            "score": 1.5473609373963169,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437495821976,
+            "distance_m": 1.535067083159482e-10,
+            "min_margin": 0.016914807366317893,
+            "peak_power_kW": 283.51921353387104,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.016914807175816494,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0008333333333333334,
+            "coast_s": 2.0,
+            "target_error_deg": 6.310013851147719e-08,
+            "velocity_error_m_s": 1.833319786528362e-11,
+            "hold_rate_deg_s": 3.474279657525736e-08,
+            "joint_drift_deg": 1.0521478441780927e-06,
+            "hold_error_m": 1.8532186373204611e-10,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286964262322,
+            "peak_rate": 0.9499513453167029,
+            "max_P_error_Ns": 2.0475704456253373e-06,
+            "max_H_error_Nms": 7.090077233164409e-06,
+            "position_end_m": [
+              -1.7047659954205994e-11,
+              7.582114301267432e-11,
+              1.3238142264054633e-10
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "refined": {
+            "name": "ambac-spline",
+            "score": 1.547360934466254,
+            "time_s": 14.48,
+            "fuel_kg": 0.0,
+            "work_kJ": 397.4437378648246,
+            "distance_m": 9.596591536414148e-12,
+            "min_margin": 0.01691480714783052,
+            "peak_power_kW": 283.51845468797416,
+            "stroke": "spline",
+            "formulation": "ambac.spline.1",
+            "recipe": {
+              "knots": 36,
+              "seed": 1,
+              "inertia": 0.28,
+              "guard": 0.0,
+              "interior": 0.018,
+              "limit": 0.95,
+              "clock": 0
+            },
+            "uniform_at_limit_s": 19.187389204217016,
+            "uncapped_s": 14.48,
+            "planned_peak_power_kW": 283.2555685995435,
+            "planned_work_kJ": 397.44310287277415,
+            "clearance_samples": 3601,
+            "clearance_m": 0.012749934647552141,
+            "search_iterations": [
+              {
+                "angular_rad": 0.018491990763033043,
+                "penalty": 0.002,
+                "smoothing": 1.6e-05,
+                "iterations": 135
+              },
+              {
+                "angular_rad": 0.0006852503879894409,
+                "penalty": 0.025,
+                "smoothing": 5e-07,
+                "iterations": 135
+              }
+            ],
+            "arm_field": null,
+            "path_margin": 0.0169148071896479,
+            "capture_s": 0.0,
+            "route_s": 14.48,
+            "settle_s": 0.0,
+            "step_s": 0.0004166666666666667,
+            "coast_s": 2.0,
+            "target_error_deg": 2.6532989317985668e-08,
+            "velocity_error_m_s": 1.1398357325991979e-12,
+            "hold_rate_deg_s": 1.283594979671477e-08,
+            "joint_drift_deg": 4.3574108024799215e-07,
+            "hold_error_m": 1.1500206581504323e-11,
+            "peak_jet": 0.0,
+            "peak_torque": 0.9495286243787603,
+            "peak_rate": 0.9499507958136331,
+            "max_P_error_Ns": 1.2785562867132277e-07,
+            "max_H_error_Nms": 4.4459189998002495e-07,
+            "position_end_m": [
+              -1.1775360079554707e-12,
+              4.713542835551692e-12,
+              8.275898259655158e-12
+            ],
+            "blocked": [],
+            "fuel_by_group": {
+              "main": 0.0,
+              "sole": 0.0,
+              "calf": 0.0,
+              "kit": 0.0,
+              "rcs": 0.0
+            }
+          },
+          "travel_rad": 47.961810319719035,
+          "peak_hull_rate_deg_s": 12.529503554753395,
+          "com_m": 1.853219751338063e-10
+        }
+      }
+    }
+  }
+}

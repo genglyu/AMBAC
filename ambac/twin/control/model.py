@@ -188,7 +188,11 @@ class Request:
             raise ValueError("At least one positive cost weight required")
         bounds = {
             k: number(v, k, 0.0, 0.5 if k == "min_margin" else np.inf)
-            for k, v in checked(o.get("bounds", {}), BOUNDS, "bounds").items()
+            for k, v in checked(
+                o.get("bounds", {}),
+                (*BOUNDS, "peak_power_kW") if o.get("search") == "spline" else BOUNDS,
+                "bounds",
+            ).items()
         }
         gains = o.get("gains", [0.15, 0.5, 0.8, 1.0])
         if not isinstance(gains, list) or not 1 <= len(gains) <= 32:
@@ -246,7 +250,7 @@ class Request:
             weights,
             bounds,
             sorted({number(g, "gain", 1e-5, 1.0) for g in gains}),
-            option(o, "search", "standard", ("fast", "standard", "extended")),
+            option(o, "search", "standard", ("fast", "standard", "extended", "spline")),
             o.get("closed", False),
             contact,
             emergency,
@@ -370,6 +374,11 @@ class Snapshot:
     def export(self, request, t):
         return dict(
             **request.craft.snapshot(self.q, self.dq),
+            **(
+                {"nozzle_axes": request.nozzle_axes.copy()}
+                if request.search == "spline" and request.nozzle_axes is not None
+                else {}
+            ),
             com_m=(self.com + request.cruise * t).tolist(),
             velocity_m_s=(self.v + request.cruise).tolist(),
             attitude_wxyz=self.R.as_quat(scalar_first=True).tolist(),
@@ -433,7 +442,7 @@ def record_state(craft, series, index):
     )
 
 
-def performance(req, rig, final, t, fuels, W, D):
+def performance(req, rig, final, t, fuels, W, D, *, peak_power_kW=None):
     """Score one observed rollout and apply the same hard limits in both solvers."""
     loss = req.weights
     score = (
@@ -445,6 +454,10 @@ def performance(req, rig, final, t, fuels, W, D):
     lo, hi = rig.range
     margin = float((np.minimum(final.q - lo, hi - final.q) / (hi - lo)).min(initial=1.0))
     metrics = dict(time_s=t, fuel_kg=fuels, work_kJ=W, distance_m=D, min_margin=margin)
+    if req.search == "spline":
+        if peak_power_kW is None or not np.isfinite(peak_power_kW) or peak_power_kW < 0:
+            raise NoSolution("Missing positive power measurement")
+        metrics["peak_power_kW"] = float(peak_power_kW)
     for key, bound in req.bounds.items():
         if (key == "min_margin" and metrics[key] < bound - 1e-7) or (
             key != "min_margin" and metrics[key] > bound + 1e-8

@@ -1,0 +1,2733 @@
+{
+  "source": "441d6a4d41201efc6a1eb0921a7c690aa603581157e265345b49192ac697d7ff",
+  "method": "394b8f6ffd2f85b2e32656ce18b98ec3057263afd5da4ab3d8e0bdd81c2184a0",
+  "trials": [
+    {
+      "vehicle": "rx78",
+      "original": "rx78_dry_off_0128",
+      "controls": "f9ba82525c0be62b7fcf5c4783ecdeb02e5603049c73de94b1e6dfdb69b0ad34",
+      "published": {
+        "own": {
+          "passed": true,
+          "attempted_s": 1.28,
+          "rows": [
+            {
+              "name": "ambac-single",
+              "score": 0.1827938391334169,
+              "time_s": 1.28,
+              "fuel_kg": 0.0,
+              "work_kJ": 219.17535653310262,
+              "distance_m": 2.8252092722438314e-11,
+              "min_margin": 0.11999955763901742,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 1.28,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.630451263386247e-07,
+              "velocity_error_m_s": 3.556925340320349e-11,
+              "hold_rate_deg_s": 2.875360954681731e-09,
+              "joint_drift_deg": 1.1816396752573258e-08,
+              "hold_error_m": 9.94355489269164e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.3822852003910361,
+              "peak_rate": 0.8616752908212931,
+              "max_P_error_Ns": 2.1652624403398253e-06,
+              "max_H_error_Nms": 1.0768013715577227e-05,
+              "position_end_m": [
+                -2.0803677595419383e-11,
+                1.8919611951181044e-11,
+                2.726907647835712e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999955763901742,
+              "peak_hull_deg_s": 46.61771255325144,
+              "travel_rad": 4.171815017124471
+            },
+            {
+              "name": "ambac-single",
+              "score": 0.18279383134152852,
+              "time_s": 1.28,
+              "fuel_kg": 0.0,
+              "work_kJ": 219.17532536607882,
+              "distance_m": 1.7622618363746727e-12,
+              "min_margin": 0.11999955768059957,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 1.28,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.587569894697521e-07,
+              "velocity_error_m_s": 2.2113316379306495e-12,
+              "hold_rate_deg_s": 1.7958113459512107e-10,
+              "joint_drift_deg": 7.327997986091943e-10,
+              "hold_error_m": 6.147526313808384e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.38227399647780436,
+              "peak_rate": 0.8616752693945195,
+              "max_P_error_Ns": 1.346201634892238e-07,
+              "max_H_error_Nms": 6.695605826661608e-07,
+              "position_end_m": [
+                -1.2942801201158243e-12,
+                1.183980202767998e-12,
+                1.6910538154964646e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999955768059957,
+              "peak_hull_deg_s": 46.61775967605885,
+              "travel_rad": 4.171815016218735
+            }
+          ],
+          "trace": "9166c3e8a2bd2f4d58a94f6cdd560d4e1732604bb3897a5737baadfbdc385a6c"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "ambac-single",
+              "score": 1.800277080914569,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 1.1083236582728346,
+              "distance_m": 1.2730401095123854e-13,
+              "min_margin": 0.11999955768332626,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.58474968171263e-07,
+              "velocity_error_m_s": 1.3325718811681147e-14,
+              "hold_rate_deg_s": 1.1369360312550983e-12,
+              "joint_drift_deg": 3.81666561775622e-12,
+              "hold_error_m": 1.2716181759563982e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0019331310778262425,
+              "peak_rate": 0.06127468561540062,
+              "max_P_error_Ns": 7.995581070861793e-10,
+              "max_H_error_Nms": 4.037370529442656e-09,
+              "position_end_m": [
+                -1.0166255985192644e-13,
+                7.636723845886688e-14,
+                1.0307606620093187e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999955768332626,
+              "peak_hull_deg_s": 3.315040687948398,
+              "travel_rad": 4.171815016158114
+            },
+            {
+              "name": "ambac-single",
+              "score": 1.800277080914593,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 1.1083236583705944,
+              "distance_m": 2.5296207755198704e-14,
+              "min_margin": 0.11999955768335727,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.584747278461951e-07,
+              "velocity_error_m_s": 8.508003994056624e-16,
+              "hold_rate_deg_s": 2.4621867042196494e-13,
+              "joint_drift_deg": 0.0,
+              "hold_error_m": 2.0011139823255173e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0019330777433768235,
+              "peak_rate": 0.06127468560769555,
+              "max_P_error_Ns": 8.118489071508047e-11,
+              "max_H_error_Nms": 4.396298568608146e-10,
+              "position_end_m": [
+                -7.537437340943143e-15,
+                -1.3915268937125803e-14,
+                -1.2717767579791447e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999955768335727,
+              "peak_hull_deg_s": 3.3150406879370027,
+              "travel_rad": 4.171815016158051
+            }
+          ],
+          "trace": "a3831991209994477a1bc0c713962e67d271fb00b64fbb0c925c6514ba34ad2a"
+        },
+        "predicted_common": {
+          "work_kJ": 1.1083236206166158,
+          "peak_torque": 0.0019330793698433169,
+          "peak_rate": 0.06127468582361028
+        }
+      },
+      "uniform": {
+        "own": {
+          "passed": true,
+          "attempted_s": 0.88,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 0.14571446626995438,
+              "time_s": 0.88,
+              "fuel_kg": 0.0,
+              "work_kJ": 230.85786507880616,
+              "distance_m": 5.0569605803094145e-11,
+              "min_margin": 0.029983914890686105,
+              "capture_s": 0.0,
+              "route_s": 0.88,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0000000000000004,
+              "target_error_deg": 9.311925884757695e-08,
+              "velocity_error_m_s": 8.21544183471207e-11,
+              "hold_rate_deg_s": 9.884086145540416e-09,
+              "joint_drift_deg": 3.009059173039004e-08,
+              "hold_error_m": 2.1459981008439333e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.4889749012573,
+              "peak_rate": 0.9640182937835555,
+              "max_P_error_Ns": 5.183737196073887e-06,
+              "max_H_error_Nms": 2.1725166631171907e-05,
+              "position_end_m": [
+                -3.801973586329647e-11,
+                3.326734561899988e-11,
+                2.251317710033618e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983914890686105,
+              "peak_hull_deg_s": 64.42213975244991,
+              "travel_rad": 4.527892766196064
+            },
+            {
+              "name": "uniform",
+              "score": 0.14571449783440635,
+              "time_s": 0.88,
+              "fuel_kg": 0.0,
+              "work_kJ": 230.85799133756237,
+              "distance_m": 3.153067960486551e-12,
+              "min_margin": 0.029983914947732563,
+              "capture_s": 0.0,
+              "route_s": 0.88,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0000000000000004,
+              "target_error_deg": 9.323169699448601e-08,
+              "velocity_error_m_s": 5.115078958749898e-12,
+              "hold_rate_deg_s": 6.171283707620611e-10,
+              "joint_drift_deg": 1.893066146407085e-09,
+              "hold_error_m": 1.393883308951871e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.4889598259303971,
+              "peak_rate": 0.964017090137551,
+              "max_P_error_Ns": 3.2280067375084654e-07,
+              "max_H_error_Nms": 1.3537337934781128e-06,
+              "position_end_m": [
+                -2.3692621198279086e-12,
+                2.0757700743464132e-12,
+                1.400470258280014e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983914947732563,
+              "peak_hull_deg_s": 64.4221397554721,
+              "travel_rad": 4.527892813435104
+            }
+          ],
+          "trace": "9cf6872806ef1721082aa041245843ef00aeaf5b21dbb8689660b70d57ed207a"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 1.800137944766923,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.5517790676897137,
+              "distance_m": 9.853229620804928e-14,
+              "min_margin": 0.029983914951516633,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 9.323803989693674e-08,
+              "velocity_error_m_s": 9.981593546639412e-15,
+              "hold_rate_deg_s": 1.496927068338313e-12,
+              "joint_drift_deg": 3.81666561775622e-12,
+              "hold_error_m": 9.813064368627694e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0011687056377245818,
+              "peak_rate": 0.04712970538135964,
+              "max_P_error_Ns": 5.989110387078691e-10,
+              "max_H_error_Nms": 2.5428388914668126e-09,
+              "position_end_m": [
+                -8.335518941748888e-14,
+                5.105296925952037e-14,
+                -7.776179700158537e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983914951516633,
+              "peak_hull_deg_s": 3.1495268444464433,
+              "travel_rad": 4.527892814121177
+            },
+            {
+              "name": "uniform",
+              "score": 1.8001379447669703,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.5517790678808524,
+              "distance_m": 2.0672326633130952e-14,
+              "min_margin": 0.029983914951523593,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 9.323921106464757e-08,
+              "velocity_error_m_s": 1.9332646247765675e-15,
+              "hold_rate_deg_s": 2.246553288554254e-13,
+              "joint_drift_deg": 0.0,
+              "hold_error_m": 2.263341752984976e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0011686726022451493,
+              "peak_rate": 0.04712970530942223,
+              "max_P_error_Ns": 1.1605816280342158e-10,
+              "max_H_error_Nms": 7.313302905559013e-10,
+              "position_end_m": [
+                -1.67877563702253e-14,
+                9.580010858674845e-15,
+                7.109216918858389e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983914951523593,
+              "peak_hull_deg_s": 3.1495268444409095,
+              "travel_rad": 4.527892814148084
+            }
+          ],
+          "trace": "4e64f271cc3f7dbcef1609a33a7e45d399889481051e4e6b06372c601dc6e679"
+        },
+        "predicted_common": {
+          "work_kJ": 0.551779100283359,
+          "peak_torque": 0.0011686743493842578,
+          "peak_rate": 0.047129724406724714
+        }
+      },
+      "variable": {
+        "own": {
+          "passed": true,
+          "attempted_s": 0.64,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 0.13725827577702346,
+              "time_s": 0.64,
+              "fuel_kg": 0.0,
+              "work_kJ": 293.0331030991433,
+              "distance_m": 4.475250303844512e-10,
+              "min_margin": 0.029983813179255723,
+              "capture_s": 0.0,
+              "route_s": 0.64,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 4.0004922264925926e-05,
+              "velocity_error_m_s": 1.1374921245611123e-09,
+              "hold_rate_deg_s": 2.0052762251867583e-05,
+              "joint_drift_deg": 6.176770648112694e-05,
+              "hold_error_m": 2.7200057145865504e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.911514777147496,
+              "peak_rate": 0.9358915064936845,
+              "max_P_error_Ns": 6.824952747366673e-05,
+              "max_H_error_Nms": 0.00031417623221885856,
+              "position_end_m": [
+                3.271095636137034e-10,
+                -3.021421131658523e-10,
+                -4.4588447660013724e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983813179255723,
+              "peak_hull_deg_s": 69.74865071875168,
+              "travel_rad": 4.527898299113471
+            },
+            {
+              "name": "spline",
+              "score": 0.13725819422956226,
+              "time_s": 0.64,
+              "fuel_kg": 0.0,
+              "work_kJ": 293.0327769177303,
+              "distance_m": 2.5935577028094442e-11,
+              "min_margin": 0.029983907941771155,
+              "capture_s": 0.0,
+              "route_s": 0.64,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 2.634009364764193e-06,
+              "velocity_error_m_s": 7.108576595458464e-11,
+              "hold_rate_deg_s": 1.3571566209411918e-06,
+              "joint_drift_deg": 4.180317517816033e-06,
+              "hold_error_m": 1.6783957858039036e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9115431317616485,
+              "peak_rate": 0.9358905886847537,
+              "max_P_error_Ns": 4.265145957275078e-06,
+              "max_H_error_Nms": 1.9788078182205163e-05,
+              "position_end_m": [
+                1.8962019036431836e-11,
+                -1.7503164902639888e-11,
+                -2.5952279732640214e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983907941771155,
+              "peak_hull_deg_s": 69.74876044788795,
+              "travel_rad": 4.527893186165325
+            }
+          ],
+          "trace": "8b4d41a5fade5f7c0b05b02c759f72f4f7ab6de5be41bfa18b19d57cd0c36b90"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 1.8000926128506487,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.3704514025926712,
+              "distance_m": 8.723914593147109e-14,
+              "min_margin": 0.029983914951468998,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 9.323716106433024e-08,
+              "velocity_error_m_s": 8.751653581667124e-15,
+              "hold_rate_deg_s": 1.0088077700879541e-11,
+              "joint_drift_deg": 3.053332494204976e-11,
+              "hold_error_m": 8.742014543701082e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0011524455720222273,
+              "peak_rate": 0.03327608967175458,
+              "max_P_error_Ns": 5.277698663584509e-10,
+              "max_H_error_Nms": 2.442099621260802e-09,
+              "position_end_m": [
+                -6.685543970282501e-14,
+                5.538822733797133e-14,
+                3.80471950241675e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029983914951468998,
+              "peak_hull_deg_s": 2.4799581090925256,
+              "travel_rad": 4.527892814135591
+            },
+            {
+              "name": "spline",
+              "score": 1.8000926128508,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.3704514031995728,
+              "distance_m": 1.786219939339479e-14,
+              "min_margin": 0.02998391495142805,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 9.324082546507977e-08,
+              "velocity_error_m_s": 3.8822219551601495e-16,
+              "hold_rate_deg_s": 1.8498476772747475e-11,
+              "joint_drift_deg": 6.106664988409952e-11,
+              "hold_error_m": 1.5469322961199941e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0011524157316564901,
+              "peak_rate": 0.03327608959740186,
+              "max_P_error_Ns": 7.559522102913205e-11,
+              "max_H_error_Nms": 3.999073391589649e-10,
+              "position_end_m": [
+                -1.2831454417513063e-14,
+                1.0610771520684164e-15,
+                8.655357911872367e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02998391495142805,
+              "peak_hull_deg_s": 2.4799581261319044,
+              "travel_rad": 4.52789281414966
+            }
+          ],
+          "trace": "01473f0603aaa7585dc0c0b848c9fe8ec04b81ea12c19d13169dbbf42aa1902d"
+        },
+        "predicted_common": {
+          "work_kJ": 0.3704513130416739,
+          "peak_torque": 0.001152370576449294,
+          "peak_rate": 0.03327610981990235
+        }
+      }
+    },
+    {
+      "vehicle": "zaku",
+      "original": "zaku_dry_off_0128",
+      "controls": "4cb362ef23a549b84029f245cc500babdca5b1c92164ff951cb73d493b75bf24",
+      "published": {
+        "own": {
+          "passed": true,
+          "attempted_s": 1.28,
+          "rows": [
+            {
+              "name": "ambac-single",
+              "score": 0.19139352961508216,
+              "time_s": 1.28,
+              "fuel_kg": 0.0,
+              "work_kJ": 253.57411845977026,
+              "distance_m": 2.7923306802999966e-11,
+              "min_margin": 0.11999961457354177,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 1.28,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.770625010314668e-07,
+              "velocity_error_m_s": 3.519428702588449e-11,
+              "hold_rate_deg_s": 2.9270392639151524e-09,
+              "joint_drift_deg": 1.1816396752573258e-08,
+              "hold_error_m": 9.851070636404858e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.4515579507267589,
+              "peak_rate": 0.8616750813035838,
+              "max_P_error_Ns": 2.6617593486124167e-06,
+              "max_H_error_Nms": 1.3362395076657255e-05,
+              "position_end_m": [
+                -2.0190974273585096e-11,
+                1.9047529227256577e-11,
+                3.0376390560261358e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999961457354177,
+              "peak_hull_deg_s": 46.294183617887526,
+              "travel_rad": 4.45273281429655
+            },
+            {
+              "name": "ambac-single",
+              "score": 0.1913935224589045,
+              "time_s": 1.28,
+              "fuel_kg": 0.0,
+              "work_kJ": 253.57408983558344,
+              "distance_m": 1.7337102752707129e-12,
+              "min_margin": 0.11999961461512389,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 1.28,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.72439376019441e-07,
+              "velocity_error_m_s": 2.1876283585250913e-12,
+              "hold_rate_deg_s": 1.8246979465879806e-10,
+              "joint_drift_deg": 7.327997986091943e-10,
+              "hold_error_m": 6.400550919421543e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.451544646941714,
+              "peak_rate": 0.8616750598768126,
+              "max_P_error_Ns": 1.6547464555082643e-07,
+              "max_H_error_Nms": 8.319417032185251e-07,
+              "position_end_m": [
+                -1.2511927005278194e-12,
+                1.1849556205756713e-12,
+                1.9012712060955147e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999961461512389,
+              "peak_hull_deg_s": 46.29418361766092,
+              "travel_rad": 4.4527328133292485
+            }
+          ],
+          "trace": "23bc68b08bdfe2c838b24b1a819b8aa54e0ba4a46dadedbee002c3dad17f5e2a"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "ambac-single",
+              "score": 1.8003205677298395,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 1.282270919354888,
+              "distance_m": 1.24623503425535e-13,
+              "min_margin": 0.11999961461785064,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.721232036450715e-07,
+              "velocity_error_m_s": 1.3133852767535279e-14,
+              "hold_rate_deg_s": 1.2079831108113858e-12,
+              "joint_drift_deg": 3.81666561775622e-12,
+              "hold_error_m": 1.2342418977903376e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.00228342749624225,
+              "peak_rate": 0.06127467071636186,
+              "max_P_error_Ns": 9.784829082978183e-10,
+              "max_H_error_Nms": 5.4821187850446975e-09,
+              "position_end_m": [
+                -8.973401291225569e-14,
+                8.257479413143741e-14,
+                1.963043597920629e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999961461785064,
+              "peak_hull_deg_s": 3.292030889358574,
+              "travel_rad": 4.4527328132650625
+            },
+            {
+              "name": "ambac-single",
+              "score": 1.800320567729794,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 1.282270919175611,
+              "distance_m": 1.3397877463758869e-14,
+              "min_margin": 0.11999961461788161,
+              "stroke": "single",
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.721229494635856e-07,
+              "velocity_error_m_s": 5.902396046383623e-16,
+              "hold_rate_deg_s": 9.173229838475283e-14,
+              "joint_drift_deg": 0.0,
+              "hold_error_m": 6.797126035692487e-15,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0022833645354889583,
+              "peak_rate": 0.061274670708658635,
+              "max_P_error_Ns": 8.452402579971191e-11,
+              "max_H_error_Nms": 4.990683657970048e-10,
+              "position_end_m": [
+                -3.1118910580376576e-15,
+                -1.562621769489058e-15,
+                -5.3226804023221035e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11999961461788161,
+              "peak_hull_deg_s": 3.2920309024261862,
+              "travel_rad": 4.452732813265004
+            }
+          ],
+          "trace": "a6e5d2667f1a64b9329930f33563876be26502151b5aadfa8f7d6958c1715463"
+        },
+        "predicted_common": {
+          "work_kJ": 1.282270953045123,
+          "peak_torque": 0.0022833665109546425,
+          "peak_rate": 0.06127467092457334
+        }
+      },
+      "uniform": {
+        "own": {
+          "passed": true,
+          "attempted_s": 0.96,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 0.15896056884140236,
+              "time_s": 0.9600000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 251.84227536475768,
+              "distance_m": 4.2588875335127044e-11,
+              "min_margin": 0.029978382181941786,
+              "capture_s": 0.0,
+              "route_s": 0.96,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0000000000000004,
+              "target_error_deg": 9.167829529641498e-08,
+              "velocity_error_m_s": 6.52378672325306e-11,
+              "hold_rate_deg_s": 7.80242075287706e-09,
+              "joint_drift_deg": 2.4640393228234156e-08,
+              "hold_error_m": 1.7308616649991647e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.5249539645026399,
+              "peak_rate": 0.9248261121137618,
+              "max_P_error_Ns": 5.064193190240527e-06,
+              "max_H_error_Nms": 2.174985511082784e-05,
+              "position_end_m": [
+                -3.260097187285893e-11,
+                2.722961214002247e-11,
+                3.088228935813344e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978382181941786,
+              "peak_hull_deg_s": 59.018416346789095,
+              "travel_rad": 4.719910626603622
+            },
+            {
+              "name": "uniform",
+              "score": 0.158960582906146,
+              "time_s": 0.9600000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 251.842331624531,
+              "distance_m": 2.653859654472739e-12,
+              "min_margin": 0.029978382227358814,
+              "capture_s": 0.0,
+              "route_s": 0.96,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0000000000000004,
+              "target_error_deg": 9.178094038836331e-08,
+              "velocity_error_m_s": 4.061080208496355e-12,
+              "hold_rate_deg_s": 4.870198049241533e-10,
+              "joint_drift_deg": 1.526666247102488e-09,
+              "hold_error_m": 1.0689165561959423e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.5249384256093542,
+              "peak_rate": 0.924825945261808,
+              "max_P_error_Ns": 3.152896706451681e-07,
+              "max_H_error_Nms": 1.354777202358937e-06,
+              "position_end_m": [
+                -2.0272606382562135e-12,
+                1.7018904346947702e-12,
+                1.917141583441888e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978382227358814,
+              "peak_hull_deg_s": 59.018416349031504,
+              "travel_rad": 4.7199106325262985
+            }
+          ],
+          "trace": "88a9a5ad4b1cc7057131104096ee2353cf146538d575baa4f5d889f5bd4d93d1"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 1.8001790878691375,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.7163514765477853,
+              "distance_m": 1.0101760214606112e-13,
+              "min_margin": 0.02997838223037657,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 9.178658188595459e-08,
+              "velocity_error_m_s": 1.1735010201510067e-14,
+              "hold_rate_deg_s": 1.5161262719147621e-12,
+              "joint_drift_deg": 3.81666561775622e-12,
+              "hold_error_m": 2.0835064453702775e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0014931995943370461,
+              "peak_rate": 0.04932404275602146,
+              "max_P_error_Ns": 8.742764709358051e-10,
+              "max_H_error_Nms": 4.005735105317828e-09,
+              "position_end_m": [
+                -7.928474282770849e-14,
+                6.191888761600392e-14,
+                7.764276917148757e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02997838223037657,
+              "peak_hull_deg_s": 3.1476494027082262,
+              "travel_rad": 4.719910637320153
+            },
+            {
+              "name": "uniform",
+              "score": 1.800179087869117,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.7163514764684686,
+              "distance_m": 1.847808828154994e-14,
+              "min_margin": 0.029978382230383533,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 9.178797495182871e-08,
+              "velocity_error_m_s": 8.50426050451295e-16,
+              "hold_rate_deg_s": 1.9079597201664925e-13,
+              "joint_drift_deg": 0.0,
+              "hold_error_m": 1.4012570866271284e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.001493157409498833,
+              "peak_rate": 0.04932404257583826,
+              "max_P_error_Ns": 1.1249920163789099e-10,
+              "max_H_error_Nms": 7.364062347949345e-10,
+              "position_end_m": [
+                6.1131472739972324e-15,
+                1.2549806086208997e-14,
+                2.2218528284922544e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978382230383533,
+              "peak_hull_deg_s": 3.1476494027030544,
+              "travel_rad": 4.719910637320572
+            }
+          ],
+          "trace": "74825e2b3f4a9d88b3dd299ec073ae3ffa2728237f4024b9437fabc9108ea6d5"
+        },
+        "predicted_common": {
+          "work_kJ": 0.7163515210653325,
+          "peak_torque": 0.0014931581883999407,
+          "peak_rate": 0.04932405041396309
+        }
+      },
+      "variable": {
+        "own": {
+          "passed": true,
+          "attempted_s": 0.68,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 0.15564216659369073,
+              "time_s": 0.68,
+              "fuel_kg": 0.0,
+              "work_kJ": 350.56866636952986,
+              "distance_m": 2.6165135106390144e-10,
+              "min_margin": 0.029978316111587487,
+              "capture_s": 0.0,
+              "route_s": 0.68,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 2.5443275725727955e-05,
+              "velocity_error_m_s": 6.615905192557047e-10,
+              "hold_rate_deg_s": 1.277180222223549e-05,
+              "joint_drift_deg": 4.1048582098012665e-05,
+              "hold_error_m": 1.5828131083134354e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9488542303972058,
+              "peak_rate": 0.9549511433260541,
+              "max_P_error_Ns": 4.928849368455e-05,
+              "max_H_error_Nms": 0.00023059672483429568,
+              "position_end_m": [
+                1.9304916227858315e-10,
+                -1.7322438742477922e-10,
+                -3.444941303436488e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978316111587487,
+              "peak_hull_deg_s": 67.02425410333477,
+              "travel_rad": 4.719914314793499
+            },
+            {
+              "name": "spline",
+              "score": 0.15564217751801857,
+              "time_s": 0.68,
+              "fuel_kg": 0.0,
+              "work_kJ": 350.56871007177125,
+              "distance_m": 1.5149164694413313e-11,
+              "min_margin": 0.029978381007358418,
+              "capture_s": 0.0,
+              "route_s": 0.68,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.844081646705697e-07,
+              "velocity_error_m_s": 4.1420349249396795e-11,
+              "hold_rate_deg_s": 3.8897729611435577e-07,
+              "joint_drift_deg": 1.2500648564524593e-06,
+              "hold_error_m": 9.751322444977286e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9489643152899531,
+              "peak_rate": 0.9549476619558428,
+              "max_P_error_Ns": 3.0858160190800615e-06,
+              "max_H_error_Nms": 1.4559961229261888e-05,
+              "position_end_m": [
+                1.1179865957683127e-11,
+                -1.0024755802505569e-11,
+                -2.0030125328683413e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978381007358418,
+              "peak_hull_deg_s": 67.0242538790111,
+              "travel_rad": 4.719910736547079
+            }
+          ],
+          "trace": "089bebc084b7b865054682a2796aa5c762c0723aed79de60e551c9dcf2c505af"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 1.8001250794198833,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.5003176795314095,
+              "distance_m": 7.79934209579664e-14,
+              "min_margin": 0.02997838223016175,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 9.178910151463449e-08,
+              "velocity_error_m_s": 7.915158225277628e-15,
+              "hold_rate_deg_s": 3.987463128478919e-11,
+              "joint_drift_deg": 1.2213329976819904e-10,
+              "hold_error_m": 2.249046492154015e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0013543916386984495,
+              "peak_rate": 0.036075766064078994,
+              "max_P_error_Ns": 5.925838148257709e-10,
+              "max_H_error_Nms": 3.2477906253983592e-09,
+              "position_end_m": [
+                -6.068282938037293e-14,
+                4.8441274854160795e-14,
+                7.349205509628225e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02997838223016175,
+              "peak_hull_deg_s": 2.532030465094143,
+              "travel_rad": 4.7199106373273825
+            },
+            {
+              "name": "spline",
+              "score": 1.8001250794197452,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 0.5003176789802316,
+              "distance_m": 9.732633703806414e-15,
+              "min_margin": 0.029978382230289088,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 9.178924604458044e-08,
+              "velocity_error_m_s": 5.353515906852817e-16,
+              "hold_rate_deg_s": 1.6261017649719652e-11,
+              "joint_drift_deg": 6.106664988409952e-11,
+              "hold_error_m": 2.2552502442699681e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.0013543567931504606,
+              "peak_rate": 0.03607576583256985,
+              "max_P_error_Ns": 6.42017230117542e-11,
+              "max_H_error_Nms": 5.466313501210831e-10,
+              "position_end_m": [
+                2.923811826504917e-15,
+                6.885302171811162e-15,
+                -1.562621769489058e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.029978382230289088,
+              "peak_hull_deg_s": 2.5320304651449255,
+              "travel_rad": 4.719910637325437
+            }
+          ],
+          "trace": "05a31aa6e91575f484ebd2845b6802dde6d5f7e0f65893d2a021adc7384fad3e"
+        },
+        "predicted_common": {
+          "work_kJ": 0.5003178133863797,
+          "peak_torque": 0.0013543243808335627,
+          "peak_rate": 0.03607580056277628
+        }
+      }
+    },
+    {
+      "vehicle": "ball",
+      "original": "ball_dry_off_1272",
+      "controls": "9141e89f7c7999dfef84006387dfe3a09ead9d3526668dc3c4aa768ce5fc355e",
+      "published": {
+        "own": {
+          "passed": true,
+          "attempted_s": 12.72,
+          "rows": [
+            {
+              "name": "ambac-separated",
+              "score": 1.3102486287985762,
+              "time_s": 12.72,
+              "fuel_kg": 0.0,
+              "work_kJ": 152.9945151933206,
+              "distance_m": 4.9202080514249185e-11,
+              "min_margin": 0.09999999999134054,
+              "stroke": "separated",
+              "repeats": 2,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.14389284217938098,
+              "shape_trials": 12,
+              "corridor_deg": [
+                [
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715,
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715
+                ],
+                [
+                  61.85742187499999,
+                  90.0,
+                  78.0,
+                  61.85742187499999,
+                  90.0,
+                  78.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 12.72,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 3.089057839940777e-07,
+              "velocity_error_m_s": 7.43675635669091e-12,
+              "hold_rate_deg_s": 3.187920203884353e-10,
+              "joint_drift_deg": 1.919010115891494e-09,
+              "hold_error_m": 6.413886339383838e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.8713099563053981,
+              "peak_rate": 0.6161419762606337,
+              "max_P_error_Ns": 1.8611388698319932e-07,
+              "max_H_error_Nms": 1.3053101516082161e-06,
+              "position_end_m": [
+                -4.907677066512406e-11,
+                -8.064125722739847e-13,
+                -3.4154072636738423e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.09999000936511476,
+              "peak_hull_deg_s": 9.791424171303998,
+              "travel_rad": 22.660154658835197
+            },
+            {
+              "name": "ambac-separated",
+              "score": 1.310248628310259,
+              "time_s": 12.72,
+              "fuel_kg": 0.0,
+              "work_kJ": 152.99451324097473,
+              "distance_m": 3.047587756804124e-12,
+              "min_margin": 0.0999999999994598,
+              "stroke": "separated",
+              "repeats": 2,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.14389284217938098,
+              "shape_trials": 12,
+              "corridor_deg": [
+                [
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715,
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715
+                ],
+                [
+                  61.85742187499999,
+                  90.0,
+                  78.0,
+                  61.85742187499999,
+                  90.0,
+                  78.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 12.72,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 3.0937718399500985e-07,
+              "velocity_error_m_s": 4.631140221760889e-13,
+              "hold_rate_deg_s": 1.9857366361443384e-11,
+              "joint_drift_deg": 1.1972148224974241e-10,
+              "hold_error_m": 4.040293450601617e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.871287355987402,
+              "peak_rate": 0.6161419421174846,
+              "max_P_error_Ns": 1.1590008001145853e-08,
+              "max_H_error_Nms": 8.118617379668773e-08,
+              "position_end_m": [
+                -3.040622686967254e-12,
+                -4.276444087736309e-14,
+                -2.0143488654866816e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.09999000936509626,
+              "peak_hull_deg_s": 9.791425137312205,
+              "travel_rad": 22.660155087826432
+            }
+          ],
+          "trace": "01f4297a4eaee9bee83c278dc6f18ed63ae403a2b4d1a4bce9dce1f75ee142d5"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "ambac-separated",
+              "score": 1.8191005150272521,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 76.40206010851787,
+              "distance_m": 2.450058214881306e-11,
+              "min_margin": 0.09999999999688242,
+              "stroke": "separated",
+              "repeats": 2,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.14389284217938098,
+              "shape_trials": 12,
+              "corridor_deg": [
+                [
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715,
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715
+                ],
+                [
+                  61.85742187499999,
+                  90.0,
+                  78.0,
+                  61.85742187499999,
+                  90.0,
+                  78.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 3.091413433423998e-07,
+              "velocity_error_m_s": 2.6418663431291146e-12,
+              "hold_rate_deg_s": 1.1516091434147059e-10,
+              "joint_drift_deg": 6.927828279645962e-10,
+              "hold_error_m": 2.974688482013917e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.4351129138326584,
+              "peak_rate": 0.43540698263854105,
+              "max_P_error_Ns": 6.607372413888756e-08,
+              "max_H_error_Nms": 4.661319001418345e-07,
+              "position_end_m": [
+                -2.4435794330202045e-11,
+                -4.083267413079739e-13,
+                -1.7331331036984922e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.0999900093462335,
+              "peak_hull_deg_s": 6.919273623426122,
+              "travel_rad": 22.66015486456339
+            },
+            {
+              "name": "ambac-separated",
+              "score": 1.8191005150065214,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 76.40206002605547,
+              "distance_m": 1.5117579764253e-12,
+              "min_margin": 0.09999999999980554,
+              "stroke": "separated",
+              "repeats": 2,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.14389284217938098,
+              "shape_trials": 12,
+              "corridor_deg": [
+                [
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715,
+                  -70.0,
+                  -10.0,
+                  -42.717948717948715
+                ],
+                [
+                  61.85742187499999,
+                  90.0,
+                  78.0,
+                  61.85742187499999,
+                  90.0,
+                  78.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 3.093916297744398e-07,
+              "velocity_error_m_s": 1.6333543315015693e-13,
+              "hold_rate_deg_s": 7.1119410941648195e-12,
+              "joint_drift_deg": 4.321417874913428e-11,
+              "hold_error_m": 2.0604623028735616e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.4351015633773433,
+              "peak_rate": 0.4354069653372498,
+              "max_P_error_Ns": 4.0850935501064e-09,
+              "max_H_error_Nms": 2.8616003468412532e-08,
+              "position_end_m": [
+                -1.5080877346917988e-12,
+                -1.82626536116004e-14,
+                -1.0368239600211382e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.09999000931644815,
+              "peak_hull_deg_s": 6.919273764192995,
+              "travel_rad": 22.660155169811354
+            }
+          ],
+          "trace": "1d28001081b6ef27b2081c838daee6ae239aec5a3cb42de9b83607f0ddc28a29"
+        },
+        "predicted_common": {
+          "work_kJ": 76.40206003447075,
+          "peak_torque": 0.4351015436388644,
+          "peak_rate": 0.4354069724296891
+        }
+      },
+      "uniform": {
+        "own": {
+          "passed": true,
+          "attempted_s": 6.84,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 0.6906978944642503,
+              "time_s": 6.840000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 26.791577856868464,
+              "distance_m": 6.6441461838562035e-12,
+              "min_margin": 0.017997301375045696,
+              "capture_s": 0.0,
+              "route_s": 6.84,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 1.9999999999999991,
+              "target_error_deg": 6.7056102041125e-09,
+              "velocity_error_m_s": 1.1201751929574532e-12,
+              "hold_rate_deg_s": 4.597338326038851e-10,
+              "joint_drift_deg": 8.243997734353435e-09,
+              "hold_error_m": 8.798376526993557e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9604967526687783,
+              "peak_rate": 0.5289256606880227,
+              "max_P_error_Ns": 3.038314507082201e-08,
+              "max_H_error_Nms": 2.0642873784698488e-07,
+              "position_end_m": [
+                -6.634036253672094e-12,
+                1.7496859072707596e-13,
+                3.219122390873963e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301375045696,
+              "peak_hull_deg_s": 8.177103274135929,
+              "travel_rad": 8.542878860649115
+            },
+            {
+              "name": "uniform",
+              "score": 0.6906978942874973,
+              "time_s": 6.840000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 26.791577149980338,
+              "distance_m": 4.1319257710009763e-13,
+              "min_margin": 0.01799730142638492,
+              "capture_s": 0.0,
+              "route_s": 6.84,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 1.9999999999999991,
+              "target_error_deg": 6.777728945205137e-09,
+              "velocity_error_m_s": 6.954402485291271e-14,
+              "hold_rate_deg_s": 2.8689131682453376e-11,
+              "joint_drift_deg": 4.885331990727961e-10,
+              "hold_error_m": 5.262602451826096e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9604728042159999,
+              "peak_rate": 0.5289255565081624,
+              "max_P_error_Ns": 1.9033784461863438e-09,
+              "max_H_error_Nms": 1.2668109282021722e-08,
+              "position_end_m": [
+                -4.1252860683016483e-13,
+                8.74933903105557e-15,
+                2.1718733478337528e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.01799730142638492,
+              "peak_hull_deg_s": 8.17710375300253,
+              "travel_rad": 8.542878913544836
+            }
+          ],
+          "trace": "2bdaa91196cf108b4f54e62262a86e6aa0953b0bb78681597e6d5c20bfa37090"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 1.8009671759187362,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 3.868703674925158,
+              "distance_m": 9.76881987273286e-13,
+              "min_margin": 0.017997301426384317,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.768482669413807e-09,
+              "velocity_error_m_s": 6.154243716445645e-14,
+              "hold_rate_deg_s": 2.7493188227745692e-11,
+              "joint_drift_deg": 4.885331990727961e-10,
+              "hold_error_m": 1.1962596101642093e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.13869590309049762,
+              "peak_rate": 0.2009917000183528,
+              "max_P_error_Ns": 1.7125740339571282e-09,
+              "max_H_error_Nms": 1.155189069727502e-08,
+              "position_end_m": [
+                -9.757422958500683e-13,
+                2.090018824674189e-14,
+                4.229150363244117e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301426384317,
+              "peak_hull_deg_s": 3.1072994245306353,
+              "travel_rad": 8.542878915746101
+            },
+            {
+              "name": "uniform",
+              "score": 1.8009671759248167,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 3.868703699265989,
+              "distance_m": 6.148663129995383e-14,
+              "min_margin": 0.017997301429207104,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.781606274962096e-09,
+              "velocity_error_m_s": 3.658028258156227e-15,
+              "hold_rate_deg_s": 1.664629259122408e-12,
+              "joint_drift_deg": 6.106664988409952e-11,
+              "hold_error_m": 1.467009369735157e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.1386923009056395,
+              "peak_rate": 0.20099168795595346,
+              "max_P_error_Ns": 1.0932818304103144e-10,
+              "max_H_error_Nms": 7.877513508560899e-10,
+              "position_end_m": [
+                -6.017216946929694e-14,
+                -7.457856554538012e-16,
+                6.2561866798205304e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301429207104,
+              "peak_hull_deg_s": 3.107299424523477,
+              "travel_rad": 8.542878925560371
+            }
+          ],
+          "trace": "a2de3ee796b470b5e0e1064f385c82eb103d5f7d9877d55fa5447817698ef80b"
+        },
+        "predicted_common": {
+          "work_kJ": 3.868703740457161,
+          "peak_torque": 0.13869227292879038,
+          "peak_rate": 0.20099171147310171
+        }
+      },
+      "variable": {
+        "own": {
+          "passed": true,
+          "attempted_s": 3.9600000000000004,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 0.4190787715806287,
+              "time_s": 3.9600000000000004,
+              "fuel_kg": 0.0,
+              "work_kJ": 92.31508632228697,
+              "distance_m": 1.1375480813800973e-11,
+              "min_margin": 0.017997301121831594,
+              "capture_s": 0.0,
+              "route_s": 3.9600000000000004,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 1.9999999999999996,
+              "target_error_deg": 6.67874431224601e-09,
+              "velocity_error_m_s": 4.518090498343632e-12,
+              "hold_rate_deg_s": 2.5606339056416473e-09,
+              "joint_drift_deg": 4.6593853861567936e-08,
+              "hold_error_m": 2.0302714257667223e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.96533452062408,
+              "peak_rate": 0.8831578244895971,
+              "max_P_error_Ns": 1.1632696262429428e-07,
+              "max_H_error_Nms": 1.119050047216118e-06,
+              "position_end_m": [
+                -1.1334759619785474e-11,
+                5.135007086209953e-13,
+                8.130837159114891e-13
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301121831594,
+              "peak_hull_deg_s": 22.443072556155634,
+              "travel_rad": 8.542878700849545
+            },
+            {
+              "name": "spline",
+              "score": 0.41907877170734903,
+              "time_s": 3.9600000000000004,
+              "fuel_kg": 0.0,
+              "work_kJ": 92.31508682938188,
+              "distance_m": 7.092748066666521e-13,
+              "min_margin": 0.017997301436791867,
+              "capture_s": 0.0,
+              "route_s": 3.9600000000000004,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 1.9999999999999996,
+              "target_error_deg": 6.860220886977907e-09,
+              "velocity_error_m_s": 2.8153792795427545e-13,
+              "hold_rate_deg_s": 6.8752263581159e-11,
+              "joint_drift_deg": 1.2213329976819904e-09,
+              "hold_error_m": 1.1161730480994257e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9653142284615818,
+              "peak_rate": 0.8831572910032686,
+              "max_P_error_Ns": 7.2633271175410766e-09,
+              "max_H_error_Nms": 6.937129245034977e-08,
+              "position_end_m": [
+                -7.066046237014235e-13,
+                3.1268427846953274e-14,
+                5.2942823458579374e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301428539617,
+              "peak_hull_deg_s": 22.443072552072074,
+              "travel_rad": 8.542878839608884
+            }
+          ],
+          "trace": "d92f85a39f5ea0a538e61149824603fe24f0ee948841e4300ffa0055069f7c3c"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 1.801117012556214,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 4.4680502248435605,
+              "distance_m": 5.690466110382052e-13,
+              "min_margin": 0.017997301427592156,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.772168812333694e-09,
+              "velocity_error_m_s": 4.98244124261962e-14,
+              "hold_rate_deg_s": 1.6496494434091852e-11,
+              "joint_drift_deg": 3.053332494204976e-10,
+              "hold_error_m": 7.895011208491624e-13,
+              "peak_jet": 0.0,
+              "peak_torque": 0.04672241683967552,
+              "peak_rate": 0.1942945596059139,
+              "max_P_error_Ns": 1.2923615340302866e-09,
+              "max_H_error_Nms": 1.1998603578306437e-08,
+              "position_end_m": [
+                -5.681795300915838e-13,
+                1.7698766896501185e-14,
+                2.5938788894563917e-14
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301427592156,
+              "peak_hull_deg_s": 4.937476807364837,
+              "travel_rad": 8.542878920713079
+            },
+            {
+              "name": "spline",
+              "score": 1.80111701255911,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 4.468050236439005,
+              "distance_m": 3.8934201168817924e-14,
+              "min_margin": 0.017997301429617824,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 6.7811970228980555e-09,
+              "velocity_error_m_s": 2.914892533287818e-15,
+              "hold_rate_deg_s": 1.4027397927315668e-12,
+              "joint_drift_deg": 7.63333123551244e-12,
+              "hold_error_m": 4.7730789737982885e-14,
+              "peak_jet": 0.0,
+              "peak_torque": 0.04672120916457309,
+              "peak_rate": 0.19429455740205492,
+              "max_P_error_Ns": 8.249586109295996e-11,
+              "max_H_error_Nms": 8.430867331604198e-10,
+              "position_end_m": [
+                -3.770765033550561e-14,
+                -1.8189894035458565e-15,
+                -4.557705324259587e-15
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.017997301429617824,
+              "peak_hull_deg_s": 4.937476949608206,
+              "travel_rad": 8.542878925759647
+            }
+          ],
+          "trace": "6d63035a51633cf3e57ed0a650576aca747db0ed17a57c603e9fce1c71fef379"
+        },
+        "predicted_common": {
+          "work_kJ": 4.468050202542084,
+          "peak_torque": 0.04672120865754057,
+          "peak_rate": 0.1942946040207191
+        }
+      }
+    },
+    {
+      "vehicle": "zeong",
+      "original": "zeong_dry_off_8720",
+      "controls": "49d92f82a0de68c1b630b514df3c333cf3f6c09a16d869a6eeb0893e2e99805b",
+      "published": {
+        "own": {
+          "passed": true,
+          "attempted_s": 87.2,
+          "rows": [
+            {
+              "name": "ambac-separated",
+              "score": 14.759072421529478,
+              "time_s": 87.2,
+              "fuel_kg": 0.0,
+              "work_kJ": 24156.289685866912,
+              "distance_m": 1.2549607089001648e-08,
+              "min_margin": 0.289999999992748,
+              "stroke": "separated",
+              "repeats": 20,
+              "seed": 2,
+              "planes": 0,
+              "clearance_m": 0.025082248097335835,
+              "shape_trials": 48,
+              "corridor_deg": [
+                [
+                  1.440000000000001,
+                  16.01212121212121,
+                  29.13061224489796,
+                  1.440000000000001,
+                  16.01212121212121,
+                  29.13061224489796
+                ],
+                [
+                  115.0,
+                  24.34746835443038,
+                  57.33793103448275,
+                  115.0,
+                  24.34746835443038,
+                  57.33793103448275
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 87.2,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 1.0520417207506427e-06,
+              "velocity_error_m_s": 2.856332619094897e-10,
+              "hold_rate_deg_s": 3.1463783204791436e-09,
+              "joint_drift_deg": 3.791857291240804e-09,
+              "hold_error_m": 1.3120392744941282e-08,
+              "peak_jet": 0.0,
+              "peak_torque": 0.3211016927109802,
+              "peak_rate": 0.879842505709936,
+              "max_P_error_Ns": 6.624534073892667e-05,
+              "max_H_error_Nms": 0.0003314095798296344,
+              "position_end_m": [
+                -1.0142334219446652e-08,
+                -8.94162417343268e-10,
+                7.3366319412093125e-09
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11086857694018638,
+              "peak_hull_deg_s": 6.978751108159905,
+              "travel_rad": 146.2725461845905
+            },
+            {
+              "name": "ambac-separated",
+              "score": 14.75907257766999,
+              "time_s": 87.2,
+              "fuel_kg": 0.0,
+              "work_kJ": 24156.290310664317,
+              "distance_m": 7.819011086515429e-10,
+              "min_margin": 0.28999999999955145,
+              "stroke": "separated",
+              "repeats": 20,
+              "seed": 2,
+              "planes": 0,
+              "clearance_m": 0.025082248097335835,
+              "shape_trials": 48,
+              "corridor_deg": [
+                [
+                  1.440000000000001,
+                  16.01212121212121,
+                  29.13061224489796,
+                  1.440000000000001,
+                  16.01212121212121,
+                  29.13061224489796
+                ],
+                [
+                  115.0,
+                  24.34746835443038,
+                  57.33793103448275,
+                  115.0,
+                  24.34746835443038,
+                  57.33793103448275
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 87.2,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 1.005897212316699e-06,
+              "velocity_error_m_s": 1.7794820300115164e-11,
+              "hold_rate_deg_s": 1.957127071973339e-10,
+              "joint_drift_deg": 2.3663326830088564e-10,
+              "hold_error_m": 8.169753049225149e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.32109344949547153,
+              "peak_rate": 0.8798423922457824,
+              "max_P_error_Ns": 4.127057198107726e-06,
+              "max_H_error_Nms": 2.062021233807268e-05,
+              "position_end_m": [
+                -6.323846987037088e-10,
+                -5.565847158946062e-11,
+                4.564658487732203e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11086855729440075,
+              "peak_hull_deg_s": 6.978753599389707,
+              "travel_rad": 146.27255276081178
+            }
+          ],
+          "trace": "168989bcaab898145b0edf4f69f4990124721672d42b24d52ebe8bd8aea0bc36"
+        },
+        "common": {
+          "passed": false,
+          "attempted_s": 18.0,
+          "rows": [],
+          "rejected": [
+            {
+              "resolution": 12,
+              "reason": "Smooth path needs contact feedback"
+            },
+            {
+              "resolution": 24,
+              "reason": "Smooth path needs contact feedback"
+            }
+          ],
+          "reason": "Smooth path needs contact feedback"
+        },
+        "predicted_common": {
+          "work_kJ": 566915.3287525981,
+          "peak_torque": 7.53562720682607,
+          "peak_rate": 4.262347589101791
+        }
+      },
+      "uniform": {
+        "own": {
+          "passed": true,
+          "attempted_s": 18.76,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 4.051498123174886,
+              "time_s": 18.76,
+              "fuel_kg": 0.0,
+              "work_kJ": 8701.992492680629,
+              "distance_m": 9.456862875924797e-10,
+              "min_margin": 0.020606321808941827,
+              "capture_s": 0.0,
+              "route_s": 18.76,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 1.3086453314643454e-08,
+              "velocity_error_m_s": 1.0498801546557506e-10,
+              "hold_rate_deg_s": 1.0639670004525431e-09,
+              "joint_drift_deg": 2.8670792120584724e-08,
+              "hold_error_m": 1.1556046858318229e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.600383359662909,
+              "peak_rate": 0.948983831349195,
+              "max_P_error_Ns": 2.4347990733980233e-05,
+              "max_H_error_Nms": 0.00011257995116699392,
+              "position_end_m": [
+                -7.743307526065531e-10,
+                -2.971263891531765e-11,
+                5.420808050437715e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.020606321808941827,
+              "peak_hull_deg_s": 9.974707009457402,
+              "travel_rad": 45.13278429556648
+            },
+            {
+              "name": "uniform",
+              "score": 4.051498066850768,
+              "time_s": 18.76,
+              "fuel_kg": 0.0,
+              "work_kJ": 8701.992267401896,
+              "distance_m": 5.88754576897748e-11,
+              "min_margin": 0.020606321833515445,
+              "capture_s": 0.0,
+              "route_s": 18.76,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 7.3010598136050725e-09,
+              "velocity_error_m_s": 6.537886187358548e-12,
+              "hold_rate_deg_s": 6.638484956451447e-11,
+              "joint_drift_deg": 1.8014661715809358e-09,
+              "hold_error_m": 7.195326767066173e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6003681849726273,
+              "peak_rate": 0.9489834786898705,
+              "max_P_error_Ns": 1.5162280744112766e-06,
+              "max_H_error_Nms": 7.015226931384161e-06,
+              "position_end_m": [
+                -4.8174495005971304e-11,
+                -1.8645778744963033e-12,
+                3.379439152359526e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.020606321833515445,
+              "peak_hull_deg_s": 9.974708024961167,
+              "travel_rad": 45.13278661444216
+            }
+          ],
+          "trace": "e302471cf829e0b045f6db515e29514baae623baa7573eea3ac4a027c7a9cd9f"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 4.163085153606357,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 9452.340614404893,
+              "distance_m": 1.0267191514147103e-09,
+              "min_margin": 0.02060632180554424,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 1.3718848574183685e-08,
+              "velocity_error_m_s": 1.1876559501166251e-10,
+              "hold_rate_deg_s": 1.1965474301171355e-09,
+              "joint_drift_deg": 3.22126578138625e-08,
+              "hold_error_m": 1.264277500636171e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6521505705112143,
+              "peak_rate": 0.9890518528972387,
+              "max_P_error_Ns": 2.754340673971109e-05,
+              "max_H_error_Nms": 0.0001275147208460836,
+              "position_end_m": [
+                -8.406944513889597e-10,
+                -3.225341962940378e-11,
+                5.885106389928463e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02060632180554424,
+              "peak_hull_deg_s": 10.395859876769306,
+              "travel_rad": 45.132784332733934
+            },
+            {
+              "name": "uniform",
+              "score": 4.163085076081012,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 9452.34030432277,
+              "distance_m": 6.399239370635509e-11,
+              "min_margin": 0.02060632183318962,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 7.321492573241657e-09,
+              "velocity_error_m_s": 7.40134854488378e-12,
+              "hold_rate_deg_s": 7.465166261665717e-11,
+              "joint_drift_deg": 2.0151994461752844e-09,
+              "hold_error_m": 7.885342858023166e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6521356265197439,
+              "peak_rate": 0.9890517396580505,
+              "max_P_error_Ns": 1.7164814669845446e-06,
+              "max_H_error_Nms": 7.951574016064596e-06,
+              "position_end_m": [
+                -5.2386581068019156e-11,
+                -2.025972984316741e-12,
+                3.669561294950433e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02060632183318962,
+              "peak_hull_deg_s": 10.395862611014065,
+              "travel_rad": 45.13278631736567
+            }
+          ],
+          "trace": "1e8f390458db473926a3e106343b24133fefd97e08161bbe3d1bd6a1b0eb1118"
+        },
+        "predicted_common": {
+          "work_kJ": 9452.340351259205,
+          "peak_torque": 0.65213622881365,
+          "peak_rate": 0.9890516700123319
+        }
+      },
+      "variable": {
+        "own": {
+          "passed": true,
+          "attempted_s": 14.440000000000001,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 5.028268134376153,
+              "time_s": 14.440000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 14337.072537475227,
+              "distance_m": 1.4690321846967756e-09,
+              "min_margin": 0.0206063219471906,
+              "capture_s": 0.0,
+              "route_s": 14.440000000000001,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 2.9489996569362283e-08,
+              "velocity_error_m_s": 2.171417248576268e-10,
+              "hold_rate_deg_s": 5.8547734448111604e-09,
+              "joint_drift_deg": 9.256177456182384e-08,
+              "hold_error_m": 1.9030719919889948e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9504666647671874,
+              "peak_rate": 0.9461622961303154,
+              "max_P_error_Ns": 5.035516599448365e-05,
+              "max_H_error_Nms": 0.000253301609925037,
+              "position_end_m": [
+                -1.235174094682215e-09,
+                -4.5045425351540455e-11,
+                7.939593346991086e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.020606321827202886,
+              "peak_hull_deg_s": 13.498020858459974,
+              "travel_rad": 45.13278146737699
+            },
+            {
+              "name": "spline",
+              "score": 5.028268021616915,
+              "time_s": 14.440000000000001,
+              "fuel_kg": 0.0,
+              "work_kJ": 14337.072086465827,
+              "distance_m": 9.171348192780553e-11,
+              "min_margin": 0.020606321670988345,
+              "capture_s": 0.0,
+              "route_s": 14.440000000000001,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 7.95631377428826e-09,
+              "velocity_error_m_s": 1.3533385949101991e-11,
+              "hold_rate_deg_s": 7.405922686460169e-09,
+              "joint_drift_deg": 1.5471235748136614e-07,
+              "hold_error_m": 1.1820099878214234e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9504384403330217,
+              "peak_rate": 0.9461613787119733,
+              "max_P_error_Ns": 3.1383922015967515e-06,
+              "max_H_error_Nms": 1.5782986165684618e-05,
+              "position_end_m": [
+                -7.704049985375499e-11,
+                -2.799941601939323e-12,
+                4.9681832460480145e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.020606321670988345,
+              "peak_hull_deg_s": 13.498020856133538,
+              "travel_rad": 45.13278594540342
+            }
+          ],
+          "trace": "ad8eed4a480742a2e46b0fb347c416c968194b17a4d403db234692e6ee6a9998"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 4.106693251796866,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 9226.773007166119,
+              "distance_m": 1.0672867538060974e-09,
+              "min_margin": 0.02060632161224443,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 1.5296717823338885e-08,
+              "velocity_error_m_s": 1.2006707594017072e-10,
+              "hold_rate_deg_s": 1.0379872434239935e-08,
+              "joint_drift_deg": 2.3083193656189618e-07,
+              "hold_error_m": 1.3074370937955675e-09,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6116825863849875,
+              "peak_rate": 0.7590320279241097,
+              "max_P_error_Ns": 2.7843554910525588e-05,
+              "max_H_error_Nms": 0.0001362521608128166,
+              "position_end_m": [
+                -8.786021591834452e-10,
+                -3.2901259098216454e-11,
+                6.050427818575288e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02060632161224443,
+              "peak_hull_deg_s": 10.828407146874913,
+              "travel_rad": 45.13278347407668
+            },
+            {
+              "name": "spline",
+              "score": 4.106693297931345,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 9226.773191724053,
+              "distance_m": 6.646943928048039e-11,
+              "min_margin": 0.02060632178848065,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 7.501294932115226e-09,
+              "velocity_error_m_s": 7.472003107265422e-12,
+              "hold_rate_deg_s": 2.2053224410537385e-09,
+              "joint_drift_deg": 4.714345371052483e-08,
+              "hold_error_m": 8.145770563185311e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6116659518718038,
+              "peak_rate": 0.7590316186889313,
+              "max_P_error_Ns": 1.7327575205748514e-06,
+              "max_H_error_Nms": 8.479079096946647e-06,
+              "position_end_m": [
+                -5.4739799580218315e-11,
+                -2.085962768526826e-12,
+                3.7648233152530795e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.02060632178848065,
+              "peak_hull_deg_s": 10.828412286239454,
+              "travel_rad": 45.13278669776399
+            }
+          ],
+          "trace": "bb1463aaf253910228688b08789fa52bc45e261d2ee75ede7ffa014348390fea"
+        },
+        "predicted_common": {
+          "work_kJ": 9226.773192001549,
+          "peak_torque": 0.6116646320130358,
+          "peak_rate": 0.7590316838111608
+        }
+      }
+    },
+    {
+      "vehicle": "oggo",
+      "original": "oggo_dry_off_4800",
+      "controls": "37cfcff288aff51a7864d1e6ea991b50fbd0dd7b93907b5b911ecf3bd1a25f47",
+      "published": {
+        "own": {
+          "passed": true,
+          "attempted_s": 48.0,
+          "rows": [
+            {
+              "name": "ambac-separated",
+              "score": 4.884637155851765,
+              "time_s": 48.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 338.54862339491217,
+              "distance_m": 6.072571442545837e-10,
+              "min_margin": 0.21739130435092016,
+              "stroke": "separated",
+              "repeats": 10,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.014991575053420525,
+              "shape_trials": 36,
+              "corridor_deg": [
+                [
+                  -8.415000000000001,
+                  -20.0,
+                  -50.0,
+                  -8.415000000000001,
+                  -20.0,
+                  -50.0
+                ],
+                [
+                  8.415000000000001,
+                  72.0,
+                  128.0,
+                  8.415000000000001,
+                  72.0,
+                  128.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 48.0,
+              "settle_s": 0.0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 5.008863176995599e-07,
+              "velocity_error_m_s": 2.5138378683004066e-11,
+              "hold_rate_deg_s": 1.6183597959760065e-09,
+              "joint_drift_deg": 6.012138426249902e-09,
+              "hold_error_m": 6.574112535776992e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.12165062128077972,
+              "peak_rate": 0.878262866047561,
+              "max_P_error_Ns": 1.4535475717009492e-06,
+              "max_H_error_Nms": 6.399615961234396e-06,
+              "position_end_m": [
+                -4.572336544908316e-10,
+                -1.4231175155649574e-10,
+                3.7342467756980587e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11062994837408426,
+              "peak_hull_deg_s": 9.181326156483232,
+              "travel_rad": 95.10521085218764
+            },
+            {
+              "name": "ambac-separated",
+              "score": 4.884637155706498,
+              "time_s": 48.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 338.5486228252377,
+              "distance_m": 3.780113611040252e-11,
+              "min_margin": 0.21739130434801943,
+              "stroke": "separated",
+              "repeats": 10,
+              "seed": 0,
+              "planes": 0,
+              "clearance_m": 0.014991575053420525,
+              "shape_trials": 36,
+              "corridor_deg": [
+                [
+                  -8.415000000000001,
+                  -20.0,
+                  -50.0,
+                  -8.415000000000001,
+                  -20.0,
+                  -50.0
+                ],
+                [
+                  8.415000000000001,
+                  72.0,
+                  128.0,
+                  8.415000000000001,
+                  72.0,
+                  128.0
+                ]
+              ],
+              "capture_s": 0.0,
+              "route_s": 48.0,
+              "settle_s": 0.0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 5.234061123634052e-07,
+              "velocity_error_m_s": 1.5647035426556681e-12,
+              "hold_rate_deg_s": 1.0059926408780254e-10,
+              "joint_drift_deg": 3.751136193597684e-10,
+              "hold_error_m": 4.097741940227086e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.12164749057946138,
+              "peak_rate": 0.8782627782942215,
+              "max_P_error_Ns": 9.047409528274626e-08,
+              "max_H_error_Nms": 3.981799294856477e-07,
+              "position_end_m": [
+                -2.8428444097053818e-11,
+                -8.850359030802667e-12,
+                2.3289924913656393e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.11062994837638974,
+              "peak_hull_deg_s": 9.181326155534915,
+              "travel_rad": 95.10521208978523
+            }
+          ],
+          "trace": "0754dffe584ee10af553374ab7b263d4343e05a2bd1908624c0d7003bbde6875"
+        },
+        "common": {
+          "passed": false,
+          "attempted_s": 18.0,
+          "rows": [],
+          "rejected": [
+            {
+              "resolution": 12,
+              "reason": "Torque, speed or valve limit"
+            },
+            {
+              "resolution": 24,
+              "reason": "Torque, speed or valve limit"
+            }
+          ],
+          "reason": "Torque, speed or valve limit"
+        },
+        "predicted_common": {
+          "work_kJ": 2407.4568734239124,
+          "peak_torque": 0.8650488218983919,
+          "peak_rate": 2.342034075451257
+        }
+      },
+      "uniform": {
+        "own": {
+          "passed": true,
+          "attempted_s": 19.2,
+          "rows": [
+            {
+              "name": "uniform",
+              "score": 1.9715488375300751,
+              "time_s": 19.200000000000003,
+              "fuel_kg": 0.0,
+              "work_kJ": 206.1953501173989,
+              "distance_m": 1.4500985297278608e-10,
+              "min_margin": 0.016914807188279566,
+              "capture_s": 0.0,
+              "route_s": 19.2,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 2.7007189731643e-09,
+              "velocity_error_m_s": 1.4576576434551574e-11,
+              "hold_rate_deg_s": 3.1468977831570593e-10,
+              "joint_drift_deg": 1.2091196677051706e-08,
+              "hold_error_m": 1.7418567025704257e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.15270140684929043,
+              "peak_rate": 0.9493783810476153,
+              "max_P_error_Ns": 8.453404919899633e-07,
+              "max_H_error_Nms": 1.737781840940693e-06,
+              "position_end_m": [
+                -9.656544260871614e-11,
+                4.951666801310689e-11,
+                9.618249498662189e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.016914807188279566,
+              "peak_hull_deg_s": 8.093529792080782,
+              "travel_rad": 47.961811054910015
+            },
+            {
+              "name": "uniform",
+              "score": 1.9715488384922746,
+              "time_s": 19.200000000000003,
+              "fuel_kg": 0.0,
+              "work_kJ": 206.19535396891672,
+              "distance_m": 9.030411760600347e-12,
+              "min_margin": 0.016914807188933102,
+              "capture_s": 0.0,
+              "route_s": 19.2,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 2.150199711634667e-09,
+              "velocity_error_m_s": 9.074432517291939e-13,
+              "hold_rate_deg_s": 1.95951115415354e-11,
+              "joint_drift_deg": 7.480664610802191e-10,
+              "hold_error_m": 1.0766689678753676e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.15269765723676354,
+              "peak_rate": 0.9493781098784857,
+              "max_P_error_Ns": 5.2625919314712466e-08,
+              "max_H_error_Nms": 1.0818727927068786e-07,
+              "position_end_m": [
+                -6.004403771572363e-12,
+                3.087183780433243e-12,
+                5.997063299628123e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.016914807188933102,
+              "peak_hull_deg_s": 8.093530860546895,
+              "travel_rad": 47.96181308310245
+            }
+          ],
+          "trace": "bae5d80c595848671c56e17de1843a0e64f7fa8f024d6e030eb63af708bfbe57"
+        },
+        "common": {
+          "passed": false,
+          "attempted_s": 18.0,
+          "rows": [],
+          "rejected": [
+            {
+              "resolution": 12,
+              "reason": "Torque, speed or valve limit"
+            },
+            {
+              "resolution": 24,
+              "reason": "Torque, speed or valve limit"
+            }
+          ],
+          "reason": "Torque, speed or valve limit"
+        },
+        "predicted_common": {
+          "work_kJ": 234.60449162685634,
+          "peak_torque": 0.17373600112271761,
+          "peak_rate": 1.0126699838703848
+        }
+      },
+      "variable": {
+        "own": {
+          "passed": true,
+          "attempted_s": 14.48,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 1.5473609373963169,
+              "time_s": 14.48,
+              "fuel_kg": 0.0,
+              "work_kJ": 397.4437495821976,
+              "distance_m": 1.535067083159482e-10,
+              "min_margin": 0.016914807366317893,
+              "capture_s": 0.0,
+              "route_s": 14.48,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 6.310013851147719e-08,
+              "velocity_error_m_s": 1.833319786528362e-11,
+              "hold_rate_deg_s": 3.474279657525736e-08,
+              "joint_drift_deg": 1.0521478441780927e-06,
+              "hold_error_m": 1.8532186373204611e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9495286964262322,
+              "peak_rate": 0.9499513453167029,
+              "max_P_error_Ns": 2.0475704456253373e-06,
+              "max_H_error_Nms": 7.090077233164409e-06,
+              "position_end_m": [
+                -1.7047659954205994e-11,
+                7.582114301267432e-11,
+                1.3238142264054633e-10
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.016914807175816494,
+              "peak_hull_deg_s": 12.529503554753395,
+              "travel_rad": 47.961810319719035
+            },
+            {
+              "name": "spline",
+              "score": 1.547360934466254,
+              "time_s": 14.48,
+              "fuel_kg": 0.0,
+              "work_kJ": 397.4437378648246,
+              "distance_m": 9.596591536414148e-12,
+              "min_margin": 0.01691480714783052,
+              "capture_s": 0.0,
+              "route_s": 14.48,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 2.6532989317985668e-08,
+              "velocity_error_m_s": 1.1398357325991979e-12,
+              "hold_rate_deg_s": 1.283594979671477e-08,
+              "joint_drift_deg": 4.3574108024799215e-07,
+              "hold_error_m": 1.1500206581504323e-11,
+              "peak_jet": 0.0,
+              "peak_torque": 0.9495286243787603,
+              "peak_rate": 0.9499507958136331,
+              "max_P_error_Ns": 1.2785562867132277e-07,
+              "max_H_error_Nms": 4.4459189998002495e-07,
+              "position_end_m": [
+                -1.1775360079554707e-12,
+                4.713542835551692e-12,
+                8.275898259655158e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.01691480714783052,
+              "peak_hull_deg_s": 12.529513978497686,
+              "travel_rad": 47.96181242341379
+            }
+          ],
+          "trace": "fbd286e65df4e9299893cc17983be7b9fc3f493ecafafc4e51c217ecf01a5f10"
+        },
+        "common": {
+          "passed": true,
+          "attempted_s": 18.0,
+          "rows": [
+            {
+              "name": "spline",
+              "score": 1.8642995236669369,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 257.1980946651375,
+              "distance_m": 1.3047917768144192e-10,
+              "min_margin": 0.01691480714658208,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0008333333333333334,
+              "coast_s": 2.0,
+              "target_error_deg": 1.3903995528243278e-08,
+              "velocity_error_m_s": 1.3645422506308493e-11,
+              "hold_rate_deg_s": 8.910319414757755e-09,
+              "joint_drift_deg": 3.041500830789932e-07,
+              "hold_error_m": 1.5698295525606957e-10,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6144693831907864,
+              "peak_rate": 0.7641828870964551,
+              "max_P_error_Ns": 1.2310763594844205e-06,
+              "max_H_error_Nms": 2.855696010442228e-06,
+              "position_end_m": [
+                -6.93662246596753e-11,
+                4.86799328874758e-11,
+                9.921394467996724e-11
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.01691480714658208,
+              "peak_hull_deg_s": 10.079297946960347,
+              "travel_rad": 47.96181052978432
+            },
+            {
+              "name": "spline",
+              "score": 1.8642995268672835,
+              "time_s": 18.0,
+              "fuel_kg": 0.0,
+              "work_kJ": 257.1981074689707,
+              "distance_m": 8.156818121903199e-12,
+              "min_margin": 0.01691480720969286,
+              "capture_s": 0.0,
+              "route_s": 18.0,
+              "settle_s": 0,
+              "step_s": 0.0004166666666666667,
+              "coast_s": 2.0,
+              "target_error_deg": 1.1198412836173165e-08,
+              "velocity_error_m_s": 8.483579712359606e-13,
+              "hold_rate_deg_s": 6.253163495904685e-09,
+              "joint_drift_deg": 2.064205432707274e-07,
+              "hold_error_m": 9.893398381827911e-12,
+              "peak_jet": 0.0,
+              "peak_torque": 0.6144737952656869,
+              "peak_rate": 0.7641825806417026,
+              "max_P_error_Ns": 7.680875973415345e-08,
+              "max_H_error_Nms": 1.7859283655567842e-07,
+              "position_end_m": [
+                -4.371192035785712e-12,
+                3.0338729145230927e-12,
+                6.182392514117423e-12
+              ],
+              "blocked": [],
+              "fuel_by_group": {
+                "main": 0.0,
+                "sole": 0.0,
+                "calf": 0.0,
+                "kit": 0.0,
+                "rcs": 0.0
+              },
+              "path_margin": 0.016914807187788518,
+              "peak_hull_deg_s": 10.07929794469068,
+              "travel_rad": 47.961812962588915
+            }
+          ],
+          "trace": "643349d294708e100b2c612fd70cf5ed275256016f93d5ce1f34dea02f123981"
+        },
+        "predicted_common": {
+          "work_kJ": 257.1981095543609,
+          "peak_torque": 0.6144692792745199,
+          "peak_rate": 0.764182640187856
+        }
+      }
+    }
+  ]
+}

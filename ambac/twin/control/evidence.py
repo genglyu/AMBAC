@@ -151,6 +151,39 @@ def assess(z, request, metrics, rig, *, capture_step_s=0.0):
     f.require("history", "disabled_valves", not z["u"][:, ~rig.usable].any())
     if request["options"]["mode"] == "ambac":
         f.require("history", "no_thrust", not z["u"].any())
+    if request["options"].get("search") == "spline":
+        bounds = request["options"]["bounds"]
+        limit = bounds.get("peak_power_kW", np.inf)
+        sample = float(np.maximum(0.0, z["tau"] * z["qvel"][:, 6:]).sum(axis=1).max() / 1000)
+        peak_power = metrics.get("peak_power_kW")
+        if (
+            peak_power is None
+            or not np.isfinite(peak_power)
+            or peak_power < 0
+            or not np.isfinite(sample)
+        ):
+            f.require("history", "peak_power", None)
+        else:
+            power = max(peak_power, sample)
+            f.metrics["peak_power_kW"] = power
+            f.require("history", "peak_power", power <= limit + 1e-8)
+        angles = z["qpos"][:, 7:]
+        lo, hi = rig.range
+        margin = float((np.minimum(angles - lo, hi - angles) / (hi - lo)).min())
+        f.metrics["path_margin"] = margin
+        required = max(0.01, bounds.get("min_margin", 0))
+        f.require("history", "path_margin", margin >= required - 1.0e-6)
+        axes = request["state"].get("nozzle_axes")
+        if axes is not None:
+            f.require(
+                "history",
+                "fixed_axes",
+                None
+                if "gimbal" not in z
+                else np.isfinite(z["gimbal"]).all()
+                and z["gimbal"].shape == (len(angles), len(axes), 3)
+                and (z["gimbal"] == np.array(list(axes.values()))).all(),
+            )
     if "failed" in z:
         f.require("history", "failed_valves", not z["u"][z["failed"]].any())
     if not request["options"]["emergency"]:

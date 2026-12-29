@@ -132,6 +132,21 @@ def plan(job):
 
 
 def select(req, begin):
+    if req.search == "spline":
+        if (
+            req.mode != "ambac"
+            or req.closed
+            or req.emergency
+            or req.posture != "free"
+            or req.rear_deploy
+            or req.plume_used is not None
+            or req.self_contact != "allow"
+            or req.strategy != "parallel"
+            or req.passive_policy != "reserve"
+            or req.allocation != "bounded"
+        ):
+            raise ValueError("Use spline only for open AMBAC with registered physical pairs")
+        return smooth_plan(req, begin)
     if (
         req.emergency
         or req.craft.passive.any()
@@ -249,6 +264,10 @@ def smooth_plan(req, begin):
     if req.mode in ("auto", "ambac"):
         if moving:
             reject("ambac", "Remaining angular momentum or linear momentum requires external impulse")
+        elif req.search == "spline":
+            from .spline import candidate
+
+            attempt("ambac-spline", lambda: candidate(req, check, inv))
         else:
             single = not req.closed and attempt(
                 "ambac-single", lambda: passive_candidate(req, check, rig, inv)
