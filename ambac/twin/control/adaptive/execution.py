@@ -20,7 +20,7 @@ from ..session import NS, Session
 from .adviser import Adviser, nominate
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
-from .excitation import NPROBE, excite_contact, probes
+from .excitation import NPROBE, check_profile, excite_contact, probes, review_required
 from .experience import prior, read, recommend, signature
 from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
@@ -130,6 +130,7 @@ class AdaptiveSession(Session):
                 ),
                 nominal_allocation=reference,
                 fixed_probes=environment["scenario"]["fixed_probes"],
+                probe_profile=environment["scenario"]["probe_profile"],
             ),
             monitor=sources("adaptive/execution.py", "session.py", "sensing.py", "packet.py"),
             verifier=sources("adaptive/audit.py", "evidence.py", "../clearance.py"),
@@ -286,7 +287,7 @@ class Adaptation:
         )
 
 
-def survey(run, trace, sensors, frames, entries, *, fixed_probes):
+def survey(run, trace, sensors, frames, entries, *, fixed_probes, probe_profile):
     pulses = []
     old = np.zeros(run.nominal.n)
     table = probes(run.nominal)
@@ -297,7 +298,9 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes):
     while True:
         i = len(pulses)
         if i == 2 and not fixed_probes:
-            extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
+            extra = excite_contact(
+                run.nominal, frames, pulses[0].before, sensors.noise, profile=probe_profile
+            )
             if extra is not None:
                 table[2:] += extra.torque
         # Start after the last optical frame, before acquiring the corresponding IMU.
@@ -309,11 +312,16 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes):
                 1e-5, 8 * sensors.noise.get("accel_m_s2", 0.0)
             )
         run.observe(picture, before)
-        if i == NPROBE and extra and "projected_sigma_N_m" in extra.record:
+        if i == NPROBE and extra and review_required(extra.record):
             begin = perf_counter()
             try:
                 prepared, decision = precision_check(
-                    run.nominal.craft.name, pulses, frames, prior(entries, pulses), sensors.noise
+                    run.nominal.craft.name,
+                    pulses,
+                    frames,
+                    prior(entries, pulses),
+                    sensors.noise,
+                    check_speed=extra.record.get("check_speed", False),
                 )
             except InsufficientEvidence:
                 run.ask(pulses, frames)
@@ -618,6 +626,7 @@ def adapt(
     occluded=(),
     reference=False,
     fixed_probes=False,
+    probe_profile="standard",
     supervision=None,
     pool: ForecastPool | None = None,
     adviser: Adviser | None = None,
@@ -632,6 +641,7 @@ def adapt(
     scene = json.loads(encode(scene))
     memory = json.loads(encode(memory))
     vehicle, initial, target, force = parse(job)
+    check_profile(probe_profile, fixed_probes)
     if pool is not None:
         pool.check()
     if adviser is not None and (reference or fixed_probes or not isinstance(adviser, Adviser)):
@@ -669,6 +679,7 @@ def adapt(
             request=job,
             reference=reference,
             fixed_probes=fixed_probes,
+            probe_profile=probe_profile,
             forecast_workers=pool.count if pool else 1,
             adviser=adviser.record() if adviser else None,
         ),
@@ -688,7 +699,7 @@ def adapt(
     with run.run():
         frames = [sensors.picture()]
         pulses, excitation, prepared, checking_ms, received = survey(
-            run, trace, sensors, frames, entries, fixed_probes=fixed_probes
+            run, trace, sensors, frames, entries, fixed_probes=fixed_probes, probe_profile=probe_profile
         )
         scope = run.ask(pulses, frames)
         decision_begin = perf_counter()
@@ -793,6 +804,7 @@ def adapt(
         response=signature(pulses).tolist(),
         reference=reference,
         fixed_probes=fixed_probes,
+        probe_profile=probe_profile,
         maximum_optical_innovation_rad=tracker.max_innovation,
         comparison=diff,
         weftlark=summary,

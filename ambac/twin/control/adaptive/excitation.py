@@ -13,6 +13,18 @@ NPROBE = 6
 # It limits additional unloading speed and does not certify contact.
 UNLOADING_GAIN = 3000.0
 SPACED = (1.0, 0.0, -1.0, 0.0)
+PROFILES = ("standard", "observe", "vary")
+
+
+def check_profile(name, fixed):
+    if name not in PROFILES or (fixed and name != "standard"):
+        raise ValueError("Use a single calibrated probe profile")
+
+
+def review_required(excitation):
+    return excitation is not None and (
+        "projected_sigma_N_m" in excitation or "check_speed" in excitation
+    )
 
 
 @dataclass(frozen=True)
@@ -80,7 +92,7 @@ def loading_profile(rate, drift, radial, force_sigma, preload):
     return best, scores
 
 
-def excite_contact(nominal, history, acceleration, noise):
+def excite_contact(nominal, history, acceleration, noise, *, profile="standard"):
     """Choose four balanced increments using only the first two intervals.
 
     The nominal Jacobian predicts which combination changes hand distance.
@@ -97,8 +109,13 @@ def excite_contact(nominal, history, acceleration, noise):
     ):
         return None
     distance = np.array([np.linalg.norm(p.target - p.tip) for p in history])
-    if distance.min() < 0.05 or (np.ptp(distance) >= 0.012 and not noisy):
+    # A large change of range need not reveal separate stiffness and
+    # damping. Vary speed on the observed line even at modest IMU noise.
+    moving = np.ptp(distance) >= 0.012 and not noisy
+    if distance.min() < 0.05 or (moving and (sigma == 0 or profile == "standard")):
         return None
+    if moving and profile == "observe":
+        return Excitation(np.zeros((NPROBE - 2, nominal.n)), dict(check_speed=True))
     m = nominal.m
     wrist = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "fore_r")
     if wrist < 0:
@@ -122,6 +139,8 @@ def excite_contact(nominal, history, acceleration, noise):
     # peak absolute cumulative coefficient one. Compute limits just once.
     if noisy:
         shape, peak_accel, torque_cap, rate_cap = SPACED, 20.0, 0.10, 0.14
+    elif moving:
+        shape, peak_accel, torque_cap, rate_cap = SPACED, 2.0, 0.025, 0.06
     else:
         shape, peak_accel, torque_cap, rate_cap = (1, 1, -1, -1), 4.0, 0.025, 0.06
     trend = distance[-1] - distance[0]
@@ -129,7 +148,7 @@ def excite_contact(nominal, history, acceleration, noise):
     sense = np.sign(trend if reliable else (-projection if noisy else projection))
     preload = abs(projection) / leverage**2
     limits = {}
-    if noisy:
+    if noisy or moving:
         initial, drift = range_trend(distance)
         if sense * projection < 0:
             # Budget only the added unloading speed beyond the measured
@@ -145,9 +164,11 @@ def excite_contact(nominal, history, acceleration, noise):
         1.0, np.max(abs(u) / nominal.effort) / torque_cap, np.max(abs(rate) / nominal.speed) / rate_cap
     )
     radial = float(sense * peak_accel / scale)
-    if noisy:
+    if noisy or moving:
         shape, scores = loading_profile(initial, drift, radial, sigma / leverage, preload)
         limits.update(projected_sigma_N_m=scores, range_accel_m_s2=drift)
+    if moving:
+        limits.update(check_speed=True)
     return Excitation(
         np.asarray(shape)[:, None] * (u / scale),
         dict(

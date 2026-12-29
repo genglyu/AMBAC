@@ -46,6 +46,9 @@ def main():
     derive.add_argument("--memory", type=Path, help="Original practice input, if used")
     for command in (adaptive, derive):
         command.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
+        command.add_argument(
+            "--probe-profile", choices=("standard", "observe", "vary"), default="standard"
+        )
     derive.add_argument("--fixed-probes", action="store_true", help="Use the fixed-probe ablation")
     derive.add_argument("--reference", action="store_true", help="Use the nominal-model ablation")
     derive.add_argument("--output", type=Path, help="Save recomputed proposals and estimates to NPZ")
@@ -117,6 +120,7 @@ def main():
                 reference=args.reference,
                 adviser=adviser,
                 fixed_probes=args.fixed_probes,
+                probe_profile=args.probe_profile,
             )
             result = reconstruction.report()
             if args.output:
@@ -147,6 +151,7 @@ def main():
                     seed=args.seed,
                     noise=noise,
                     fixed_probes=args.fixed_probes,
+                    probe_profile=args.probe_profile,
                     step=args.step_us * 1e-6,
                     pool=pool,
                     adviser=adviser,

@@ -159,3 +159,70 @@ study_with_receivers adaptive_border "$root/border" --models "$root/net" --worke
 ```
 
 试验输入、权重、部分程序和逐场汇总有内容摘要。重新运行时会生成新的运行身份、实测耗时和证据，文件摘要应随之改变。验收时对照输入、权重、动作、物理量和分母。
+
+## 弹性和阻尼难以分开时
+
+[缺臂拖拽任务](../examples/weftlark/radial.json)要求转姿和施加约 1,272 N 拉力。[隐藏场景](../examples/weftlark/radial.scene.json)设置左臂缺失、躯干减重和一个已经在运动的物体。未写速度时绳索场景的默认初始径向速度为 +0.35 m/s。该例来自前一节复验集的第 134 号任务，按零起算。用其开发试探方法，另抽新工况检验。
+
+在局部承载段，令 $x$ 为距离、$v$ 为径向速度。弹性项随 $x$ 改变，阻尼项随 $v$ 改变。若两列近似共线，拟合一条随距离变化的直线也可能留下很小的残差。此时表观斜率包含未被分离的阻尼贡献。绳索的实际速度项有平滑限幅，[方差筛查](../ambac/twin/control/adaptive/identify.py)只用局部线性近似提示歧义，执行前仍按[接触模型](../ambac/twin/control/adaptive/compliance.py)重算。
+
+- `standard` 保持原先的自适应试探。前两拍距离极差达到 12 mm 且加速度噪声标准差低于 $10^{-4}$ m/s² 时，原方法通常不追加速度变化。
+- `observe` 对这组已有径向运动、噪声非零且读数有效的情况，在 240 ms 检查是否值得再观察。若初步解未分离出阻尼，则把刚度相对标准差除以 $\sqrt{\max(10^{-8},1-r^2)}$，其中 $r$ 是前五拍距离与估计速度的样本相关系数。超过 20% 时再观察两拍。已分离出阻尼时检查刚度与阻尼中较差的一项。原有低精度分支可以追加四拍。末拍留出复核，矛盾读数直接中止。
+- `vary` 在符合相同运动和噪声条件时还允许改变四拍试探波形。只用前两拍的 IMU 和空间读数，经标称雅可比沿接触轴分配增量，目标加速度不超过 2 m/s²。按标称额定力矩的 2.5% 和速度的 6% 缩放这部分增量，限制卸载趋势。各通道指令增量的时间积分为零。[波形选择](../ambac/twin/control/adaptive/excitation.py)后仍按当前读数决定是否延长试探。更高噪声或位移很小的工况沿用原专用分支。
+- `generate` 这一列表示 `vary` 加冻结生成器。`original`、`passive` 分别表示 `standard`、`observe` 加同一生成器。三个试探选项都可不用学习模型。
+
+### 可复现的诊断
+
+```sh
+out=.local-study/radial-diagnosis
+net=models/ambac-adviser/generate.npz
+python -m ambac.twin.control adapt examples/weftlark/radial.json \
+  --scene examples/weftlark/radial.scene.json --noise examples/weftlark/sensors.json \
+  --seed 2025366217 --probe-profile vary --adviser "$net" --output "$out/episode"
+python -m ambac.twin.control reconstruct "$out/episode" --probe-profile vary \
+  --adviser "$net" --output "$out/derived.npz"
+```
+
+本例选择 `blend56.16.12`，一次推演后通过。末次估计物体质量 8,301.8 kg、刚度 2,609.1 N/m、阻尼 477.0 N·s/m。独立评分所用场景值依次为 8,303.4、2,607.0、469.6。未把这些值给决策端。`reconstruct` 用同一套公开设置和传感器记录重建指令，避免把执行日志中的拟合结果当输入。
+
+### 成对结果
+
+[逐次结果](../models/ambac-adviser/moving.csv) · [验收数、失败原因、参数误差和代价区间](../models/ambac-adviser/moving.json)
+
+| 工况 | 分母 | 原试探 | 只加精度检查 | 变速试探 | 变速试探加生成器 |
+|---|---:|---:|---:|---:|---:|
+| 同一缺臂案例的不同传感器噪声 | 65 | 6 | 39 | 65 | 65 |
+| 新抽径向速度 0.28 至 0.55 m/s | 480 | 477 | 478 | 480 | 480 |
+| 新抽弱阻尼 300 至 600 N·s/m | 240 | 232 | 235 | 240 | 240 |
+| 新抽静止与横向运动 | 240 | 239 | 未运行 | 239 | 238 |
+
+第一行复用一个工况，包含原读数和 64 组新噪声。原试探另有 7 次力未达标、52 次证据不足。改变积分步长从 5 ms 到 2.5 ms，每种策略逐次验收类别一致。其余三行共 960 个新工况，推和拉各半，在初始质量、接触、目标和测量种子上按任务检查与训练、验证和之前两批考试的重叠。末行含静止和横向运动各 120 场，各有两档噪声。第 2 号推触缺少可辨识的距离或力变化。第 155 号绳索任务在生成器方案中读数超出预测界限，保留未知。
+
+- 径向组原试探与变速试探共同通过的 477 对中，平均试探正功从 28.16 增至 50.82 J。全程正功包含试探，从 6,187.8 变为 6,180.6 J，相对变化 −0.12%，区间 [−0.47%, +0.18%]。
+- 同组两种变速方法全部通过的 480 对中，生成器使平均推演数从 6 降至 1，平均总正功从 6,184.5 降至 5,904.1 J，相对变化 −4.53% [−6.08%, −2.97%]。单次峰值力矩占比的均值从 7.66% 升至 8.01%，相对变化 +4.50% [+2.00%, +7.00%]。这些读数来自不同的配对分母。
+- 区间按共同通过工况整体成对有放回抽样 4,000 次，取均值之比变化量的 2.5% 和 97.5% 分位，种子 20271023。覆盖仿真任务间变异，未计入建模偏差。决策耗时受并行负载干扰。
+- 合计 5,100 次仿真，含不同方法、同一场景的噪声重复与步长复验。4,743 次有完整传感器记录，独立重建 171,535 拍指令逐项一致。其中包括 16 次执行完整但验收失败的记录。另 357 次未取得完整证据。三种接收器逐次复核通过。仿真授权不能作为硬件回执。
+
+### 运行补充实验
+
+延续上一节的 `root` 与 `study_with_receivers`。只需重跑诊断时可单独执行前两项。其余组运行前使用已有的训练、验证和考试计划排除重叠。
+
+```sh
+study_with_receivers moving_probe "$root/diagnostic" --population exception --count 64 \
+  --seed 20271014 --methods standard observe vary original passive generate --workers 4
+study_with_receivers moving_probe "$root/refinement" --population exception --count 64 \
+  --seed 20271014 --methods standard observe vary original passive generate --workers 4 --step-us 2500
+fresh_probes() {
+    study_with_receivers moving_probe "$@" --workers 4 --exclude "$root/train" \
+      --exclude "$root/dev" --exclude "$root/new" --exclude "$root/replication"
+}
+fresh_probes "$root/radial" --population radial --count 240 --seed 20271016 \
+  --methods standard observe vary generate original
+fresh_probes "$root/other" --population other --count 120 --seed 20271018 \
+  --methods standard vary generate --exclude "$root/radial"
+fresh_probes "$root/weak" --population weak --count 120 --seed 20271020 \
+  --methods standard observe vary generate original --exclude "$root/radial" --exclude "$root/other"
+python -m scripts.study.probe_report "$root/summary" --diagnostic "$root/diagnostic" \
+  --refinement "$root/refinement" --radial "$root/radial" --weak "$root/weak" --other "$root/other" \
+  --exclude "$root/train" --exclude "$root/dev" --exclude "$root/new" --exclude "$root/replication"
+```

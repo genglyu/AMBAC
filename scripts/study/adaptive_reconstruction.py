@@ -102,6 +102,7 @@ def audit(entry, *, memory, adviser=None):
         memory=candidate,
         reference=mode == "nominal",
         fixed_probes=mode == "fixed",
+        probe_profile=row.get("probe_profile", "standard"),
         adviser=adviser,
     )
     # Read stored decisions, estimates and commands only after producing all outputs.

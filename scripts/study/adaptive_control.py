@@ -79,7 +79,18 @@ def cases(seed, practices, held):
     }
 
 
-def measure(case, method, folder, peers, *, memory=None, step=0.005, pool=None, adviser=None):
+def measure(
+    case,
+    method,
+    folder,
+    peers,
+    *,
+    memory=None,
+    step=0.005,
+    pool=None,
+    adviser=None,
+    probe_profile="standard",
+):
     job, scene = case["job"], case["scene"]
     attrs = dict(
         group=case["group"],
@@ -100,6 +111,7 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005, pool=None, 
             noise=case["noise"],
             reference=method == "nominal",
             fixed_probes=method == "fixed",
+            probe_profile=probe_profile,
             pool=pool,
             adviser=adviser,
         )

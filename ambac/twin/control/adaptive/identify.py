@@ -17,7 +17,7 @@ from scipy.spatial.transform import Rotation
 from ...condition import limb_roots
 from ..gate import ControlError
 from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, calibrated, tool
-from .compliance import resistance_fit
+from .compliance import rates, resistance_fit
 from .excitation import NPROBE
 from .sensors import estimate_state
 
@@ -438,7 +438,7 @@ def fit_survey(vehicle, pulses, frames, proposal, noise):
     )
 
 
-def precision_check(vehicle, pulses, frames, proposal, noise):
+def precision_check(vehicle, pulses, frames, proposal, noise, *, check_speed=False):
     """At 240 ms, decide once whether to wait for more load evidence.
 
     A well determined fit can be used directly. A contradiction, lost
@@ -460,6 +460,22 @@ def precision_check(vehicle, pulses, frames, proposal, noise):
         uncertainty = float(record["damping_noise_Ns_m"] / record["damping_Ns_m"])
         if uncertainty > relative:
             relative, parameter = uncertainty, "damping"
+    elif check_speed and len(pulses[0].samples or ()) == round(PERIOD / STEP) - 1:
+        # A velocity term can hide in the estimated elastic slope when
+        # displacement and speed are nearly collinear. Use the variance
+        # inflation of the augmented linear model to price that ambiguity.
+        # As in resistance_fit, withhold one full interval.
+        length = np.array([np.linalg.norm(p.target - p.tip) for p in frames])
+        n = round(PERIOD / STEP)
+        speed = rates(length, n)
+        cols = np.column_stack((length, speed))[: -n - 1]
+        cols -= cols.mean(axis=0)
+        x, v = cols.T
+        if v @ v > 1e-12 and x @ x > 1e-12:
+            r2 = float((x @ v) ** 2 / ((x @ x) * (v @ v)))
+            exposed = relative / np.sqrt(max(1e-8, 1 - r2))
+            if relative <= 0.20 < exposed:
+                relative, parameter = float(exposed), "confounded_stiffness"
     count = 2 if relative > 0.20 else 0
     return None if count else estimate, dict(
         extra_ticks=count, parameter=parameter, relative_sigma=relative

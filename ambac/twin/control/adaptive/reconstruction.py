@@ -15,7 +15,7 @@ from ..model import vector
 from ..session import NS
 from .adviser import nominate
 from .body import PERIOD, STEP, calibrated
-from .excitation import NPROBE, excite_contact, probes
+from .excitation import NPROBE, check_profile, excite_contact, probes, review_required
 from .execution import contact_parameters, nominal_state, parse, public_profile, revise, valid_feedback
 from .experience import prior, read, recommend
 from .identify import SURVEY_TICKS, InsufficientEvidence, fit_survey, precision_check
@@ -75,7 +75,7 @@ def images(raw, n):
         yield frame
 
 
-def recreate_probes(nominal, frames, pulses, noise, fixed):
+def recreate_probes(nominal, frames, pulses, noise, fixed, probe_profile="standard"):
     """No logged torque, estimated axis list or prior hypothesis is an input."""
     if len(pulses) not in SURVEY_TICKS or len(frames) != len(pulses) * STRIDE + 1:
         raise InsufficientEvidence("Incomplete probe history")
@@ -87,7 +87,9 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
     for i, p in enumerate(pulses):
         checked(p, ("accel_before_m_s2", "accel_after_m_s2", "samples"), "accelerometer")
         if i == 2 and not fixed:
-            change = excite_contact(nominal, frames[: i * STRIDE + 1], result[0].before, noise)
+            change = excite_contact(
+                nominal, frames[: i * STRIDE + 1], result[0].before, noise, profile=probe_profile
+            )
             if change is not None:
                 table[2:NPROBE] += change.torque
         middle = tuple(
@@ -174,10 +176,13 @@ class Reconstruction:
         )
 
 
-def derive(job, raw, *, memory=None, reference=False, fixed_probes=False, adviser=None):
+def derive(
+    job, raw, *, memory=None, reference=False, fixed_probes=False, adviser=None, probe_profile="standard"
+):
     """Recompute unquantized, nominal-slot proposals. Never authorize or apply one."""
     checked(raw, ("vehicle", "noise", "frames", "pulses", "feedback"), "sensor streams")
     vehicle, origin, target, force = parse(job)
+    check_profile(probe_profile, fixed_probes)
     if adviser is not None and (reference or fixed_probes):
         raise ValueError("Use an Adviser with ordinary adaptive feedback")
     if raw["vehicle"] != vehicle or type(reference) is not bool or type(fixed_probes) is not bool:
@@ -187,13 +192,20 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False, advise
     nominal = calibrated(vehicle)
     entries = read(memory, digest(public_profile(nominal)))
     frames = list(images(raw["frames"], nominal.n))
-    pulses, table, excitation = recreate_probes(nominal, frames, raw["pulses"], noise, fixed_probes)
+    pulses, table, excitation = recreate_probes(
+        nominal, frames, raw["pulses"], noise, fixed_probes, probe_profile
+    )
     proposal = prior(entries, pulses[:NPROBE])
     expected = NPROBE
     estimate = None
-    if excitation and "projected_sigma_N_m" in excitation:
+    if review_required(excitation):
         estimate, decision = precision_check(
-            vehicle, pulses[:NPROBE], frames[: NPROBE * STRIDE + 1], proposal, noise
+            vehicle,
+            pulses[:NPROBE],
+            frames[: NPROBE * STRIDE + 1],
+            proposal,
+            noise,
+            check_speed=excitation.get("check_speed", False),
         )
         excitation["precision"] = decision
         expected += decision["extra_ticks"]

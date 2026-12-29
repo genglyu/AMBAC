@@ -1,0 +1,1732 @@
+{
+  "experiment": "73d09dfbf2db78a6a6f7a557f3a7c0dff333940faa112f692a7113498c056213",
+  "summary": "02a3d19c89006a79e43e73fe6ce5d353eb65cfd05e11e0730ced5bd5f71f7433",
+  "model": {
+    "mode": "generate",
+    "weights": "32c1caf646dd24c5508aacc08f1d852c47015844b69c8fc75e52bc47514c5e0d",
+    "training": "37e60a16b971f8f56fc6c517ba412ac405f618aff6350455d9b7cb26266a17fb",
+    "version": "ambac.adviser.1"
+  },
+  "checked_groups": [
+    "9813103a43d0b9903de3d973785b506c50b96e0dfeca6ea89814659f80a05987",
+    "f45ecb6afdf33afe7bcac98febd1aa2e95ab68c37260dc696f639490c0a45d92",
+    "0754552e332174de73efffade3fb566d48bccb1d232e14fadb0072174a55fa8f",
+    "723d5caee06b40c3bd0d9dd8f7e29e3a805fbb19e02b1b5cecea5064d1e9298b"
+  ],
+  "groups": {
+    "diagnostic": {
+      "population": "exception",
+      "seed": 20271014,
+      "step_us": 5000,
+      "scenarios": 1,
+      "conditions": 65,
+      "trials": 390,
+      "plan_sha256": "9d1376c50568f23a18ca807818b55e623cc974c5e0bb31416b574e1e62c9e74b",
+      "evidence_sha256": "d7b9c015967524abc81bf7c3f1f0ef0f5ffa6dcd556f0bcdf8099263690168ba",
+      "writes": 10026,
+      "events": 54070,
+      "reconstructed": 228,
+      "matched_commands": 7884,
+      "methods": {
+        "standard": {
+          "outcomes": {
+            "unknown": 52,
+            "failure": 7,
+            "success": 6
+          },
+          "causes": {
+            "Observation outside body limits": 26,
+            "['target.load']": 7,
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "6": 6
+          },
+          "median_k_pct": 0.20013896053842073,
+          "median_d_abs": 4.646338071568522,
+          "p95_force_pct": 0.6678100932251547,
+          "p50_decision_ms": 175.2504389733076
+        },
+        "observe": {
+          "outcomes": {
+            "success": 39,
+            "unknown": 26
+          },
+          "causes": {
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "8": 33,
+            "6": 6
+          },
+          "median_k_pct": 0.16699329265075225,
+          "median_d_abs": 3.8209185848105562,
+          "p95_force_pct": 0.4373390373154496,
+          "p50_decision_ms": 100.1001870026812
+        },
+        "vary": {
+          "outcomes": {
+            "success": 65
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 65
+          },
+          "median_k_pct": 0.15921992609416735,
+          "median_d_abs": 4.294795499760767,
+          "p95_force_pct": 0.7442367078279647,
+          "p50_decision_ms": 71.41163491178304
+        },
+        "original": {
+          "outcomes": {
+            "unknown": 58,
+            "success": 6,
+            "failure": 1
+          },
+          "causes": {
+            "Observation outside body limits": 32,
+            "Force outside the supported response model": 26,
+            "['target.load']": 1
+          },
+          "probe_ticks": {
+            "6": 6
+          },
+          "median_k_pct": 0.1972887548416402,
+          "median_d_abs": 4.534520783684229,
+          "p95_force_pct": 0.6588004892820507,
+          "p50_decision_ms": 89.05096602393314
+        },
+        "passive": {
+          "outcomes": {
+            "success": 39,
+            "unknown": 26
+          },
+          "causes": {
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "8": 33,
+            "6": 6
+          },
+          "median_k_pct": 0.1701216533749439,
+          "median_d_abs": 3.7871580327170022,
+          "p95_force_pct": 0.43199465436465395,
+          "p50_decision_ms": 43.71896595694125
+        },
+        "generate": {
+          "outcomes": {
+            "success": 65
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 65
+          },
+          "median_k_pct": 0.15459699985196362,
+          "median_d_abs": 4.214634175551737,
+          "p95_force_pct": 0.7452598979108668,
+          "p50_decision_ms": 21.139565971679986
+        }
+      },
+      "pairs": [
+        {
+          "first": "standard",
+          "second": "observe",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 33,
+          "neither": 26,
+          "mean": {
+            "probe_J": {
+              "first": 28.95053561873193,
+              "second": 28.95053561873193,
+              "relative_percent": 0.0
+            },
+            "total_J": {
+              "first": 2299.6642566613095,
+              "second": 2299.6642566613095,
+              "relative_percent": 0.0
+            },
+            "torque_frac": {
+              "first": 0.08040335489056803,
+              "second": 0.08040335489056803,
+              "relative_percent": 0.0
+            },
+            "joint_travel_rad": {
+              "first": 0.4212517350617983,
+              "second": 0.4212517350617983,
+              "relative_percent": 0.0
+            },
+            "cutoff_s": {
+              "first": 1.3999999999999921,
+              "second": 1.3999999999999921,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.0031060913767761173,
+              "second": 0.0031060913767761173,
+              "relative_percent": 0.0
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 6.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 503.75255866674706,
+              "second": 244.2874095092217,
+              "relative_percent": -51.50646774762531
+            }
+          }
+        },
+        {
+          "first": "standard",
+          "second": "vary",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 59,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.95053561873193,
+              "second": 30.4816686707522,
+              "relative_percent": 5.288790066562976
+            },
+            "total_J": {
+              "first": 2299.6642566613095,
+              "second": 2424.736434345648,
+              "relative_percent": 5.438714687243973
+            },
+            "torque_frac": {
+              "first": 0.08040335489056803,
+              "second": 0.08404056926949027,
+              "relative_percent": 4.523709718173596
+            },
+            "joint_travel_rad": {
+              "first": 0.4212517350617983,
+              "second": 0.40943766142869414,
+              "relative_percent": -2.8045163140683615
+            },
+            "cutoff_s": {
+              "first": 1.3999999999999921,
+              "second": 1.3999999999999921,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.0031060913767761173,
+              "second": 0.0032611917394161035,
+              "relative_percent": 4.993425621655989
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 6.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 503.75255866674706,
+              "second": 81.27236498209338,
+              "relative_percent": -83.86660998860387
+            }
+          }
+        },
+        {
+          "first": "vary",
+          "second": "generate",
+          "both": 65,
+          "only_first": 0,
+          "only_second": 0,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 30.481614683748326,
+              "second": 30.481614683748326,
+              "relative_percent": 0.0
+            },
+            "total_J": {
+              "first": 2412.7807216091696,
+              "second": 2275.79689072087,
+              "relative_percent": -5.677425621874999
+            },
+            "torque_frac": {
+              "first": 0.08370451995498596,
+              "second": 0.058665604068062524,
+              "relative_percent": -29.913457362145667
+            },
+            "joint_travel_rad": {
+              "first": 0.4098216304738247,
+              "second": 0.6170955732028949,
+              "relative_percent": 50.57662341771119
+            },
+            "cutoff_s": {
+              "first": 1.3999999999999917,
+              "second": 1.3999999999999917,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.002923237084442045,
+              "second": 0.0029169014932573316,
+              "relative_percent": -0.2167320337591594
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 1.0,
+              "relative_percent": -83.33333333333334
+            },
+            "decision_ms": {
+              "first": 123.05522349197417,
+              "second": 43.83502390343123,
+              "relative_percent": -64.37776255285075
+            }
+          }
+        },
+        {
+          "first": "original",
+          "second": "generate",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 59,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.95053561873193,
+              "second": 30.4816686707522,
+              "relative_percent": 5.288790066562976
+            },
+            "total_J": {
+              "first": 2176.289957402389,
+              "second": 2289.9546895449407,
+              "relative_percent": 5.222867098013961
+            },
+            "torque_frac": {
+              "first": 0.0566057020104725,
+              "second": 0.059149715401148495,
+              "relative_percent": 4.494270542224421
+            },
+            "joint_travel_rad": {
+              "first": 0.6202882480101545,
+              "second": 0.6142117319757956,
+              "relative_percent": -0.9796277865737335
+            },
+            "cutoff_s": {
+              "first": 1.3999999999999921,
+              "second": 1.3999999999999921,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.003106488653201213,
+              "second": 0.00327206391157214,
+              "relative_percent": 5.32998110906675
+            },
+            "forecasts": {
+              "first": 1.0,
+              "second": 1.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 103.26572268968448,
+              "second": 22.8327020110252,
+              "relative_percent": -77.8893698544696
+            }
+          }
+        }
+      ]
+    },
+    "refinement": {
+      "population": "exception",
+      "seed": 20271014,
+      "step_us": 2500,
+      "scenarios": 1,
+      "conditions": 65,
+      "trials": 390,
+      "plan_sha256": "c4e04c55d8222da64f4017850171af32ce67c4399a4cddc24bab3081ef7c2bbf",
+      "evidence_sha256": "1fe7d4fc045ed8afdd38a6f8a20d79bce33c4047e7886799d0634f871184efed",
+      "writes": 10026,
+      "events": 54070,
+      "reconstructed": 228,
+      "matched_commands": 7884,
+      "methods": {
+        "standard": {
+          "outcomes": {
+            "unknown": 52,
+            "failure": 7,
+            "success": 6
+          },
+          "causes": {
+            "Observation outside body limits": 26,
+            "['target.load']": 7,
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "6": 6
+          },
+          "median_k_pct": 0.2001394027318193,
+          "median_d_abs": 4.646270392272413,
+          "p95_force_pct": 0.6678109256918291,
+          "p50_decision_ms": 80.86753997486085
+        },
+        "observe": {
+          "outcomes": {
+            "success": 39,
+            "unknown": 26
+          },
+          "causes": {
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "8": 33,
+            "6": 6
+          },
+          "median_k_pct": 0.16699472335536258,
+          "median_d_abs": 3.8209770134342875,
+          "p95_force_pct": 0.4373380846884258,
+          "p50_decision_ms": 81.85501396656036
+        },
+        "vary": {
+          "outcomes": {
+            "success": 65
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 65
+          },
+          "median_k_pct": 0.15922056743243873,
+          "median_d_abs": 4.2948559487400075,
+          "p95_force_pct": 0.744234259124199,
+          "p50_decision_ms": 57.46751301921904
+        },
+        "original": {
+          "outcomes": {
+            "unknown": 58,
+            "success": 6,
+            "failure": 1
+          },
+          "causes": {
+            "Observation outside body limits": 32,
+            "Force outside the supported response model": 26,
+            "['target.load']": 1
+          },
+          "probe_ticks": {
+            "6": 6
+          },
+          "median_k_pct": 0.19728943172426794,
+          "median_d_abs": 4.534443075008738,
+          "p95_force_pct": 0.658801270739235,
+          "p50_decision_ms": 42.10418293951079
+        },
+        "passive": {
+          "outcomes": {
+            "success": 39,
+            "unknown": 26
+          },
+          "causes": {
+            "Force outside the supported response model": 26
+          },
+          "probe_ticks": {
+            "8": 33,
+            "6": 6
+          },
+          "median_k_pct": 0.17012223555926687,
+          "median_d_abs": 3.787122704545368,
+          "p95_force_pct": 0.43199537897583673,
+          "p50_decision_ms": 35.6744269374758
+        },
+        "generate": {
+          "outcomes": {
+            "success": 65
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 65
+          },
+          "median_k_pct": 0.15459666078698753,
+          "median_d_abs": 4.214621676799027,
+          "p95_force_pct": 0.7452523751459761,
+          "p50_decision_ms": 12.821507989428937
+        }
+      },
+      "pairs": [
+        {
+          "first": "standard",
+          "second": "observe",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 33,
+          "neither": 26,
+          "mean": {
+            "probe_J": {
+              "first": 28.95594828762999,
+              "second": 28.95594828762999,
+              "relative_percent": 0.0
+            },
+            "total_J": {
+              "first": 2299.748921683304,
+              "second": 2299.748921683304,
+              "relative_percent": 0.0
+            },
+            "torque_frac": {
+              "first": 0.08040335498856094,
+              "second": 0.08040335498856094,
+              "relative_percent": 0.0
+            },
+            "joint_travel_rad": {
+              "first": 0.4212681366246798,
+              "second": 0.4212681366246798,
+              "relative_percent": 0.0
+            },
+            "cutoff_s": {
+              "first": 1.399999999999981,
+              "second": 1.399999999999981,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.0031060837398692053,
+              "second": 0.0031060837398692053,
+              "relative_percent": 0.0
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 6.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 81.29377513735865,
+              "second": 57.72701679961756,
+              "relative_percent": -28.989622265568716
+            }
+          }
+        },
+        {
+          "first": "standard",
+          "second": "vary",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 59,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.95594828762999,
+              "second": 30.517155706916125,
+              "relative_percent": 5.391663929559809
+            },
+            "total_J": {
+              "first": 2299.748921683304,
+              "second": 2424.8235456528096,
+              "relative_percent": 5.438620833354135
+            },
+            "torque_frac": {
+              "first": 0.08040335498856094,
+              "second": 0.08404056906996014,
+              "relative_percent": 4.523709342622184
+            },
+            "joint_travel_rad": {
+              "first": 0.4212681366246798,
+              "second": 0.4094704592089875,
+              "relative_percent": -2.8005150140759882
+            },
+            "cutoff_s": {
+              "first": 1.399999999999981,
+              "second": 1.399999999999981,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.0031060837398692053,
+              "second": 0.0032611870318411556,
+              "relative_percent": 4.993532208454932
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 6.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 81.29377513735865,
+              "second": 57.19545731941859,
+              "relative_percent": -29.643497029412348
+            }
+          }
+        },
+        {
+          "first": "vary",
+          "second": "generate",
+          "both": 65,
+          "only_first": 0,
+          "only_second": 0,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 30.517107830203305,
+              "second": 30.517107830203305,
+              "relative_percent": 0.0
+            },
+            "total_J": {
+              "first": 2412.867660120164,
+              "second": 2275.8376799768134,
+              "relative_percent": -5.679133688439686
+            },
+            "torque_frac": {
+              "first": 0.0837045198686262,
+              "second": 0.05866560399266773,
+              "relative_percent": -29.913457379908415
+            },
+            "joint_travel_rad": {
+              "first": 0.40985424834955225,
+              "second": 0.6171246305191124,
+              "relative_percent": 50.571729585388006
+            },
+            "cutoff_s": {
+              "first": 1.399999999999981,
+              "second": 1.399999999999981,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.002923238730805704,
+              "second": 0.002916920264979522,
+              "relative_percent": -0.21614607659635743
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 1.0,
+              "relative_percent": -83.33333333333334
+            },
+            "decision_ms": {
+              "first": 58.736006999746536,
+              "second": 13.17380427275426,
+              "relative_percent": -77.57116129325729
+            }
+          }
+        },
+        {
+          "first": "original",
+          "second": "generate",
+          "both": 6,
+          "only_first": 0,
+          "only_second": 59,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.95594828762999,
+              "second": 30.517155706916125,
+              "relative_percent": 5.391663929559809
+            },
+            "total_J": {
+              "first": 2176.2991691956527,
+              "second": 2289.996350423926,
+              "relative_percent": 5.2243360121437155
+            },
+            "torque_frac": {
+              "first": 0.05660570209673648,
+              "second": 0.059149715226984305,
+              "relative_percent": 4.494270075301299
+            },
+            "joint_travel_rad": {
+              "first": 0.6202986732903523,
+              "second": 0.6142407752149235,
+              "relative_percent": -0.9766098713858029
+            },
+            "cutoff_s": {
+              "first": 1.399999999999981,
+              "second": 1.399999999999981,
+              "relative_percent": 0.0
+            },
+            "force_fraction": {
+              "first": 0.003106516323963433,
+              "second": 0.003272085696596354,
+              "relative_percent": 5.329744168917805
+            },
+            "forecasts": {
+              "first": 1.0,
+              "second": 1.0,
+              "relative_percent": 0.0
+            },
+            "decision_ms": {
+              "first": 43.5182834820201,
+              "second": 12.770094501320273,
+              "relative_percent": -70.65579457747609
+            }
+          }
+        }
+      ]
+    },
+    "radial": {
+      "population": "radial",
+      "seed": 20271016,
+      "step_us": 5000,
+      "scenarios": 480,
+      "conditions": 480,
+      "trials": 2400,
+      "plan_sha256": "4f77b8e5067589f7b15bd492414f03ec2b560ad2972bf52309ba99ad70b9bdd0",
+      "evidence_sha256": "695cd137a8a7665c3ebd4abf3ad9565a16bb8c7938646fade2a9c18cf8d59e15",
+      "writes": 86788,
+      "events": 462732,
+      "reconstructed": 2392,
+      "matched_commands": 86689,
+      "methods": {
+        "standard": {
+          "outcomes": {
+            "success": 477,
+            "unknown": 3
+          },
+          "causes": {
+            "Observation outside body limits": 2,
+            "Contact stiffness unresolved": 1
+          },
+          "probe_ticks": {
+            "6": 477
+          },
+          "median_k_pct": 0.1005872716389411,
+          "median_d_abs": 0.7819428267594049,
+          "p95_force_pct": 0.24638090343163122,
+          "p50_decision_ms": 87.88236801046878
+        },
+        "observe": {
+          "outcomes": {
+            "success": 478,
+            "unknown": 2
+          },
+          "causes": {
+            "Observation outside body limits": 1,
+            "Contact stiffness unresolved": 1
+          },
+          "probe_ticks": {
+            "6": 476,
+            "8": 2
+          },
+          "median_k_pct": 0.10072168429552386,
+          "median_d_abs": 0.7871714472263989,
+          "p95_force_pct": 0.24625700391394423,
+          "p50_decision_ms": 65.5717909685336
+        },
+        "vary": {
+          "outcomes": {
+            "success": 480
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 480
+          },
+          "median_k_pct": 0.10756439965325937,
+          "median_d_abs": 0.8050092622397074,
+          "p95_force_pct": 0.22964083718491798,
+          "p50_decision_ms": 64.28013945696875
+        },
+        "generate": {
+          "outcomes": {
+            "success": 480
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 480
+          },
+          "median_k_pct": 0.09876662129056357,
+          "median_d_abs": 0.8465259754132717,
+          "p95_force_pct": 0.22482307666348586,
+          "p50_decision_ms": 15.586735913529992
+        },
+        "original": {
+          "outcomes": {
+            "success": 477,
+            "unknown": 3
+          },
+          "causes": {
+            "Observation outside body limits": 2,
+            "Contact stiffness unresolved": 1
+          },
+          "probe_ticks": {
+            "6": 477
+          },
+          "median_k_pct": 0.09512576766439462,
+          "median_d_abs": 0.8007379291657344,
+          "p95_force_pct": 0.23984015573777137,
+          "p50_decision_ms": 36.857145954854786
+        }
+      },
+      "pairs": [
+        {
+          "first": "standard",
+          "second": "observe",
+          "both": 477,
+          "only_first": 0,
+          "only_second": 1,
+          "neither": 2,
+          "mean": {
+            "probe_J": {
+              "first": 28.162634511458087,
+              "second": 28.162634511458087,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 6187.847465698116,
+              "second": 6182.022660320563,
+              "relative_percent": -0.09413298258954539,
+              "percentile95": [
+                -0.2878900999384207,
+                0.0
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07748528614081583,
+              "second": 0.07720295339128368,
+              "relative_percent": -0.364369499802919,
+              "percentile95": [
+                -1.1028123057461885,
+                0.0
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 1.0561930750156874,
+              "second": 1.0562201165143557,
+              "relative_percent": 0.002560279868135673,
+              "percentile95": [
+                0.0,
+                0.00796097249152028
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4920754716981006,
+              "second": 1.4922431865827968,
+              "relative_percent": 0.011240375428545057,
+              "percentile95": [
+                0.0,
+                0.033881268782742224
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0012614834466703041,
+              "second": 0.0012637600555235546,
+              "relative_percent": 0.18047076711624754,
+              "percentile95": [
+                0.0,
+                0.646390344377546
+              ]
+            },
+            "forecasts": {
+              "first": 6.012578616352202,
+              "second": 6.012578616352202,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "decision_ms": {
+              "first": 115.97001333198699,
+              "second": 86.36176282690303,
+              "relative_percent": -25.530953782271727,
+              "percentile95": [
+                -34.11243004632301,
+                -15.621432487715008
+              ]
+            }
+          }
+        },
+        {
+          "first": "standard",
+          "second": "vary",
+          "both": 477,
+          "only_first": 0,
+          "only_second": 3,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.162634511458087,
+              "second": 50.818482563490534,
+              "relative_percent": 80.44647968859171,
+              "percentile95": [
+                75.87886653109412,
+                85.19479792424113
+              ]
+            },
+            "total_J": {
+              "first": 6187.847465698116,
+              "second": 6180.55068495819,
+              "relative_percent": -0.11792114754566319,
+              "percentile95": [
+                -0.469496549469903,
+                0.17749908165050415
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07748528614081583,
+              "second": 0.07666135389399506,
+              "relative_percent": -1.0633402647870716,
+              "percentile95": [
+                -2.219702338119626,
+                -0.08420727264216774
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 1.0561930750156874,
+              "second": 1.060894986603599,
+              "relative_percent": 0.4451753849874285,
+              "percentile95": [
+                -0.3386208619730999,
+                1.478563552255266
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4920754716981006,
+              "second": 1.4905660377358365,
+              "relative_percent": -0.10116337885685,
+              "percentile95": [
+                -0.3043831183924664,
+                0.0
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0012614834466703041,
+              "second": 0.0009392922150444789,
+              "relative_percent": -25.540662660001733,
+              "percentile95": [
+                -46.16784307588871,
+                -1.7251721817509071
+              ]
+            },
+            "forecasts": {
+              "first": 6.012578616352202,
+              "second": 6.0,
+              "relative_percent": -0.20920502092051096,
+              "percentile95": [
+                -0.6250000000000089,
+                0.0
+              ]
+            },
+            "decision_ms": {
+              "first": 115.97001333198699,
+              "second": 78.32388875349982,
+              "relative_percent": -32.46194727141898,
+              "percentile95": [
+                -39.209697736837555,
+                -25.36406922252997
+              ]
+            }
+          }
+        },
+        {
+          "first": "vary",
+          "second": "generate",
+          "both": 480,
+          "only_first": 0,
+          "only_second": 0,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 50.78589765152993,
+              "second": 50.78589765152993,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 6184.450081420453,
+              "second": 5904.09405121347,
+              "relative_percent": -4.533241056456072,
+              "percentile95": [
+                -6.0789071879344805,
+                -2.9655270431728202
+              ]
+            },
+            "torque_frac": {
+              "first": 0.0766130477608459,
+              "second": 0.0800574029880625,
+              "relative_percent": 4.495781499214657,
+              "percentile95": [
+                2.00177641249621,
+                6.996499929046841
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 1.062777991596714,
+              "second": 0.9844801463810787,
+              "relative_percent": -7.367281392231395,
+              "percentile95": [
+                -9.912655557049284,
+                -4.683909981655754
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4899999999999873,
+              "second": 1.4852499999999869,
+              "relative_percent": -0.31879194630876073,
+              "percentile95": [
+                -0.7366314052796535,
+                0.10626398210289434
+              ]
+            },
+            "force_fraction": {
+              "first": 0.000939752506871665,
+              "second": 0.000871841799853607,
+              "relative_percent": -7.226445954810535,
+              "percentile95": [
+                -10.467692089983284,
+                -4.48098226923554
+              ]
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 1.0,
+              "relative_percent": -83.33333333333334,
+              "percentile95": [
+                -83.33333333333334,
+                -83.33333333333334
+              ]
+            },
+            "decision_ms": {
+              "first": 78.22890864893755,
+              "second": 22.958377826095482,
+              "relative_percent": -70.65230971184296,
+              "percentile95": [
+                -73.73702952628113,
+                -67.20738840097007
+              ]
+            }
+          }
+        },
+        {
+          "first": "original",
+          "second": "generate",
+          "both": 477,
+          "only_first": 0,
+          "only_second": 3,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 28.162634511458087,
+              "second": 50.818482563490534,
+              "relative_percent": 80.44647968859171,
+              "percentile95": [
+                75.87886653109412,
+                85.19479792424113
+              ]
+            },
+            "total_J": {
+              "first": 5894.349651283071,
+              "second": 5905.5426166852785,
+              "relative_percent": 0.18989313604378388,
+              "percentile95": [
+                -0.11211269184611154,
+                0.47224081410987995
+              ]
+            },
+            "torque_frac": {
+              "first": 0.08049908336680417,
+              "second": 0.08004771934869857,
+              "relative_percent": -0.5607070282389381,
+              "percentile95": [
+                -1.3412400658370869,
+                -0.03819450048593311
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 0.9805591789500655,
+              "second": 0.9841124564243803,
+              "relative_percent": 0.3623725676730194,
+              "percentile95": [
+                0.18764934229939578,
+                0.5415587175994103
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4890566037735715,
+              "second": 1.4854507337526073,
+              "relative_percent": -0.2421580221884323,
+              "percentile95": [
+                -0.5325515183454432,
+                -0.03398456253641824
+              ]
+            },
+            "force_fraction": {
+              "first": 0.001037864861456916,
+              "second": 0.000870894859717848,
+              "relative_percent": -16.087836474652573,
+              "percentile95": [
+                -35.00919386242132,
+                -1.6459283902725848
+              ]
+            },
+            "forecasts": {
+              "first": 1.0251572327044025,
+              "second": 1.0,
+              "relative_percent": -2.4539877300613466,
+              "percentile95": [
+                -5.917159763313606,
+                0.0
+              ]
+            },
+            "decision_ms": {
+              "first": 51.97714676346388,
+              "second": 23.009425636373102,
+              "relative_percent": -55.731649255231844,
+              "percentile95": [
+                -61.48039782331562,
+                -49.13396930713895
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "other": {
+      "population": "other",
+      "seed": 20271018,
+      "step_us": 5000,
+      "scenarios": 240,
+      "conditions": 240,
+      "trials": 720,
+      "plan_sha256": "d63de2aa4e232487e315b28703e3a47f82d89ada2b593873f6e8753b087b63b4",
+      "evidence_sha256": "fb075d270f1389725a068c21332bfc01669d17503346c0e5f6041db627d895f5",
+      "writes": 26367,
+      "events": 140495,
+      "reconstructed": 716,
+      "matched_commands": 26331,
+      "methods": {
+        "standard": {
+          "outcomes": {
+            "success": 239,
+            "unknown": 1
+          },
+          "causes": {
+            "Insufficient change in contact force or distance": 1
+          },
+          "probe_ticks": {
+            "6": 236,
+            "8": 3
+          },
+          "median_k_pct": 0.23031990093310695,
+          "median_d_abs": 0.7204088579658219,
+          "p95_force_pct": 2.088502228843381,
+          "p50_decision_ms": 89.15672800503671
+        },
+        "vary": {
+          "outcomes": {
+            "success": 239,
+            "unknown": 1
+          },
+          "causes": {
+            "Insufficient change in contact force or distance": 1
+          },
+          "probe_ticks": {
+            "6": 236,
+            "8": 3
+          },
+          "median_k_pct": 0.23031990093310695,
+          "median_d_abs": 0.7204088579658219,
+          "p95_force_pct": 2.088502228843381,
+          "p50_decision_ms": 104.19953207019717
+        },
+        "generate": {
+          "outcomes": {
+            "success": 238,
+            "unknown": 2
+          },
+          "causes": {
+            "Insufficient change in contact force or distance": 1,
+            "Observation outside body limits": 1
+          },
+          "probe_ticks": {
+            "6": 235,
+            "8": 3
+          },
+          "median_k_pct": 0.21758905219877445,
+          "median_d_abs": 0.7246747564961424,
+          "p95_force_pct": 2.025490834948551,
+          "p50_decision_ms": 36.61468345671892
+        }
+      },
+      "pairs": [
+        {
+          "first": "standard",
+          "second": "vary",
+          "both": 239,
+          "only_first": 0,
+          "only_second": 0,
+          "neither": 1,
+          "mean": {
+            "probe_J": {
+              "first": 139.17593100317566,
+              "second": 139.17593100317566,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 7555.584091602061,
+              "second": 7555.584091602061,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "torque_frac": {
+              "first": 0.0854051180785002,
+              "second": 0.0854051180785002,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 1.2002658935931914,
+              "second": 1.2002658935931914,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.5151464435146342,
+              "second": 1.5151464435146342,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "force_fraction": {
+              "first": 0.005420714519910155,
+              "second": 0.005420714519910155,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "forecasts": {
+              "first": 6.075313807531381,
+              "second": 6.075313807531381,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "decision_ms": {
+              "first": 142.5185842433687,
+              "second": 165.17134451903559,
+              "relative_percent": 15.894600971466556,
+              "percentile95": [
+                -5.689310987629,
+                42.65829495880835
+              ]
+            }
+          }
+        },
+        {
+          "first": "vary",
+          "second": "generate",
+          "both": 238,
+          "only_first": 1,
+          "only_second": 0,
+          "neither": 1,
+          "mean": {
+            "probe_J": {
+              "first": 139.33623475162952,
+              "second": 139.33623475162952,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 7524.663697581364,
+              "second": 7297.513779316881,
+              "relative_percent": -3.018738476478311,
+              "percentile95": [
+                -5.615502481504349,
+                0.07240340598669118
+              ]
+            },
+            "torque_frac": {
+              "first": 0.08481429273160461,
+              "second": 0.09004963299220291,
+              "relative_percent": 6.172709919500918,
+              "percentile95": [
+                2.516572183304705,
+                10.049865131237958
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 1.1946268765370653,
+              "second": 1.0533323518500861,
+              "relative_percent": -11.82750258361489,
+              "percentile95": [
+                -15.520785962563885,
+                -7.765566303799882
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.5132773109243598,
+              "second": 1.5040336134453691,
+              "relative_percent": -0.6108396268324601,
+              "percentile95": [
+                -1.2394910715264826,
+                0.022366987010826737
+              ]
+            },
+            "force_fraction": {
+              "first": 0.005413902084548432,
+              "second": 0.004990154802126682,
+              "relative_percent": -7.827021542025059,
+              "percentile95": [
+                -12.535615486488807,
+                -3.9045042757768935
+              ]
+            },
+            "forecasts": {
+              "first": 6.050420168067227,
+              "second": 1.050420168067227,
+              "relative_percent": -82.63888888888889,
+              "percentile95": [
+                -83.33333333333334,
+                -81.61865569272977
+              ]
+            },
+            "decision_ms": {
+              "first": 165.62585445793988,
+              "second": 50.29610538524536,
+              "relative_percent": -69.63269680941156,
+              "percentile95": [
+                -75.06257430110526,
+                -62.48315260764429
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "weak": {
+      "population": "weak",
+      "seed": 20271020,
+      "step_us": 5000,
+      "scenarios": 240,
+      "conditions": 240,
+      "trials": 1200,
+      "plan_sha256": "7bbf0f70544d876da3f4a5e81aaea5c3e25c2f762e46ad5e6559b449d7f053c5",
+      "evidence_sha256": "fccf615fb6f0b6cb563a6bf52cd3450ce384b7a698ba3801f58ec6195a813a6d",
+      "writes": 43093,
+      "events": 229886,
+      "reconstructed": 1179,
+      "matched_commands": 42747,
+      "methods": {
+        "standard": {
+          "outcomes": {
+            "success": 232,
+            "unknown": 8
+          },
+          "causes": {
+            "Observation outside body limits": 7,
+            "Force outside the supported response model": 1
+          },
+          "probe_ticks": {
+            "6": 232
+          },
+          "median_k_pct": 0.10309115492203036,
+          "median_d_abs": 1.5777047190340454,
+          "p95_force_pct": 0.32853684176022974,
+          "p50_decision_ms": 88.55754049727693
+        },
+        "observe": {
+          "outcomes": {
+            "success": 235,
+            "unknown": 5
+          },
+          "causes": {
+            "Observation outside body limits": 4,
+            "Force outside the supported response model": 1
+          },
+          "probe_ticks": {
+            "6": 232,
+            "8": 3
+          },
+          "median_k_pct": 0.10088727018793264,
+          "median_d_abs": 1.5839011553807154,
+          "p95_force_pct": 0.32288601686460605,
+          "p50_decision_ms": 64.74688299931586
+        },
+        "vary": {
+          "outcomes": {
+            "success": 240
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 240
+          },
+          "median_k_pct": 0.09386804416277594,
+          "median_d_abs": 1.663209735111053,
+          "p95_force_pct": 0.2880864783400903,
+          "p50_decision_ms": 65.85521850502118
+        },
+        "generate": {
+          "outcomes": {
+            "success": 240
+          },
+          "causes": {},
+          "probe_ticks": {
+            "6": 240
+          },
+          "median_k_pct": 0.08843013152444179,
+          "median_d_abs": 1.7406348878827202,
+          "p95_force_pct": 0.2483986605824564,
+          "p50_decision_ms": 16.474741511046886
+        },
+        "original": {
+          "outcomes": {
+            "success": 232,
+            "unknown": 8
+          },
+          "causes": {
+            "Observation outside body limits": 7,
+            "Force outside the supported response model": 1
+          },
+          "probe_ticks": {
+            "6": 232
+          },
+          "median_k_pct": 0.10062313256942179,
+          "median_d_abs": 1.7816163287193945,
+          "p95_force_pct": 0.2714573404963287,
+          "p50_decision_ms": 38.70306344470009
+        }
+      },
+      "pairs": [
+        {
+          "first": "standard",
+          "second": "observe",
+          "both": 232,
+          "only_first": 0,
+          "only_second": 3,
+          "neither": 5,
+          "mean": {
+            "probe_J": {
+              "first": 27.72380314191219,
+              "second": 27.72380314191219,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 5618.527718430347,
+              "second": 5618.527718430347,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07487930837451066,
+              "second": 0.07487930837451066,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 0.9327981415069054,
+              "second": 0.9327981415069054,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.5013793103448188,
+              "second": 1.5013793103448188,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0012458950642184497,
+              "second": 0.0012458950642184497,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "forecasts": {
+              "first": 6.129310344827586,
+              "second": 6.129310344827586,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "decision_ms": {
+              "first": 117.1804915783437,
+              "second": 73.00308868810856,
+              "relative_percent": -37.70030514055263,
+              "percentile95": [
+                -45.81636888196537,
+                -28.955061494946133
+              ]
+            }
+          }
+        },
+        {
+          "first": "standard",
+          "second": "vary",
+          "both": 232,
+          "only_first": 0,
+          "only_second": 8,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 27.72380314191219,
+              "second": 50.227039057271085,
+              "relative_percent": 81.16936843105424,
+              "percentile95": [
+                74.2194508199175,
+                88.43988554296884
+              ]
+            },
+            "total_J": {
+              "first": 5618.527718430347,
+              "second": 5576.3406154113345,
+              "relative_percent": -0.7508568994084808,
+              "percentile95": [
+                -1.9422592060343822,
+                0.09176685969409967
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07487930837451066,
+              "second": 0.0734823675959574,
+              "relative_percent": -1.8655898523613934,
+              "percentile95": [
+                -4.326075382631853,
+                0.1415538464869379
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 0.9327981415069054,
+              "second": 0.9340222088435299,
+              "relative_percent": 0.1312253189792001,
+              "percentile95": [
+                -1.2235497190349833,
+                1.8880573784255335
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.5013793103448188,
+              "second": 1.4841379310344742,
+              "relative_percent": -1.1483693155718733,
+              "percentile95": [
+                -2.2485771195710185,
+                -0.276752767527666
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0012458950642184497,
+              "second": 0.001188093026828592,
+              "relative_percent": -4.63939853763824,
+              "percentile95": [
+                -9.67296990428762,
+                -0.5803530226286672
+              ]
+            },
+            "forecasts": {
+              "first": 6.129310344827586,
+              "second": 6.0,
+              "relative_percent": -2.1097046413502074,
+              "percentile95": [
+                -4.1322314049586755,
+                -0.42918454935622075
+              ]
+            },
+            "decision_ms": {
+              "first": 117.1804915783437,
+              "second": 79.98965484399253,
+              "relative_percent": -31.73807878206962,
+              "percentile95": [
+                -42.89768054997016,
+                -17.395532036106307
+              ]
+            }
+          }
+        },
+        {
+          "first": "vary",
+          "second": "generate",
+          "both": 240,
+          "only_first": 0,
+          "only_second": 0,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 49.93173940656563,
+              "second": 49.93173940656563,
+              "relative_percent": 0.0,
+              "percentile95": [
+                0.0,
+                0.0
+              ]
+            },
+            "total_J": {
+              "first": 5571.440190646876,
+              "second": 5324.892069220934,
+              "relative_percent": -4.42521346347462,
+              "percentile95": [
+                -6.68097639886533,
+                -2.1896896478176524
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07370139425113849,
+              "second": 0.07508070035523476,
+              "relative_percent": 1.8714789836896006,
+              "percentile95": [
+                -1.4935606960010104,
+                5.495589466712644
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 0.9200670081625789,
+              "second": 0.8617532854402398,
+              "relative_percent": -6.337986495004822,
+              "percentile95": [
+                -10.365563001924597,
+                -1.841940133551493
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4826666666666575,
+              "second": 1.475666666666658,
+              "relative_percent": -0.4721223021582399,
+              "percentile95": [
+                -1.0277262873667883,
+                0.0786395797599044
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0011969503174991357,
+              "second": 0.001087986636310673,
+              "relative_percent": -9.103442272869556,
+              "percentile95": [
+                -13.256494916568728,
+                -5.2177750639142
+              ]
+            },
+            "forecasts": {
+              "first": 6.0,
+              "second": 1.0,
+              "relative_percent": -83.33333333333334,
+              "percentile95": [
+                -83.33333333333334,
+                -83.33333333333334
+              ]
+            },
+            "decision_ms": {
+              "first": 80.96253395779058,
+              "second": 21.881512318699,
+              "relative_percent": -72.97328622383927,
+              "percentile95": [
+                -77.24833708628975,
+                -68.29211216056032
+              ]
+            }
+          }
+        },
+        {
+          "first": "original",
+          "second": "generate",
+          "both": 232,
+          "only_first": 0,
+          "only_second": 8,
+          "neither": 0,
+          "mean": {
+            "probe_J": {
+              "first": 27.72380314191219,
+              "second": 50.227039057271085,
+              "relative_percent": 81.16936843105424,
+              "percentile95": [
+                74.2194508199175,
+                88.43988554296884
+              ]
+            },
+            "total_J": {
+              "first": 5365.577203082545,
+              "second": 5343.633288544657,
+              "relative_percent": -0.40897584187737923,
+              "percentile95": [
+                -1.344312216790704,
+                0.28508561907547414
+              ]
+            },
+            "torque_frac": {
+              "first": 0.07603188350855683,
+              "second": 0.0754058641523812,
+              "relative_percent": -0.8233642615274483,
+              "percentile95": [
+                -2.2337231564718034,
+                0.05743445370027081
+              ]
+            },
+            "joint_travel_rad": {
+              "first": 0.8696516475719679,
+              "second": 0.8702161072144604,
+              "relative_percent": 0.0649064075332273,
+              "percentile95": [
+                -0.394554774784055,
+                0.4985854400528833
+              ]
+            },
+            "cutoff_s": {
+              "first": 1.4937931034482672,
+              "second": 1.4763793103448195,
+              "relative_percent": -1.1657433056324717,
+              "percentile95": [
+                -2.239330761962327,
+                -0.27013299709672
+              ]
+            },
+            "force_fraction": {
+              "first": 0.0011261992981927546,
+              "second": 0.0010798504187994253,
+              "relative_percent": -4.115513077277411,
+              "percentile95": [
+                -9.416226666159885,
+                -0.04120233532776197
+              ]
+            },
+            "forecasts": {
+              "first": 1.1293103448275863,
+              "second": 1.0,
+              "relative_percent": -11.45038167938932,
+              "percentile95": [
+                -20.547945205479444,
+                -2.521008403361358
+              ]
+            },
+            "decision_ms": {
+              "first": 53.76631617626368,
+              "second": 21.25269812300946,
+              "relative_percent": -60.472095478261664,
+              "percentile95": [
+                -66.85661275263256,
+                -52.51805292079062
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
