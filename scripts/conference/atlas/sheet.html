@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="在同一批 130 个自由漂浮转姿任务上，比较纯肢体、协同与仅喷口的时限、功耗和关节负担。">
+<title>五机转姿图谱 · AMBAC</title>
+<style>@STYLE@</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark">
+      <svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.8">
+        <ellipse cx="21" cy="21" rx="19" ry="9" transform="rotate(-36 21 21)"/>
+        <ellipse cx="21" cy="21" rx="19" ry="9" transform="rotate(36 21 21)"/>
+        <circle cx="21" cy="21" r="3.1" fill="currentColor"/>
+      </svg>
+      AMBAC <span>自由漂浮多体研究</span>
+    </div>
+    <nav>
+      <button id="explain" aria-haspopup="dialog">读图方法</button>
+      <button id="download">导出数据 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3V15M7 10l5 5 5-5M4 14v6h16v-6"/></svg></button>
+    </nav>
+  </header>
+  <section class="intro">
+    <div>
+      <h1>五机转姿图谱</h1>
+      <p>绕不同轴转动 30°，需要多长时间才能停稳？</p>
+    </div>
+    <div class="scenario">
+      <span>静止起转</span><span>末姿自由</span><span>关断后滑行 2 s</span>
+    </div>
+  </section>
+  <div class="spread">
+    <section class="sheet">
+      <div class="budget">
+        <div class="value">
+          <span>按时通过的任务</span>
+          <output id="total" aria-live="polite"></output><small> / 130</small>
+        </div>
+        <div class="clock">
+          <div class="adjust"><label for="due">动作时限 <output id="seconds" for="due"></output></label>
+            <div id="presets">
+              <button data-tick="25">1 s</button><button data-tick="100">4 s</button><button data-tick="145">5.8 s</button><button data-tick="450">18 s</button>
+            </div>
+          </div>
+          <input type="range" id="due" min="1" max="450" step="1" value="100">
+        </div>
+      </div>
+      <div class="options">
+        <div id="modes" class="switch" role="group" aria-label="计入统计的策略">
+          <button data-mode="best">逐项择快</button>
+          <button data-mode="limbs">纯肢体</button>
+          <button data-mode="hybrid">协同</button>
+          <button data-mode="jets">仅喷口</button>
+        </div>
+        <small>选一格查看动作</small>
+      </div>
+      <div class="axis-key"><span>机体与当前轴用时</span><span>26 个旋转轴向</span><span>按时数</span></div>
+      <div id="fleet"></div>
+      <div class="legend">
+        <span><i class="limbs"></i>纯肢体</span>
+        <span><i class="hybrid"></i>协同</span>
+        <span><i class="jets"></i>仅喷口</span>
+        <span><i class="tie"></i>并列</span>
+        <span><i class="late"></i>超时</span>
+        <span><i class="none"></i>未找到解</span>
+      </div>
+      <p class="micro" id="overview"></p>
+    </section>
+    <section class="detail" aria-label="当前任务的三种策略">
+      <div class="hero">
+        <div id="nameplate"><h2 id="vehicle"></h2><span id="code"></span></div>
+        <img alt="" id="portrait">
+        <div id="vector"><svg aria-hidden="true" viewBox="-58 -56 116 112"></svg><span></span></div>
+        <div class="out"><span id="lead"></span><strong id="quicktime"></strong></div>
+        <small id="illustration">机体示意</small>
+      </div>
+      <div id="case">
+        <div class="direction">
+          <label for="axis">旋转轴</label>
+          <select id="axis"></select>
+          <button id="opposite">反向 <span>⇄</span></button>
+        </div>
+        <div class="target">
+          <div id="clock-mode" class="switch" role="group" aria-label="动作成本的比较条件">
+            <button data-view="quick">各自缩时</button>
+            <button data-view="fixed">同为 18 秒</button>
+          </div>
+          <span id="trial"></span>
+        </div>
+        <table>
+          <thead><tr><th scope="col">策略</th><th scope="col">时间<small>s</small></th><th scope="col">耗剂<small>kg</small></th><th scope="col">正功<small>kJ</small></th><th scope="col">力矩峰值<small>% 额定</small></th></tr></thead>
+          <tbody id="trials"></tbody>
+        </table>
+        <p id="note" class="micro" aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p>来自 五机 130 项任务的数值仿真。计时只含动作，另有 2 秒无驱动复核。每次调节只筛选数据。</p>
+    <span>25 Hz　/　Δt = 0.04 s</span>
+  </footer>
+</main>
+<dialog id="notes" aria-labelledby="manual">
+  <div class="dialoghead"><h2 id="manual">怎样比较转姿效率</h2><form method="dialog"><button>关闭</button></form></div>
+  <h3>同一个任务，两种时间</h3>
+  <p>各机从登记初姿和零动量开始，绕选定轴正向转 30°。按向量右手定则确定正向。三个分量由 −1、0、1 构成，除去零向量后单位化。每台机体有 26 个目标，反向单独计数。每行上排与下排一一反向。时间从轨迹开始算到关断，以 40 毫秒为单位。计算和检索耗时另计。</p>
+  <p>每一格代表一台机体与一个目标轴。选择机体名可保留当前目标轴，单击色格可同时改变两者。焦点在格内时可用方向键移动。逐项择快取该任务三类已验证动作中的最短时间，每项只计一次。时限相同时也算按时。超过时限的解仍显示用时。</p>
+  <h3>比较工作量</h3>
+  <p>右表可比较各组缩时解，也可以统一到 18 秒。切换右表不会改变时限和覆盖统计。纯肢体路径若超过 18 秒，便没有对应的等时记录。协同的关节幅度比例按机体固定。未找到解只说明这次搜索没有通过验证的候选。</p>
+  <p>耗剂按比冲 2,000 秒将推力标量冲量折算。正功是各关节正机械功的积分，力矩峰值是各轴各时刻力矩绝对值与本轴额定值之比的最大值。关节保持不动也可能承受力矩。仅喷口时低于 10⁻¹⁰ kJ 的数值残差显示为 0。只比较机械功无法推断电耗。</p>
+  <h3>数据与限度</h3>
+  <p>130 项任务与三种方法交叉，一共 390 种组合。原步长为 1/1,200 秒，另以一半步长重复。关断后的姿态角差与关节漂移上限均为 0.001°，角速率上限为 0.001°/s。表中列出细步长读数。没有插值生成新的可行解，也没有证明全局最优。</p>
+  <p>机体图均取论文主任务纯肢体角速率峰值附近的姿势，仅用来辨认机体。右侧小图用斜投影显示实际选中的轴向。导出的表包括未通过的组合及原因。</p>
+</dialog>
+<script id="records" type="application/json">@DATA@</script>
+<script id="portraits" type="application/json">@IMAGES@</script>
+<script>@VIEW@</script>
+</body>
+</html>

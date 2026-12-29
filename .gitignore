@@ -169,3 +169,5 @@ AMBAC-twin-core.zip
 !/results/conference/data/ranking/*.json.gz
 !/results/conference/data/servo/*.json.gz
 !/results/conference/replay/*.json
+!/results/conference/atlas.html
+!/results/conference/atlas.csv
