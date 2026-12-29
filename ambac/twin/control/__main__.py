@@ -59,6 +59,11 @@ def main():
             "--keep-inertia", action="store_true", help="Ablate first-moment refitting in --anticipate"
         )
         command.add_argument(
+            "--neighbours",
+            action="store_true",
+            help="Try adjacent single-arm templates if the first fails",
+        )
+        command.add_argument(
             "--strokes", type=Path, help="Optional sensor-indexed periodic arm proposals"
         )
         method.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
@@ -114,7 +119,14 @@ def main():
         if getattr(args, "paths", None):
             from .adaptive.path import PathBook
 
-            adviser = PathBook.read(
+            book = PathBook
+            if args.neighbours:
+                from .adaptive.neighbour import SearchBook
+
+                if not args.anticipate or not args.strokes:
+                    raise ValueError("Use --neighbours with --anticipate and --strokes")
+                book = SearchBook
+            adviser = book.read(
                 args.paths,
                 deform=not args.fixed_shape,
                 strokes=args.strokes,
@@ -126,8 +138,9 @@ def main():
             or getattr(args, "strokes", None)
             or getattr(args, "anticipate", False)
             or getattr(args, "keep_inertia", False)
+            or getattr(args, "neighbours", False)
         ):
-            raise ValueError("Use --fixed-shape, --anticipate and --strokes only with --paths")
+            raise ValueError("Shape options including --neighbours require --paths")
         if getattr(args, "adviser", None):
             from .adaptive.adviser import Adviser
 
