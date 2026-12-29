@@ -42,7 +42,14 @@ def rates(distance, n, jumps=None):
     v = (coef[1] + 2 * ramp @ coef[2:]) / PERIOD
     u = np.arange(n + 1) * STEP / PERIOD
     check = np.column_stack((np.ones(n + 1), u, u**2))
-    last = np.linalg.lstsq(check, distance[-n - 1 :] - distance[-n - 1], rcond=None)[0]
+    observed = distance[-n - 1 :] - distance[-n - 1]
+    if jumps is not None:
+        # Reduce terminal derivative noise using the known last motor
+        # edge and extrapolated curvature. No return path to training.
+        extrapolated = coef[2:].sum() + 0.5 * PERIOD**2 * jumps[-1]
+        check = np.vstack((check, [0.0, 0.0, 1.5]))
+        observed = np.r_[observed, 1.5 * extrapolated]
+    last = np.linalg.lstsq(check, observed, rcond=None)[0]
     return np.r_[v, (last[1] + 2 * u[1:] * last[2]) / PERIOD]
 
 

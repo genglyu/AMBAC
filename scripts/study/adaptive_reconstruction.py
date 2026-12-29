@@ -107,6 +107,7 @@ def audit(entry, *, memory):
     estimate = {k: v for k, v in report["estimate"].items() if k != "fit_ms"}
     if (
         result.selected != report["selected"]
+        or result.excitation != report.get("excitation")
         or result.estimate != estimate
         or result.final_estimate != report.get("final_estimate", result.final_estimate)
         or result.reviews != report["load_reviews"]

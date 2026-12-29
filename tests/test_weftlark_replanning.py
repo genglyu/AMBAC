@@ -25,7 +25,18 @@ def example(key):
 
 
 def push(**options):
-    return adapt(example("force"), example("replan.scene"), noise=example("noisy"), seed=1482, **options)
+    return adapt(
+        example("replan"), example("replan.scene"), noise=example("noisy"), seed=1482, **options
+    )
+
+
+def test_better_probe_keeps_the_original_1800_n_task_inside_local_correction_bounds():
+    trial = adapt(example("force"), example("replan.scene"), noise=example("noisy"), seed=1482)
+    assert trial.report["weftlark"]["outcome"] == "success"
+    assert trial.report["replans"] == []
+    assert trial.report["weftlark"]["writes"] == 34
+    assert trial.report["weftlark"]["assessment"]["metrics"]["force_error_N"] < 25
+    assert trial.report["excitation"]["shape"] == [1, -0.75, -1, 0.75]
 
 
 @pytest.fixture(scope="module")

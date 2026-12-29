@@ -16,85 +16,16 @@ from scipy.spatial.transform import Rotation
 
 from ...condition import limb_roots
 from ..gate import ControlError
-from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, Sample, calibrated, tool
+from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, calibrated, tool
 from .compliance import resistance_fit
+from .excitation import NPROBE
 from .sensors import estimate_state
 
-NPROBE = 6
 SCALE = 10_000.0
 
 
 class InsufficientEvidence(ControlError):
     """The response could not distinguish a safe local model."""
-
-
-def probes(nominal):
-    """Zero net commanded impulse in each nominal channel, with distinct spatial patterns."""
-    m = nominal.m
-    mat, _ = nominal.dynamics(Sample.read(nominal.d))
-    mobility = np.linalg.inv(mat)[6:, 6:]
-    rng = np.random.default_rng(20261229)
-    table = rng.uniform(-1, 1, (NPROBE, m.nu))
-    table -= table.mean(axis=0)
-    table *= nominal.effort * 0.008
-    max_rate = np.max(abs(np.cumsum(table, axis=0) @ mobility.T) * PERIOD / nominal.speed)
-    return table / max(1, max_rate / 0.035)
-
-
-def excite_contact(nominal, history, acceleration, noise):
-    """Choose four balanced increments using only the first two intervals.
-
-    The nominal Jacobian predicts which combination changes hand distance.
-    If the initial trend is unresolved, use the IMU projection. Under high
-    noise reinforce the expected passive motion away from a loaded spring.
-    """
-    sigma = noise.get("accel_m_s2", 0.0)
-    noisy = sigma >= 1e-4
-    first, last = history[0], history[-1]
-    if (
-        abs(last.t - 2 * PERIOD) > 1e-9
-        or any(p.target is None or p.tip is None for p in history)
-        or np.linalg.norm(acceleration) <= max(1e-5, 8 * sigma)
-    ):
-        return None
-    distance = np.array([np.linalg.norm(p.target - p.tip) for p in history])
-    if distance.min() < 0.05 or (np.ptp(distance) >= 0.012 and not noisy):
-        return None
-    m = nominal.m
-    wrist = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "fore_r")
-    if wrist < 0:
-        return None
-    rotation = Rotation.from_quat(first.attitude, scalar_first=True).inv()
-    axis = rotation.apply(first.target - first.tip) / distance[0]
-    point = rotation.apply(first.tip - first.base)
-    J = np.empty((3, m.nv))
-    M, _ = nominal.dynamics(Sample.read(nominal.d))
-    mj.mj_jac(m, nominal.d, J, None, point, wrist)
-    gain = np.linalg.solve(M, J.T @ axis)
-    leverage = np.linalg.norm(gain[:3])
-    projection = float(acceleration @ gain[:3])
-    if leverage < 1e-8 or abs(projection) < max(1e-5, 6 * sigma) * leverage:
-        return None
-    direction = gain[6:] * nominal.effort**2
-    authority = gain[6:] @ direction
-    if authority < 1e-10:
-        return None
-    # A shorter impulse and then a constant-speed interval separate the
-    # range and range-rate terms. Both waveforms have zero net impulse.
-    if noisy:
-        shape, peak_accel, torque_cap, rate_cap = (1, 0, -1, 0), 20.0, 0.10, 0.14
-    else:
-        shape, peak_accel, torque_cap, rate_cap = (1, 1, -1, -1), 4.0, 0.025, 0.06
-    trend = distance[-1] - distance[0]
-    reliable = abs(trend) > max(0.0005, 6 * noise.get("position_m", 0.0))
-    sense = np.sign(trend if reliable else (-projection if noisy else projection))
-    u = -sense * peak_accel * direction / authority
-    duration = PERIOD * max(np.cumsum(shape))
-    rate = duration * np.linalg.solve(M, np.r_[np.zeros(6), u])[6:]
-    scale = max(
-        1.0, np.max(abs(u) / nominal.effort) / torque_cap, np.max(abs(rate) / nominal.speed) / rate_cap
-    )
-    return np.asarray(shape)[:, None] * (u / scale)
 
 
 def locate(nominal, picture):

@@ -19,8 +19,9 @@ from ..sensing import Inputs
 from ..session import NS, Session
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Sample, calibrated, scene_body
+from .excitation import NPROBE, excite_contact, probes
 from .experience import prior, read, recommend, signature
-from .identify import NPROBE, Estimate, InsufficientEvidence, excite_contact, identify, probes
+from .identify import Estimate, InsufficientEvidence, identify
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import rehearse
@@ -71,6 +72,7 @@ def public_profile(body):
                 "adaptive/load_track.py",
                 "adaptive/policy.py",
                 "adaptive/identify.py",
+                "adaptive/excitation.py",
                 "adaptive/compliance.py",
                 "adaptive/rehearse.py",
                 "adaptive/experience.py",
@@ -114,6 +116,7 @@ class AdaptiveSession(Session):
                 sources=sources(
                     "adaptive/policy.py",
                     "adaptive/identify.py",
+                    "adaptive/excitation.py",
                     "adaptive/compliance.py",
                     "adaptive/load_track.py",
                     "adaptive/sensors.py",
@@ -273,11 +276,12 @@ def survey(run, trace, sensors, frames, *, fixed_probes):
     old = np.zeros(run.nominal.n)
     table = probes(run.nominal)
     dense = False
+    extra = None
     for i in range(NPROBE):
         if i == 2 and not fixed_probes:
             extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
             if extra is not None:
-                table[2:] += extra
+                table[2:] += extra.torque
         before = sensors.acceleration()
         picture = frames[-1]
         if i == 0:
@@ -299,7 +303,7 @@ def survey(run, trace, sensors, frames, *, fixed_probes):
         trace.advance(steps=trace.body.stride, camera=capture)
         pulses.append(Probe(picture, before, after, locked(tau - old), tuple(samples)))
         old = tau
-    return pulses
+    return pulses, extra.record if extra else None
 
 
 def decide(scope, vehicle, history, entries, turn, target, noise, force):
@@ -609,7 +613,7 @@ def adapt(
     turn = (initial.inv() * target).as_rotvec(degrees=True)
     with run.run():
         frames = [sensors.picture()]
-        pulses = survey(run, trace, sensors, frames, fixed_probes=fixed_probes)
+        pulses, excitation = survey(run, trace, sensors, frames, fixed_probes=fixed_probes)
         run.observe(frames[-1], sensors.acceleration())
         scope = run.ask(pulses, frames)
         decision_begin = perf_counter()
@@ -666,6 +670,7 @@ def adapt(
         request=job,
         calibration=calibration,
         estimate=estimate.record,
+        excitation=excitation,
         final_estimate=contact_parameters(tracker.body),
         load_reviews=[row["load_review"] for row in feedback if "load_review" in row],
         selected=choice.name,

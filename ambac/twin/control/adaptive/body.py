@@ -16,6 +16,7 @@ PERIOD = 0.04
 STEP = 0.005
 RADIUS = 0.25
 MAX_MASS = 20_000.0
+MAX_SHIFT_M = 0.2
 
 
 def xyz(value):

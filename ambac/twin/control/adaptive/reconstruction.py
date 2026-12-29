@@ -14,9 +14,10 @@ from ..gate import digest, series_digest
 from ..model import vector
 from ..session import NS
 from .body import PERIOD, STEP, calibrated
+from .excitation import NPROBE, excite_contact, probes
 from .execution import contact_parameters, nominal_state, parse, public_profile, revise, valid_feedback
 from .experience import prior, read, recommend
-from .identify import NPROBE, InsufficientEvidence, excite_contact, identify, probes
+from .identify import InsufficientEvidence, identify
 from .load_track import MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import forecast
@@ -79,13 +80,14 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
         raise InsufficientEvidence("Incomplete probe history")
     table = probes(nominal)
     result = []
+    change = None
     previous = np.zeros(nominal.n)
     for i, p in enumerate(pulses):
         checked(p, ("accel_before_m_s2", "accel_after_m_s2", "samples"), "accelerometer")
         if i == 2 and not fixed:
             change = excite_contact(nominal, frames[: i * STRIDE + 1], result[0].before, noise)
             if change is not None:
-                table[2:] += change
+                table[2:] += change.torque
         middle = tuple(
             (number(s["time_s"], "probe time"), vector(s["accel_m_s2"], 3, "accelerometer"))
             for s in p["samples"]
@@ -100,7 +102,7 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
             )
         )
         previous = table[i]
-    return result, table
+    return result, table, change.record if change else None
 
 
 def predict(estimate, state, target, force, suggestion):
@@ -137,6 +139,7 @@ class Reconstruction:
     reviews: list
     replans: list
     final_estimate: dict
+    excitation: dict | None
 
     def phase(self, offset):
         if offset < NPROBE:
@@ -149,6 +152,7 @@ class Reconstruction:
     def report(self):
         return dict(
             strategy=self.selected,
+            excitation=self.excitation,
             completed_with=self.phase(len(self.arrays["at_ns"]) - 1),
             replans=[r | {"predictions": list(r["predictions"])} for r in self.replans],
             predictions=list(self.predictions),
@@ -171,7 +175,7 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     nominal = calibrated(vehicle)
     entries = read(memory, digest(public_profile(nominal)))
     frames = list(images(raw["frames"], nominal.n))
-    pulses, table = recreate_probes(nominal, frames, raw["pulses"], noise, fixed_probes)
+    pulses, table, excitation = recreate_probes(nominal, frames, raw["pulses"], noise, fixed_probes)
     estimate = identify(
         vehicle,
         pulses,
@@ -275,4 +279,5 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
         observer.checks if observer else [],
         revisions,
         contact_parameters(tracker.body),
+        excitation,
     )

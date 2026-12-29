@@ -59,6 +59,7 @@ def run(entry, *, folder, peers, memory):
             raise ValueError("Unbalanced probe impulse")
         row.update(
             completed_with=trial.report["completed_with"],
+            excitation=trial.report["excitation"],
             replans=trial.report["replans"],
             total_decision_ms=trial.report["total_decision_ms"],
             final_stiffness_error_fraction=abs(final["stiffness_N_m"] / actual["stiffness_N_m"] - 1),

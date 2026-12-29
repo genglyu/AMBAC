@@ -6,7 +6,7 @@ import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .body import PERIOD, Sample
+from .body import MAX_SHIFT_M, PERIOD, Sample
 from .identify import InsufficientEvidence
 
 
@@ -81,7 +81,7 @@ class Feedback:
             destination = body.fixture.length_m + sign * self.force / body.fixture.stiffness_N_m
             if destination < 0.25:
                 raise InsufficientEvidence("Revised compression exceeds observed gap")
-            if abs(destination - self.reviewed_destination) > 0.2:
+            if abs(destination - self.reviewed_destination) > MAX_SHIFT_M:
                 return "force_destination"
             self.destination = destination
         self.body = body
