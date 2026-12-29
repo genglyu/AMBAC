@@ -19,7 +19,7 @@ def relative(left, right):
 def practice(memory, result):
     """Record only completed, independently graded simulation executions."""
     report = result.report
-    if report["weftlark"]["outcome"] != "success" or report["reference"]:
+    if report["weftlark"]["outcome"] != "success" or report["reference"] or report["fixed_probes"]:
         raise ValueError("Only successful adaptive executions supply positive examples")
     profile = report["calibration"]
     entries = read(memory, profile)
@@ -27,6 +27,10 @@ def practice(memory, result):
     if any(r["run"] == run for r in entries):
         raise ValueError("Repeated experience")
     model = report["estimate"]
+    payload = model["payload_kg"]
+    for review in report["load_reviews"]:
+        if review["updated"]:
+            payload = review["payload_kg"]
     actual = report["weftlark"]["assessment"]["metrics"]
     record = dict(
         run=run,
@@ -35,7 +39,7 @@ def practice(memory, result):
         interaction=model["interaction"],
         missing=model["missing"],
         part=model["part"],
-        payload_kg=model["payload_kg"],
+        payload_kg=payload,
         loss_kg=model["loss_kg"],
         turn_deg=report["turn_deg"],
         strategy=report["selected"],

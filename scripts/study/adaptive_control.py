@@ -13,6 +13,7 @@ from ambac.twin.control.adaptive.body import PERIOD, scene_body
 from ambac.twin.control.adaptive.execution import adapt, parse
 from ambac.twin.control.adaptive.experience import practice
 from ambac.twin.control.adaptive.identify import NPROBE, reconstruct
+from ambac.twin.control.adaptive.load_track import recheck
 from ambac.twin.control.gate import ControlError, digest, file_digest, record_rejection, replay
 from ambac.twin.control.records import verify
 
@@ -98,14 +99,23 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
             seed=case["seed"],
             noise=case["noise"],
             reference=method == "nominal",
+            fixed_probes=method == "fixed",
         )
     except ControlError as exc:
         if not hasattr(exc, "execution"):
             raise
         path = record_rejection(folder, exc, job)
-        for peer in peers:
-            replay(path, peer)
         s = exc.execution.summary
+        if (
+            s["physical_outcome"] != "unknown"
+            or s["outcome"] != "unknown"
+            or s["uncertain"]
+            or s["writes"] != s["acknowledgements"]
+        ):
+            raise ValueError("Unexpected rejection evidence") from exc
+        for peer in peers:
+            if replay(path, peer) != s:
+                raise ValueError("Weftlark rejection mismatch") from exc
         return None, dict(
             **attrs,
             outcome="unknown",
@@ -127,6 +137,15 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
     rebuilt = reconstruct(json.loads((folder / "observations.json").read_text())).record
     if any(rebuilt[k] != v for k, v in e.items() if k != "fit_ms"):
         raise ValueError("Sensor-only reconstruction mismatch")
+    if (
+        r["load_reviews"]
+        and recheck(
+            json.loads((folder / "observations.json").read_text()),
+            json.loads((folder / "feedback.json").read_text()),
+        )
+        != r["load_reviews"]
+    ):
+        raise ValueError("Optical transfer reconstruction mismatch")
     # The held-out scene and series are used only here, after the execution.
     name, R, _, _ = parse(job)
     truth = scene_body(name, R, scene, step=step)
@@ -137,6 +156,13 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
     model_correct = e["interaction"] == truth.fixture.kind and sorted(e["missing"]) == sorted(
         scene.get("limbs", {})
     )
+    applied_mass = e["payload_kg"]
+    applied_stiffness = e["stiffness_N_m"]
+    for check in r["load_reviews"]:
+        if check["updated"]:
+            applied_mass = check["payload_kg"]
+        if check.get("contact", {}).get("updated"):
+            applied_stiffness = check["contact"]["stiffness_N_m"]
     return trial, dict(
         **attrs,
         run=s["run"],
@@ -149,6 +175,11 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
         robot_error_kg=abs(e["robot_mass_kg"] - truth.mass + truth.payload),
         mass_error_kg=abs(truth.payload - e["payload_kg"]),
         mass_error_fraction=abs(truth.payload - e["payload_kg"]) / max(truth.payload, 1),
+        final_mass_error_fraction=abs(truth.payload - applied_mass) / max(truth.payload, 1),
+        final_stiffness_error_fraction=abs(truth.fixture.stiffness_N_m - applied_stiffness)
+        / max(truth.fixture.stiffness_N_m, 1),
+        mass_updates=sum(r["updated"] for r in r["load_reviews"]),
+        contact_updates=sum(r.get("contact", {}).get("updated", False) for r in r["load_reviews"]),
         com_error_m=com_error,
         chosen=r["selected"],
         prior=e["prior_accepted"],

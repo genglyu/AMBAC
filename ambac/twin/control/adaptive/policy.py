@@ -69,6 +69,18 @@ class Feedback:
             if self.destination < 0.25:
                 raise InsufficientEvidence("Requested compression exceeds observed gap")
 
+    def revise_load(self, body):
+        """Update the local force mapping while keeping the selected strategy and phase."""
+        if not body.fixture.contact or body.fixture.kind != self.body.fixture.kind:
+            raise InsufficientEvidence("Unexpected contact transition")
+        if self.force is not None:
+            sign = 1 if body.fixture.kind == "cable" else -1
+            destination = body.fixture.length_m + sign * self.force / body.fixture.stiffness_N_m
+            if destination < 0.25 or abs(destination - self.destination) > 0.2:
+                raise InsufficientEvidence("Revised force goal needs another plan")
+            self.destination = destination
+        self.body = body
+
     def phase(self, i):
         ticks = self.choice.slew_ticks
         t = min(i / ticks, 1.0)

@@ -8,7 +8,7 @@ from scipy.spatial.transform import Rotation
 
 from ..gate import ControlError
 from ..packet import frozen
-from .body import Sample, tool
+from .body import PERIOD, STEP, Sample, tool
 
 
 def locked(a):
@@ -25,6 +25,18 @@ class Picture:
     visible: tuple
     tip: np.ndarray | None
     target: np.ndarray | None
+
+    def calibrated(self, count):
+        return (
+            np.isfinite(self.t)
+            and self.base.shape == (3,)
+            and self.angles.shape == (count,)
+            and len(self.visible) == count
+            and all(type(v) is bool for v in self.visible)
+            and self.attitude.shape == (4,)
+            and abs(np.linalg.norm(self.attitude) - 1.0) <= 1e-5
+            and all(v is None or v.shape == (3,) for v in (self.tip, self.target))
+        )
 
     @classmethod
     def restore(cls, data):
@@ -56,6 +68,7 @@ class Probe:
     before: np.ndarray
     after: np.ndarray
     change: np.ndarray
+    samples: tuple | None = None  # None only in legacy edge-only recordings.
 
     @classmethod
     def restore(cls, data):
@@ -64,6 +77,9 @@ class Probe:
             locked(data["accel_before_m_s2"]),
             locked(data["accel_after_m_s2"]),
             locked(data["change_Nm"]),
+            tuple((float(r["time_s"]), locked(r["accel_m_s2"])) for r in data["samples"])
+            if "samples" in data
+            else None,
         )
 
     def export(self):
@@ -72,6 +88,7 @@ class Probe:
             accel_before_m_s2=self.before.tolist(),
             accel_after_m_s2=self.after.tolist(),
             change_Nm=self.change.tolist(),
+            samples=[dict(time_s=t, accel_m_s2=a.tolist()) for t, a in self.samples or ()],
         )
 
 
@@ -87,6 +104,9 @@ class Instruments:
         m = plant.m
         self.m = m
         self.rng = np.random.default_rng(seed)
+        # Optional intermediate readings do not change any paired camera,
+        # command-edge or feedback noise draws.
+        self.intermediate = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(1,)))
         self.noise = noise or {}
         self.nominal = nominal
         self.address = np.array([nominal.names.index(name) for name in plant.names], int)
@@ -137,8 +157,12 @@ class Instruments:
             target,
         )
 
-    def acceleration(self):
+    def acceleration(self, *, interior=False):
         mj.mj_forward(self.m, self.d)
+        if interior:
+            reading = self.d.sensor("inertial").data
+            sigma = self.noise.get("accel_m_s2", 0.0)
+            return locked(reading + self.intermediate.normal(0, sigma, 3))
         return self.sense(self.d.sensor("inertial").data, "accel_m_s2")
 
 
@@ -186,7 +210,10 @@ class Tracker:
     def advance(self, frames, tau, *, settling=0):
         b = self.body
         sample = self.state
-        if not frames or abs(frames[-1].t - sample.t - b.stride * b.m.opt.timestep) > 1e-8:
+        if len(frames) != round(PERIOD / STEP) or any(
+            not np.isfinite(frame.t) or abs(frame.t - sample.t - i * STEP) > 1e-8
+            for i, frame in enumerate(frames, 1)
+        ):
             raise ControlError("Lost feedback interval")
         if any(not all(frame.visible[j] for j in self.indices) for frame in frames):
             raise ControlError("Lost joint track")

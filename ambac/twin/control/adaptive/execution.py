@@ -20,7 +20,8 @@ from ..session import NS, Session
 from .audit import MIN_FORCE, Trace, evaluate
 from .body import PERIOD, STEP, Body, Sample, scene_body
 from .experience import prior, read, recommend, signature
-from .identify import NPROBE, InsufficientEvidence, identify, probes
+from .identify import NPROBE, InsufficientEvidence, excite_contact, identify, probes
+from .load_track import MAX_REVISION, UPDATES, MomentumObserver
 from .policy import Feedback, repertoire
 from .rehearse import rehearse
 from .sensors import Instruments, Probe, Tracker, estimate_state, locked
@@ -60,8 +61,14 @@ def public_profile(body):
         command_s=PERIOD,
         camera_s=STEP,
         at_rest=True,
+        mass_review_s=list(UPDATES),
+        max_load_revision=MAX_REVISION,
         policy_sha256=digest(
             sources(
+                "adaptive/body.py",
+                "adaptive/sensors.py",
+                "adaptive/execution.py",
+                "adaptive/load_track.py",
                 "adaptive/policy.py",
                 "adaptive/identify.py",
                 "adaptive/rehearse.py",
@@ -106,10 +113,12 @@ class AdaptiveSession(Session):
                 sources=sources(
                     "adaptive/policy.py",
                     "adaptive/identify.py",
+                    "adaptive/load_track.py",
                     "adaptive/sensors.py",
                     "adaptive/execution.py",
                 ),
                 nominal_allocation=reference,
+                fixed_probes=environment["scenario"]["fixed_probes"],
             ),
             monitor=sources("adaptive/execution.py", "session.py", "sensing.py", "packet.py"),
             verifier=sources("adaptive/audit.py", "evidence.py", "../clearance.py"),
@@ -149,11 +158,13 @@ class AdaptiveSession(Session):
             values, picture.export() | dict(acceleration_m_s2=imu.tolist()), clear=bool(ok)
         )
 
-    def dispatch(self, requested, phase):
+    def dispatch(self, requested, phase, *, review=None):
         torque = frozen(requested, self.nominal.effort.shape)
         if (abs(torque) > self.nominal.effort).any():
             raise ControlError("Torque exceeds calibrated envelope")
         data = dict(phase=phase, tau_Nm=torque.tolist())
+        if review is not None:
+            data["load_review"] = review
         self.commit(words(data) + torque_values(torque), data)
         return torque
 
@@ -198,6 +209,16 @@ class AdaptiveSession(Session):
             data=dict(forecast=digest(plan["packets"][-1])),
         )
 
+    def abandon_transfer(self):
+        self.requests += 1
+        self.gate.send(
+            "ask",
+            reason="load_review",
+            request=self.requests,
+            until_ns=str(min(self.deadline, self.gate.now + 3 * self.tick_ns)),
+        )
+        self.gate.send("revoke")
+
 
 @dataclass
 class Adaptation:
@@ -236,17 +257,37 @@ class Adaptation:
         )
 
 
-def survey(run, trace, sensors, frames):
+def survey(run, trace, sensors, frames, *, fixed_probes):
     pulses = []
     old = np.zeros(run.nominal.n)
-    for u in probes(run.nominal):
+    table = probes(run.nominal)
+    dense = False
+    for i in range(NPROBE):
+        if i == 2 and not fixed_probes:
+            extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
+            if extra is not None:
+                table[2:4] += extra
+                table[4:6] -= extra
         before = sensors.acceleration()
         picture = frames[-1]
+        if i == 0:
+            dense = picture.target is not None and np.linalg.norm(before) > max(
+                1e-5, 8 * sensors.noise.get("accel_m_s2", 0.0)
+            )
         run.observe(picture, before)
-        tau = run.dispatch(u, "probe")
+        tau = run.dispatch(table[i], "probe")
         trace.body.d.ctrl[:] = tau[sensors.address]
-        pulses.append(Probe(picture, before, sensors.acceleration(), locked(tau - old)))
-        trace.advance(steps=trace.body.stride, camera=lambda: frames.append(sensors.picture()))
+        after = sensors.acceleration()
+        samples = []
+
+        def capture(batch=samples, dense=dense):
+            frame = sensors.picture()
+            frames.append(frame)
+            if dense and (len(frames) - 1) % round(PERIOD / STEP):
+                batch.append((frame.t, sensors.acceleration(interior=True)))
+
+        trace.advance(steps=trace.body.stride, camera=capture)
+        pulses.append(Probe(picture, before, after, locked(tau - old), tuple(samples)))
         old = tau
     return pulses
 
@@ -283,8 +324,8 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force):
     return estimated, state, strategy, plan, observations
 
 
-def valid_feedback(estimate, tracker, frame):
-    body = estimate.body
+def valid_feedback(tracker, frame):
+    body = tracker.body
     if tracker.max_innovation > 0.025 or np.any(abs(tracker.state.v[6 : 6 + body.n]) > body.speed):
         return False
     if body.fixture.contact:
@@ -306,10 +347,13 @@ def nominal_state(nominal, x, indices):
     return Sample(np.r_[x.q[:7], q], np.r_[x.v[:6], v], x.t)
 
 
-def follow(run, trace, sensors, estimate, start, choice, target, reference, force):
+def follow(run, trace, sensors, estimate, start, choice, target, reference, force, frames):
     """Reobserve after the advice. Derive every torque locally from new evidence."""
     tracker = Tracker(estimate, start)
     active = estimate.body.fixture.contact
+    transfer = MomentumObserver(estimate, sensors.noise) if active else None
+    if transfer is not None:
+        transfer.append(frames)
     controller = None
     last = np.zeros(estimate.body.n)
     feedback = []
@@ -334,9 +378,20 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
         if i == choice.ticks:
             break
         limit = max(0.003, 8 * sensors.noise.get("accel_m_s2", 0), 0.08 * np.linalg.norm(imu))
-        run.observe(
-            images[-1], imu, clear=discrepancy < limit and valid_feedback(estimate, tracker, images[-1])
-        )
+        run.observe(images[-1], imu, clear=discrepancy < limit and valid_feedback(tracker, images[-1]))
+        try:
+            review = transfer.append(images) if transfer is not None else None
+            if review is not None:
+                feedback[-1]["load_review"] = review
+                if review["updated"] or review.get("contact", {}).get("updated"):
+                    tracker.body = transfer.model()
+                    if not valid_feedback(tracker, images[-1]):
+                        raise InsufficientEvidence("Revised load model loses contact")
+                    if not reference:
+                        controller.revise_load(tracker.body)
+        except InsufficientEvidence:
+            run.abandon_transfer()
+            raise
         state = nominal_state(run.nominal, x, estimate.indices) if reference else x
         if controller is None:
             controller = Feedback(
@@ -352,7 +407,7 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
         else:
             u = np.zeros(run.nominal.n)
             u[estimate.indices] = command
-        tau = run.dispatch(u, choice.name)
+        tau = run.dispatch(u, choice.name, review=review)
         trace.body.d.ctrl[:] = tau[sensors.address]
         last = tau[estimate.indices]
     return tracker.max_innovation, feedback
@@ -368,6 +423,7 @@ def adapt(
     noise=None,
     occluded=(),
     reference=False,
+    fixed_probes=False,
     supervision=None,
 ):
     """Start one isolated simulation at rest. The scene is private to simulation and scoring.
@@ -379,7 +435,13 @@ def adapt(
     scene = json.loads(encode(scene))
     memory = json.loads(encode(memory))
     vehicle, initial, target, force = parse(job)
-    if step not in (STEP, STEP / 2) or type(seed) is not int or seed < 0 or type(reference) is not bool:
+    if (
+        step not in (STEP, STEP / 2)
+        or type(seed) is not int
+        or seed < 0
+        or type(reference) is not bool
+        or type(fixed_probes) is not bool
+    ):
         raise ValueError("Invalid integration step, random seed or comparison")
     noise = checked({} if noise is None else noise, ("position_m", "angle_rad", "accel_m_s2"), "noise")
     noise = {k: number(v, k, 0.0) for k, v in noise.items()}
@@ -405,6 +467,7 @@ def adapt(
             occluded=list(occluded),
             request=job,
             reference=reference,
+            fixed_probes=fixed_probes,
         ),
     )
     run = AdaptiveSession(
@@ -414,7 +477,7 @@ def adapt(
     turn = (initial.inv() * target).as_rotvec(degrees=True)
     with run.run():
         frames = [sensors.picture()]
-        pulses = survey(run, trace, sensors, frames)
+        pulses = survey(run, trace, sensors, frames, fixed_probes=fixed_probes)
         run.observe(frames[-1], sensors.acceleration())
         scope = run.ask(pulses, frames)
         decision_begin = perf_counter()
@@ -429,7 +492,7 @@ def adapt(
         decision_ms = 1000 * (perf_counter() - decision_begin)
         plant.d.ctrl.fill(0)
         innovation, feedback = follow(
-            run, trace, sensors, estimate, start, choice, target, reference, force
+            run, trace, sensors, estimate, start, choice, target, reference, force, frames
         )
         cutoff = float(plant.d.time)
         run.boundary(cutoff)
@@ -464,6 +527,7 @@ def adapt(
         request=job,
         calibration=calibration,
         estimate=estimate.record,
+        load_reviews=[row["load_review"] for row in feedback if "load_review" in row],
         selected=choice.name,
         decision_ms=decision_ms,
         suggested=plan["suggested"],
@@ -472,6 +536,7 @@ def adapt(
         turn_deg=turn.tolist(),
         response=signature(pulses).tolist(),
         reference=reference,
+        fixed_probes=fixed_probes,
         maximum_optical_innovation_rad=innovation,
         comparison=diff,
         weftlark=summary,

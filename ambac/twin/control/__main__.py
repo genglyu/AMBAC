@@ -26,9 +26,11 @@ def main():
     adaptive.add_argument("--step-us", type=int, choices=(2500, 5000), default=5000)
     adaptive.add_argument("--noise", type=Path, help="Sensor standard deviations")
     adaptive.add_argument("--seed", type=int, default=0)
+    adaptive.add_argument("--fixed-probes", action="store_true", help="Ablate reactive probe changes")
     adaptive.add_argument("--output", type=Path, required=True)
     observe = commands.add_parser("identify", help="Reconstruct from recorded probe measurements alone")
     observe.add_argument("observations", type=Path)
+    observe.add_argument("--feedback", type=Path, help="Recompute moving mass from optical tracks")
     move = commands.add_parser("move", help="Execute a composed running sequence with measured support")
     move.add_argument("name", help="rx78, zaku or an existing loaded course")
     move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
@@ -56,7 +58,12 @@ def main():
         elif args.op == "identify":
             from .adaptive.identify import reconstruct
 
-            result = reconstruct(json.loads(args.observations.read_text())).record
+            observations = json.loads(args.observations.read_text())
+            result = reconstruct(observations).record
+            if args.feedback:
+                from .adaptive.load_track import recheck
+
+                result["load_reviews"] = recheck(observations, json.loads(args.feedback.read_text()))
         elif args.op == "adapt":
             from .adaptive.execution import adapt
             from .adaptive.experience import practice
@@ -65,17 +72,21 @@ def main():
             noise = None if args.noise is None else json.loads(args.noise.read_text())
             if args.practice and args.practice.exists():
                 raise ValueError("Choose a new file for the experience candidate")
+            if args.fixed_probes and args.practice:
+                raise ValueError("Probe ablations do not generate practice examples")
             run = adapt(
                 json.loads(args.job.read_text()),
                 json.loads(args.scene.read_text()),
                 memory=memory,
                 seed=args.seed,
                 noise=noise,
+                fixed_probes=args.fixed_probes,
                 step=args.step_us * 1e-6,
             )
             run.save(args.output)
             result = run.report["weftlark"] | dict(
                 estimate=run.report["estimate"],
+                load_reviews=run.report["load_reviews"],
                 strategy=run.report["selected"],
                 forecasts=run.report["forecasts"],
                 forecast_ms=run.report["forecast_ms"],

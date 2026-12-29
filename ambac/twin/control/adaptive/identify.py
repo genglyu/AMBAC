@@ -16,7 +16,7 @@ from scipy.spatial.transform import Rotation
 
 from ...condition import assemble, limb_roots
 from ..gate import ControlError
-from .body import MAX_MASS, PERIOD, RADIUS, Body, Fixture, Sample, tool
+from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, Sample, tool
 from .sensors import estimate_state
 
 NPROBE = 6
@@ -38,6 +38,54 @@ def probes(nominal):
     table *= nominal.effort * 0.008
     max_rate = np.max(abs(np.cumsum(table, axis=0) @ mobility.T) * PERIOD / nominal.speed)
     return table / max(1, max_rate / 0.035)
+
+
+def excite_contact(nominal, history, acceleration, noise):
+    """Choose an additional balanced pair only after two weak observations.
+
+    The nominal Jacobian predicts which motor combination changes hand
+    distance. Acceleration along its base response estimates whether to
+    compress or extend. No target mass, fixture or actual axis map is known.
+    """
+    sigma = noise.get("accel_m_s2", 0.0)
+    first, last = history[0], history[-1]
+    if (
+        abs(last.t - 2 * PERIOD) > 1e-9
+        or any(p.target is None or p.tip is None for p in history)
+        or np.linalg.norm(acceleration) <= max(1e-5, 8 * sigma)
+    ):
+        return None
+    distance = np.array([np.linalg.norm(p.target - p.tip) for p in history])
+    if distance.min() < 0.05 or np.ptp(distance) >= 0.012:
+        return None
+    m = nominal.m
+    wrist = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "fore_r")
+    if wrist < 0:
+        return None
+    rotation = Rotation.from_quat(first.attitude, scalar_first=True).inv()
+    axis = rotation.apply(first.target - first.tip) / distance[0]
+    point = rotation.apply(first.tip - first.base)
+    J = np.empty((3, m.nv))
+    M, _ = nominal.dynamics(Sample.read(nominal.d))
+    mj.mj_jac(m, nominal.d, J, None, point, wrist)
+    gain = np.linalg.solve(M, J.T @ axis)
+    leverage = np.linalg.norm(gain[:3])
+    projection = float(acceleration @ gain[:3])
+    if leverage < 1e-8 or abs(projection) < max(1e-5, 6 * sigma) * leverage:
+        return None
+    direction = gain[6:] * nominal.effort**2
+    authority = gain[6:] @ direction
+    if authority < 1e-10:
+        return None
+    # Aim for 0.32 m/s at the hand after two more intervals. Bound both
+    # the nominal rate increment and the extra torque per available slot.
+    trend = distance[-1] - distance[0]
+    reliable = abs(trend) > max(0.0005, 6 * noise.get("position_m", 0.0))
+    sense = np.sign(trend if reliable else projection)
+    u = -sense * 4.0 * direction / authority
+    rate = 2 * PERIOD * np.linalg.solve(M, np.r_[np.zeros(6), u])[6:]
+    scale = max(1.0, np.max(abs(u) / nominal.effort) / 0.025, np.max(abs(rate) / nominal.speed) / 0.06)
+    return u / scale
 
 
 def locate(nominal, picture):
@@ -159,6 +207,93 @@ def possible(body, indices, missing, history, offset, part=None):
     return out
 
 
+def optical_refit(hypothesis, start, craft, offset, frames, indices, accel_sigma, angle_sigma):
+    """Constrain a noisy rigid-load estimate with all observed joint travel.
+
+    The loss and ballast can induce nearly parallel accelerometer responses.
+    Predict the joints on an independent model, with one unknown constant
+    offset per marker. Use a piecewise constant inertia for the local
+    sensitivity only. Score each update by nonlinear forward integration.
+    The last probe and its image interval are reserved for validation.
+    """
+    h = hypothesis
+    fixture = Fixture("rigid", "fore_r", offset)
+    observed = np.stack([p.angles[indices] for p in frames])
+    times = np.array([p.t for p in frames])
+    starts = np.arange(NPROBE) * PERIOD
+    learn = times <= starts[-1] + 1e-9
+    # Displacement due to a unit acceleration over each command interval.
+    lag = times[:, None] - starts
+    weights = 0.5 * (np.maximum(lag, 0) ** 2 - np.maximum(lag - PERIOD, 0) ** 2)
+    commands = h.load.cumsum(axis=0)
+    loads = np.stack((h.load, commands), axis=-1)
+    accel_scale = max(np.sqrt(2) * accel_sigma, 1e-7)
+    angle_scale = max(angle_sigma, 1e-7)
+
+    def evaluate(params):
+        replica = Body(craft, fixture, params[1] * SCALE, damage=(h.part, params[0]))
+        d = replica.d
+        d.qpos[7:] = observed[0]
+        poses = [d.qpos[7:].copy()]
+        for command in commands:
+            d.ctrl[:] = command[6:]
+            for _ in range(replica.stride):
+                mj.mj_step(replica.m, d)
+                poses.append(d.qpos[7:].copy())
+        if d.warning.number.any():
+            raise InsufficientEvidence("Unstable optical calibration")
+        error = np.asarray(poses) - observed
+        error -= error[learn].mean(axis=0)
+
+        mass = h.matrix + np.einsum("i,ipjk->pjk", params, h.directions)
+        acceleration = np.linalg.solve(mass, loads)
+        rhs = np.einsum("ipjk,pka->pjia", h.directions, acceleration)
+        derivative = -np.linalg.solve(mass, rhs.reshape(*rhs.shape[:2], -1)).reshape(rhs.shape)
+        travel = np.einsum("tp,pki->tki", weights, derivative[:, 6:, :, 1])
+        travel -= travel[learn].mean(axis=0)
+        jumps = acceleration[:-1, :3, 0] - h.response[:-1]
+        residual = np.r_[jumps.ravel() / accel_scale, error[learn].ravel() / angle_scale]
+        jac = np.vstack(
+            (
+                derivative[:-1, :3, :, 0].reshape(-1, 2) / accel_scale,
+                travel[learn].reshape(-1, 2) / angle_scale,
+            )
+        )
+        return residual, jac, error
+
+    current = start.copy()
+    best = None
+    for _ in range(5):
+        residual, jac, error = evaluate(current)
+        score = float(np.linalg.norm(residual))
+        if best is not None and score >= best[0]:
+            break
+        best = (score, current, error)
+        # Leave an unresolved partial loss at zero.
+        first = 1 if start[0] == 0 else 0
+        change, _, rank, _ = np.linalg.lstsq(jac[:, first:], residual, rcond=1e-9)
+        if rank < len(change):
+            raise InsufficientEvidence("Indistinguishable inertia contributions")
+        update = current.copy()
+        update[first:] -= change
+        update = np.clip(update, [0, 1 / SCALE], [0.8, MAX_MASS / SCALE])
+        if np.linalg.norm(update - current) < 1e-6:
+            break
+        current = update
+
+    _, params, error = best
+    fit, check = (float(np.sqrt(np.mean(error[mask] ** 2))) for mask in (learn, ~learn))
+    if max(fit, check) > max(2e-6, 5 * angle_sigma):
+        raise InsufficientEvidence("Rigid model contradicts optical displacement")
+    return params, dict(
+        preliminary_payload_kg=float(start[1] * SCALE),
+        joint_fit_rms_rad=fit,
+        joint_check_rms_rad=check,
+        joint_fit_frames=int(learn.sum()),
+        joint_check_frames=int((~learn).sum()),
+    )
+
+
 def force_samples(bare, indices, pulses, frames, sigma):
     """Resolve the unmodelled acceleration along the observed contact line.
 
@@ -168,8 +303,8 @@ def force_samples(bare, indices, pulses, frames, sigma):
     d, m = bare.d, bare.m
     applied = np.zeros(bare.n)
     loads = []
-    for index, p in enumerate(pulses):
-        pic = p.picture
+
+    def measure(pic, accel, velocity, torque):
         delta = pic.target - pic.tip
         length = float(np.linalg.norm(delta))
         if length < 0.05:
@@ -177,16 +312,10 @@ def force_samples(bare, indices, pulses, frames, sigma):
         d.qpos[:3] = pic.base
         d.qpos[3:7] = pic.attitude
         d.qpos[7:] = pic.angles[indices]
-        if index:
-            past = [r for r in frames if r.t <= pic.t + 1e-10]
-            d.qvel[:] = estimate_state(past, indices).v
-        else:
-            d.qvel.fill(0)
-        du = p.change[indices]
-        d.ctrl[:] = applied + 0.5 * du
-        applied += du
+        d.qvel[:] = velocity
+        d.ctrl[:] = torque
         bare.forward()
-        residual = 0.5 * (p.before + p.after) - d.sensor("inertial").data
+        residual = accel - d.sensor("inertial").data
         mj.mj_fullM(m, d, bare.M)
         R = Rotation.from_quat(pic.attitude, scalar_first=True)
         J = np.empty((3, m.nv))
@@ -200,6 +329,35 @@ def force_samples(bare, indices, pulses, frames, sigma):
         ):
             raise InsufficientEvidence("Unexplained force direction")
         loads.append((length, force, max(sigma, 1e-7) / np.linalg.norm(gain)))
+
+    stride = round(PERIOD / STEP)
+    times = np.arange(stride + 1) * STEP
+    basis = np.column_stack((np.ones(len(times)), times, times**2))
+    for index, p in enumerate(pulses):
+        du = p.change[indices]
+        if p.samples:
+            # Use only the current constant-torque interval to smooth optical
+            # derivatives. The sixth interval cannot leak into earlier fits.
+            local = frames[index * stride : (index + 1) * stride + 1]
+            rotations = Rotation.from_quat([r.attitude for r in local], scalar_first=True)
+            pose = np.column_stack(
+                (
+                    [r.base for r in local],
+                    (rotations[0].inv() * rotations).as_rotvec(),
+                    [r.angles[indices] for r in local],
+                )
+            )
+            polynomial = np.linalg.lstsq(basis, pose, rcond=None)[0]
+            rates = polynomial[1] + (2 * times[:, None]) * polynomial[2]
+            velocity = rates[0] if index else np.zeros(m.nv)
+        else:
+            velocity = (
+                estimate_state(frames[: index * stride + 1], indices).v if index else np.zeros(m.nv)
+            )
+        measure(p.picture, 0.5 * (p.before + p.after), velocity, applied + 0.5 * du)
+        applied += du
+        for j, (_, data) in enumerate(p.samples or (), 1):
+            measure(local[j], data, rates[j], applied)
     return np.asarray(loads)
 
 
@@ -218,18 +376,21 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
     target = np.stack([p.target for p in frames])
     delta = target - np.stack([p.tip for p in frames])
     length = np.linalg.norm(delta, axis=1)
+    n = 1 + len(pulses[0].samples or ())
+    train = slice(None, -n)
     if (
         np.min(length) < 0.05
-        or np.ptp(distance[:-1]) < max(0.001, 15 * position_sigma)
-        or np.ptp(force[:-1]) < max(2, 4 * sigma.max())
+        or np.ptp(distance[train]) < max(0.001, 15 * position_sigma)
         or abs(force[0]) < 5
     ):
         raise InsufficientEvidence("Insufficient change in contact force or distance")
     direction = delta / length[:, None]
     C = np.column_stack((np.ones(len(distance)), distance - distance[0]))
-    coefficients = np.linalg.lstsq(C[:-1], force[:-1], rcond=None)[0]
+    design = C[train] / sigma[train, None]
+    coefficients = np.linalg.lstsq(design, force[train] / sigma[train], rcond=None)[0]
     initial, stiffness = map(float, coefficients)
-    if not 10 <= stiffness <= 1e5:
+    slope_sigma = float(np.linalg.norm(np.linalg.pinv(design)[1]))
+    if not max(10, 3 * slope_sigma) <= stiffness <= 1e5:
         raise InsufficientEvidence("Contact stiffness unresolved")
     force_error = abs(C @ coefficients - force)
     if np.max(force_error) > max(6 * sigma.max(), 0.02 * abs(initial), 10 * stiffness * position_sigma):
@@ -275,7 +436,10 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
             initial_force_N=initial,
             object_fit_rms_m=error,
             object_check_rms_m=held,
-            force_check_N=float(force_error[-1]),
+            force_check_N=float(np.max(force_error[-n:])),
+            load_fit_samples=len(distance) - n,
+            load_check_samples=n,
+            stiffness_noise_N_m=slope_sigma,
             mass_optical_relative_sigma=float(relative_sigma),
             initial_velocity_m_s=fit[3:6].tolist(),
         ),
@@ -304,7 +468,9 @@ def identify(
     ):
         raise InsufficientEvidence("Invalid calibration interval")
     nominal = Body(assemble(vehicle))
-    if not np.allclose(np.diff([f.t for f in frames]), frames[1].t - frames[0].t, rtol=0, atol=1e-9):
+    if len(frames) != NPROBE * round(PERIOD / STEP) + 1 or not np.allclose(
+        np.diff([f.t for f in frames]), STEP, rtol=0, atol=1e-9
+    ):
         raise InsufficientEvidence("Missing optical samples during identification")
     for pulse in pulses:
         if (
@@ -318,15 +484,7 @@ def identify(
             )
         ):
             raise InsufficientEvidence("Probe is not bound to an optical observation")
-    if any(
-        f.base.shape != (3,)
-        or f.angles.shape != (nominal.n,)
-        or len(f.visible) != nominal.n
-        or not all(type(v) is bool for v in f.visible)
-        or f.attitude.shape != (4,)
-        or abs(np.linalg.norm(f.attitude) - 1.0) > 1e-5
-        for f in frames
-    ):
+    if any(not f.calibrated(nominal.n) for f in frames):
         raise InsufficientEvidence("Uncalibrated optical observation")
     initial = frames[0]
     if initial.target is None and any(f.target is not None for f in frames):
@@ -339,7 +497,27 @@ def identify(
         raise InsufficientEvidence("Initial acceleration with no tracked object")
     if visible and initial.tip is None:
         raise InsufficientEvidence("No contact marker")
+    # Old recordings predate intermediate IMU samples. A new run must
+    # retain the complete advertised channel on all six intervals.
+    if any(p.samples is not None for p in pulses):
+        expected = round(PERIOD / STEP) - 1 if moving else 0
+        for pulse in pulses:
+            if (
+                pulse.samples is None
+                or len(pulse.samples) != expected
+                or any(
+                    abs(t - pulse.picture.t - j * STEP) > 1e-9
+                    or not np.isfinite(t)
+                    or data.shape != (3,)
+                    for j, (t, data) in enumerate(pulse.samples, 1)
+                )
+            ):
+                raise InsufficientEvidence("Missing or repeated accelerometer sample")
     offset = locate(nominal, initial) if visible and not moving else None
+    refine = offset is not None and max(position_sigma, angle_sigma, accel_sigma) > 0
+    if refine:
+        offsets = [locate(nominal, p) for p in frames if p.t <= pulses[-1].picture.t + 1e-9]
+        offset = tuple(np.mean(offsets, axis=0).tolist())
     options = list(limb_roots(nominal.craft.plant))
     models = {(): nominal}
     attempts = []
@@ -413,19 +591,24 @@ def identify(
     undamaged = float(np.linalg.norm(best.residual(base)[:-1]))
     if undamaged <= threshold:
         error, x = undamaged, base
-    holdout = float(np.linalg.norm(best.residual(x)[-1]))
-    if holdout > threshold:
-        raise InsufficientEvidence("Held-out accelerometer response disagrees")
     craft = models[best.missing].craft
-    fraction = float(x[0]) if x[0] > 1e-6 else 0.0
-    damage = (best.part, fraction) if fraction else None
-    bare = Body(craft, damage=damage) if damage else models[best.missing]
-    indices = np.array([nominal.names.index(n) for n in bare.names])
+    indices = np.array([nominal.names.index(n) for n in models[best.missing].names])
     if not all(p.visible[j] for p in frames for j in indices):
         raise InsufficientEvidence("A predicted surviving joint is not observed")
     if any(p.visible[j] for j in set(range(nominal.n)) - set(indices) for p in frames):
         raise InsufficientEvidence("A suspected missing link remains observable")
     extra = {}
+    if refine and x[1] * SCALE >= 1:
+        x, extra = optical_refit(best, x, craft, offset, frames, indices, accel_sigma, angle_sigma)
+        error = float(np.linalg.norm(best.residual(x)[:-1]))
+        if error > threshold:
+            raise InsufficientEvidence("Accelerometer and optical motion disagree")
+    holdout = float(np.linalg.norm(best.residual(x)[-1]))
+    if holdout > threshold:
+        raise InsufficientEvidence("Held-out accelerometer response disagrees")
+    fraction = float(x[0]) if x[0] > 1e-6 else 0.0
+    damage = (best.part, fraction) if fraction else None
+    bare = Body(craft, damage=damage) if damage else models[best.missing]
     fixture, mass = Fixture(), 0.0
     if moving:
         fixture, mass, extra = interaction(bare, indices, pulses, frames, accel_sigma, position_sigma)
@@ -479,13 +662,14 @@ def identify(
 
 def reconstruct(observations):
     """Repeat the estimate with just the calibration and recorded input channels."""
-    from ...condition import checked
+    from ...condition import checked, number
     from .sensors import Picture, Probe
 
     checked(observations, ("vehicle", "noise", "prior", "pulses", "frames"), "sensor history")
     pulses = [Probe.restore(p) for p in observations["pulses"]]
     frames = [Picture.restore(p) for p in observations["frames"]]
-    noise = observations["noise"]
+    noise = checked(observations["noise"], ("angle_rad", "accel_m_s2", "position_m"), "noise")
+    noise = {k: number(v, k, 0.0) for k, v in noise.items()}
     return identify(
         observations["vehicle"],
         pulses,

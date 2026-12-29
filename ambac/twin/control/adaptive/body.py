@@ -206,7 +206,9 @@ def scene_body(vehicle, attitude, scene, *, step=STEP):
         if kind == "rigid":
             fields.append("offset_m")
         elif kind in ("cable", "push"):
-            fields.extend(("length_m", "stiffness_N_m", "direction", "extension_m", "speed_m_s"))
+            fields.extend(
+                ("length_m", "stiffness_N_m", "direction", "extension_m", "speed_m_s", "velocity_m_s")
+            )
         else:
             raise ValueError("Expected rigid, cable or push")
         checked(data, fields, "attachment")
@@ -239,6 +241,14 @@ def scene_body(vehicle, attitude, scene, *, step=STEP):
         if length < 0.1:
             raise ValueError("Object coincides with its contact marker")
         d.qpos[-7:-4] = d.site("line_origin").xpos + length * direction
-        d.qvel[-6:-3] = number(data.get("speed_m_s", sign * 0.35), "speed_m_s", -5, 5) * direction
+        if "velocity_m_s" in data:
+            if "speed_m_s" in data:
+                raise ValueError("Use either a radial speed or a world velocity")
+            velocity = vector(data["velocity_m_s"], 3, "velocity_m_s")
+            if np.linalg.norm(velocity) > 5.0:
+                raise ValueError("Object velocity outside the simulation envelope")
+            d.qvel[-6:-3] = velocity
+        else:
+            d.qvel[-6:-3] = number(data.get("speed_m_s", sign * 0.35), "speed_m_s", -5, 5) * direction
         plant.forward()
     return plant
