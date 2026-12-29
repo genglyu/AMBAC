@@ -276,8 +276,8 @@ class Balance:
     def __init__(self, recipe, ref, dt, mass, *, mode="sensed", lead=0.0, decay=0.5, confirm_s=0.0):
         from ..common import G0
 
-        if mode not in ("sensed", "instant", "shared", "timed", "joint"):
-            raise ValueError("Choose sensed, instant, shared, timed or joint feedback")
+        if mode not in ("sensed", "follow", "instant", "shared", "timed", "joint"):
+            raise ValueError("Choose sensed, follow, instant, shared, timed or joint feedback")
         self.confirm_s = confirm_s
         self.phase = Phase(schedule(recipe, ref), dt)
         self.recipe = recipe
@@ -295,6 +295,7 @@ class Balance:
         self.pressure = None
         self.drifts = []
         self.foot = None
+        self.follow = None
         self.offsets = []
         self.errors = []
 
@@ -325,7 +326,7 @@ class Balance:
         if not np.isfinite(angle + rate) or angle > np.deg2rad(12) or rate > np.deg2rad(65):
             raise ControlError("Lost balance outside the monitored envelope")
         y = v = 0.0
-        if self.mode in ("sensed", "shared", "instant"):
+        if self.mode in ("sensed", "follow", "shared", "instant"):
             for drift in self.drifts:
                 shift, speed = drift.reference(i * self.phase.dt)
                 y += shift
@@ -337,6 +338,17 @@ class Balance:
     def clearance_feedback(self, i, m, d, tau):
         if self.foot is None:
             return tau
+        if self.follow is not None:
+            # The first landing must have ended on measured unloading.
+            # Stop at confirmed load or scheduled contact, whichever comes first.
+            enabled = (
+                self.phase.phase == "swing"
+                and self.phase.index > 0
+                and self.phase.stances[self.phase.index - 1].role == "landing"
+                and i * self.phase.dt < self.follow.end
+            )
+            if enabled:
+                return self.follow.command(i, m, d, tau, True)
         triggered = self.phase.complete and any(drift.speed for drift in self.drifts)
         return self.foot.command(i, m, d, tau, triggered)
 
@@ -345,3 +357,5 @@ class Balance:
         z["posture_error"] = np.asarray(self.errors)
         if self.foot is not None:
             z["swing_foot"] = self.foot.log
+        if self.follow is not None:
+            z["follow_foot"] = self.follow.log

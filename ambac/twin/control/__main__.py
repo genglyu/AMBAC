@@ -43,7 +43,9 @@ def main():
     move.add_argument("name", help="rx78, zaku or an existing loaded course")
     move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
     move.add_argument(
-        "--feedback", choices=("sensed", "instant", "shared", "timed", "joint"), default="sensed"
+        "--feedback",
+        choices=("sensed", "follow", "instant", "shared", "timed", "joint"),
+        help="Default: follow for zaku-launcher with sensors, sensed otherwise",
     )
     move.add_argument(
         "--sensors", type=Path, help="Use onboard estimation with this sensor configuration"

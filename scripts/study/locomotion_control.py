@@ -5,7 +5,7 @@ import json
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache, partial
 from pathlib import Path
 
@@ -29,6 +29,13 @@ EXTRA = (
     "vision",
     "holdout",
     "transfer",
+    "follow",
+    "after",
+    "quiet",
+    "retained",
+    "unseen",
+    "fine",
+    "gaps",
 )
 PROGRAMS = (
     "run:4",
@@ -127,6 +134,80 @@ def cases(group):
                                 group, key, mode=mode, time=t, side=speed, sensors=noisy(10), seed=seed
                             )
                     seed += 1
+
+    elif group == "follow":
+        for old in ("equipment", "holdout", "transfer"):
+            for c in cases(old):
+                if c.name == "zaku-launcher" and c.mode == "sensed":
+                    yield replace(c, group=group, mode="follow")
+    elif group == "quiet":
+        seed = 20270501
+        for step in (500, 250):
+            for scale in (0, 1, 10):
+                for mode in ("sensed", "follow"):
+                    yield Trial(
+                        group, "zaku-launcher", step_us=step, mode=mode, sensors=noisy(scale), seed=seed
+                    )
+                seed += 1
+    elif group == "retained":
+        for old in ("after", "quiet"):
+            for c in cases(old):
+                if c.mode == "follow":
+                    yield replace(c, group=group)
+    elif group in ("after", "unseen"):
+        if group == "after":
+            seed = 20270421
+            times = (4.10, 4.39, 4.72)
+            speeds = (-0.078, -0.041, 0.041, 0.078)
+        else:
+            seed = 20270512
+            times = (4.18, 4.54)
+            speeds = (-0.069, -0.051, 0.051, 0.069)
+        for t in times:
+            for speed in speeds:
+                for step in (500, 250):
+                    for mode in ("sensed", "follow"):
+                        yield Trial(
+                            group,
+                            "zaku-launcher",
+                            step_us=step,
+                            mode=mode,
+                            time=t,
+                            side=speed,
+                            sensors=Calibration(),
+                            seed=seed,
+                        )
+                    seed += 1
+    elif group == "fine":
+        seed = 20270530
+        for scale in (0, 1, 10):
+            for speed in (-0.067, 0.0, 0.067):
+                for mode in ("sensed", "follow"):
+                    yield Trial(
+                        group,
+                        "zaku-launcher",
+                        mode=mode,
+                        step_us=125,
+                        time=4.31,
+                        side=speed,
+                        sensors=noisy(scale),
+                        seed=seed,
+                    )
+                seed += 1
+    elif group == "gaps":
+        # Lose optical fixes around unloading, within and beyond the declared TTL.
+        for i, speed in enumerate((-0.067, 0.067)):
+            for duration in (0.02, 0.08):
+                yield Trial(
+                    group,
+                    "zaku-launcher",
+                    mode="follow",
+                    time=4.31,
+                    side=speed,
+                    sensors=Calibration(),
+                    seed=20270611 + i,
+                    blackout=(6.0, duration),
+                )
     elif group == "observation":
         for i, key in enumerate(BARE):
             for j, sequence in enumerate(PROGRAMS):
@@ -239,6 +320,7 @@ def run(entry, *, folder, reference):
             impulse_error_m_s=r["impulse_error_m_s"],
             peak_torque=r["torque"]["ratio"],
             peak_rate=r["rate"]["ratio"],
+            min_margin_deg=r["min_margin_deg"],
             work_MJ=r["positive_work_MJ"],
             balance=r["balance"],
             motion=r.get("segments"),

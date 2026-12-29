@@ -14,7 +14,7 @@ from .biped_sensors import Calibration, instrumented_vehicle, reconstruct
 from .evidence import Findings
 from .gate import series_digest
 from .ground import CourseExecution, CourseResult, assess_course, controller_digest
-from .placement import PROFILES, SENSOR_PROFILES, SwingFoot
+from .placement import FOLLOW, PROFILES, SENSOR_PROFILES, SwingFoot
 from .primitives import COURSE, Balance, Recipe
 
 # Fixed before the paired evaluation on the two calibrated chassis.
@@ -249,6 +249,27 @@ def assessment(program, m, z, control, goal, *, raw=None):
         f.require(
             "history", "swing_limit", np.all((effort >= 0) & (effort <= control.foot.profile.maximum_BW))
         )
+    if control.follow is not None:
+        active, _, _, effort = z["follow_foot"].T
+        profile = control.follow.profile
+        info.update(
+            follow_observations=int(active.sum()),
+            follow_corrections=int(np.count_nonzero(effort)),
+            peak_follow_BW=float(effort.max()),
+        )
+        f.require(
+            "history",
+            "follow_limit",
+            np.all((effort >= 0) & (effort <= profile.maximum_BW * active))
+            and np.all(z["t"][active > 0] < control.follow.end),
+        )
+    if program.loaded:
+        j = next(i + 1 for i, s in enumerate(control.phase.stances) if s.role == "landing")
+        step = control.phase.stances[j]
+        early = (z["t"] >= control.phase.stances[j - 1].end) & (z["t"] < step.start - 0.15)
+        info["early_impulse_BW_s"] = float(
+            z["force"][early, step.foot, 2].sum() * m.opt.timestep / control.weight
+        )
     f.metrics.update(info)
     row["balance"] = info | dict(
         transitions=control.phase.transitions,
@@ -262,6 +283,9 @@ def assessment(program, m, z, control, goal, *, raw=None):
 def balance_skill(program, m, mode, *, instrumented):
     dt = m.opt.timestep
     profiles = SENSOR_PROFILES if instrumented else PROFILES
+    eligible = instrumented and program.loaded and program.body.name in FOLLOW
+    if mode is None:
+        mode = "follow" if eligible else "sensed"
     controller = Balance(
         program.recipe,
         program.ref,
@@ -272,7 +296,21 @@ def balance_skill(program, m, mode, *, instrumented):
         decay=1.0,
         confirm_s=0.002 if instrumented and mode != "instant" else 0.0,
     )
-    if mode in ("sensed", "instant") and program.loaded and program.body.name in profiles:
+    if mode == "follow":
+        if not eligible:
+            raise ValueError("Post-landing feedback requires a calibrated body and sensor stream")
+        stances = controller.phase.stances
+        step = next(stances[i + 1] for i, leg in enumerate(stances) if leg.role == "landing")
+        controller.follow = SwingFoot(
+            m,
+            FOLLOW[program.body.name],
+            step.foot,
+            count=round(program.ref["t"][-1] / dt) + 1,
+            dt=dt,
+            weight=controller.weight,
+            until=step.start,
+        )
+    if mode in ("sensed", "follow", "instant") and program.loaded and program.body.name in profiles:
         controller.foot = SwingFoot(
             m,
             profiles[program.body.name],
@@ -315,6 +353,7 @@ def replay_control(request, readings, *, program=None):
         or options["decay_s"] != balance.decay
         or options["placement_gain"] != (None if balance.foot else balance.lead)
         or options.get("landing_profile") != (asdict(balance.foot.profile) if balance.foot else None)
+        or options.get("follow_profile") != (asdict(balance.follow.profile) if balance.follow else None)
     ):
         raise ValueError("Different balance settings")
     t, phase, retime, law = stride_feedback(program.ref, program.gain, dt, balance)
@@ -336,7 +375,7 @@ def perform(
     program,
     *,
     step_us=500,
-    mode="sensed",
+    mode=None,
     push=None,
     supervision=None,
     sensors=None,
@@ -398,7 +437,7 @@ def move(
     *,
     sequence=str(COURSE),
     step_us=500,
-    mode="sensed",
+    mode=None,
     push=None,
     supervision=None,
     sensors=None,

@@ -171,6 +171,8 @@ class CourseExecution(Session):
                 request["options"].update(
                     placement_gain=None, landing_profile=asdict(balance.foot.profile)
                 )
+            if balance.follow is not None:
+                request["options"]["follow_profile"] = asdict(balance.follow.profile)
             experiment.update(stimulus=stimulus)
             spec["pressure_interval_ns"] = tick_ns
         binary = hashlib.sha256(self.binary).hexdigest()
@@ -305,6 +307,12 @@ class CourseExecution(Session):
                 if active:
                     data.update(
                         sole_height_m=float(z), sole_speed_m_s=float(speed), swing_BW=float(effort)
+                    )
+            if self.balance.follow is not None:
+                active, z, speed, effort = self.balance.follow.log[self.balance.phase.last]
+                if active:
+                    data.update(
+                        sole_height_m=float(z), sole_speed_m_s=float(speed), follow_BW=float(effort)
                     )
         key = words(data)
         self.commit(key + torque_values(torque), data)

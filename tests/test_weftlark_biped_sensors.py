@@ -17,7 +17,7 @@ from ambac.twin.control.biped_sensors import (
     reconstruct,
 )
 from ambac.twin.control.gate import ControlError, replay, series_digest
-from ambac.twin.control.locomotion import perform, prepare, replay_control
+from ambac.twin.control.locomotion import Push, balance_skill, perform, prepare, replay_control
 from ambac.twin.control.primitives import Drift
 from ambac.twin.control.session import Supervision
 from ambac.twin.ms_stride import vehicle
@@ -239,3 +239,55 @@ def test_spike_trials_keep_every_other_condition_paired():
 def test_malformed_sensor_profile(cfg):
     with pytest.raises(ValueError):
         Calibration.parse(cfg)
+
+
+def test_swing_after_landing_requires_calibrated_sensor_inputs(program):
+    with pytest.raises(ValueError, match="calibrated body"):
+        perform(program, mode="follow", sensors=Calibration())
+    with pytest.raises(ValueError, match="calibrated body"):
+        perform(prepare("zaku-launcher"), mode="follow")
+
+
+def test_follow_limits_correction_to_observed_flight_and_reconstructs_all_commands():
+    program = prepare("zaku-launcher")
+    m = instrumented_vehicle(program.body, 0.0005)
+    ablation = balance_skill(program, m, "sensed", instrumented=True)
+    assert ablation.foot is not None and ablation.follow is None
+    result = perform(program, sensors=Calibration(), seed=20270416, push=Push(4.49, 0.073))
+    request = result.execution.manifest["request"]
+    profile = request["options"]["follow_profile"]
+    assert result.report["passed"] and request["options"]["feedback"] == "follow"
+    info, z = result.report["balance"], result.series
+    events = info["transitions"]
+    landing = next(i for i, event in enumerate(events) if event["phase"] == "landing")
+    released, loaded = events[landing + 1 : landing + 3]
+    assert (released["phase"], loaded["phase"]) == ("swing", "run")
+    next_stance = info["stances"][loaded["index"]]
+    active, _, _, effort = z["follow_foot"].T
+    times = z["t"][active > 0]
+    assert times[0] == pytest.approx(released["time_s"])
+    assert times[-1] < min(next_stance["start"], loaded["time_s"])
+    assert 0 < effort.max() <= profile["maximum_BW"] == 0.18
+    assert not np.any(effort[active == 0])
+    assert info["early_impulse_BW_s"] == 0
+    assert result.report["min_margin_deg"] > 0
+    _, actions = replay_control(request, result.sensors, program=program)
+    np.testing.assert_array_equal(actions["follow_foot"], z["follow_foot"])
+    np.testing.assert_array_equal(actions["request"], z["tau"])
+    altered = request | {"options": request["options"] | {"follow_profile": None}}
+    with pytest.raises(ValueError, match="Different balance settings"):
+        replay_control(altered, result.sensors, program=program)
+
+
+def test_follow_ablation_pairs_and_new_seeds():
+    development = list(cases("follow")) + list(cases("retained"))
+    assert len(development) == 44
+    for name, count in (("quiet", 6), ("after", 24), ("unseen", 16), ("fine", 9)):
+        pairs = list(cases(name))
+        assert len(pairs) == 2 * count
+        for a, b in zip(pairs[::2], pairs[1::2], strict=True):
+            assert a.mode == "sensed" and b.mode == "follow"
+            assert asdict(a) | {"mode": "follow"} == asdict(b)
+    assert {c.seed for c in development}.isdisjoint(c.seed for c in cases("unseen"))
+    assert all(c.step_us == 125 for c in cases("fine"))
+    assert {c.blackout for c in cases("gaps")} == {(6.0, 0.02), (6.0, 0.08)}

@@ -9,16 +9,20 @@ from ..surface import sole_geometry
 
 
 @dataclass(frozen=True)
-class LandingProfile:
-    speed_scale_m_s: float
-    positive_limit_m: float
-    negative_limit_m: float
+class SwingProfile:
     preview_s: float
     final_height_m: float
     approach_m_s: float
     stiffness_BW_m: float
     damping_BW_s_m: float
     maximum_BW: float
+
+
+@dataclass(frozen=True)
+class LandingProfile(SwingProfile):
+    speed_scale_m_s: float
+    positive_limit_m: float
+    negative_limit_m: float
 
     def placement(self, speed, deadband):
         limit = self.positive_limit_m if speed > 0 else -self.negative_limit_m
@@ -27,10 +31,33 @@ class LandingProfile:
 
 # The calibrated course always lands on the right and hands off to the left.
 # Retain the shared chassis response for other bodies and the "shared" control.
-PROFILES = {"zaku-rifle": LandingProfile(0.035, 0.22, 0.0, 0.21, 0.02, 0.45, 8.0, 0.15, 0.45)}
+PROFILES = {
+    "zaku-rifle": LandingProfile(
+        speed_scale_m_s=0.035,
+        positive_limit_m=0.22,
+        negative_limit_m=0.0,
+        preview_s=0.21,
+        final_height_m=0.02,
+        approach_m_s=0.45,
+        stiffness_BW_m=8.0,
+        damping_BW_s_m=0.15,
+        maximum_BW=0.45,
+    )
+}
 # Both loaded configurations share the same lower-body geometry and
 # right-to-left handoff. The old ideal-state comparison stays unchanged.
 SENSOR_PROFILES = PROFILES | {"zaku-launcher": PROFILES["zaku-rifle"]}
+# The step after landing only needs clearance until the next scheduled support.
+FOLLOW = {
+    "zaku-launcher": SwingProfile(
+        preview_s=0.38,
+        final_height_m=0.0,
+        approach_m_s=0.45,
+        stiffness_BW_m=8.0,
+        damping_BW_s_m=0.15,
+        maximum_BW=0.18,
+    )
+}
 
 
 class SwingFoot:
@@ -40,7 +67,7 @@ class SwingFoot:
     Do not apply any force to the world, the floating base or the contact.
     """
 
-    def __init__(self, m, profile, foot, *, count, dt, weight):
+    def __init__(self, m, profile, foot, *, count, dt, weight, until=None):
         self.profile = profile
         sole, self.half, _ = sole_geometry(m)
         self.local = sole[foot]
@@ -48,13 +75,13 @@ class SwingFoot:
         self.jacobian = np.empty((3, m.nv))
         self.log = np.zeros((count, 4))
         self.weight = weight
-        self.end = (count - 1) * dt
+        self.end = (count - 1) * dt if until is None else until
         self.dt = dt
 
     def command(self, i, m, d, tau, triggered):
         profile = self.profile
         remaining = self.end - i * self.dt
-        if not triggered or remaining > profile.preview_s:
+        if not triggered or remaining > profile.preview_s or remaining < 0:
             return tau
         R = d.xmat[self.link].reshape(3, 3)
         edge = R[:, :2] @ (np.sign(R[2, :2]) * self.half)
