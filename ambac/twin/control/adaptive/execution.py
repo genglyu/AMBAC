@@ -23,6 +23,7 @@ from .excitation import NPROBE, excite_contact, probes
 from .experience import prior, read, recommend, signature
 from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
+from .parallel import ForecastPool
 from .policy import Feedback, repertoire
 from .rehearse import rehearse
 from .sensors import Instruments, Probe, Tracker, estimate_state, locked
@@ -75,6 +76,7 @@ def public_profile(body):
                 "adaptive/excitation.py",
                 "adaptive/compliance.py",
                 "adaptive/rehearse.py",
+                "adaptive/parallel.py",
                 "adaptive/experience.py",
             )
         ),
@@ -82,7 +84,7 @@ def public_profile(body):
 
 
 class AdaptiveSession(Session):
-    def __init__(self, request, nominal, profile, environment, *, supervision, memory, reference):
+    def __init__(self, request, nominal, profile, environment, *, supervision, memory, reference, pool):
         binding = dict(
             profile="ambac.optical.v1",
             skill="adapt",
@@ -109,6 +111,7 @@ class AdaptiveSession(Session):
             verifier="simulation.adaptation.v1",
         )
         self.nominal = nominal
+        self.pool = pool
         self.environment = environment
         self.journal.manifest["seed"] = environment["scenario"]["seed"]
         self.behavior = dict(
@@ -127,7 +130,7 @@ class AdaptiveSession(Session):
             ),
             monitor=sources("adaptive/execution.py", "session.py", "sensing.py", "packet.py"),
             verifier=sources("adaptive/audit.py", "evidence.py", "../clearance.py"),
-            planner=sources("adaptive/rehearse.py", "adaptive/experience.py"),
+            planner=sources("adaptive/rehearse.py", "adaptive/experience.py", "adaptive/parallel.py"),
             arbiter=sources("records.py", "gate.py"),
             model=nominal.xml.encode(),
             memory=memory,
@@ -285,6 +288,8 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes):
             extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
             if extra is not None:
                 table[2:] += extra.torque
+        # Start after the last optical frame, before acquiring the corresponding IMU.
+        received = perf_counter()
         before = sensors.acceleration()
         picture = frames[-1]
         if i == 0:
@@ -323,10 +328,10 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes):
         trace.advance(steps=trace.body.stride, camera=capture)
         pulses.append(Probe(picture, before, after, locked(tau - old), tuple(samples)))
         old = tau
-    return pulses, extra.record if extra else None, prepared, checking_ms
+    return pulses, extra.record if extra else None, prepared, checking_ms, received
 
 
-def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared):
+def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared, pool):
     pulses, frames = history
     proposal = prior(entries, pulses)
     estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise)
@@ -351,7 +356,7 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         history_s=state.t,
         force_N=force,
     )
-    strategy, plan = rehearse(scope, snapshot, estimated, state, target, suggested, force)
+    strategy, plan = rehearse(scope, snapshot, estimated, state, target, suggested, force, pool=pool)
     return estimated, state, strategy, plan, observations
 
 
@@ -477,7 +482,7 @@ def renew(run, previous, feedback, state, revision, target, force):
     )
     begin = perf_counter()
     try:
-        choice, plan = rehearse(scope, snapshot, estimate, state, target, None, force)
+        choice, plan = rehearse(scope, snapshot, estimate, state, target, None, force, pool=run.pool)
         if run.gate.now + (choice.ticks + 1) * run.tick_ns >= run.deadline:
             raise InsufficientEvidence("Revised transfer would exceed the original grant")
     except InsufficientEvidence:
@@ -511,6 +516,7 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
         trace.advance(
             steps=trace.body.stride, camera=lambda batch=images: batch.append(sensors.picture())
         )
+        received = perf_counter()
         x = tracker.advance(images, last, settling=i - choice.slew_ticks if not active else 0)
         imu = sensors.acceleration()
         discrepancy = float(np.linalg.norm(imu - tracker.acceleration))
@@ -549,6 +555,7 @@ def follow(run, trace, sensors, estimate, start, choice, target, reference, forc
             choice, revised = renew(
                 run, revisions[-1] if revisions else plan, feedback, x, revision, target, force
             )
+            revised["frame_to_advice_ms"] = 1000 * (perf_counter() - received)
             revisions.append(revised)
             anchor = tracker.body.payload
             # The last write has ended. The next integration interval is
@@ -592,16 +599,20 @@ def adapt(
     reference=False,
     fixed_probes=False,
     supervision=None,
+    pool: ForecastPool | None = None,
 ):
     """Start one isolated simulation at rest. The scene is private to simulation and scoring.
 
     A reference trial keeps the same sensory estimate, strategy and supervision
     but allocates torque against the unmodified nominal body, for comparison.
+    An optional active ForecastPool only handles batches of independent numerical predictions.
     """
     job = json.loads(encode(job))
     scene = json.loads(encode(scene))
     memory = json.loads(encode(memory))
     vehicle, initial, target, force = parse(job)
+    if pool is not None:
+        pool.check()
     if (
         step not in (STEP, STEP / 2)
         or type(seed) is not int
@@ -635,29 +646,38 @@ def adapt(
             request=job,
             reference=reference,
             fixed_probes=fixed_probes,
+            forecast_workers=pool.count if pool else 1,
         ),
     )
     run = AdaptiveSession(
-        job, nominal, profile, environment, supervision=supervision, memory=memory, reference=reference
+        job,
+        nominal,
+        profile,
+        environment,
+        supervision=supervision,
+        memory=memory,
+        reference=reference,
+        pool=pool,
     )
     trace = Trace(plant)
     turn = (initial.inv() * target).as_rotvec(degrees=True)
     with run.run():
         frames = [sensors.picture()]
-        pulses, excitation, prepared, checking_ms = survey(
+        pulses, excitation, prepared, checking_ms, received = survey(
             run, trace, sensors, frames, entries, fixed_probes=fixed_probes
         )
         scope = run.ask(pulses, frames)
         decision_begin = perf_counter()
         try:
             estimate, start, choice, plan, observations = decide(
-                scope, vehicle, (pulses, frames), entries, turn, target, noise, force, prepared
+                scope, vehicle, (pulses, frames), entries, turn, target, noise, force, prepared, run.pool
             )
         except InsufficientEvidence:
             run.gate.send("revoke")
             raise
         run.advise(choice, plan)
         decision_ms = 1000 * (perf_counter() - decision_begin)
+        frame_to_advice_ms = 1000 * (perf_counter() - received)
         plant.d.ctrl.fill(0)
         tracker, feedback, revisions, final_choice = follow(
             run, trace, sensors, estimate, start, choice, target, reference, force, frames, plan
@@ -713,10 +733,21 @@ def adapt(
         selected=choice.name,
         completed_with=final_choice.name,
         replans=[
-            {k: p[k] for k in ("at_ns", "trigger", "selected", "proposal_offset", "decision_ms")}
+            {
+                k: p[k]
+                for k in (
+                    "at_ns",
+                    "trigger",
+                    "selected",
+                    "proposal_offset",
+                    "decision_ms",
+                    "frame_to_advice_ms",
+                )
+            }
             for p in revisions
         ],
         precision_ms=checking_ms,
+        frame_to_advice_ms=frame_to_advice_ms,
         decision_ms=decision_ms,
         total_decision_ms=checking_ms + decision_ms + sum(p["decision_ms"] for p in revisions),
         suggested=plan["suggested"],

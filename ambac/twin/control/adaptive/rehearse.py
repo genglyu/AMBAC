@@ -17,9 +17,9 @@ from .policy import Feedback, inertial_projection, repertoire
 MODEL_STEP = 0.01
 
 
-def forecast(estimate, state, goal, choice, force):
+def forecast(body, state, goal, choice, force):
     """No handles to the execution body, clock, receiver or random generator."""
-    b = estimate.body.replica(step=MODEL_STEP)
+    b = body.replica(step=MODEL_STEP)
     b.reset(inertial_projection(b, state))
     # The proposal will need a post-advice measurement. Model the same
     # passive interval that follows expiry of the last probe.
@@ -58,6 +58,13 @@ def forecast(estimate, state, goal, choice, force):
     )
 
 
+def attempt(body, state, goal, choice, force):
+    try:
+        return forecast(body, state, goal, choice, force)
+    except (InsufficientEvidence, ArithmeticError, np.linalg.LinAlgError) as exc:
+        return dict(outcome="failure", reason=str(exc))
+
+
 def batch(query, *, now, current, predictions, selected):
     packet = dict(
         query=query,
@@ -71,11 +78,13 @@ def batch(query, *, now, current, predictions, selected):
     return packet
 
 
-def rehearse(scope, snapshot, estimate, state, goal, suggested, force):
+def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=None):
     start = perf_counter()
     strategies = {c.name: c for c in repertoire(estimate.body.fixture.contact)}
     method = dict(
-        version="ambac.rehearse.3",
+        version="ambac.rehearse.4",
+        forecast_workers=pool.count if pool else 1,
+        single_branch="local",
         settling="Free body: fade attitude correction over 15 ticks then damp for 10 ticks",
         shortlist="validated prior plus matched-duration energy allocation",
         engine="MuJoCo",
@@ -114,13 +123,12 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force):
         jobs = [dict(branch=uuid.uuid4().hex, candidate=name, condition="identified") for name in group]
         query = dict(**scope, forecast="1", snapshot=digest(snapshot), method=digest(method), jobs=jobs)
         current = digest(query)
-        rows = []
-        for job in jobs:
-            try:
-                result = forecast(estimate, state, goal, strategies[job["candidate"]], force)
-            except (InsufficientEvidence, ArithmeticError, np.linalg.LinAlgError) as exc:
-                result = dict(outcome="failure", reason=str(exc))
-            rows.append(job | result)
+        choices = [strategies[name] for name in group]
+        if pool and len(choices) > 1:
+            results = pool.predict(estimate.body, state, goal, choices, force)
+        else:
+            results = [attempt(estimate.body, state, goal, choice, force) for choice in choices]
+        rows = [job | result for job, result in zip(jobs, results, strict=True)]
         passing = [row for row in rows if row["outcome"] == "success"]
         selected = min(passing, key=lambda row: row["cost"]) if passing else None
         chosen = selected["candidate"] if selected else None

@@ -218,3 +218,31 @@ def test_noise_redraw_preserves_object_parameters_and_pairs():
         assert original["seed"] == new["original_seed"] != new["seed"]
         for key in ("job", "scene", "group", "block", "motion", "noise", "missing"):
             assert original[key] == new[key]
+
+
+@pytest.mark.parametrize("index", [128, 132, 134])
+@pytest.mark.parametrize("step", [0.005, 0.0025])
+def test_marginal_damping_can_be_refuted_by_two_passive_intervals(index, step, tmp_path):
+    plan = list(cases(20270811, 24, (10,), noise_seed=20270821))
+    spring = plan[index]
+    assert spring["scene"]["attachment"]["damping_Ns_m"] == 0
+    trial = simulate(spring, step=step)
+    evidence = trial.report["excitation"]["precision"]
+    assert evidence["parameter"] == "damping"
+    assert 0.20 < evidence["relative_sigma"] <= 0.25
+    assert evidence["extra_ticks"] == 2
+    assert trial.report["estimate"]["damping_Ns_m"] == 0
+    assert trial.report["final_estimate"]["damping_Ns_m"] == 0
+    summary = trial.report["weftlark"]
+    assert summary["outcome"] == "success"
+    assert summary["assessment"]["metrics"]["force_error_N"] < 0.02 * spring["job"]["goal"]["force_N"]
+    replay_both(trial, tmp_path)
+    # The paired positive case has identical contact geometry and sensor noise.
+    damped = plan[index + 1]
+    assert damped["pair"] == spring["pair"]
+    other = simulate(damped, step=step)
+    assert other.report["weftlark"]["outcome"] == "success"
+    assert not other.report["excitation"]["precision"]["extra_ticks"]
+    assert other.report["final_estimate"]["damping_Ns_m"] == pytest.approx(
+        damped["scene"]["attachment"]["damping_Ns_m"], rel=0.05
+    )

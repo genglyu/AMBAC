@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from contextlib import nullcontext
 from pathlib import Path
 
 from .archive import check_pair
@@ -27,6 +28,13 @@ def main():
     adaptive.add_argument("--noise", type=Path, help="Sensor standard deviations")
     adaptive.add_argument("--seed", type=int, default=0)
     adaptive.add_argument("--fixed-probes", action="store_true", help="Ablate reactive probe changes")
+    adaptive.add_argument(
+        "--forecast-workers",
+        type=int,
+        choices=range(1, 7),
+        default=1,
+        help="Numerical forecast workers, started before this trial",
+    )
     adaptive.add_argument("--output", type=Path, required=True)
     observe = commands.add_parser("identify", help="Reconstruct from recorded probe measurements alone")
     observe.add_argument("observations", type=Path)
@@ -109,8 +117,9 @@ def main():
                 with args.output.open("xb") as destination:
                     np.savez(destination, **reconstruction.arrays)
         elif args.op == "adapt":
-            from .adaptive.execution import adapt
+            from .adaptive.execution import adapt, parse
             from .adaptive.experience import practice
+            from .adaptive.parallel import ForecastPool
 
             memory = None if args.memory is None else json.loads(args.memory.read_text())
             noise = None if args.noise is None else json.loads(args.noise.read_text())
@@ -118,20 +127,30 @@ def main():
                 raise ValueError("Choose a new file for the experience candidate")
             if args.fixed_probes and args.practice:
                 raise ValueError("Probe ablations do not generate practice examples")
-            run = adapt(
-                json.loads(args.job.read_text()),
-                json.loads(args.scene.read_text()),
-                memory=memory,
-                seed=args.seed,
-                noise=noise,
-                fixed_probes=args.fixed_probes,
-                step=args.step_us * 1e-6,
-            )
+            job = json.loads(args.job.read_text())
+            count = args.forecast_workers
+            with ForecastPool(count, [parse(job)[0]]) if count > 1 else nullcontext() as pool:
+                run = adapt(
+                    job,
+                    json.loads(args.scene.read_text()),
+                    memory=memory,
+                    seed=args.seed,
+                    noise=noise,
+                    fixed_probes=args.fixed_probes,
+                    step=args.step_us * 1e-6,
+                    pool=pool,
+                )
             run.save(args.output)
             result = run.report["weftlark"] | dict(
                 estimate=run.report["estimate"],
                 load_reviews=run.report["load_reviews"],
                 strategy=run.report["selected"],
+                completed_with=run.report["completed_with"],
+                replans=run.report["replans"],
+                forecast_workers=count,
+                worker_setup_ms=pool.setup_ms if pool else 0.0,
+                frame_to_advice_ms=run.report["frame_to_advice_ms"],
+                total_decision_ms=run.report["total_decision_ms"],
                 forecasts=run.report["forecasts"],
                 forecast_ms=run.report["forecast_ms"],
             )

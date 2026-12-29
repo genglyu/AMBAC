@@ -79,7 +79,7 @@ def cases(seed, practices, held):
     }
 
 
-def measure(case, method, folder, peers, *, memory=None, step=0.005):
+def measure(case, method, folder, peers, *, memory=None, step=0.005, pool=None):
     job, scene = case["job"], case["scene"]
     attrs = dict(
         group=case["group"],
@@ -100,6 +100,7 @@ def measure(case, method, folder, peers, *, memory=None, step=0.005):
             noise=case["noise"],
             reference=method == "nominal",
             fixed_probes=method == "fixed",
+            pool=pool,
         )
     except ControlError as exc:
         if not hasattr(exc, "execution"):

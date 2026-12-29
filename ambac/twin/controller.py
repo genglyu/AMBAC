@@ -15,6 +15,7 @@ import numpy as np
 
 from .build import write
 from .control.adaptive.execution import adapt
+from .control.adaptive.parallel import ForecastPool
 from .control.gate import ControlError, Journal, record_rejection
 from .control.model import (
     NoSolution,
@@ -48,6 +49,7 @@ __all__ = [
     "plan",
     "solve",
     "adapt",
+    "ForecastPool",
     "NoSolution",
     "Snapshot",
     "measured_momentum",

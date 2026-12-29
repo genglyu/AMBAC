@@ -120,7 +120,7 @@ def predict(estimate, state, target, force, suggestion):
         passed = []
         for c in batch:
             try:
-                row = forecast(estimate, state, target, c, force)
+                row = forecast(estimate.body, state, target, c, force)
             except (InsufficientEvidence, ArithmeticError, np.linalg.LinAlgError) as exc:
                 row = dict(outcome="failure", reason=str(exc))
             predictions[c.name] = row

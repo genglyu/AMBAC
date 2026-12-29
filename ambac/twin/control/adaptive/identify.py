@@ -453,9 +453,16 @@ def precision_check(vehicle, pulses, frames, proposal, noise):
         return None, decision
     record = estimate.record
     relative = float(record["stiffness_noise_N_m"] / record["stiffness_N_m"])
+    parameter = "stiffness"
+    if record["damping_Ns_m"]:
+        # A marginal velocity term can severely bias even a precise stiffness fit.
+        # Use the same relative error budget on both coefficients.
+        uncertainty = float(record["damping_noise_Ns_m"] / record["damping_Ns_m"])
+        if uncertainty > relative:
+            relative, parameter = uncertainty, "damping"
     count = 2 if relative > 0.20 else 0
     return None if count else estimate, dict(
-        extra_ticks=count, parameter="stiffness", relative_sigma=relative
+        extra_ticks=count, parameter=parameter, relative_sigma=relative
     )
 
 
