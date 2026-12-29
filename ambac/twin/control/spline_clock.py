@@ -5,7 +5,7 @@ x and dx/ds. Optimizing a finite set of clock coefficients never replaces
 the full forward test at two integration steps.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.interpolate import BSpline, CubicSpline
@@ -88,6 +88,29 @@ class Curve:
             v / T,
             a / T**2,
         )
+
+
+@dataclass
+class Repeat:
+    """Reuse a joint path. The diagnostic hull rotation is cumulative.
+
+    Only the reference clock wraps at a cycle boundary. Flight integrates
+    qpos, qvel, momentum and work continuously across every such boundary.
+    """
+
+    path: Timed
+    relative: Rotation
+    count: int
+
+    def sample(self, t, T):
+        if self.count < 2 or T <= 0:
+            raise ValueError("Invalid cycle timing")
+        length = T / self.count
+        time = np.clip(np.atleast_1d(t), 0.0, T)
+        cycle = np.minimum(np.floor(time / length + 1e-10).astype(int), self.count - 1)
+        ref = self.path.sample(time - length * cycle, length)
+        previous = Rotation.from_rotvec(cycle[:, None] * self.relative.as_rotvec())
+        return replace(ref, R=previous * ref.R)
 
 
 def requirements(inverse, motion, count, steps, limit):

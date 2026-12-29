@@ -12,7 +12,7 @@ from ..path import Ref
 from ..profile_attitude import joint_plan
 from ..recovery import Recovery
 from ..slew import CAP, Inverse, Stroke, step
-from .model import ZERO, NoSolution, Snapshot, performance
+from .model import ZERO, NoSolution, Snapshot, cycle_vector, performance
 
 FREQ = 6
 
@@ -345,6 +345,18 @@ def evaluate(req, checkpoint, candidate, *, fine=False, execution=None):
         start_check = coast if p.name == "ambac-spline" else -1
         if np.max(abs(z["qpos"][start_check:, 7:] - x.q), initial=0.0) > 0.001 * D2R:
             raise NoSolution("Requested post-capture posture not restored")
+    if req.cycles > 1:
+        indices = np.rint(np.arange(1, req.cycles) * coast / req.cycles).astype(int)
+        intended = x.R * Rotation.from_rotvec(
+            np.arange(1, req.cycles)[:, None] * cycle_vector(x.R.inv() * req.target, req.cycles)
+        )
+        actual = Rotation.from_quat(z["qpos"][indices, 3:7], scalar_first=True)
+        if (
+            np.max(abs(z["qpos"][indices, 7:] - x.q), initial=0.0) > 0.001 * D2R
+            or np.max((intended.inv() * actual).magnitude()) > 0.001 * D2R
+            or np.max(np.linalg.norm(z["qvel"][indices, 3:6], axis=1)) > 0.001 * D2R
+        ):
+            raise NoSolution("Inaccurate cycle boundary")
     capture_stats = checkpoint.stats
     start = checkpoint.start
     t = checkpoint.T + s["total_s"]

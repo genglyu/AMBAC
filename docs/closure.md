@@ -36,3 +36,32 @@ python -m scripts.conference.closure "$out/five" --workers 3 \
   --peer "$WF/examples/python_peer.py"
 python -m scripts.conference.clearance "$out/clearance.json"
 ```
+
+## 多次转姿的连续仿真
+
+关节每次都回到登记位置时，可以重复利用同一条形状路径。设置 `cycles` 为 2 至 6 的整数，必须同时选择 `mode = "ambac"`、`search = "spline"` 和 `closed = true`。目标填写**完整的终姿**。默认只做一次。解算器沿相对姿态的主旋转弧分段求解，在一轮结束处只切换参考相位，仿真器不重置机身、关节、动量或能量。正功预算按周期数均分，峰值限制在每一轮生效。
+
+[七条复验记录](../results/conference/data/repeat.json)均采用一次 90 秒委托上限。下表以各次累计转角和 18 秒为参照。90° 使用三次 30°，180° 使用六次。每项从请求独立求解并检查对应的单周期控制点和时间系数，均与[单周期记录](../results/conference/data/closed.json)逐元素相同。两次积分的每个中间节点都要满足姿态、转速和关节返回条件。只在全部周期末尾另有两秒撤力滑行。
+
+| 机体 | 90°（s） | 其中 18 秒内 | 180°（s） |
+|---|---:|---|---:|
+| 高达 | 7.44 | 是 | 14.88 |
+| 扎古 | 7.92 | 是 | 15.84 |
+| 铁球 | 17.04 | 是 | 未试 |
+| 吉翁号 | 77.76 | 否 | 未试 |
+| 食人魔机动舱 | 48.48 | 否 | 未试 |
+
+共 4,734 拍仿真写入，三种接收器分别复核。原步长下，在所有中间节点上，最大姿态角差小于 0.00000106°，最大关节返回偏差小于 0.00000020°，最大机身角速率小于 0.00000016°/s。以上试验不代表其他方向或有外部扰动的连续执行能力。
+
+**半周的数值敏感性。** 恰好旋转 180° 时，两种旋转轴符号都满足终姿。对距半周不超过 $10^{-12}$ 弧度的任务，按起始机体系的 z、y、x 顺序使首个显著分量为正，并把总转角归一到 $\pi$。测试覆盖互为相反数的单位四元数。[仅约定符号、没有归一的记录](../results/conference/data/half_angle.json)与最终使用的单段旋转向量分量相差 $5.55\times10^{-17}$ 弧度。扎古求得的关节控制点最多相差约 0.083 弧度。原解每段 2.60 秒、正功约 2,359 kJ，统一后每段 2.64 秒、正功约 2,239 kJ。两条路径都完成半周，但只有后一条的参数与单次动作一致。[单独的动力学复算](../results/conference/data/cycle_check.json)直接读取两组候选的系数，不依赖优化器恰好找到相同解。
+
+独立复验用下列命令。两个单独的请求示例另设 18 秒为硬期限。
+
+```sh
+python -m ambac.twin.controller examples/weftlark/turn_90.json --output "$out/ball90"
+python -m ambac.twin.controller examples/weftlark/turn_180.json --output "$out/rx180"
+python -m scripts.conference.repeat "$out/repeat" --workers 3 \
+  --peer "$WEFTLARK_REPLAY" --peer "$WF/build/comparison/weftlark-replay" \
+  --peer "$WF/examples/python_peer.py"
+python -m scripts.conference.cycle_check "$out/cycle_check.json"
+```

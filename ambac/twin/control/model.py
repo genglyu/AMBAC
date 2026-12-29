@@ -60,6 +60,22 @@ def rotation(obj, default):
     return Rotation.from_quat(q, scalar_first=True)
 
 
+def cycle_vector(relative, count):
+    """Equal increments on the principal arc, resolving a half-turn's sign.
+
+    Within 1e-12 radians of pi both signs give the same final attitude at
+    instrument precision. Prefer positive z, then y, then x in the starting
+    body frame, independent of the supplied quaternion's sign.
+    """
+    vec = relative.as_rotvec()
+    if abs(np.linalg.norm(vec) - np.pi) <= 1e-12:
+        sign = next(component for component in vec[::-1] if abs(component) > 1e-12)
+        if sign < 0:
+            vec = -vec
+        vec = vec / np.linalg.norm(vec) * np.pi
+    return vec / count
+
+
 def option(data, k, value, choices):
     x = data.get(k, value)
     if x not in choices:
@@ -96,6 +112,7 @@ class Request:
     plume_used: dict | None = None
     saturate_torque: bool = False
     control_ms: int = 40
+    cycles: int = 1
 
     @classmethod
     def parse(cls, job, *, online=False):
@@ -117,6 +134,7 @@ class Request:
                 "gains",
                 "search",
                 "closed",
+                "cycles",
                 "self_contact",
                 "contact_law",
                 "contact_response",
@@ -199,6 +217,13 @@ class Request:
             raise ValueError("Expected 1–32 joint gains")
         if type(o.get("closed", False)) is not bool:
             raise ValueError("closed must be a boolean")
+        cycles = o.get("cycles", 1)
+        if type(cycles) is not int or not 1 <= cycles <= 6:
+            raise ValueError("cycles must be an integer in [1, 6]")
+        if cycles > 1 and not (
+            o.get("search") == "spline" and o.get("mode") == "ambac" and o.get("closed")
+        ):
+            raise ValueError("Repeating a shape requires a closed AMBAC spline")
         if o.get("closed") and o.get("mode") == "assist":
             raise ValueError("A single assisted stroke cannot return to its initial posture")
         posture = option(o, "posture", "free", ("free", "unmask", "unmask_one", "replan", "balanced"))
@@ -264,6 +289,7 @@ class Request:
             used,
             saturate,
             period,
+            cycles,
         )
 
     def export(self):
@@ -292,6 +318,7 @@ class Request:
                 bounds=self.bounds.copy(),
                 gains=self.gains.copy(),
                 closed=self.closed,
+                **({"cycles": self.cycles} if self.cycles > 1 else {}),
                 self_contact=self.self_contact,
                 contact_response=self.contact_response,
                 allocation=self.allocation,

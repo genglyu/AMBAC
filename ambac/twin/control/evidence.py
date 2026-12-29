@@ -174,6 +174,28 @@ def assess(z, request, metrics, rig, *, capture_step_s=0.0):
             error = float(np.rad2deg(abs(coast - angles[0]).max()))
             f.metrics["return_error_deg"] = error
             f.require("target", "joint_return", error <= 0.001)
+            count = request["options"].get("cycles", 1)
+            if count > 1:
+                # Infer the requested intermediate frames from the task.
+                # Do not trust the cycle duration or rotation saved by the planner.
+                last = len(angles) - r["coast_samples"]
+                f.require("history", "cycle_clock", last % count == 0 and last > 0)
+                k = np.arange(1, count)
+                t = k * (last // count)
+                start = Rotation.from_quat(request["state"]["attitude_wxyz"], scalar_first=True)
+                end = Rotation.from_quat(request["goal"]["attitude_wxyz"], scalar_first=True)
+                from .model import cycle_vector
+
+                ref = start * Rotation.from_rotvec(cycle_vector(start.inv() * end, count) * k[:, None])
+                actual = Rotation.from_quat(z["qpos"][t, 3:7], scalar_first=True)
+                for name, value in (
+                    ("cycle_error_deg", (ref.inv() * actual).magnitude().max()),
+                    ("cycle_joint_deg", abs(angles[t] - angles[0]).max()),
+                    ("cycle_spin_deg_s", peak(z["qvel"][t, 3:6])),
+                ):
+                    value = float(np.rad2deg(value))
+                    f.metrics[name] = value
+                    f.require("target", name, value <= 0.001)
         lo, hi = rig.range
         margin = float((np.minimum(angles - lo, hi - angles) / (hi - lo)).min())
         f.metrics["path_margin"] = margin

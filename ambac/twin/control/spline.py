@@ -9,13 +9,14 @@ from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 from scipy.optimize import minimize
+from scipy.spatial.transform import Rotation
 
 from ...spatial import integrate
 from ...steering import differential, right_jacobian
 from ..slew import omega
-from .model import NoSolution
+from .model import NoSolution, cycle_vector
 from .spline_clearance import Contacts, Field
-from .spline_clock import MAX_KNOTS, Curve, dilation, grid, retime
+from .spline_clock import MAX_KNOTS, Curve, Repeat, dilation, grid, retime
 from .tracking import Candidate, Oriented
 
 
@@ -262,6 +263,13 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
     target = x.R.inv() * req.target
     if target.magnitude() <= 1.0e-7:
         raise NoSolution("Use the standard hold strategy at the target")
+    work = req.bounds.get("work_kJ")
+    if req.cycles > 1:
+        if not req.closed:
+            raise NoSolution("Cannot repeat an open joint path")
+        target = Rotation.from_rotvec(cycle_vector(target, req.cycles))
+        if work is not None:
+            work /= req.cycles
     search = Search(inv, target, config, field, closed=req.closed)
     motion = search.solve(start)
     schedule = retime(
@@ -271,16 +279,23 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
     if np.min(np.minimum(q - lo, hi - q) / (hi - lo)) < required - 1e-6:
         raise NoSolution("Inadequate joint margin on the spline")
     gap = craft.plant.clearance(q)
-    duration, estimates = dilation(
-        inv, schedule, power=req.bounds.get("peak_power_kW"), work=req.bounds.get("work_kJ")
-    )
+    duration, estimates = dilation(inv, schedule, power=req.bounds.get("peak_power_kW"), work=work)
+    path = schedule.path
+    if req.cycles > 1:
+        path = Repeat(path, target, req.cycles)
+        estimates.update(
+            cycles=req.cycles, cycle_s=duration, cycle_rotvec_rad=target.as_rotvec().tolist()
+        )
+        estimates["uncapped_s"] *= req.cycles
+        estimates["planned_work_kJ"] *= req.cycles
+        duration *= req.cycles
     detail = dict(
         stroke="spline-return" if req.closed else "spline",
         formulation="ambac.spline.1",
         recipe=asdict(config),
         offsets_rad=motion.controls.tolist(),
         clock_coefficients=schedule.path.c.tolist(),
-        uniform_at_limit_s=schedule.uniform,
+        uniform_at_limit_s=schedule.uniform * req.cycles,
         **estimates,
         clearance_samples=len(q),
         clearance_m=float(gap),
@@ -290,7 +305,7 @@ def candidate(req, checkpoint, inv, *, recipe=None, field=None, start=None):
     return Candidate(
         "ambac-spline",
         inv.rig,
-        Oriented(schedule.path, x.R, x.com),
+        Oriented(path, x.R, x.com),
         duration,
         0.0,
         True,
