@@ -134,6 +134,13 @@ class Feedback:
             + 100 * (self.initial_length + phase * change - length)
             + 18 * (speed * change - radial)
         )
+        if body.fixture.damping_Ns_m and phase >= 1:
+            # At the end of a force transfer, track K*(goal - length) - D*v.
+            # Apply a first-order decay to this local linear approximation.
+            # Keep the gap servo for small damping to avoid high gains.
+            slope = body.fixture.stiffness_N_m / body.fixture.damping_Ns_m
+            if slope < 12.0:
+                desired = 14 * (slope * (self.destination - length) - radial) - slope * radial
         return row, desired - bias
 
     def action(self, i, state):

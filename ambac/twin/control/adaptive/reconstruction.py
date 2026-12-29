@@ -85,8 +85,7 @@ def recreate_probes(nominal, frames, pulses, noise, fixed):
         if i == 2 and not fixed:
             change = excite_contact(nominal, frames[: i * STRIDE + 1], result[0].before, noise)
             if change is not None:
-                table[2:4] += change
-                table[4:6] -= change
+                table[2:] += change
         middle = tuple(
             (number(s["time_s"], "probe time"), vector(s["accel_m_s2"], 3, "accelerometer"))
             for s in p["samples"]
@@ -171,7 +170,7 @@ def derive(job, raw, *, memory=None, reference=False, fixed_probes=False):
     )
     ix = estimate.indices
     active = estimate.body.fixture.contact
-    start = estimate_state(frames, ix, contact=active)
+    start = estimate_state(frames, ix, contact=active, smooth=bool(estimate.body.fixture.damping_Ns_m))
     turn = (origin.inv() * target).as_rotvec(degrees=True)
     choice, predictions = predict(
         estimate, start, target, force, recommend(entries, estimate, turn, pulses)

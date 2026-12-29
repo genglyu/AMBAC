@@ -1,0 +1,22 @@
+{
+  "limbs": {
+    "left_arm": "missing"
+  },
+  "loss": {
+    "body": "hull",
+    "fraction": 0.073
+  },
+  "attachment": {
+    "kind": "cable",
+    "mass_kg": 6314,
+    "length_m": 2.7,
+    "extension_m": 0.3,
+    "stiffness_N_m": 3465,
+    "velocity_m_s": [
+      0,
+      0,
+      0.48
+    ],
+    "damping_Ns_m": 1120
+  }
+}

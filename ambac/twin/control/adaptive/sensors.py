@@ -166,7 +166,7 @@ class Instruments:
         return self.sense(self.d.sensor("inertial").data, "accel_m_s2")
 
 
-def estimate_state(history, indices, *, contact=False):
+def estimate_state(history, indices, *, contact=False, smooth=False):
     """One-sided optical derivative at the current tick, using no future frame."""
     a, b, c = history[-3:]
     h = c.t - b.t
@@ -189,6 +189,23 @@ def estimate_state(history, indices, *, contact=False):
         # The inertial ball is isotropic, with forces through its centre.
         q = np.r_[q, c.target, 1.0, 0.0, 0.0, 0.0]
         v = np.r_[v, diff(a.target, b.target, c.target), np.zeros(3)]
+    if contact and smooth:
+        # One complete, constant-torque optical interval for a rate-dependent load.
+        recent = history[-round(PERIOD / STEP) - 1 :]
+        x = np.array([r.t - c.t for r in recent])
+        if len(x) != round(PERIOD / STEP) + 1 or np.max(abs(np.diff(x) - STEP)) > 1e-9:
+            raise ControlError("Missing velocity samples")
+        orientation = Rotation.from_quat([r.attitude for r in recent], scalar_first=True)
+        data = np.column_stack(
+            (
+                [r.base for r in recent],
+                (orientation[-1].inv() * orientation).as_rotvec(),
+                [r.angles[indices] for r in recent],
+                [r.target for r in recent],
+            )
+        )
+        basis = np.column_stack((np.ones(len(x)), x, x * x))
+        v[:-3] = np.linalg.lstsq(basis, data - data[-1], rcond=None)[0][1]
     return Sample(locked(q), locked(v), c.t)
 
 

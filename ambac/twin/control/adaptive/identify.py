@@ -17,6 +17,7 @@ from scipy.spatial.transform import Rotation
 from ...condition import limb_roots
 from ..gate import ControlError
 from .body import MAX_MASS, PERIOD, RADIUS, STEP, Body, Fixture, Sample, calibrated, tool
+from .compliance import resistance_fit
 from .sensors import estimate_state
 
 NPROBE = 6
@@ -41,13 +42,14 @@ def probes(nominal):
 
 
 def excite_contact(nominal, history, acceleration, noise):
-    """Choose an additional balanced pair only after two weak observations.
+    """Choose four balanced increments using only the first two intervals.
 
-    The nominal Jacobian predicts which motor combination changes hand
-    distance. Acceleration along its base response estimates whether to
-    compress or extend. No target mass, fixture or actual axis map is known.
+    The nominal Jacobian predicts which combination changes hand distance.
+    If the initial trend is unresolved, use the IMU projection. Under high
+    noise reinforce the expected passive motion away from a loaded spring.
     """
     sigma = noise.get("accel_m_s2", 0.0)
+    noisy = sigma >= 1e-4
     first, last = history[0], history[-1]
     if (
         abs(last.t - 2 * PERIOD) > 1e-9
@@ -56,7 +58,7 @@ def excite_contact(nominal, history, acceleration, noise):
     ):
         return None
     distance = np.array([np.linalg.norm(p.target - p.tip) for p in history])
-    if distance.min() < 0.05 or np.ptp(distance) >= 0.012:
+    if distance.min() < 0.05 or (np.ptp(distance) >= 0.012 and not noisy):
         return None
     m = nominal.m
     wrist = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "fore_r")
@@ -77,15 +79,22 @@ def excite_contact(nominal, history, acceleration, noise):
     authority = gain[6:] @ direction
     if authority < 1e-10:
         return None
-    # Aim for 0.32 m/s at the hand after two more intervals. Bound both
-    # the nominal rate increment and the extra torque per available slot.
+    # A shorter impulse and then a constant-speed interval separate the
+    # range and range-rate terms. Both waveforms have zero net impulse.
+    if noisy:
+        shape, peak_accel, torque_cap, rate_cap = (1, 0, -1, 0), 20.0, 0.10, 0.14
+    else:
+        shape, peak_accel, torque_cap, rate_cap = (1, 1, -1, -1), 4.0, 0.025, 0.06
     trend = distance[-1] - distance[0]
     reliable = abs(trend) > max(0.0005, 6 * noise.get("position_m", 0.0))
-    sense = np.sign(trend if reliable else projection)
-    u = -sense * 4.0 * direction / authority
-    rate = 2 * PERIOD * np.linalg.solve(M, np.r_[np.zeros(6), u])[6:]
-    scale = max(1.0, np.max(abs(u) / nominal.effort) / 0.025, np.max(abs(rate) / nominal.speed) / 0.06)
-    return u / scale
+    sense = np.sign(trend if reliable else (-projection if noisy else projection))
+    u = -sense * peak_accel * direction / authority
+    duration = PERIOD * max(np.cumsum(shape))
+    rate = duration * np.linalg.solve(M, np.r_[np.zeros(6), u])[6:]
+    scale = max(
+        1.0, np.max(abs(u) / nominal.effort) / torque_cap, np.max(abs(rate) / nominal.speed) / rate_cap
+    )
+    return np.asarray(shape)[:, None] * (u / scale)
 
 
 def locate(nominal, picture):
@@ -303,8 +312,9 @@ def force_samples(bare, indices, pulses, frames, sigma):
     d, m = bare.d, bare.m
     applied = np.zeros(bare.n)
     loads = []
+    jumps = []
 
-    def measure(pic, accel, velocity, torque):
+    def measure(pic, accel, velocity, torque, change=None):
         delta = pic.target - pic.tip
         length = float(np.linalg.norm(delta))
         if length < 0.05:
@@ -320,7 +330,10 @@ def force_samples(bare, indices, pulses, frames, sigma):
         R = Rotation.from_quat(pic.attitude, scalar_first=True)
         J = np.empty((3, m.nv))
         mj.mj_jac(m, d, J, None, pic.tip, m.body("fore_r").id)
-        gain = R.inv().apply(np.linalg.solve(bare.M, J.T @ (delta / length))[:3])
+        motion = np.linalg.solve(bare.M, J.T @ (delta / length))
+        gain = R.inv().apply(motion[:3])
+        if change is not None:
+            jumps.append(-motion[6:] @ change)
         if np.linalg.norm(gain) < 1e-8:
             raise InsufficientEvidence("No measured force leverage")
         force = float(gain @ residual / (gain @ gain))
@@ -354,11 +367,11 @@ def force_samples(bare, indices, pulses, frames, sigma):
             velocity = (
                 estimate_state(frames[: index * stride + 1], indices).v if index else np.zeros(m.nv)
             )
-        measure(p.picture, 0.5 * (p.before + p.after), velocity, applied + 0.5 * du)
+        measure(p.picture, 0.5 * (p.before + p.after), velocity, applied + 0.5 * du, du)
         applied += du
         for j, (_, data) in enumerate(p.samples or (), 1):
             measure(local[j], data, rates[j], applied)
-    return np.asarray(loads)
+    return np.asarray(loads), np.asarray(jumps)
 
 
 def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
@@ -369,7 +382,7 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
     """
     if any(p.tip is None or p.target is None for p in frames):
         raise InsufficientEvidence("Incomplete moving-object observation")
-    loads = force_samples(bare, indices, pulses, frames, accel_sigma)
+    loads, jumps = force_samples(bare, indices, pulses, frames, accel_sigma)
     distance, force, sigma = loads.T
     time = np.array([p.t for p in frames])
     t = time - time[0]
@@ -390,13 +403,29 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
     coefficients = np.linalg.lstsq(design, force[train] / sigma[train], rcond=None)[0]
     initial, stiffness = map(float, coefficients)
     slope_sigma = float(np.linalg.norm(np.linalg.pinv(design)[1]))
+    loaded = resistance_fit(length, force, sigma, n, position_sigma, coefficients, jumps)
+    damping, details = 0.0, {}
+    force_error = abs(C @ coefficients - force)
+    if loaded is not None:
+        initial, stiffness, damping, fitted_force, force_error, uncertainty = loaded
+        slope_sigma = float(uncertainty[1])
+        if not 0 < damping <= 10000:
+            raise InsufficientEvidence("Unsupported damping range")
+        details.update(damping_noise_Ns_m=float(uncertainty[2]), elastic_preload_N=initial)
     if not max(10, 3 * slope_sigma) <= stiffness <= 1e5:
         raise InsufficientEvidence("Contact stiffness unresolved")
-    force_error = abs(C @ coefficients - force)
-    if np.max(force_error) > max(6 * sigma.max(), 0.02 * abs(initial), 10 * stiffness * position_sigma):
+    if np.max(force_error) > max(
+        6 * sigma.max(),
+        0.02 * abs(initial),
+        10 * stiffness * position_sigma,
+        10 * damping * position_sigma / PERIOD,
+    ):
         raise InsufficientEvidence("Force outside the supported response model")
     rest = float(distance[0] - initial / stiffness)
-    fitted_force = stiffness * (length - rest)
+    if not damping:
+        fitted_force = stiffness * (length - rest)
+    elif np.min(np.sign(initial) * (length - rest)) <= 0:
+        raise InsufficientEvidence("Lost spring engagement")
     if not 1 <= rest <= 50 or np.min(np.sign(initial) * fitted_force) <= 0:
         raise InsufficientEvidence("Unconfirmed unilateral engagement")
 
@@ -428,12 +457,15 @@ def interaction(bare, indices, pulses, frames, accel_sigma, position_sigma):
         or relative_sigma > 0.20
     ):
         raise InsufficientEvidence("Uncertain mass or unsupported object response")
-    fixture = Fixture("cable" if initial > 0 else "push", "fore_r", tool(bare.craft), rest, stiffness)
+    fixture = Fixture(
+        "cable" if initial > 0 else "push", "fore_r", tool(bare.craft), rest, stiffness, damping
+    )
     return (
         fixture,
         mass,
         dict(
-            initial_force_N=initial,
+            initial_force_N=initial if not damping else float(fitted_force[0]),
+            **details,
             object_fit_rms_m=error,
             object_check_rms_m=held,
             force_check_N=float(np.max(force_error[-n:])),
@@ -628,7 +660,7 @@ def identify(
             if np.linalg.norm(rel) > max(1e-4, 8 * position_sigma + 50 * angle_sigma):
                 raise InsufficientEvidence("Unconfirmed rigid coupling")
     predicted = Body(craft, fixture, mass, damage=damage) if visible else bare
-    state = estimate_state(frames, indices, contact=fixture.contact)
+    state = estimate_state(frames, indices, contact=fixture.contact, smooth=bool(fixture.damping_Ns_m))
     predicted.reset(state)
     orientation = Rotation.from_quat(state.q[3:7], scalar_first=True)
     com_local = orientation.inv().apply(predicted.d.subtree_com[1] - state.q[:3])
@@ -648,6 +680,7 @@ def identify(
         payload_kg=mass,
         interaction=fixture.kind,
         stiffness_N_m=fixture.stiffness_N_m,
+        damping_Ns_m=fixture.damping_Ns_m,
         neutral_length_m=fixture.length_m,
         acceleration_residual_m_s2=error,
         held_out_accel_m_s2=holdout,

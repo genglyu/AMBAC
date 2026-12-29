@@ -31,6 +31,7 @@ class Fixture:
     offset_m: tuple = ()
     length_m: float = 0.0
     stiffness_N_m: float = 0.0
+    damping_Ns_m: float = 0.0
 
     @property
     def contact(self):
@@ -90,6 +91,8 @@ def payload_xml(craft, fixture, mass, damage, step):
                     f"0 {fixture.length_m}" if fixture.kind == "cable" else f"{fixture.length_m} 1000"
                 ),
             )
+            if fixture.damping_Ns_m:
+                spring.set("damping", str(fixture.damping_Ns_m))
             ET.SubElement(spring, "site", site="line_origin")
             ET.SubElement(spring, "site", site="line_end")
         else:
@@ -226,7 +229,15 @@ def scene_body(vehicle, attitude, scene, *, step=STEP):
             fields.append("offset_m")
         elif kind in ("cable", "push"):
             fields.extend(
-                ("length_m", "stiffness_N_m", "direction", "extension_m", "speed_m_s", "velocity_m_s")
+                (
+                    "length_m",
+                    "stiffness_N_m",
+                    "damping_Ns_m",
+                    "direction",
+                    "extension_m",
+                    "speed_m_s",
+                    "velocity_m_s",
+                )
             )
         else:
             raise ValueError("Expected rigid, cable or push")
@@ -245,6 +256,7 @@ def scene_body(vehicle, attitude, scene, *, step=STEP):
             number(data.get("stiffness_N_m", 3000.0), "stiffness_N_m", 10, 100_000)
             if kind != "rigid"
             else 0.0,
+            number(data.get("damping_Ns_m", 0.0), "damping_Ns_m", 0, 10000),
         )
     plant = Body(craft, fixture, mass, step=step, damage=damage)
     d = plant.d

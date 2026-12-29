@@ -7,6 +7,7 @@ import numpy as np
 from scipy.integrate import cumulative_trapezoid
 
 from .body import MAX_MASS, PERIOD, STEP, Body
+from .compliance import update as update_damping
 from .identify import InsufficientEvidence, reconstruct
 from .sensors import Picture
 
@@ -145,6 +146,29 @@ class MomentumObserver:
             raise InsufficientEvidence("Degenerate transfer direction")
         unit = delta / distance[:, None]
         law = np.column_stack((np.ones(len(times)), distance - distance[0]))
+        if self.fixture.damping_Ns_m:
+            review = update_damping(
+                self.fixture,
+                self.robot.fixture,
+                self.current,
+                self.noise,
+                self.stiffness_sigma,
+                times,
+                motion,
+                unit,
+                distance,
+                detrend,
+                split,
+            )
+            if review["updated"]:
+                self.fixture = replace(
+                    self.fixture,
+                    length_m=review["length_m"],
+                    stiffness_N_m=review["stiffness_N_m"],
+                    damping_Ns_m=review["damping_Ns_m"],
+                )
+                self.stiffness_sigma = review["optical_sigma_N_m"]
+            return review
         integrated = unit[:, :, None] * law[:, None, :]
         for _ in range(2):
             integrated = cumulative_trapezoid(integrated, times, axis=0, initial=0)

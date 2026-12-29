@@ -16,6 +16,23 @@ def relative(left, right):
     return float(np.linalg.norm(left - right) / max(1e-8, np.linalg.norm(right)))
 
 
+def distance_to(pulses):
+    """Compare like motor inputs across practice and execution.
+
+    A dense contact survey may change the excitation from pulse three.
+    Only the first two responses then share the same motor inputs. Keep
+    all five in the record for identification and independent checks.
+    """
+    signal = signature(pulses)
+    if pulses[0].samples:
+        signal = signal[: 2 * len(pulses[0].before)]
+
+    def response(entry):
+        return relative(np.asarray(entry["response"])[: len(signal)], signal)
+
+    return response
+
+
 def practice(memory, result):
     """Record only completed, independently graded simulation executions."""
     report = result.report
@@ -72,13 +89,12 @@ def read(memory, profile):
 def prior(entries, pulses):
     if not entries:
         return None
-    signal = signature(pulses)
-    return min(entries, key=lambda row: relative(np.array(row["response"]), signal))
+    return min(entries, key=distance_to(pulses))
 
 
 def recommend(entries, estimate, turn, pulses):
     """Require at least two nearby reviewed actions, ordered by measured similarity."""
-    signal = signature(pulses)
+    compare = distance_to(pulses)
     model = estimate.record
     nearby = []
     for record in entries:
@@ -88,7 +104,7 @@ def recommend(entries, estimate, turn, pulses):
             or record["part"] != model["part"]
         ):
             continue
-        response = relative(np.array(record["response"]), signal)
+        response = compare(record)
         direction = relative(np.asarray(record["turn_deg"]), turn)
         mass = abs(record["payload_kg"] - model["payload_kg"]) / max(1000.0, model["payload_kg"])
         if response > 0.25 or direction > 1.25 or mass > 0.85:

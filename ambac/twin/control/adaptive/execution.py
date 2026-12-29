@@ -71,6 +71,7 @@ def public_profile(body):
                 "adaptive/load_track.py",
                 "adaptive/policy.py",
                 "adaptive/identify.py",
+                "adaptive/compliance.py",
                 "adaptive/rehearse.py",
                 "adaptive/experience.py",
             )
@@ -113,6 +114,7 @@ class AdaptiveSession(Session):
                 sources=sources(
                     "adaptive/policy.py",
                     "adaptive/identify.py",
+                    "adaptive/compliance.py",
                     "adaptive/load_track.py",
                     "adaptive/sensors.py",
                     "adaptive/execution.py",
@@ -269,8 +271,7 @@ def survey(run, trace, sensors, frames, *, fixed_probes):
         if i == 2 and not fixed_probes:
             extra = excite_contact(run.nominal, frames, pulses[0].before, sensors.noise)
             if extra is not None:
-                table[2:4] += extra
-                table[4:6] -= extra
+                table[2:] += extra
         before = sensors.acceleration()
         picture = frames[-1]
         if i == 0:
@@ -307,7 +308,12 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force):
         position_sigma=noise.get("position_m", 0.0),
         angle_sigma=noise.get("angle_rad", 0.0),
     )
-    state = estimate_state(frames, estimated.indices, contact=estimated.body.fixture.contact)
+    state = estimate_state(
+        frames,
+        estimated.indices,
+        contact=estimated.body.fixture.contact,
+        smooth=bool(estimated.body.fixture.damping_Ns_m),
+    )
     suggested = recommend(entries, estimated, turn, pulses)
     observations = dict(
         vehicle=vehicle,
@@ -336,7 +342,12 @@ def valid_feedback(tracker, frame):
             return False
         sign = 1 if body.fixture.kind == "cable" else -1
         gap = sign * (np.linalg.norm(frame.target - frame.tip) - body.fixture.length_m)
-        if gap * body.fixture.stiffness_N_m < MIN_FORCE:
+        force = gap * body.fixture.stiffness_N_m
+        if body.fixture.damping_Ns_m:
+            body.load(tracker.state)
+            line = frame.target - frame.tip
+            force = -sign * float(body.d.qfrc_passive[-6:-3] @ (line / np.linalg.norm(line)))
+        if gap <= 0 or force < MIN_FORCE:
             return False
     return True
 

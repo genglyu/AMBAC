@@ -33,6 +33,8 @@ class Trace:
             sign = 1 if body.fixture.kind == "cable" else -1
             extension = sign * (length - body.fixture.length_m)
             force = sign * body.fixture.stiffness_N_m * max(0.0, extension)
+            if body.fixture.damping_Ns_m:
+                force = -float(d.qfrc_passive[-6:-3] @ (line / length))
         self.rows.append(
             dict(
                 t=float(d.time),
@@ -140,6 +142,10 @@ def evaluate(body, z, goal, cutoff, *, step, kind, force_goal=None):
         f.require("target", "attitude", error <= CONTACT_ANGLE)
         f.require("constraints", "rate", rate <= CONTACT_RATE)
         f.require("history", "engaged", force >= MIN_FORCE)
+        if body.fixture.damping_Ns_m:
+            f.require(
+                "history", "loaded_side", min(sign * (z["distance_m"] - body.fixture.length_m)) > 0
+            )
         if force_goal is not None:
             force_error = float(np.max(abs(sign * z["force_N"][recent] - force_goal)))
             f.require("target", "load", force_error <= 0.10 * force_goal)
