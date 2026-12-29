@@ -93,8 +93,38 @@ def batch(query, *, now, current, predictions, selected):
     return packet
 
 
-def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=None, primary=None):
+def rehearse(
+    scope, snapshot, estimate, state, goal, suggested, force, *, pool=None, primary=None, search=None
+):
     start = perf_counter()
+    rollouts = {}
+    reused = []
+
+    def review(body, x, target, choice, load):
+        # The cache has no public setter and exists only inside this invocation.
+        # Never share a permission, command, observation or acceptance decision.
+        if body is not estimate.body or x is not state or target is not goal or load != force:
+            raise ControlError("A rollout belongs to a different query")
+        if search is None or not isinstance(choice, Motion):
+            return attempt(body, x, target, choice, load)
+        key = choice.name
+        if key not in rollouts:
+            rollouts[key] = attempt(body, x, target, choice, load)
+        else:
+            reused.append(key)
+        return rollouts[key]
+
+    if search is not None:
+        from .neighbour import SinglePassBook
+
+        book, turn = search
+        if type(book) is not SinglePassBook or primary is not None or suggested is not None:
+            raise ControlError("Invalid query-local search")
+        primary, record = book.suggest(estimate, state, goal, force, turn, examine=review)
+        snapshot = snapshot | dict(adviser=record)
+        now = perf_counter()
+        proposal_ms = 1000 * (now - start)
+        start = now
     strategies = {c.name: c for c in repertoire(estimate.body.fixture.contact)}
     if primary is not None:
         strategies[primary.name] = primary
@@ -130,6 +160,8 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
             shape_settle_ticks=primary.ticks - primary.slew_ticks,
             shape="Measured joint feedback, then hull trim and damping",
         )
+    if search is not None:
+        method.update(local_rollouts=True)
     model = hashlib.sha256(estimate.body.xml.encode()).hexdigest()
     snapshot = snapshot | dict(
         model_xml_sha256=model,
@@ -164,7 +196,7 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
         if pool and len(choices) > 1:
             results = pool.predict(estimate.body, state, goal, choices, force)
         else:
-            results = [attempt(estimate.body, state, goal, choice, force) for choice in choices]
+            results = [review(estimate.body, state, goal, choice, force) for choice in choices]
         rows = [job | result for job, result in zip(jobs, results, strict=True)]
         passing = [row for row in rows if row["outcome"] == "success"]
         selected = min(passing, key=lambda row: row["cost"]) if passing else None
@@ -191,4 +223,9 @@ def rehearse(scope, snapshot, estimate, state, goal, suggested, force, *, pool=N
         selected=chosen,
         suggested=suggested,
         forecast_ms=(perf_counter() - start) * 1000,
+        **(
+            dict(proposal_ms=proposal_ms, unique_shapes=len(rollouts), reused=reused)
+            if search is not None
+            else {}
+        ),
     )

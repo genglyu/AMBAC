@@ -165,4 +165,5 @@ AMBAC-twin-core.zip
 !/results/conference/data/optical/*.json.gz
 !/results/conference/data/recovery/*.json.gz
 !/results/conference/data/sampling/*.json.gz
+!/results/conference/data/rollouts/*.json.gz
 !/results/conference/replay/*.json

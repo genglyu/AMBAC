@@ -25,6 +25,7 @@ from .excitation import NPROBE, check_profile, excite_contact, probes, review_re
 from .experience import prior, read, recommend, signature
 from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
 from .load_track import MAX_REVISION, UPDATES, MomentumObserver
+from .neighbour import SinglePassBook
 from .parallel import ForecastPool
 from .path import MAX_TICKS, PathBook
 from .path import feedback as controller_for
@@ -401,14 +402,30 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         force_N=force,
     )
     begin = perf_counter()
-    primary, record = nominate(adviser, estimated, state, target, force, turn)
+    search = None
+    if type(adviser) is SinglePassBook:
+        # Numerical forecasts will be created within rehearse(), with a
+        # lifetime limited to this snapshot and no external result input.
+        primary, record = None, None
+        search = (adviser, turn)
+    else:
+        primary, record = nominate(adviser, estimated, state, target, force, turn)
     proposal_ms = 1000 * (perf_counter() - begin) if adviser else 0.0
     if record:
         snapshot["adviser"] = record
     strategy, plan = rehearse(
-        scope, snapshot, estimated, state, target, suggested, force, pool=pool, primary=primary
+        scope,
+        snapshot,
+        estimated,
+        state,
+        target,
+        suggested,
+        force,
+        pool=pool,
+        primary=primary,
+        search=search,
     )
-    plan["proposal_ms"] = proposal_ms
+    plan.setdefault("proposal_ms", proposal_ms)
     return estimated, state, strategy, plan, observations
 
 

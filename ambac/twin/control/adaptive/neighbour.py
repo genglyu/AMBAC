@@ -40,7 +40,7 @@ class SearchBook(PathBook):
             implementation=file_digest(Path(__file__)),
         )
 
-    def suggest(self, estimate, state, target, force, turn):
+    def suggest(self, estimate, state, target, force, turn, *, examine=attempt):
         base = super().suggest
         initial = base(estimate, state, target, force, turn)
         if "direction" not in initial[1] or not self.deform or not self.anticipate:
@@ -67,7 +67,7 @@ class SearchBook(PathBook):
             for motion in (path, path.slower(state)):
                 if motion is None:
                     continue
-                result = attempt(estimate.body, state, target, motion, force)
+                result = examine(estimate.body, state, target, motion, force)
                 row["reviews"].append(
                     dict(
                         candidate=motion.name,
@@ -79,3 +79,10 @@ class SearchBook(PathBook):
                 if result["outcome"] == "success":
                     return path, record | dict(lookups=trials)
         return initial[0], initial[1] | dict(lookups=trials)
+
+
+class SinglePassBook(SearchBook):
+    """Request sharing of identical rollouts inside this one decision only."""
+
+    def record(self):
+        return super().record() | dict(review="ambac.local_rollouts.1")

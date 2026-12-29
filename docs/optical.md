@@ -156,3 +156,24 @@ python -m scripts.conference.sampling_summary "$run/interior" --output "$run/int
 python -m scripts.conference.windows "$run/cases" "$run/interior" --output "$run/windows.json"
 python -m pytest -q tests/test_conference_sampling.py tests/test_weftlark_sampling.py
 ```
+
+## 只在同一次决策里复用推演
+
+`--neighbours` 在本次建议里已经算过一条形状，选中后还需对照推演条件登记结果。`SinglePassBook` 将这两处调用移到同一函数内。估计机体、状态、目标共用同一份实例，力目标也必须相同。形状键包括路径和时钟。同一条计划只算一次。失败和放慢节奏再试的记录仍然保留。函数返回时数值副本随之释放，下一次建议必须重新观测、推演、取委托并逐拍请求写入。没有复用执行许可或验收。
+
+在一般单臂组按机体和条件抽取 [90 项](../results/conference/data/rollouts.json)，每机各 12 项缺左臂、12 项缺右臂、6 项缺臂带载。抽样种子 20280502，方法顺序种子 20280503，同一进程先后完成一对。每种方法都在 5 ms 和 2.5 ms 下独立运行。78 项通过，其中 18 项按时，另有 12 项未知。两版的传感器、分支推演、逐拍指令及评分一致。每个步长下，56 项少算一次，22 项少算两次。
+
+| 主机上从读数到建议的时间，限 78 对共同通过 | 原中位 / s | 复用中位 / s | 原 P95 / s | 复用 P95 / s | 变快的对数 | 各对节省比例的中位数 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 ms | 2.293 | 1.825 | 9.105 | 7.628 | 76 | 27.04% |
+| 2.5 ms | 2.294 | 1.695 | 9.731 | 7.124 | 77 | 28.52% |
+
+5 ms 下复用后仍有一次需 13.2 s。计入所有 90 对的整场主机时间中位数从 7.55 s 降至 6.55 s。动作从启动到停稳的仿真时间没有改变。以上数字受同机其他负载影响，不是部署时限。
+
+```sh
+python -m scripts.conference.rollouts "$run/cache" --suite reuse --workers 7 \
+  --peer "$WEFTLARK_REPLAY" --peer "$WF_PIN/build/comparison/weftlark-replay" \
+  --peer "$WF_PIN/examples/python_peer.py"
+python -m scripts.conference.rollout_summary "$run/cache" --output "$run/cache-tables"
+python -m pytest -q tests/test_conference_rollouts.py
+```

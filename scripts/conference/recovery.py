@@ -133,6 +133,8 @@ def evaluate(parameters, *, adviser=None):
         path = folder
         proof = trial.report["weftlark"]
         extra = optical.complete(trial) | dict(lookups=trial.report["adviser"].get("lookups", []))
+        if "reused" in trial.plan:
+            extra.update(unique_shapes=trial.plan["unique_shapes"], reused=trial.plan["reused"])
     if proof["outcome"] == "unknown":
         elapsed = perf_counter() - tic
     if proof["writes"] != proof["acknowledgements"] or proof["physical_outcome"] != "unknown":

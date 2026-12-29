@@ -128,11 +128,11 @@ def main():
                 raise ValueError("Use --coarse-preview with --anticipate")
             book = PathBook
             if args.neighbours:
-                from .adaptive.neighbour import SearchBook
+                from .adaptive.neighbour import SinglePassBook
 
                 if not args.anticipate or not args.strokes:
                     raise ValueError("Use --neighbours with --anticipate and --strokes")
-                book = SearchBook
+                book = SinglePassBook
             adviser = book.read(
                 args.paths,
                 deform=not args.fixed_shape,
