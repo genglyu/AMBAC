@@ -14,6 +14,8 @@
 
 ## 地球重力下的双足连续动作试验
 
+[跑步、跳跃和加速组合](docs/locomotion.md)根据足底载荷确认支撑，跟踪姿态和质心速度，预估落地横移。两台空载机体在 24 组腾空侧推中，原全身反馈完成 14 场，加入落脚修正后完成 24 场。连续双跳、带载与大扰动分别统计。
+
 双足控制在每次施加力矩前取得织翎授权，终点按运动交接验收。[无装备、带载和关闭指向反馈的 22 场对照](docs/weftlark.md#地面控制)中，418 个数组与原控制器逐元素一致。
 
 [持械四组同步对照](results/motion/armed/AMBAC-compare.mp4) · [逐机跟拍](results/motion/armed/AMBAC-armed.mp4) · [武器指向、肩托载荷与质心变化](results/motion/armed/README.md)

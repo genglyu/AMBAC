@@ -73,11 +73,11 @@ def motion(key, z, *, m=None, path=None, mount=None):
     )
 
 
-def clearance(m, q, dt):
+def clearance(m, q, dt, *, wall=WALL):
     """Conservative vertical gap over an infinite-width wall at integration ticks."""
     import mujoco as mj
 
-    x, depth, height = WALL
+    x, depth, height = wall
     body = mj.MjData(m)
     assert m.geom("ground").id == 0 and np.all(m.geom_type[1:] == mj.mjtGeom.mjGEOM_BOX)
     gap = np.inf
@@ -94,12 +94,13 @@ def clearance(m, q, dt):
     return gap
 
 
-def steps(t, loads, feet):
+def steps(t, loads, feet, *, centres=None):
     # Split at midpoints between expected stance centres. Secondary touches
     # count toward the impulses, not as new strides.
-    centres = np.r_[
-        0.24 + np.arange(5) * 0.8, 5.76 + np.arange(4) * 0.8, 8.92, 9.60 + np.arange(6) * 0.68
-    ]
+    if centres is None:
+        centres = np.r_[
+            0.24 + np.arange(5) * 0.8, 5.76 + np.arange(4) * 0.8, 8.92, 9.60 + np.arange(6) * 0.68
+        ]
     edges = np.r_[0, np.searchsorted(t, 0.5 * (centres[1:] + centres[:-1])), len(t) - 1]
     result = []
     for k, (a, b) in enumerate(zip(edges[:-1], edges[1:], strict=True)):
@@ -157,6 +158,8 @@ def measure(key, m, z):
         )
 
     impulse = z["force"][:-1].sum((0, 1)) * dt / mass
+    if "external_N" in z:
+        impulse += z["external_N"][:-1].sum(0) * dt / mass
     residual = v[-1] - v[0] - m.opt.gravity * t[-1] - impulse
     air_error = v[a : b + 1] - v[a] - (t[a : b + 1, None] - t[a]) * m.opt.gravity
     audit = assemble(model(key)[0]).audit(q[:, 7:], False)

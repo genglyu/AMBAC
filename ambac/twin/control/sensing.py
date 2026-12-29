@@ -58,12 +58,18 @@ class Inputs:
         )
 
     @classmethod
-    def ground(cls, names):
+    def ground(cls, names, *, pressure=False):
+        extra = (
+            (("foot_load", ["left", "right"], "dN", 10), ("pressure", ["valid"], "bool", 1))
+            if pressure
+            else ()
+        )
         return cls(
             names,
             ("base", "xyz", "mm", 1000),
             ("base_velocity", "xyz", "um_s", MICRO),
             ("contact", ["current"], "count", 1),
+            *extra,
         )
 
     def read(self, *parts):

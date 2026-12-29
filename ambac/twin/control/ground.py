@@ -78,6 +78,8 @@ class CourseExecution(Session):
         supervision=None,
         direction_feedback=False,
         check_mesh=False,
+        balance=None,
+        stimulus=None,
     ):
         dt = model.opt.timestep
         tick_ns = round(dt * NS)
@@ -128,6 +130,21 @@ class CourseExecution(Session):
             efforts_Nm=self.caps.tolist(),
             velocities_rad_s=RATE.tolist(),
         )
+        self.balance = balance
+        experiment = dict(contact_sample_at_end=True)
+        if balance is not None:
+            goal.update(
+                sequence=str(balance.recipe),
+                steps=len(balance.recipe.roles),
+                walls_m=goal.pop("wall_m"),
+                max_tilt_error_deg=12.0,
+                max_rate_error_deg_s=65.0,
+            )
+            request["options"].update(
+                feedback=balance.mode, placement_gain=balance.lead, decay_s=balance.decay
+            )
+            experiment.update(stimulus=stimulus)
+            spec["pressure_interval_ns"] = tick_ns
         binary = hashlib.sha256(self.binary).hexdigest()
         binding = dict(
             profile="ambac.ground.v2",
@@ -138,24 +155,26 @@ class CourseExecution(Session):
             epoch=1,
             context=digest([binary, spec, request])[:32],
         )
+        if balance is not None:
+            binding.update(profile="ambac.biped.v1", skill="locomotion", criterion="ambac.sequence.v1")
         super().__init__(
-            task="course",
+            task="locomotion" if balance else "course",
             identity=binding,
             request=request,
             tick_ns=tick_ns,
             ticks=ticks,
             profile=axes(names, self.caps),
-            inputs=Inputs.ground(names),
+            inputs=Inputs.ground(names, pressure=balance is not None),
             model_sha256=binary,
             capability=spec,
             supervision=supervision,
-            experiment=dict(contact_sample_at_end=True),
-            sensor="ideal.ground.v2",
-            verifier="ideal.course.v1",
+            experiment=experiment,
+            sensor="ideal.biped.v1" if balance else "ideal.ground.v2",
+            verifier="ideal.sequence.v1" if balance else "ideal.course.v1",
         )
         self.end_state = None
 
-    def observe(self, m, d):
+    def observe(self, m, d, previous_load=None):
         self.boundary(d.time)
         if not self.available():
             raise ControlError("Course needs a fresh state")
@@ -166,6 +185,31 @@ class CourseExecution(Session):
             and np.all(d.qpos[7:] < m.jnt_range[1:, 1])
             and np.all(abs(d.qvel[6:]) < RATE)
         )
+        extra = ()
+        detail = {}
+        if self.balance:
+            try:
+                self.balance.observe(
+                    self.sample, float(d.time), previous_load, d.subtree_linvel[1], d.subtree_com[1, 2]
+                )
+            except ControlError:
+                self.requests += 1
+                self.gate.send(
+                    "ask",
+                    reason="support_review",
+                    request=self.requests,
+                    until_ns=str(min(self.deadline, self.gate.now + 3 * self.tick_ns)),
+                )
+                self.gate.send("revoke")
+                raise
+            valid = previous_load is not None
+            extra = (previous_load if valid else np.zeros(2), [valid])
+            detail = dict(
+                previous_load_N=previous_load.tolist() if valid else None,
+                interval_start_ns=str(self.gate.now - self.tick_ns) if valid else None,
+                phase=self.balance.phase.phase,
+                stance=self.balance.phase.index,
+            )
         self.record_sample(
             self.inputs.read(
                 d.qpos[3:7],
@@ -177,6 +221,7 @@ class CourseExecution(Session):
                 d.qpos[:3],
                 d.qvel[:3],
                 [d.ncon],
+                *extra,
             ),
             dict(
                 qpos=d.qpos.tolist(),
@@ -184,6 +229,7 @@ class CourseExecution(Session):
                 com_m=d.subtree_com[1].tolist(),
                 velocity_m_s=d.subtree_linvel[1].tolist(),
                 contacts=d.ncon,
+                **detail,
             ),
             clear=clear,
         )
@@ -193,6 +239,9 @@ class CourseExecution(Session):
         if (abs(torque) >= self.caps).any():
             raise ControlError("Course torque exceeds native limit")
         data = dict(tau_Nm=torque.tolist())
+        if self.balance:
+            y, vy = self.balance.offsets[-1]
+            data.update(phase=self.balance.phase.phase, lateral_m=float(y), lateral_m_s=float(vy))
         key = words(data)
         self.commit(key + torque_values(torque), data)
         return torque
@@ -209,10 +258,10 @@ class CourseExecution(Session):
         d.ctrl.fill(0)
         self.end_state = dict(time_ns=str(self.gate.now), qpos=d.qpos.tolist(), qvel=d.qvel.tolist())
 
-    def verify(self, z, report):
+    def verify(self, z, report, *, findings=None):
         if self.end_state is None or self.gate.state["cause"] != "finished":
             raise ControlError("No ground handoff state")
-        f = assess_course(report, self.request["goal"])
+        f = findings if findings is not None else assess_course(report, self.request["goal"])
         f.require(
             "history",
             "complete_grid",

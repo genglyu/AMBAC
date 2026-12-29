@@ -1,0 +1,207 @@
+"""Run or independently replay bounded locomotion trials on the Weftlark receiver."""
+
+import argparse
+import json
+import tempfile
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict, dataclass
+from functools import lru_cache, partial
+from pathlib import Path
+
+import numpy as np
+
+from ambac.twin.build import write
+from ambac.twin.control.gate import ControlError, record_rejection, replay
+from ambac.twin.control.locomotion import COURSE, Push, perform, prepare
+from ambac.twin.ms_carrier import CASES
+
+BARE = ("rx78", "zaku")
+SUITES = ("baseline", "compose", "running", "air", "refine", "loaded", "stress")
+PROGRAMS = (
+    "run:4",
+    "sprint:6",
+    "run:4 jump run:4",
+    "run:4 accelerate sprint:6",
+    "run:4 jump run:4 jump run:4",
+)
+
+
+@dataclass(frozen=True)
+class Trial:
+    group: str
+    name: str
+    sequence: str = str(COURSE)
+    step_us: int = 500
+    mode: str = "sensed"
+    time: float = 0.0
+    side: float = 0.0
+
+
+def cases(group):
+    if group == "baseline":
+        for key in (*BARE, *CASES):
+            for step in (500, 250):
+                yield Trial(group, key, step_us=step)
+    elif group == "compose":
+        for key in BARE:
+            for recipe in PROGRAMS:
+                yield Trial(group, key, recipe)
+    elif group == "running":
+        for key in BARE:
+            yield Trial(group, key, mode="joint")
+            for t in (1.82, 10.25):
+                for speed in (-0.12, 0.12):
+                    yield Trial(group, key, time=t, side=speed)
+    elif group in ("air", "refine"):
+        for key in BARE:
+            for t in (4.14, 4.53, 4.92):
+                for speed in (-0.13, -0.06, 0.06, 0.13):
+                    if group == "refine":
+                        yield Trial(group, key, step_us=250, time=t, side=speed)
+                    else:
+                        for mode in ("timed", "sensed"):
+                            yield Trial(group, key, mode=mode, time=t, side=speed)
+    elif group == "loaded":
+        for key in CASES:
+            for speed in (-0.08, 0.08):
+                yield Trial(group, key, time=4.23, side=speed)
+    elif group == "stress":
+        for key in BARE:
+            for speed in (-0.3, 0.3):
+                yield Trial(group, key, time=4.2, side=speed)
+
+
+@lru_cache(maxsize=3)
+def program(name, sequence):
+    return prepare(name, sequence)
+
+
+def run(entry, *, folder, reference):
+    # Long 125/250 us journals can exceed the user's shared tmpfs quota.
+    # The worker owns its directory choice and anonymous spill files.
+    tempfile.tempdir = str(folder.resolve())
+    index, trial = entry
+    dest = folder / f"{index:03d}-{trial.group}-{trial.name}"
+    row = dict(index=index, trial=asdict(trial))
+    try:
+        result = perform(
+            program(trial.name, trial.sequence),
+            step_us=trial.step_us,
+            mode=trial.mode,
+            push=Push(trial.time, trial.side) if trial.side else None,
+        )
+    except OSError as error:
+        # A journal contains an open file and cannot cross a process queue.
+        raise RuntimeError(f"Trial {index} could not write its evidence: {error}") from None
+    except (ControlError, ArithmeticError) as error:
+        if not hasattr(error, "execution"):
+            raise
+        journal = error.execution
+        path = record_rejection(dest, error, journal.manifest["request"])
+        row.update(reason=str(error), path=str(path.relative_to(folder)))
+    else:
+        journal = result.execution
+        result.save(dest)
+        r = result.report
+        row.update(
+            path=dest.name,
+            reason=journal.summary["assessment"]["failed"],
+            stances=len(r["stances"]),
+            impulse_error_m_s=r["impulse_error_m_s"],
+            peak_torque=r["torque"]["ratio"],
+            peak_rate=r["rate"]["ratio"],
+            work_MJ=r["positive_work_MJ"],
+            balance=r["balance"],
+            motion=r.get("segments"),
+            hurdles=r.get("hurdles", [r.get("hurdle")]),
+        )
+        if reference and trial.group == "baseline":
+            previous = reference / f"{trial.name}-{trial.step_us}" / "course.npz"
+            with np.load(previous, allow_pickle=False) as saved:
+                row.update(
+                    arrays=len(saved.files),
+                    changed=[
+                        k
+                        for k in saved.files
+                        if k not in result.series or not np.array_equal(saved[k], result.series[k])
+                    ],
+                )
+    s = journal.summary
+    if s["physical_outcome"] != "unknown" or s["uncertain"] or s["writes"] != s["acknowledgements"]:
+        raise ValueError("Unexpected control transport failure")
+    row.update(
+        **{
+            k: s[k]
+            for k in ("outcome", "run", "writes", "acknowledgements", "events", "help_requests", "cause")
+        }
+    )
+    if hasattr(journal.events, "close"):
+        journal.events.close()
+    write(dest / "trial.json", row)
+    print(
+        index,
+        trial.group,
+        trial.name,
+        trial.mode,
+        trial.time,
+        trial.side,
+        s["outcome"],
+        row["reason"],
+        flush=True,
+    )
+    return row
+
+
+def audit(row, *, peers, folder):
+    for receiver in peers:
+        summary = replay(folder / row["path"], receiver)
+        if any(row[k] != summary[k] for k in ("events", "run", "outcome", "writes", "acknowledgements")):
+            raise ValueError("Replay mismatch")
+    print("replayed", row["index"], row["events"], flush=True)
+    return int(row["events"])
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path)
+    p.add_argument("--reference", type=Path)
+    p.add_argument("--suite", choices=SUITES, action="append")
+    p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--peer", type=Path, action="append")
+    p.add_argument("--replay-only", action="store_true")
+    a = p.parse_args()
+    if a.replay_only:
+        if not a.peer:
+            p.error("--replay-only needs a receiver")
+        rows = json.loads((a.folder / "runs.json").read_text())
+    else:
+        a.folder.mkdir(parents=True)
+        trials = [c for suite in a.suite or SUITES for c in cases(suite)]
+        write(a.folder / "conditions.json", [asdict(c) for c in trials])
+        with ProcessPoolExecutor(a.workers) as workers:
+            rows = list(
+                workers.map(partial(run, folder=a.folder, reference=a.reference), enumerate(trials))
+            )
+        write(a.folder / "runs.json", rows)
+        counts = Counter((r["trial"]["group"], r["trial"]["mode"], r["outcome"]) for r in rows)
+        totals = dict(
+            counts={"/".join(key): v for key, v in counts.items()},
+            events=sum(r["events"] for r in rows),
+            writes=sum(r["writes"] for r in rows),
+            compared=sum(r.get("arrays", 0) for r in rows),
+            changed=sum(len(r.get("changed", [])) for r in rows),
+        )
+        write(a.folder / "totals.json", totals)
+        print(json.dumps(totals, indent=2), flush=True)
+    if a.peer:
+        with ProcessPoolExecutor(a.workers) as workers:
+            events = sum(workers.map(partial(audit, folder=a.folder, peers=a.peer), rows))
+        write(
+            a.folder / "replayed.json",
+            dict(runs=len(rows), events=events, peers=[str(p) for p in a.peer]),
+        )
+
+
+if __name__ == "__main__":
+    main()

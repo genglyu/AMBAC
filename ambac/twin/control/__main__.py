@@ -29,6 +29,19 @@ def main():
     adaptive.add_argument("--output", type=Path, required=True)
     observe = commands.add_parser("identify", help="Reconstruct from recorded probe measurements alone")
     observe.add_argument("observations", type=Path)
+    move = commands.add_parser("move", help="Execute a composed running sequence with measured support")
+    move.add_argument("name", help="rx78, zaku or an existing loaded course")
+    move.add_argument("--sequence", help="For example 'run:4 jump run:4' or 'run:6'")
+    move.add_argument("--feedback", choices=("sensed", "timed", "joint"), default="sensed")
+    move.add_argument(
+        "--side-push",
+        nargs=2,
+        type=float,
+        metavar=("TIME_S", "DELTA_V_M_S"),
+        help="Unannounced 80 ms lateral impulse supplied by the simulation",
+    )
+    move.add_argument("--step-us", type=int, choices=(125, 250, 500), default=500)
+    move.add_argument("--output", type=Path, required=True)
     ground = commands.add_parser("course", help="Run a new ground simulation using saved knots")
     ground.add_argument("name", help="rx78, zaku or the name of a loaded course")
     ground.add_argument("--step-us", type=int, choices=(125, 250, 500), default=250)
@@ -71,6 +84,19 @@ def main():
                 args.practice.parent.mkdir(parents=True, exist_ok=True)
                 with args.practice.open("x") as stream:
                     json.dump(practice(memory, run), stream, allow_nan=False, indent=2)
+        elif args.op == "move":
+            from .locomotion import COURSE, Push
+            from .locomotion import move as locomote
+
+            trial = locomote(
+                args.name,
+                sequence=str(COURSE) if args.sequence is None else args.sequence,
+                push=Push(*args.side_push) if args.side_push else None,
+                mode=args.feedback,
+                step_us=args.step_us,
+            )
+            trial.save(args.output)
+            result = trial.report["weftlark"]
         elif args.op == "course":
             from .ground import course
 
@@ -80,7 +106,7 @@ def main():
         else:
             result = replay(args.folder, args.receiver)
     except (KeyError, ValueError, TypeError, ArithmeticError, OSError, EOFError, ControlError) as exc:
-        if args.op in ("course", "adapt") and hasattr(exc, "execution"):
+        if args.op in ("course", "adapt", "move") and hasattr(exc, "execution"):
             path = record_rejection(args.output, exc, exc.execution.manifest["request"])
             parser.error(f"{exc} (see {path})")
         parser.error(str(exc))

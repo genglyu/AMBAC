@@ -99,6 +99,8 @@ python -m pytest -q tests/test_weftlark_control.py tests/test_weftlark_evidence.
 
 ## 地面控制
 
+[跑跳组合与平衡反馈](locomotion.md)的 `move` 入口在同一执行端增加足底载荷、动作阶段和落脚修正。下方的 `course` 保留原有地面试验用于对照。
+
 安装 `requirements-motion.txt` 后可以直接使用已保存的规划结点。下列命令只写到指定的新目录，不覆盖原有运动报告。
 
 ```sh

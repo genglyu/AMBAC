@@ -415,8 +415,11 @@ def regulator(p, ref, *, strength=1, output=None):
     return gain
 
 
-def execute(m, ref, gain, dt, *, servo, execution=None):
+def execute(m, ref, gain, dt, *, servo, execution=None, balance=None, external=None):
     from scipy.interpolate import CubicSpline
+
+    if execution is not None and execution.balance is not balance:
+        raise ValueError("Balance skill and execution profile differ")
 
     end = ref["t"][-1]
     count = round(end / dt)
@@ -437,7 +440,7 @@ def execute(m, ref, gain, dt, *, servo, execution=None):
             checks[round(ref["t"][(a + b) // 2] / dt)] = b - 1
 
     def phase(i, m, d, q_cmd, dq_cmd, tau):
-        if i not in checks:
+        if i not in checks or (balance and balance.mode == "joint"):
             return
         k = checks[i]
         time = ref["t"][k]
@@ -467,7 +470,10 @@ def execute(m, ref, gain, dt, *, servo, execution=None):
     def act(i, m, d, u):
         mj.mj_differentiatePos(m, delta[:26], 1, d.qpos, applied[i])
         delta[26:] = corrected[i] - d.qvel
-        u = u + gain[gain_at[i]] @ delta
+        if balance is not None:
+            balance.adjust(i, delta)
+        if balance is None or balance.mode != "joint":
+            u = u + gain[gain_at[i]] @ delta
         # Inverse dynamics specifies the total joint moment. For the shoulder
         # support MuJoCo applies the spring load itself, so only command the
         # remainder at the motor, before the actuator limit check.
@@ -475,8 +481,20 @@ def execute(m, ref, gain, dt, *, servo, execution=None):
             u -= d.qfrc_passive[6:]
         return u
 
-    z = forward(m, ref, t, servo=servo, disturb=act, adjust=phase, execution=execution)
+    z = forward(
+        m,
+        ref,
+        t,
+        servo=servo,
+        disturb=act,
+        adjust=phase,
+        execution=execution,
+        balance=balance,
+        external=external,
+    )
     z["phase"] = extra
+    if balance is not None:
+        balance.finish(z)
     return z
 
 

@@ -292,7 +292,19 @@ def plant(key, s, hw=Hardware(), dt=0.001):
     return m, rig.speed * hw.speed
 
 
-def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None, execution=None):
+def forward(
+    m,
+    ref,
+    t,
+    *,
+    servo=1.0,
+    disturb=None,
+    translation=None,
+    adjust=None,
+    execution=None,
+    balance=None,
+    external=None,
+):
     """MuJoCo integration including unilateral contact and slip."""
     n = len(t)
     d = mj.MjData(m)
@@ -336,12 +348,21 @@ def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None
         ).items()
     }
     z.update(t=t, q_cmd=q, dq_cmd=dq, nominal=tau)
+    if external is not None:
+        if external.shape != (len(t), 3) or not np.isfinite(external).all():
+            raise ValueError("Invalid external force history")
+        z["external_N"] = external
     temp = np.empty(6)
     for i, clock in enumerate(t):
+        if external is not None:
+            d.xfrc_applied[1, :3] = external[i]
         mj.mj_step1(m, d)
         mj.mj_subtreeVel(m, d)
+        previous = z["force"][i - 1, :, 2] if i and balance is not None else None
         if execution:
-            execution.observe(m, d)
+            execution.observe(m, d, previous)
+        elif balance is not None:
+            balance.observe(i, float(d.time), previous, d.subtree_linvel[1], d.subtree_com[1, 2])
         if adjust is not None:
             adjust(i, m, d, q, dq, tau)
         u = tau[i] + a * (q[i, 7:] - d.qpos[7:]) + b * (dq[i, 6:] - d.qvel[6:])
