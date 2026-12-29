@@ -43,7 +43,7 @@ def bend(body, guard, q, v, error):
     normals = []
     bounds = []
     for k in range(2, len(q), 2):
-        for gap, row in guard.geometry(q[k]):
+        for gap, row in guard.geometry(q[k], 0.045):
             if gap < 0.045:
                 normals.append(np.outer(B[0, k], row).ravel())
                 bounds.append(min(0.013, gap) - gap)
@@ -84,7 +84,7 @@ def predict(body, nominal, control, state, reference, rates, guard=None):
                 or (abs(x.v[6:]) > nominal.speed).any()
             ):
                 return None
-            gap = min(gap, min((h for h, _ in guard.geometry(a)), default=0.1))
+            gap = min(gap, min((h for h, _ in guard.geometry(a, gap)), default=0.1))
             if gap < 0.008:
                 return None
         q.append(x.q[7:])

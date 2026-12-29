@@ -185,12 +185,17 @@ class TrimClearance:
         self.data = mj.MjData(m)
         self.jac = np.empty((3, m.nv))
 
-    def geometry(self, q):
+    def geometry(self, q, cutoff=None):
         m, d = self.model, self.data
         d.qpos[7:] = q
         mj.mj_fwdPosition(m, d)
+        # Skip Jacobians only when no registered contact could affect this query.
+        if not d.ncon or (cutoff is not None and d.contact.dist.min() >= cutoff):
+            return
         jac = self.jac
         for c in d.contact:
+            if cutoff is not None and c.dist >= cutoff:
+                continue
             a, b = m.geom_bodyid[c.geom]
             mj.mj_jac(m, d, jac, None, c.pos, b)
             row = c.frame[:3] @ jac[:, 6:]

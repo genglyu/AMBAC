@@ -14,6 +14,7 @@ from scripts.conference.media import pack, read
 DATA = prior.DATA
 SCHEMA = "ambac.recovery/1"
 ARCHIVED_INPUTS = {
+    "ranking": "217029afb13c3413c47610e2878eef1b9a51b78831fe5123e0e8734df874fc89",
     "rollouts": "60b8582b3d6b8eed2f1152292018daf62aa6f5fab6768b4c0764eeabf403082b",
     "sampling": "98b584dfda54d5f56926d299899ec9047568ad426b05c2d2a5ac1528595294d9",
     # Exact whole source/data inventory for the archived pre-interpolation trials.
