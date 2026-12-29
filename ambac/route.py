@@ -10,6 +10,7 @@ from .experiment import RESULTS, save_csv
 from .mission import Mission, Options
 from .spatial import model, quaternion, rotation
 from .spatial_export import NAMES, orientation, replay, standalone, write_record
+from .twin.control.articulated import execute
 
 DEFAULT = [(17.0, -21.0, 33.0), (53.0, 90.0, 42.0), (0.0, 0.0, 180.0), (0.0, 0.0, 0.0)]
 
@@ -22,6 +23,8 @@ def route(
     steps=2400,
     dwell=2.0,
     html=True,
+    *,
+    supervision=None,
 ):
     options = Options() if options is None else options
     if not options.reset:
@@ -41,13 +44,17 @@ def route(
     rows = []
     records = []
     last = None
+    previous = None
     for i, angles in enumerate(goals):
         name = f"waypoint{i + 1}"
         t0 = d.time
         mission = Mission(orientation(angles), rotation(d.qpos[3:7]), options)
         # Screen on a separate copy before committing to the current live state.
-        mission.run(name, steps=steps, dwell=dwell)
-        run = mission.verify(mission.selected, name, steps=steps, dwell=dwell, plant=m, state=d)
+        selected = mission.run(name, steps=steps, dwell=dwell)
+        run, session = execute(
+            mission, selected, steps, dwell, plant=m, state=d, previous=previous, supervision=supervision
+        )
+        previous = session.journal.manifest["run"]
         a, s = run.data, run.stats
         initial = np.r_[a["qpos"][0], a["qvel"][0]]
         if last is not None:
@@ -59,6 +66,7 @@ def route(
         if error > 1.0e-4:
             raise AssertionError("Center of mass moved during continuous flight")
         records.append(write_record(out, run, mission))
+        session.save(out / "weftlark" / name, run)
         row = dict(
             leg=i + 1,
             start_s=t0,

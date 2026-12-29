@@ -4,6 +4,7 @@ import csv
 import json
 from pathlib import Path
 
+import mujoco as mj
 import numpy as np
 
 from .continuation import READY, Transfer
@@ -16,6 +17,7 @@ from .origin_study import initial_state, record, save_trace, write_json
 from .origin_verify import bound_gap
 from .spatial import rotation
 from .spatial_export import orientation
+from .twin.control.articulated import execute
 
 
 def add_args(parser):
@@ -175,7 +177,7 @@ def apply_goal(z, state, steps, dwell, name, fast=False):
     raise ValueError("未找到通过限位、间隙和停稳检查的解。可放宽终点余量或尝试协同模式。")
 
 
-def solve(params, goals=None, *, steps=1600, dwell=2.0, fast=False):
+def solve(params, goals=None, *, steps=1600, dwell=2.0, fast=False, supervision=None, archive=None):
     if steps < 400 or steps % 20 or not 0.01 <= dwell <= 120.0:
         raise ValueError("积分步数应为至少 400 的 20 倍数，漂浮验证时长应为 0.01 至 120 秒")
     config = parse(params)
@@ -183,6 +185,7 @@ def solve(params, goals=None, *, steps=1600, dwell=2.0, fast=False):
     targets = [orientation(g) for g in (goals or [params.get("goal", MIXED)])]
     m = dexterous(config["layout"])
     state = None
+    previous = None
     for i, goal in enumerate(targets):
         if state is not None:
             start = rotation(state.qpos[3:7])
@@ -190,7 +193,16 @@ def solve(params, goals=None, *, steps=1600, dwell=2.0, fast=False):
         if state is None:
             state = initial_state(z)
         start_s = state.time
-        run = apply_goal(z, state, steps, dwell, f"custom_{i + 1:02d}", fast)
+        # Search may try several plans. Only execution advances the handoff state.
+        preview = mj.MjData(m)
+        mj.mj_copyData(preview, m, state)
+        selected = apply_goal(z, preview, steps, dwell, f"custom_{i + 1:02d}", fast)
+        run, session = execute(
+            z, selected, steps, dwell, plant=m, state=state, previous=previous, supervision=supervision
+        )
+        previous = session.journal.manifest["run"]
+        if archive is not None:
+            session.save(archive / run.plan.name, run)
         rec = record(z, run)
         rec.update(
             armature_kg_m2=ARMATURE,
@@ -213,7 +225,9 @@ def run_cli(args):
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     frames = {}
-    for rec, run, m in solve(vars(args), args.goal or [MIXED], steps=args.steps, dwell=args.dwell):
+    for rec, run, m in solve(
+        vars(args), args.goal or [MIXED], steps=args.steps, dwell=args.dwell, archive=out / "weftlark"
+    ):
         name = run.plan.name
         frames[name] = playback(rec, run.data)
         save_trace(out / (name + ".npz"), run, len(run.data["t"]) - 1)

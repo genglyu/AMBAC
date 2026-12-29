@@ -7,7 +7,7 @@ from zipfile import BadZipFile
 
 import numpy as np
 
-from ..flight import HOLD
+from ..common import HOLD
 from .evidence import CRITERION, Findings, readings
 from .gate import encode, file_digest
 

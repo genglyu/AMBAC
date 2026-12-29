@@ -6,6 +6,8 @@ from pathlib import Path
 from .mission import Options, Weights
 from .spatial_export import NAMES, RESULTS, orientation, replay, standalone, write_record
 from .spin import mission_for
+from .twin.control.articulated import execute
+from .twin.control.gate import ControlError, record_rejection
 
 
 def report(s):
@@ -116,17 +118,22 @@ def main():
             args.multistart,
         )
         mission = mission_for(orientation(args.goal), orientation(args.start), opts, args.omega)
-        run = mission.run("custom", args.steps, args.dwell)
-        report(run.stats)
         out = args.out.resolve()
         if out == RESULTS.parent:
             p.error("请为输出选择单独的子目录，避免覆盖独立回放")
+        selected = mission.run("custom", args.steps, args.dwell)
+        run, session = execute(mission, selected, args.steps, args.dwell)
+        report(run.stats)
         write_record(out, run, mission, rich=True)
+        session.save(out, run, rich=True)
         item = replay(run, "自定 · " + NAMES[run.stats["mode"]], requested=args.goal)
         if not args.no_html:
             standalone(item, out / "index.html")
         print(out)
-    except (ValueError, ArithmeticError) as exc:
+    except (ValueError, ArithmeticError, ControlError, AssertionError) as exc:
+        if hasattr(exc, "execution") and hasattr(args, "out"):
+            path = record_rejection(args.out, exc, exc.execution.manifest["request"])
+            p.error(f"{exc} (see {path})")
         p.error(str(exc))
 
 

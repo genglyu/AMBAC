@@ -265,10 +265,13 @@ class Controller:
     def joint_effort(self, m, d, acc):
         return motor_effort(m, d, acc, self.mass)
 
+    def reference_at(self, i):
+        return self.path[:, i]
+
     def __call__(self, m, d):
         i = min(round(2 * (d.time - self.time0) / m.opt.timestep), 2 * self.steps)
         thrust = self.apply_jets(m, d, i)
-        q, v, a = self.path[:, i]
+        q, v, a = self.reference_at(i)
         freq = self.frequency  # critically damped tracking feedback, rad/s
         acc = a + (2 * freq) * (v - d.qvel[6:]) + freq**2 * (q - d.qpos[7:])
         effort = self.joint_effort(m, d, acc)

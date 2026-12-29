@@ -169,6 +169,7 @@ def fly(
     settling_steps=0,
     controller=None,
     pod_limit=MAX_THRUST,
+    execution=None,
 ):
     """Simulate, then cut all commands and observe free drift during a hold."""
     dt = plan.duration / (plan.cycles * steps)
@@ -176,6 +177,10 @@ def fly(
     if plant is not None:
         m.opt.timestep = dt
         set_motor_limits(m, cap)
+    if execution is not None:
+        if controller is not None or nominal_servo is not None or settling_steps or jets_disabled:
+            raise ValueError("Incompatible articulated flight profile")
+        controller = execution.controller(m, plan, steps * plan.cycles)
     flight = FlightController(m, plan, steps * plan.cycles) if controller is None else controller
     if flight.steps != steps * plan.cycles:
         raise ValueError("Controller and integration horizon do not match")
@@ -188,7 +193,7 @@ def fly(
     flight.jets.limit = pod_limit
     if jets_disabled:
         flight.jets.off = True
-    result = simulate(m, plan, np.deg2rad(rate), controller=flight, state=state)
+    result = simulate(m, plan, np.deg2rad(rate), controller=flight, state=state, execution=execution)
     s, a = result.stats, result.data
     if settling_steps:
         s["settling_s"] = settling_steps * dt
@@ -234,8 +239,12 @@ def fly(
     m.opt.timestep = dwell / (ticks * 20)
     history = [np.r_[d.time - t0, d.qpos, d.qvel]]
     for _ in range(20):
+        if execution is not None:
+            execution.check_unpowered(d)
         mj.mj_step(m, d, nstep=ticks)
         history.append(np.r_[d.time - t0, d.qpos, d.qvel])
+    if execution is not None:
+        execution.check_unpowered(d)
     hold = a["hold"] = np.asarray(history)
     error = np.rad2deg((target.inv() * rotation(hold[:, 4:8])).magnitude())
     omega = np.rad2deg(np.linalg.norm(hold[:, m.nq + 4 : m.nq + 7], axis=1))

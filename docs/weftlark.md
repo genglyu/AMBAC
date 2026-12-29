@@ -189,3 +189,22 @@ PYTHONPATH="$PWD" python scripts/study/route_control.py "$run/routes-new" \
   --peer ../weftlark/build/comparison/weftlark-replay --peer ../weftlark/examples/python_peer.py
 python -m pytest -q tests/test_weftlark_route.py
 ```
+
+## 早期 12 轴与 16 轴转姿
+
+顶层 `python -m ambac turn`、`route`、`origin` 和本地对应试飞接口同样通过[织翎会话](../ambac/twin/control/session.py)下发。原有 `Mission.run` 与 `Transfer.run` 仍可独立做候选搜索。[执行器](../ambac/twin/control/articulated.py)只重跑获选方案。多目标执行时，在上一段滑行结束后读取实际状态，按该次动作的积分步长配置独立的运行，记录 `previous_run`，不复用上一段许可。筛选 16 轴动作使用状态副本，实跑保留同一个 MuJoCo 状态。
+
+- 每次提交包含程序标识、每组姿态喷口供给上限和末端关节参考速度。只读程序保存 RK4 子步参考、喷口及制动包络。实际力矩和推力由局部内环计算。最后一个力矩采样在副本上计算，不再施加到已退出的机体。
+- 积分步长由动作时长除以总步数得到。协议时钟 `mujoco.steps.ns` 每步前进四舍五入后的整数纳秒。记录原步长、比例和累计差值，积分按原浮点时间进行，每一步检查实际模拟时刻。滑行沿用用户指定的时长，原实验在 20 个区间上取得含首尾的 21 份记录。不能由此推知每个子步的停稳精度。
+- 复核原始姿态、角速度与关节漂移上限 0.001°、0.001°/s、0.001°，保留原模型的接触间隙、相对动量、能量、速度与力矩约束。12 轴单次转姿的织翎记录与 `flight.json` 放在一起。多段路线和 16 轴记录位于 `weftlark/<段名>/`。本地浏览器接口返回对应结论，完整文件用命令行保存。
+
+2026-12-29 用相同模型与权重对照 `02decb5`，共 8 条命令、10 个动作段，覆盖初始自旋、纯肢体、喷口、协同、固定轴和连续交接。285 个原有数组逐元素一致。25,200 次提交及回执，126,070 个事件，三个接收器回放一致。原始对照在 `.local-study/weftlark/turn-baseline` 和 `turn-02`。
+
+```sh
+git archive 02decb5 models | tar -x -C "$run/old"
+PYTHONPATH="$PWD" python scripts/study/turn_control.py "$run/old" "$run/turn-original"
+PYTHONPATH="$PWD" python scripts/study/turn_control.py "$PWD" "$run/turn-new" \
+  --reference "$run/turn-original" --peer ../weftlark/target/release/weftlark-replay \
+  --peer ../weftlark/build/comparison/weftlark-replay --peer ../weftlark/examples/python_peer.py
+python -m ambac.twin.control replay "$run/turn-new/waypoints/weftlark/waypoint2"
+```

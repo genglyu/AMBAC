@@ -131,6 +131,8 @@
 
 ## 先看 16 轴与 20 轴实验
 
+顶层 `ambac turn`、`route` 与 `origin` 的新执行需要织翎 0.2 接收器。[12 轴和 16 轴控制、连续交接与复核记录](docs/weftlark.md#早期-12-轴与-16-轴转姿)说明了时钟、停稳采样及保存方式。已有报告和轨迹仍可直接阅读。
+
 [打开交互实验室](results/origin/index.html)　·　[综合回放](results/origin/AMBAC-flight.mp4)　·　[全向机动](results/origin/AMBAC-omni.mp4)　·　[掉头制动](results/origin/AMBAC-reversal.mp4)　·　[技术报告 PDF](results/origin/AMBAC-flight.pdf)　·　[HTML 版](results/origin/report.html)　·　[模型说明与复现命令](results/origin/README.md)
 
 | 想检验的问题 | 在实验室内选择 | 可复核结果 |

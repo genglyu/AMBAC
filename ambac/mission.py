@@ -359,7 +359,9 @@ class Mission:
             np.array(p.keys).reshape(3, NQ), p.cycles, p.duty, c.kind, c.source, 640, p.moment
         )
 
-    def verify(self, candidate, name="custom", steps=1600, dwell=2.0, *, plant=None, state=None):
+    def verify(
+        self, candidate, name="custom", steps=1600, dwell=2.0, *, plant=None, state=None, execution=None
+    ):
         """Forward dynamics is the acceptance test, including the no-control hold."""
         opts = self.options
         plan = replace(candidate.plan, name=name)
@@ -373,6 +375,7 @@ class Mission:
             state=state,
             fixed_axes=opts.fixed_axes,
             pod_limit=opts.pod_limit,
+            execution=execution,
         )
         s = result.stats
         if opts.power_limit and s["stage_peak_power_W"] > opts.power_limit * (1 + 1e-6):

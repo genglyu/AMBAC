@@ -73,7 +73,7 @@ def series_digest(series):
 
 
 def check_series(folder, artifacts, summary):
-    for name in ("flight.npz", "course.npz", "custom.npz"):
+    for name in ("flight.npz", "course.npz", "custom.npz", "trace.npz"):
         if name in artifacts:
             with np.load(folder / name, allow_pickle=False) as series:
                 if series_digest(series) != summary["series_sha256"]:
@@ -244,7 +244,7 @@ class Gate:
             e.update(task=self.journal.manifest["task"], generation=1)
         if op in {"observe", "effect"}:
             e.update(
-                clock=CLOCK,
+                clock=self.journal.manifest["clock"],
                 context=self.journal.manifest["binding"]["context"],
                 sampled_ns=str(self.now),
                 error_ns="0",

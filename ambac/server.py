@@ -13,6 +13,8 @@ import numpy as np
 from .mission import Options, Weights
 from .spatial_export import NAMES, orientation, replay
 from .spin import mission_for
+from .twin.control.articulated import execute
+from .twin.control.gate import ControlError
 
 ROOT = Path(__file__).resolve().parents[1]
 _BUSY = Lock()  # MuJoCo's Python callback is process global.
@@ -49,7 +51,8 @@ def solve(params):
     mission = mission_for(
         orientation(goal), orientation(start), opts, params.get("spin", [0.0, 0.0, 0.0])
     )
-    run = mission.run("run_" + secrets.token_hex(4))
+    selected = mission.run("run_" + secrets.token_hex(4))
+    run, _ = execute(mission, selected, 1600, 2.0)
     return replay(run, "自定 · " + NAMES[run.stats["mode"]], requested=goal)
 
 
@@ -214,6 +217,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             status = 200
         except (
+            ControlError,
             ValueError,
             IndexError,
             TypeError,

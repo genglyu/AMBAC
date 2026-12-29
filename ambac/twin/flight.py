@@ -13,13 +13,12 @@ import numpy as np
 from ..dynamics import motor_effort
 from ..simulate import _CALLBACK_LOCK
 from ..spatial import rotation
-from .common import G0, ISP
+from .common import G0, HOLD, ISP
 from .control.sensing import Observation
 from .effort import Vehicle
 from .path import Course, Path, schedule
 
 PERIOD = 0.04
-HOLD = 2.0
 SETTLE = 3.0
 
 

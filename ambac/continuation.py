@@ -522,7 +522,7 @@ class Transfer:
             self.candidates.sort(key=self.score)
         return self.candidates
 
-    def verify(self, candidate, name="flight", steps=1600, dwell=2.0, state=None):
+    def verify(self, candidate, name="flight", steps=1600, dwell=2.0, state=None, *, execution=None):
         o = self.options
         plan = replace(candidate.plan, name=name)
         m = self.conn.m
@@ -540,6 +540,7 @@ class Transfer:
             state=state,
             fixed_axes=o.fixed_axes,
             pod_limit=o.pod_limit,
+            execution=execution,
         )
         s = result.stats
         if o.power_limit and s["stage_peak_power_W"] > o.power_limit * (1.0 + 1e-7):

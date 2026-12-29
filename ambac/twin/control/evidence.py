@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..flight import HOLD
+from ..common import HOLD
 
 CRITERION = "ambac.coast.v1"
 LIMITS = {

@@ -98,16 +98,9 @@ def clearance(m, positions, cycles, *, samples=None, witness=False):
     return (nearest, contact) if witness else nearest
 
 
-def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None):
-    """Integrate a free base with limited joint motors and physical jet forces."""
-    dt = m.opt.timestep
-    n = round(plan.duration / dt)
-    if n < 4 or abs(n * dt - plan.duration) > 1e-8:
-        raise ValueError("Duration must span an integer number of timesteps")
-    if m.opt.integrator != mj.mjtIntegrator.mjINT_RK4:
-        raise ValueError("Controller requires RK4")
-    d = mj.MjData(m) if state is None else state
-    if state is None and plan.motion == "spatial":
+def initial_data(m, plan):
+    d = mj.MjData(m)
+    if plan.motion == "spatial":
         d.qpos[3:7] = plan.start
         if hasattr(plan, "q0"):
             d.qpos[7:] = plan.q0
@@ -118,6 +111,18 @@ def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None):
             root = m.body("trunk").id
             omega_world = d.xmat[root].reshape(3, 3) @ d.qvel[3:6]
             d.qvel[:3] = -np.cross(omega_world, d.subtree_com[root] - d.qpos[:3])
+    return d
+
+
+def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None, execution=None):
+    """Integrate a free base with limited joint motors and physical jet forces."""
+    dt = m.opt.timestep
+    n = round(plan.duration / dt)
+    if n < 4 or abs(n * dt - plan.duration) > 1e-8:
+        raise ValueError("Duration must span an integer number of timesteps")
+    if m.opt.integrator != mj.mjtIntegrator.mjINT_RK4:
+        raise ValueError("Controller requires RK4")
+    d = initial_data(m, plan) if state is None else state
     control = controller if controller is not None else Controller(m, plan, n)
     # A handover may change dt after the control object was constructed.
     control.weights = np.array([1, 2, 2, 1]) * dt / 6
@@ -152,6 +157,16 @@ def simulate(m, plan, rate_limit=MAX_RATE, *, controller=None, state=None):
             for i in range(n + 1):
                 control.step = i
                 control.stage = None
+                if execution is not None:
+                    if i == n:
+                        execution.cutoff(d)
+                        # Endpoint torque in the original dataset is a readout.
+                        # Recompute it on a copy, never on the released body.
+                        snapshot = mj.MjData(m)
+                        mj.mj_copyData(snapshot, m, d)
+                        d = snapshot
+                    else:
+                        execution.dispatch(m, d, control, i)
                 # mj_step leaves derived quantities at an intermediate state.
                 # Recompute them at the *recorded* positions and velocities.
                 mj.mj_forward(m, d)
