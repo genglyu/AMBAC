@@ -11,12 +11,12 @@ from .ms_aperture import gap, hits, load_mesh, skins, transform
 from .ms_cargo import equipment
 from .ms_carrier import CASES, loaded
 from .ms_carry_plan import OUT, prepare
-from .ms_course import measure, motion
+from .ms_course import motion, run_course
 from .ms_gravity import model
 from .ms_inputs import UNPACKED
 from .ms_separation import shell
 from .ms_shield import registered
-from .ms_stride import EFFORT, execute, vehicle
+from .ms_stride import EFFORT, vehicle
 
 # Shared by both items on each chassis, including the feedback ablation.
 GAINS = {"rx78": (0.35, 1.5), "zaku": (0.42, 1.5)}
@@ -122,21 +122,28 @@ def record(case, z):
     motion(case.key, z, m=m, path=OUT / (case.name + ".json"), mount=loaded(case)[1])
 
 
+def prepare_case(case, *, direction_feedback=True):
+    d = json.loads((OUT / (case.name + "-plan.json")).read_text())
+    return prepare(
+        case,
+        np.array(d["x"]),
+        np.array(d["f"]),
+        strength=GAINS[case.key][0],
+        **({} if direction_feedback else {"weight": 0.0}),
+    )
+
+
 def control_trial(case):
     """Ablate only the feedback term. The feedforward plan retains its aim objective."""
-    d = json.loads((OUT / (case.name + "-plan.json")).read_text())
-    ref, g = prepare(case, np.array(d["x"]), np.array(d["f"]), strength=GAINS[case.key][0], weight=0.0)
+    ref, g = prepare_case(case, direction_feedback=False)
     dt = 0.00025
-    m = vehicle(case, dt)
     try:
-        z = execute(m, ref, g, dt, servo=GAINS[case.key][1])
+        result = run_course(case, ref, g, dt, servo=GAINS[case.key][1], check_mesh=True)
     except ArithmeticError as error:
         row = dict(passed=False, reason=str(error))
     else:
-        row = measure(case.key, m, z)
-        row["equipment"] = metrics(case, m, z)
-        row["mesh"] = mesh_check(case, z["qpos"][:: round(0.005 / dt)])
-        row["passed"] = row["passed"] and not row["mesh"]["intersections"]
+        result.save(OUT / "weftlark" / case.name / "control")
+        row = result.report
     (OUT / (case.name + "-control.json")).write_text(json.dumps(row, indent=2, allow_nan=False) + "\n")
     print(
         case.name,
@@ -148,18 +155,17 @@ def control_trial(case):
 
 
 def run(case):
-    d = json.loads((OUT / (case.name + "-plan.json")).read_text())
-    ref, g = prepare(case, np.array(d["x"]), np.array(d["f"]), strength=GAINS[case.key][0])
+    ref, g = prepare_case(case)
     rows = []
     primary = None
     for dt in [0.00025, 0.000125, 0.0005]:
-        m = vehicle(case, dt)
-        z = execute(m, ref, g, dt, servo=GAINS[case.key][1])
-        row = measure(case.key, m, z)
-        row["equipment"] = metrics(case, m, z)
+        result = run_course(
+            case, ref, g, dt, servo=GAINS[case.key][1], direction_feedback=True, check_mesh=dt == 0.00025
+        )
+        result.save(OUT / "weftlark" / case.name / str(round(dt * 1e6)))
+        row, z = result.report, result.series
         print(case.name, dt, row["passed"], row["equipment"], flush=True)
         if dt == 0.00025:
-            row["mesh"] = mesh_check(case, z["qpos"][:: round(0.005 / dt)])
             print(row["mesh"], flush=True)
             if row["mesh"]["intersections"]:
                 raise ArithmeticError("Equipment intersects body")

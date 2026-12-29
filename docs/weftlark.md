@@ -93,3 +93,34 @@ python -m pytest -q tests/test_weftlark_control.py tests/test_weftlark_evidence.
 ```
 
 批次的 `results.json` 区分验收通过和逐值相等，任何差异均列出对应工况。本机分别保留 `.local-study/weftlark/baseline-recovery`、`regression-02` 和 `final-flight`。原始轨迹和逐拍记录不随代码提交。跨语言结果表示相同输入下的授权和验收一致，局部轨迹求解仍使用原有 Python 实现。
+
+## 地面控制
+
+安装 `requirements-motion.txt` 后可以直接使用已保存的规划结点。下列命令只写到指定的新目录，不覆盖原有运动报告。
+
+```sh
+python -m ambac.twin.control course zaku --step-us 500 --output "$out/ground"
+python -m ambac.twin.control replay "$out/ground"
+python -m ambac.twin.control course rx78-rifle --output "$out/loaded"
+python -m ambac.twin.control course rx78-rifle --ablate --output "$out/ablation"
+```
+
+[地面平台](../ambac/twin/control/ground.py)与飞行共用委托、提交、回执、效果和退出流程。地面任务使用独立的重力模型、步长、技能与验收器。每个 `mj_step1` 之后记录基座、关节和质心状态，原有前馈和反馈合成力矩。`mj_step2` 之前检查授权和 20 轴能力，任一轴超限即中断。`ambac.ground.v1` 提交四个程序标识字及 20 个轴的力矩（dN·m）。实际执行始终使用精确的 N·m 值。末帧接触力也由积分产生，所以 13.48 s、250 µs 的一场包含 53,921 次提交。交接状态记录最后一次积分完成时的实际位置和速度。终点仍在前进，退出仅解除该运行的写入权。
+
+`ambac.course.v1` 按 10 和 16 m/s 的分段目标、3 m 障碍净空、16 次交替支撑、冲量残差、关节余量及接触证据验收。速度允许误差为空载 0.05 m/s、带载 0.2 m/s。带载主步长另作网格检查，启用指向反馈时检查 95 分位和峰值。关闭指向反馈的对照保留原有前馈。测量来自 MuJoCo。产物包括 `plant.mjb`、`request.json`、`course.npz`、`course.json` 和逐拍记录。
+
+### 地面对照 · 2026-12-29
+
+两台无装备机体和四个带载构型各做 125、250、500 µs 三种步长，再做四场主步长的关闭指向反馈对照。试验使用已选定的规划结点，无重新抽样。以 `02decb5` 为基线，协议 0.1 的 22 场全部通过，418 个轨迹数组逐元素一致，1,348,022 次提交和相同数量的回执，共 6,740,264 个事件。全部以 Rust `4abe98a` 执行，`57718b9` 回放。另用 `4abe98a` 的 C++ 和 Python 对照回放 500 µs 的扎古样例。本机保存 `.local-study/weftlark/course-baseline` 和 `course-weftlark`。
+
+复用上文的 `$run/old` 目录和线程设置。逐拍记录量较大，`TMPDIR` 建议选空间充足的本机磁盘。
+
+```sh
+mkdir "$run/tmp"
+export TMPDIR="$run/tmp"
+PYTHONPATH="$run/old" python scripts/study/course_control.py "$run/course-before" --workers 4
+PYTHONPATH="$PWD" python scripts/study/course_control.py "$run/course-after" \
+  --reference "$run/course-before" --workers 4 \
+  --peer "${WEFTLARK_REPLAY:-../weftlark/target/release/weftlark-replay}"
+python -m pytest -q tests/test_weftlark_ground.py
+```

@@ -292,7 +292,7 @@ def plant(key, s, hw=Hardware(), dt=0.001):
     return m, rig.speed * hw.speed
 
 
-def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None):
+def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None, execution=None):
     """MuJoCo integration including unilateral contact and slip."""
     n = len(t)
     d = mj.MjData(m)
@@ -340,12 +340,14 @@ def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None
     for i, clock in enumerate(t):
         mj.mj_step1(m, d)
         mj.mj_subtreeVel(m, d)
+        if execution:
+            execution.observe(m, d)
         if adjust is not None:
             adjust(i, m, d, q, dq, tau)
         u = tau[i] + a * (q[i, 7:] - d.qpos[7:]) + b * (dq[i, 6:] - d.qvel[6:])
         if disturb is not None:
             u = disturb(i, m, d, u)
-        d.ctrl[:] = np.clip(u, -caps, caps)
+        d.ctrl[:] = execution.dispatch(u) if execution else np.clip(u, -caps, caps)
         z["tau"][i] = d.ctrl
         z["request"][i] = u
         z["qpos"][i] = d.qpos
@@ -372,4 +374,6 @@ def forward(m, ref, t, *, servo=1.0, disturb=None, translation=None, adjust=None
         z["cop"][i] /= max(1.0e-7, z["force"][i, :, 2].sum())
     if d.warning.number.any():
         raise ArithmeticError("MuJoCo warning")
+    if execution:
+        execution.complete(d)
     return z

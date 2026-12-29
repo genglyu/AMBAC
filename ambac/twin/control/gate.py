@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -68,6 +69,14 @@ def series_digest(series):
         checksum.update(encode([key, a.dtype.str, a.shape]))
         checksum.update(a.tobytes())
     return checksum.hexdigest()
+
+
+def check_series(folder, artifacts, summary):
+    for name in ("flight.npz", "course.npz"):
+        if name in artifacts:
+            with np.load(folder / name, allow_pickle=False) as series:
+                if series_digest(series) != summary["series_sha256"]:
+                    raise ValueError(f"{name} differs from assessed measurements")
 
 
 class ControlError(RuntimeError):
@@ -133,6 +142,7 @@ class EventStream:
 
     def __init__(self):
         self.file = tempfile.TemporaryFile()
+        self.close = weakref.finalize(self, self.file.close)
         self.count = 0
 
     def append(self, row):
@@ -166,10 +176,7 @@ class Journal:
     def save(self, folder, *, artifacts=()):
         path = Path(folder)
         path.mkdir(parents=True, exist_ok=True)
-        if "flight.npz" in artifacts:
-            with np.load(path / "flight.npz", allow_pickle=False) as series:
-                if series_digest(series) != self.summary["series_sha256"]:
-                    raise ValueError("Flight differs from assessed measurements")
+        check_series(path, artifacts, self.summary)
         header = dict(
             manifest=self.manifest,
             summary=self.summary,
@@ -295,12 +302,10 @@ def replay(path, program=None):
                 manifest["request"]
             ):
                 raise ValueError("Mismatched request")
-        if header["artifacts"].get("plant.xml", manifest["model_sha256"]) != manifest["model_sha256"]:
-            raise ValueError("Mismatched model")
-        if "flight.npz" in header["artifacts"]:
-            with np.load(path.parent / "flight.npz", allow_pickle=False) as series:
-                if series_digest(series) != header["summary"]["series_sha256"]:
-                    raise ValueError("Mismatched measurements")
+        for name in ("plant.xml", "plant.mjb"):
+            if name in header["artifacts"] and header["artifacts"][name] != manifest["model_sha256"]:
+                raise ValueError("Mismatched model")
+        check_series(path.parent, header["artifacts"], header["summary"])
         count = writes = 0
         with receiver(runtime(program), run) as exchange:
             for line in f:

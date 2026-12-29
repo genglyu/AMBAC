@@ -10,6 +10,8 @@
 
 ## 地球重力下的双足连续动作试验
 
+双足控制在每次施加力矩前取得织翎授权，终点按运动交接验收。[无装备、带载和关闭指向反馈的 22 场对照](docs/weftlark.md#地面控制)中，418 个数组与原控制器逐元素一致。
+
 [持械四组同步对照](results/motion/armed/AMBAC-compare.mp4) · [逐机跟拍](results/motion/armed/AMBAC-armed.mp4) · [武器指向、肩托载荷与质心变化](results/motion/armed/README.md)
 
 高达携左前臂盾牌，扎古保留原装肩甲。两机分别持枪和肩扛火箭筒，使用同一条跑道。四组均有关闭指向反馈的独立复算。

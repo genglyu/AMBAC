@@ -415,7 +415,7 @@ def regulator(p, ref, *, strength=1, output=None):
     return gain
 
 
-def execute(m, ref, gain, dt, *, servo):
+def execute(m, ref, gain, dt, *, servo, execution=None):
     from scipy.interpolate import CubicSpline
 
     end = ref["t"][-1]
@@ -475,7 +475,7 @@ def execute(m, ref, gain, dt, *, servo):
             u -= d.qfrc_passive[6:]
         return u
 
-    z = forward(m, ref, t, servo=servo, disturb=act, adjust=phase)
+    z = forward(m, ref, t, servo=servo, disturb=act, adjust=phase, execution=execution)
     z["phase"] = extra
     return z
 

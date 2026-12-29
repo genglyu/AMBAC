@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 
 from .common import D2R, G0
 from .condition import assemble
+from .control.ground import CourseExecution, CourseResult
 from .ms_gravity import model
 from .ms_stride import EFFORT, RATE, Pace, combined, evaluate, execute, regulator, vehicle
 
@@ -210,6 +211,37 @@ def measure(key, m, z):
     )
 
 
+def run_course(
+    body, ref, gain, dt, *, servo, supervision=None, direction_feedback=False, check_mesh=False
+):
+    """Execute a prepared course on a fresh, single-writer ground simulation."""
+    m = vehicle(body, dt)
+    run = CourseExecution(
+        body,
+        m,
+        ref,
+        gain,
+        servo=servo,
+        wall=WALL,
+        supervision=supervision,
+        direction_feedback=direction_feedback,
+        check_mesh=check_mesh,
+    )
+    with run.run():
+        z = execute(m, ref, gain, dt, servo=servo, execution=run)
+        loaded = not isinstance(body, str)
+        row = measure(body.key if loaded else body, m, z)
+        if loaded:
+            from .ms_carry import mesh_check, metrics
+
+            row["equipment"] = metrics(body, m, z)
+            if check_mesh:
+                row["mesh"] = mesh_check(body, z["qpos"][:: round(0.005 / dt)])
+        row["weftlark"] = run.verify(z, row)
+        row["passed"] = row["passed"] and row["weftlark"]["outcome"] == "success"
+        return CourseResult(row, z, run.journal, run.binary)
+
+
 def main():
     rows = {}
     accepted = {}
@@ -217,9 +249,9 @@ def main():
         ref, gain = prepare(key)
         rows[key] = []
         for dt in [0.00025, 0.000125, 0.0005]:
-            m = vehicle(key, dt)
-            z = execute(m, ref, gain, dt, servo=TUNING[key][1])
-            row = measure(key, m, z)
+            result = run_course(key, ref, gain, dt, servo=TUNING[key][1])
+            result.save(OUT / "weftlark" / key / str(round(dt * 1e6)))
+            z, row = result.series, result.report
             print(key, dt, row["travel_m"], row["hurdle"]["wall_gap_m"], row["passed"], flush=True)
             rows[key].append(row)
             if not row["passed"]:
