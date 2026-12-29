@@ -1,5 +1,7 @@
 # AMBAC 空间与低重力机动实验
 
+[会议论文与视频结构讨论稿](docs/AMBAC-structure.md) · [五机同目标转姿对照图](docs/fleet-turn.svg)
+
 ## 地球重力下的双足连续动作试验
 
 [持械四组同步对照](results/motion/armed/AMBAC-compare.mp4) · [逐机跟拍](results/motion/armed/AMBAC-armed.mp4) · [武器指向、肩托载荷与质心变化](results/motion/armed/README.md)
