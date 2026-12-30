@@ -74,6 +74,9 @@ def main():
         command.add_argument(
             "--strokes", type=Path, help="Optional sensor-indexed periodic arm proposals"
         )
+        method.add_argument(
+            "--retained", help="Paired simulation bank: local, large or a candidate JSON[.gz]"
+        )
         method.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
         command.add_argument(
             "--probe-profile", choices=("standard", "observe", "vary"), default="standard"
@@ -166,6 +169,13 @@ def main():
             from .adaptive.adviser import Adviser
 
             adviser = Adviser.read(args.adviser)
+        if getattr(args, "retained", None):
+            from .retained import load_bank, proposer
+
+            if args.memory or args.fixed_probes or getattr(args, "reference", False):
+                raise ValueError("Use a retained proposer only with the normal identification loop")
+            path = args.job if args.op == "adapt" else args.folder / "request.json"
+            adviser = proposer(load_bank(args.retained), json.loads(path.read_text()))
         if args.op == "archive":
             result = check_pair(args.folder)
         elif args.op == "identify":
