@@ -27,12 +27,19 @@
   <section class="intro">
     <div>
       <h1>五机转姿图谱</h1>
-      <p>绕不同轴转动 30°，需要多长时间才能停稳？</p>
+      <p>从静止转动 30°，哪些动作能按时完成并停稳？</p>
     </div>
     <div class="scenario">
-      <span>静止起转</span><span>末姿自由</span><span>关断后滑行 2 s</span>
+      <span>关节末姿自由</span><span>关断后滑行 2 s</span>
     </div>
   </section>
+  <div class="series">
+    <div class="switch" id="cohorts" role="group" aria-label="选择求解方法">
+      <button data-pool="selection">联合优化</button>
+      <button data-pool="atlas">原固定增益对照</button>
+    </div>
+    <p id="scenario"></p>
+  </div>
   <div class="spread">
     <section class="sheet">
       <div class="budget">
@@ -43,7 +50,7 @@
         <div class="clock">
           <div class="adjust"><label for="due">动作时限 <output id="seconds" for="due"></output></label>
             <div id="presets">
-              <button data-tick="25">1 s</button><button data-tick="100">4 s</button><button data-tick="145">5.8 s</button><button data-tick="450">18 s</button>
+              <button data-tick="25">1 s</button><button data-tick="100">4 s</button><button data-tick="108" id="alltime">4.32 s</button><button data-tick="450">18 s</button>
             </div>
           </div>
           <input type="range" id="due" min="1" max="450" step="1" value="100">
@@ -51,9 +58,9 @@
       </div>
       <div class="options">
         <div id="modes" class="switch" role="group" aria-label="计入统计的策略">
-          <button data-mode="best">逐项择快</button>
+          <button data-mode="best">允许联合</button>
           <button data-mode="limbs">纯肢体</button>
-          <button data-mode="hybrid">协同</button>
+          <button data-mode="hybrid">同时使用</button>
           <button data-mode="jets">仅喷口</button>
         </div>
         <small>选一格查看动作</small>
@@ -62,9 +69,9 @@
       <div id="fleet"></div>
       <div class="legend">
         <span><i class="limbs"></i>纯肢体</span>
-        <span><i class="hybrid"></i>协同</span>
+        <span><i class="hybrid"></i><span id="active-name">同时使用</span></span>
         <span><i class="jets"></i>仅喷口</span>
-        <span><i class="tie"></i>并列</span>
+        <span id="ties"><i class="tie"></i>并列</span>
         <span><i class="late"></i>超时</span>
         <span><i class="none"></i>未找到解</span>
       </div>
@@ -89,6 +96,7 @@
             <button data-view="quick">各自缩时</button>
             <button data-view="fixed">同为 18 秒</button>
           </div>
+          <strong id="pick"></strong>
           <span id="trial"></span>
         </div>
         <table>
@@ -96,27 +104,35 @@
           <tbody id="trials"></tbody>
         </table>
         <p id="note" class="micro" aria-live="polite"></p>
+        <details id="evidence">
+          <summary>峰值功率与复核读数</summary>
+          <div id="sensors"></div>
+        </details>
       </div>
     </section>
   </div>
   <footer>
-    <p>来自 五机 130 项任务的数值仿真。计时只含动作，另有 2 秒无驱动复核。每次调节只筛选数据。</p>
+    <p>五机 130 项仿真。计时截至关断，另有 2 秒无驱动复核。表中动作未限制关节总功率。</p>
     <span>25 Hz　/　Δt = 0.04 s</span>
   </footer>
 </main>
 <dialog id="notes" aria-labelledby="manual">
   <div class="dialoghead"><h2 id="manual">怎样比较转姿效率</h2><form method="dialog"><button>关闭</button></form></div>
-  <h3>同一个任务，两种时间</h3>
+  <h3>同一目标，四种选择</h3>
+  <p>允许联合时可以保持关节不动，也可以关闭喷口。按时长、等效耗剂、关节正功依次取小，色格显示选中的控制。纯肢体全程关阀，仅喷口时电机维持原关节角，同时使用则既摆动又有正的喷口冲量。即使点火量很小也归入同时使用。关阀对照见论文。</p>
+  <p>联合优化汇集两轮配点、通过验收的样条和关阀试验。固定增益对照中，协同方案预先规定关节摆幅和机身转动曲线。两组选用的搜索方法与计算预算不同。</p>
   <p>各机从登记初姿和零动量开始，绕选定轴正向转 30°。按向量右手定则确定正向。三个分量由 −1、0、1 构成，除去零向量后单位化。每台机体有 26 个目标，反向单独计数。每行上排与下排一一反向。时间从轨迹开始算到关断，以 40 毫秒为单位。计算和检索耗时另计。</p>
   <p>每一格代表一台机体与一个目标轴。选择机体名可保留当前目标轴，单击色格可同时改变两者。焦点在格内时可用方向键移动。逐项择快取该任务三类已验证动作中的最短时间，每项只计一次。时限相同时也算按时。超过时限的解仍显示用时。</p>
   <h3>比较工作量</h3>
-  <p>右表可比较各组缩时解，也可以统一到 18 秒。切换右表不会改变时限和覆盖统计。纯肢体路径若超过 18 秒，便没有对应的等时记录。协同的关节幅度比例按机体固定。未找到解只说明这次搜索没有通过验证的候选。</p>
+  <p>原固定增益对照可比较各组缩时解，也可统一到 18 秒。切换右表不会改变左表时限和覆盖统计。纯肢体路径若超过 18 秒，便没有对应的等时记录。未找到解只说明当前搜索没有通过验证的候选。</p>
   <p>耗剂按比冲 2,000 秒将推力标量冲量折算。正功是各关节正机械功的积分，力矩峰值是各轴各时刻力矩绝对值与本轴额定值之比的最大值。关节保持不动也可能承受力矩。仅喷口时低于 10⁻¹⁰ kJ 的数值残差显示为 0。只比较机械功无法推断电耗。</p>
   <h3>数据与限度</h3>
-  <p>130 项任务与三种方法交叉，一共 390 种组合。原步长为 1/1,200 秒，另以一半步长重复。关断后的姿态角差与关节漂移上限均为 0.001°，角速率上限为 0.001°/s。表中列出细步长读数。没有插值生成新的可行解，也没有证明全局最优。</p>
+  <p>联合优化表有 520 格，其中 1 格缺少合格解。原对照的 780 格含 730 个时长和 50 个空缺。每台的按时数以 26 为分母，零项按时仍保留所有超时读数。原步长为 1/1,200 秒，另以一半步长重复。关断后角差与关节漂移上限均为 0.001°，角速率上限为 0.001°/s。表中列出细步长读数。没有插值生成新的可行解，也没有证明全局最优。</p>
   <p>机体图均取论文主任务纯肢体角速率峰值附近的姿势，仅用来辨认机体。右侧小图用斜投影显示实际选中的轴向。导出的表包括未通过的组合及原因。</p>
 </dialog>
 <script id="records" type="application/json">@DATA@</script>
+<script id="selection" type="application/json">@DIRECT@</script>
+<script id="downloads" type="application/json">@CSV@</script>
 <script id="portraits" type="application/json">@IMAGES@</script>
 <script>@VIEW@</script>
 </body>

@@ -1,5 +1,6 @@
 """No interpolation between verified cutoffs. Check the offline figure against both integration steps."""
 
+import base64
 import csv
 import json
 import re
@@ -31,6 +32,29 @@ def test_atlas_matches_published_records_and_its_export(tmp_path):
     assert sum(int(r["verified"]) for r in rows if r["clock"] == "quick") == 130 + 116 + 130
     assert all(r["kg"] == "0" for r in rows if r["mode"] == "limbs" and r["verified"] == "1")
     assert all(a == [-y for y in b] for a, b in zip(x["axes"], x["axes"][::-1], strict=True))
+
+
+def test_joint_selection_and_both_downloads_match_the_published_sources():
+    from scripts.conference import selection
+
+    page = (OUT / "atlas.html").read_text()
+
+    def unpack(name):
+        tag = rf'<script id="{name}" type="application/json">(.+?)</script>'
+        return json.loads(re.search(tag, page).group(1))
+
+    revised = unpack("selection")
+    assert revised == read(selection.PATH) == selection.collect()
+    assert revised["axes"] == unpack("records")["axes"]
+    downloads = unpack("downloads")
+    assert set(downloads) == {"atlas", "selection"}
+    for key, data in downloads.items():
+        assert base64.b64decode(data, validate=True) == (OUT / (key + ".csv")).read_bytes()
+    for vehicle in revised["vehicles"].values():
+        for item in vehicle:
+            choices = item["choices"]
+            assert choices["allow"] == choices[choices["allow"]["mode"]]
+            assert all(r is None or (type(r["ticks"]) is int and r["ticks"] > 0) for r in choices.values())
 
 
 def test_deadline_envelope_and_actuator_subsets():

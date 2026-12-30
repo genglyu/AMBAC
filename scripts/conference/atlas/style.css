@@ -757,7 +757,10 @@ dialog::backdrop {
     font-size: 16px;
   }
   .count small {
-    display: none;
+    display: block;
+    margin-top: 1px;
+    font-size: 11px;
+    line-height: 1;
   }
   .rig {
     padding-left: 6px;
@@ -942,6 +945,68 @@ dialog::backdrop {
     padding-inline: 3px;
   }
   #presets button {
+    font-size: 11px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+.series {
+  display: flex;
+  gap: 18px;
+  margin: -6px 0 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.series p,
+#evidence {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.68;
+}
+#pick {
+  font-size: 14px;
+  color: var(--firm);
+}
+#evidence {
+  padding-top: 10px;
+}
+#evidence summary {
+  cursor: pointer;
+  color: var(--sea);
+}
+#sensors p {
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.86;
+}
+#sensors strong {
+  color: var(--firm);
+}
+.detail:has(details[open]) .hero {
+  flex-grow: 0;
+}
+@media (max-width: 690px) {
+  .series {
+    margin: 0 0 12px;
+    gap: 8px;
+  }
+  .series p {
+    font-size: 12px;
+  }
+  .target {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 360px) {
+  #pick {
+    font-size: 12px;
+  }
+  #modes button {
+    padding-inline: 2px;
+  }
+  #trial {
     font-size: 11px;
   }
 }

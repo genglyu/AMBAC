@@ -2,10 +2,12 @@
 
 import json
 import subprocess
+import tempfile
 from base64 import b64encode
 from pathlib import Path
 
-from scripts.conference.atlas_data import ORDER, collect
+from scripts.conference import selection
+from scripts.conference.atlas_data import ORDER, collect, to_csv
 from scripts.conference.media import OUT, WORK, read
 
 HERE = Path(__file__).resolve().parent / "atlas"
@@ -41,10 +43,26 @@ def build():
     index = read(OUT / "data/atlas.json")
     if index != collect():
         raise ValueError("Regenerate the data after verifying the changes")
+    latest = read(selection.PATH)
+    if latest != selection.collect() or latest["axes"] != index["axes"]:
+        raise ValueError("Mismatched selection")
+    selection.table(latest)
+    downloads = {}
+    with tempfile.TemporaryDirectory(dir=WORK) as d:
+        for name, data, write in (("atlas", index, to_csv), ("selection", latest, selection.write_csv)):
+            csv = Path(d) / (name + ".csv")
+            write(data, csv)
+            if csv.read_bytes() != (OUT / csv.name).read_bytes():
+                raise ValueError("Stale export " + csv.name)
+            downloads[name] = b64encode(csv.read_bytes()).decode("ascii")
     text = (HERE / "sheet.html").read_text()
     items = {
         "STYLE": (HERE / "style.css").read_text(),
         "VIEW": (HERE / "view.js").read_text(),
+        "DIRECT": json.dumps(latest, allow_nan=False, ensure_ascii=False, separators=(",", ":")).replace(
+            "<", r"\u003c"
+        ),
+        "CSV": json.dumps(downloads, separators=(",", ":")),
         "DATA": json.dumps(index, allow_nan=False, ensure_ascii=False, separators=(",", ":")).replace(
             "<", r"\u003c"
         ),

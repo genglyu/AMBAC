@@ -1,7 +1,22 @@
 'use strict'
 ;(() => {
   const $ = (name) => document.getElementById(name)
-  const db = JSON.parse($('records').textContent)
+  const original = JSON.parse($('records').textContent)
+  const revised = JSON.parse($('selection').textContent)
+  const downloads = JSON.parse($('downloads').textContent)
+  const convert = { limbs: 'limbs', both: 'hybrid', jets: 'jets' }
+  const active = { ...revised, vehicles: {} }
+  for (const [k, items] of Object.entries(revised.vehicles)) {
+    active.vehicles[k] = items.map(({ axis, choices, gain_ticks, code }) => {
+      const row = { axis, code, gain_ticks, winner: convert[choices.allow.mode] }
+      for (const [tag, column] of Object.entries(convert)) row[column] = { quick: choices[tag] }
+      if (!row.winner || choices.allow.source !== row[row.winner].quick.source)
+        throw Error('Missing controller for ' + code)
+      return row
+    })
+  }
+  let db = active,
+    pool = 'selection'
   const images = JSON.parse($('portraits').textContent)
   const names = { rx78: '高达', zaku: '扎古', ball: '铁球', zeong: '吉翁号', oggo: '食人魔机动舱' }
   const code = { rx78: 'RX-78-2', zaku: 'MS-06', ball: 'RB-79', zeong: 'MSN-02', oggo: 'MP-02A' }
@@ -11,7 +26,12 @@
   const half = [21, 15, 13, 24, 18, 22, 20, 16, 14, 25, 23, 19, 8]
   const axes = half.concat(half.map((i) => 25 - i))
   const rows = {}
-  const time = (n) => (Number.isFinite(n) ? (n / db.hz).toFixed(2) + ' s' : '无通过解')
+  function seconds(n) {
+    if (!Number.isSafeInteger(n) || n < 1 || db.hz !== 25)
+      throw Error('Expected a positive 25 Hz command length')
+    return (n / db.hz).toFixed(2)
+  }
+  const time = (n) => (n === Infinity ? '无通过解' : seconds(n) + ' s')
   const signs = (i) => '(' + db.axes[i].map((x) => ['−1', ' 0', '+1'][x + 1]).join(', ') + ')'
   const signLabel = (i) => String(i).padStart(2, '0') + '   ' + signs(i)
   const shown = (v) => (v > 0 && v < 0.001 ? '<0.001' : Number(v.toFixed(3)).toString())
@@ -25,13 +45,13 @@
             minimumFractionDigits: v >= 1000 ? 0 : 2,
           })
   let axis = 8,
-    selected = 'zeong',
+    selected = 'ball',
     mode = 'best',
     clock = 'quick',
     limit = 100
 
   function best(r, pick = mode) {
-    const options = pick === 'best' ? modes : [pick]
+    const options = pick === 'best' ? (r.winner ? [r.winner] : modes) : [pick]
     const t = Math.min(...options.map((m) => r[m].quick?.ticks ?? Infinity))
     const wins = options.filter((m) => r[m].quick?.ticks === t)
     return { t, wins, cls: wins.length > 1 ? 'tie' : wins[0] }
@@ -81,6 +101,13 @@
         mode = e.target.dataset.mode
         render()
       }
+    }
+    $('cohorts').onclick = (e) => {
+      if (!e.target.dataset.pool) return
+      pool = e.target.dataset.pool
+      db = pool === 'selection' ? active : original
+      clock = 'quick'
+      render()
     }
     $('clock-mode').onclick = (e) => {
       if (e.target.dataset.view) {
@@ -149,11 +176,24 @@
       'stroke-width': 3,
     })
     shape('circle', { cx: 0, cy: 0, r: 3, fill: '#59ead6' })
-    $('vector').querySelector('span').textContent = db.axes[i]
-      .map((n) => ['−', '0', '+'][n + 1])
-      .join(' ')
+    $('vector').querySelector('span').textContent = db.axes[i].map((n) => ['−', '0', '+'][n + 1]).join(' ')
   }
   function render() {
+    const joint = db === active
+    labels.hybrid = joint ? '同时使用' : '固定增益'
+    labels.best = joint ? '允许联合' : '逐项择快'
+    for (const b of $('modes').children) b.textContent = labels[b.dataset.mode]
+    $('active-name').textContent = labels.hybrid
+    $('scenario').textContent = joint
+      ? '允许联合时保留单用方案。同拍先省推进剂，再比较关节正功。'
+      : '原协同方案预设摆幅和机身曲线。右表可比较同在 18 秒关断的代价。'
+    $('alltime').dataset.tick = joint ? '108' : '145'
+    $('alltime').textContent = joint ? '4.32 s' : '5.8 s'
+    $('ties').hidden = joint
+    $('clock-mode').hidden = joint
+    $('pick').hidden = !joint
+    $('evidence').hidden = !joint
+    buttons('cohorts', 'pool', pool)
     buttons('presets', 'tick', limit)
     buttons('modes', 'mode', mode)
     buttons('clock-mode', 'view', clock)
@@ -196,7 +236,7 @@
     if (absent) summary.push(absent + ' 项没有通过验证的候选')
     if (130 - total - absent) summary.push(130 - total - absent + ' 项超时')
     if (Number.isFinite(next)) summary.push('下一项需 ' + time(next))
-    else if (!absent) summary.push('全部覆盖所需的最短时限为 ' + time(latest))
+    else if (!absent) summary.push('本批候选全部按时需要 ' + time(latest))
     else summary.push('已覆盖全部可用候选')
     $('overview').textContent = summary.join('，') + '。菱形标出同一旋转轴。'
     $('vehicle').textContent = names[selected]
@@ -207,9 +247,12 @@
       $('portrait').alt = names[selected] + '主任务的姿态示意'
     }
     $('axis').value = String(axis)
-    $('trial').textContent = '协同增益 ' + db.gains[selected].toFixed(2)
     vector(axis)
     const item = db.vehicles[selected][axis]
+    if (joint) {
+      $('pick').textContent = '选择' + (item.winner === 'hybrid' ? '肢体与喷口' : labels[item.winner])
+      $('trial').textContent = item.gain_ticks ? '比单用快 ' + time(item.gain_ticks) : '与单用最快持平'
+    } else $('trial').textContent = '协同增益 ' + db.gains[selected].toFixed(2)
     const target = best(item)
     const ok = target.t <= limit
     $('lead').textContent = target.wins.length
@@ -218,6 +261,7 @@
     $('quicktime').textContent = time(target.t)
     $('quicktime').style.color = ok ? 'var(--sea)' : 'var(--gold)'
     $('trials').replaceChildren()
+    $('sensors').replaceChildren()
     for (const m of modes) {
       const act = item[m][clock]
       const tr = document.createElement('tr')
@@ -231,15 +275,16 @@
         const v = tr.insertCell()
         v.colSpan = 4
         v.className = 'unavailable'
-        v.textContent =
-          m === 'limbs'
+        v.textContent = joint
+          ? '无合格的同时使用记录'
+          : m === 'limbs'
             ? '原动作超过 18 s'
             : item[m].reason.includes('Collision')
               ? '碰撞检查未通过'
               : '推力分配未通过'
       } else {
         const numbers = [
-          (act.ticks / db.hz).toFixed(2),
+          seconds(act.ticks),
           shown(act.kg),
           amount(act.work_kJ),
           act.load < 0.0005 ? '<0.05' : (100 * act.load).toFixed(1),
@@ -249,12 +294,26 @@
           td.textContent = n
           if (i === 0 && clock === 'quick' && target.wins.includes(m) && ok) td.className = 'win'
         })
+        if (joint) {
+          const block = document.createElement('p')
+          const caption = document.createElement('strong')
+          caption.textContent = labels[m] + '　' + seconds(act.ticks) + ' s · ' + act.ticks + ' 拍'
+          block.append(caption)
+          const residual = (x) => (x === 0 ? '0' : x < 1e-6 ? x.toExponential(2) : x.toPrecision(3))
+          const values = [
+            '关节正功率峰值 ' + amount(act.peak_kW) + ' kW　标量冲量 ' + amount(act.impulse_Ns) + ' N·s',
+            '角差 ' + residual(act.error_deg) + '°　角速率 ' + residual(act.spin_deg_s) + '°/s',
+            '最小行程余量 ' + (100 * act.margin).toFixed(2) + '%　' + act.source,
+          ]
+          for (const text of values) block.append(document.createElement('br'), text)
+          $('sensors').append(block)
+        }
       }
       $('trials').append(tr)
     }
     const diff = target.t - limit
     const msg = !target.wins.length
-      ? '本方向没有通过的协同动作。'
+      ? '这个方向缺少合格的' + labels[mode] + '动作。'
       : diff === 0
         ? '刚好用满时限。'
         : diff < 0
@@ -264,25 +323,14 @@
     $('note').textContent = (clock === 'fixed' ? '同在 18 s 关断，图中按时数维持原时限。' : msg) + jetref
   }
   function download() {
-    const lines = [
-      'vehicle,axis,x,y,z,mode,clock,verified,duration_s,kg,work_kJ,load,margin,error_deg,spin_deg_s,reason',
-    ]
-    for (const k of order)
-      for (const t of db.vehicles[k])
-        for (const m of modes)
-          for (const c of ['quick', 'fixed']) {
-            const a = t[m][c]
-            const v = a
-              ? [1, a.ticks / db.hz, a.kg, a.work_kJ, a.load, a.margin, a.error_deg, a.spin_deg_s, '']
-              : [0, '', '', '', '', '', '', '', t[m].reason || 'original_exceeds_deadline']
-            lines.push([k, t.axis, ...db.axes[t.axis], m, c, ...v].join(','))
-          }
-    const url = URL.createObjectURL(
-      new Blob(['\uFEFF' + lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' }),
-    )
+    const data = atob(downloads[pool])
+    const blob = new Blob([Uint8Array.from(data, (c) => c.charCodeAt(0))], {
+      type: 'text/csv;charset=utf-8;',
+    })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'AMBAC-atlas.csv'
+    a.download = 'AMBAC-' + pool + '.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
