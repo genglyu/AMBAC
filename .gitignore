@@ -181,6 +181,7 @@ AMBAC-twin-core.zip
 !/results/conference/data/fuel/*.json.gz
 !/results/conference/fuel.csv
 !/results/conference/fuel_floor.csv
+!/results/conference/reversal.csv
 !/results/conference/replay/*.json
 !/results/conference/atlas.html
 !/results/conference/atlas.csv

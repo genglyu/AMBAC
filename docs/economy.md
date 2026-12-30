@@ -53,6 +53,18 @@ $$
 
 试验容量下，仅用容量约束已经有 90 项协同结果低于下界，加入力矩约束后为 96 项，其中 13 项仍需点火。最小差距为 491.29 N·s。锁轮组为 85 项。对其余项，这个界不能区分常规控制还有多少改进空间。协同端是离散仿真核验，未证明连续接触过程、工程可行性或真实燃料收益。
 
+## 同一路径上的反向分量与相反方向的解
+
+[三项积分复算](../results/conference/data/fuel_audit.json)覆盖入选的 525 条程序，双步长各一次。将世界系质心角动量矩阵的关节列、转子列和实际角动量分别映射为机身角速度分量，乘姿态对数的右雅可比逆，积分后沿目标轴投影。用全程向量和核对姿态对数，细步最大偏差小于 $1.72\times10^{-6}$ 度。投影允许负数。试验容量的 130 项协同解中，两项的肢体分量低于 −0.0001°，一项的喷口角动量分量低于 −0.0001°。这些分量取决于整条路径，不能据此推算关掉某种执行器后的结果。
+
+扎古 03 号轴 $(-1,0,-1)/\sqrt{2}$ 的肢体、轮系与外角动量分量分别是 24.446°、9.555°、−4.001°。同一台机器沿反向的 22 号轴却有零点火解。于是我们又检查了全部成对方向，另列[反向迁移表](../results/conference/reversal.csv)和[逐项复算](../results/conference/data/reversal.json)。
+
+设初始姿态为单位阵、初末静止、关节复位，轮相位 $\theta$ 可任意平移。取 $\widetilde R(t)=R(T)^\top R(T-t)$、$\widetilde q(t)=q(T-t)$、$\widetilde\theta(t)=\theta(T-t)-\theta(T)$。本体系速度变号、加速度不变，二次速度项也不变。因而加速度节点和阀值都只需颠倒时间次序，原符号保留。此处采用无耗散、无重力、无流失的模型。固定方向的世界外力、接触、摩擦、不可复位末姿等都需要重新检查条件。算法只交换程序，逐一从原始初态重算力矩、推力和滑行。
+
+当一对方向相差超过 0.01 N·s 时，锁定基准与协同解各自借用较低一侧的程序，两个容量共提出 73 条，双步长全部通过。锁轮时分别更新 6 和 22 条，合计降幅 64.52%。试验容量时分别更新 24 和 21 条，基准合计只减少 3.45 N·s，协同合计减少 68.59 kN·s。合计降幅升至 74.93%，86 项没有点火，98 项低于必要冲量下界。
+
+扎古 03 号轴的协同冲量从 40.42 kN·s 降至零，正功从 1,764.38 降至 299.38 kJ。反向时速度变号，驱动正功率也会改变。供体轨迹的正功率峰值为 163.65 kW，迁移后为 113.55 kW。对整组而言，协同正功反而从 115.93 增至 128.45 MJ。这个追加检验是在看到反例后设计的。原先的对照、配套影像和固定预算实验都保留原解库，以便解释方案的差异。
+
 ## 复查入口
 
 从项目根目录使用项目虚拟环境。比较数据包含程序、两种步长的读数、未通过的尝试、输入与求解代码摘要。复算网格喷流需要工作区原机体资源。程序使用本地 CasADi 和 MuJoCo。
@@ -63,7 +75,19 @@ python -m scripts.conference.fuel
 python -m scripts.conference.fuel_floor
 python -m scripts.conference.fuel --replay zeong 8 rated
 python -m scripts.conference.fuel_motion zeong
-python -m pytest -q tests/test_economy.py tests/test_conference_economy.py
+python -m scripts.conference.fuel_audit --check
+python -m scripts.conference.symmetry
+python -m pytest -q tests/test_economy.py tests/test_conference_economy.py tests/test_conference_reversal.py
 ```
 
 第一轮使用 `7456c95868eed2b67d184308fcdf6cec68060dac`。复现实验如需重算两轮，可在保留原工作树的另一个副本上运行 `scripts.conference.economy`。补充求解使用当前 `scripts.conference.economy_follow`，对 [全套程序](../results/conference/data/fuel) 中的第一轮数据按原摘要核对。程序版本、约束与密集核验保持独立记录。非线性求解会受版本及处理器耗时限制影响。重跑比较应核对可行性和目标值，不能假定每次都返回同一路径。
+
+重算 525 条入选轨迹和 73 个反向候选时，下列命令会更新两份汇总和一份表格。请用独立副本保留原件。可对两个逐项程序使用 `--part i n` 分片，全部完成后再汇总。
+
+```sh
+out=$(mktemp -d)
+python -m scripts.conference.fuel_audit --run "$out/recheck"
+python -m scripts.conference.fuel_audit --collect "$out/recheck"
+python -m scripts.conference.opposite "$out/opposite"
+python -m scripts.conference.symmetry --create "$out/opposite"
+```
