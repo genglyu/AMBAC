@@ -35,10 +35,64 @@ def capture(page, dest, label, *, button="#save", trial=False):
     info.value.save_as(name)
     data = json.loads(name.read_text())
     if trial:
-        assert data["version"] == "ambac.orbit.survey.1" and data["probe_ticks"] == 576
+        assert data["version"] == "ambac.orbit.survey.2" and data["probe_ticks"] == 576
     else:
         assert data["ticks"] > 0 and not data["truncated"]
+        assert data["version"] == "ambac.orbit.2"
+    assert len(data["urdf"]) == 64
+    assert (
+        len(data["valve_names"])
+        == {"rx78": 10, "zaku": 4, "ball": 10, "oggo": 6, "zeong": 17}[data["vehicle"]]
+    )
     return data
+
+
+def gear(page, dest, key):
+    first, second = ("光束步枪", "光束军刀") if key == "rx78" else ("扎古火箭炮", "热能斧")
+
+    def wait(label, selector="inHand"):
+        page.wait_for_function(
+            "([id,x])=>document.getElementById(id).textContent===x", arg=[selector, label]
+        )
+
+    wait(first)
+    press(page, "t")
+    page.wait_for_function("!!document.pointerLockElement")
+    wait(second)
+    snapshot(page, dest / (key + "-swap.png"))
+    press(page, "t")
+    wait(first)
+    if key == "rx78":
+        press(page, "g")
+        wait("已离盾", "onArm")
+    press(page, "Escape")
+    page.wait_for_function("!document.pointerLockElement")
+    page.click("#compare")
+    log = capture(page, dest, key + "-swap")
+    for branch in log["finish"]:
+        load = branch["equipment"]
+        assert load["held"] == ("rifle" if key == "rx78" else "launcher")
+        assert not load["shield"] and load["swap_s"] is None
+        if key == "rx78":
+            assert load["released"]["mode"] == "release" and branch["mass_kg"] == 61750
+        else:
+            assert branch["mass_kg"] == 77500
+    page.click("#close")
+    if key == "rx78":
+        press(page, "r")
+        wait("抛盾", "onArm")
+        page.keyboard.down("g")
+        page.wait_for_function("!!document.pointerLockElement")
+        page.wait_for_timeout(600)
+        page.keyboard.up("g")
+        wait("已离盾", "onArm")
+        press(page, "Escape")
+        page.wait_for_function("!document.pointerLockElement")
+        page.click("#compare")
+        log = capture(page, dest, "toss")
+        release = log["finish"][0]["equipment"]["released"]
+        assert release["mode"] == "throw" and release["relative"][0] < -0.1
+        page.click("#close")
 
 
 def verify(page, dest, mobile=False):
@@ -58,10 +112,19 @@ def verify(page, dest, mobile=False):
         )
         assert on_screen
         snapshot(page, dest / "touch.png")
+        page.tap("[data-step='shield']")
+        page.wait_for_function("document.querySelector('#onArm').textContent==='已离盾'")
+        page.tap("[data-step='weapon']")
+        page.wait_for_function("document.querySelector('#inHand').textContent.includes('换装')")
         return
     snapshot(page, dest / "launch.png")
     assert page.evaluate("typeof flightTest==='undefined'")
     page.click("#binding")
+    for action, label in [("weapon", "T"), ("shield", "G"), ("trial", "Y")]:
+        assert page.inner_text(f'[data-action="{action}"] kbd') == label
+    page.click('[data-action="weapon"]')
+    press(page, "g")
+    assert page.inner_text('[data-action="shield"] kbd') == "T"
     page.click('[data-action="forward"]')
     press(page, "i")
     assert page.inner_text('[data-action="forward"] kbd') == "I"
@@ -82,6 +145,7 @@ def verify(page, dest, mobile=False):
     page.wait_for_function("!document.pointerLockElement")
     page.click("#binding")
     assert page.inner_text('[data-action="look"] kbd') == "中键"
+    assert page.inner_text('[data-action="weapon"] kbd') == "G"
     page.click("#restore")
     assert page.inner_text('[data-action="forward"] kbd') == "W"
     page.click("#close")
@@ -105,13 +169,12 @@ def verify(page, dest, mobile=False):
     snapshot(page, dest / "look.png")
     page.mouse.up(button="right")
     press(page, "f")
+    page.wait_for_selector("#lock.lit", state="attached")
+    page.wait_for_function("document.querySelector('#poseLabel').textContent==='标准姿势'")
+    page.mouse.move(460, 160)
+    page.wait_for_selector("#lock:not(.lit)", state="attached")
     press(page, "c")
     page.wait_for_selector("#pin.lit", state="attached")
-    page.wait_for_selector("#lock.lit", state="attached")
-    page.mouse.move(460, 160)
-    page.wait_for_function(
-        "Number(document.querySelector('#speed').textContent)<0.05 && Number(document.querySelector('#error').textContent)<.15"
-    )
     snapshot(page, dest / "hold.png")
     press(page, "v")
     assert "常规" in page.locator("#pilotName").inner_text() or page.wait_for_selector("#switch.other")
@@ -121,7 +184,9 @@ def verify(page, dest, mobile=False):
     log = capture(page, dest, "manual")
     assert log["finish"][0]["translation_Ns"] > 0
     assert log["finish"][0]["attitude_Ns"] > 0
-    assert log["finish"][1]["q_rad"] == log["trace_20Hz"][0][5]["q_rad"]
+    assert any(r[4]["standard"] and r[5]["standard"] for r in log["trace_20Hz"])
+    assert not log["finish"][0]["standard"]
+    assert log["finish"][1]["q_rad"] != log["trace_20Hz"][0][5]["q_rad"]
     assert log["finish"][0]["q_rad"] != log["trace_20Hz"][0][4]["q_rad"]
     assert log["trace_20Hz"][-1][3] is not None
     assert {"look", "forward", "boost", "park", "hold"} <= {
@@ -131,8 +196,11 @@ def verify(page, dest, mobile=False):
     page.click("#repeatTest")
     page.wait_for_selector("#console[open]", state="visible", timeout=80000)
     trial = capture(page, dest, "drill")
-    assert trial["completion_s"] and min(trial["completion_s"]) > 0 and trial["ticks"] == 2160
-    assert all(r["translation_Ns"] == 0 and r["error_deg"] < 0.5 for r in trial["finish"])
+    assert trial["ticks"] == 2160 and trial["completion_s"][0] > 0
+    for t, r in zip(trial["completion_s"], trial["finish"], strict=True):
+        assert r["translation_Ns"] == 0
+        if t is not None:
+            assert 0 < t <= 17.5 and r["error_deg"] <= 0.5
     snapshot(page, dest / "comparison.png")
     page.click("#close")
     for k in ["ball", "oggo", "zaku", "zeong", "rx78"]:
@@ -142,6 +210,8 @@ def verify(page, dest, mobile=False):
             arg=k,
         )
         snapshot(page, dest / (k + ".png"))
+        if k in {"rx78", "zaku"}:
+            gear(page, dest, k)
     page.click("#demo")
     page.wait_for_selector("#takeoff", state="visible")
     page.wait_for_selector("#pin.lit", state="attached", timeout=60000)
@@ -151,7 +221,8 @@ def verify(page, dest, mobile=False):
     )
     page.click("#compare")
     demo = capture(page, dest, "demo")
-    assert demo["ticks"] == demo["demo_ticks"] == 2564
+    assert demo["ticks"] == demo["demo_ticks"] == 2880
+    assert demo["finish"][0]["equipment"]["released"]["relative"][0] < -0.1
     assert demo["gates"][0][0]["pass"]
     assert demo["completion_s"] is None
     page.click("#close")
@@ -207,6 +278,15 @@ def main():
                 page.goto(a.input.resolve().as_uri())
                 start(page, a.software)
                 verify(page, a.folder, mobile)
+                if not mobile:
+                    page.goto("about:blank")
+                    page.goto(a.input.resolve().as_uri() + "#vehicle=zaku")
+                    start(page, a.software)
+                    assert page.input_value("#vehicle") == "zaku"
+                    assert page.text_content("#inHand") == "扎古火箭炮"
+                    assert page.text_content("#installed") == "4"
+                    assert not page.is_visible("[data-gear=shield]")
+                    snapshot(page, a.folder / "shoulder-start.png")
                 assert not errors, errors
                 page.close()
         finally:

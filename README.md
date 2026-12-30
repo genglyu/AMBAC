@@ -10,7 +10,7 @@
 
 五机各 26 方向的 30° 仿真，固定 18 秒并要求关节及轮速复位。[协同组](docs/economy.md)比锁定关节的喷口与反作用轮基准少用 72.54% 总冲量，同时限制电机正功及峰值功率后少用 45.30%。[另一组缩时试验](docs/turns.md)允许关节末姿改变，四秒内纯肢体、仅喷口、允许联合分别通过 77、82、129 项。均未验证实体机体。
 
-本机在 `results/conference/` 下直接打开 `orbit.html`、`AMBAC.mp4` 或 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
+本机可直接打开[离线试飞场](results/conference/orbit.html)、[扎古右肩扛炮](results/conference/orbit.html#vehicle=zaku)或[换装实录](results/conference/zaku-exchange.mp4)。按住右键环视，T 换装，G 松盾或长按后抛，F 收姿，C 尝试返回标记点，Y 做 30° 对照。研究视频在 `results/conference/AMBAC.mp4` 和 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
 
 [早期结构讨论稿](docs/AMBAC-structure.md) · [原五机同目标转姿对照图](docs/fleet-turn.svg)
 

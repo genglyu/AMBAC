@@ -2,7 +2,9 @@
 
 打开[轨道试飞场](../results/conference/orbit.html)，在主画面选择机体并点「感知试飞」。建议先选铁球、缺左臂并减重、$(-1,1,1)$ 方向、30°、10 秒、种子 471。可以拖动观察外观，点击结果行切换追踪，也可以在试飞过程中暂停、切换速度。星号指执行前的推荐。回到试飞场后可继续原先的[自由飞行](orbit.md)。
 
-这一次，模拟器设定总质量约 22,089 kg。估计比设定少 2.34 kg。三个方案均按时，关节锁定耗 48.57 kN·s，校正后的协同控制耗 44.33 kN·s，沿用原参数耗 43.72 kN·s。小模型建议再检查原参数。控制器先在估计的机体上试算一次，才选择了第三个方案。将隐藏条件改成双侧载荷，检验超出模型范围时会不会贸然发出转姿指令。
+在共用测绘构型上复测这个例子，模拟器设定总质量约 22,089 kg，估计比设定少 2.34 kg。关节锁定、校正后协同、沿用原参数分别在 9.23、9.18、9.19 s 进入停稳区间，耗 48.68、31.11、30.98 kN·s。控制器在执行前选中校正后协同，未要求追加复核。最后一项的实际冲量略小，但执行后的比较不能反过来用于选动作。将隐藏条件改成双侧载荷，可以检验超出模型范围时会不会贸然发出转姿指令。
+
+当前网页输出 `ambac.orbit.survey.2`。试探另起一台未带武器的[共用机体](installation.md)。机体、阀和外观使用实际缺损状态，控制器另用观测估出的质量与惯量。先前训练的决策树只建议是否多算一次，迁移到本构型后的命中率未知。下文独立测试表来自早期构型 `ambac.orbit.survey.1`，仅适用于该构型。
 
 ## 复现五机试验中的同一组观测
 
@@ -12,9 +14,9 @@
 
 ## 哪些信息进入控制器
 
-[仿真器](../viewer/orbit/survey.js)有标称机体和受扰机体两套参数。外观可显示空缺和载荷，估计器 `identify` 只接收标称标定及四包光学和加速度观测。指定隐藏条件和设定种子仅为了复现实验。转姿控制器收到带估计质量和惯量的副本。执行过程中姿态、角速度、关节角与速度、轮动量读数理想，控制器要据此自己重建总角动量。模拟器只接受动作，独立用实际质量分布、当下的力臂及轮动量积分。设定值在结束后才列于结果面板。
+[试探与辨识](../viewer/orbit/survey.js)及[闭环试飞](../viewer/orbit/probe.js)有标称机体和受扰机体两套参数。外观可显示空缺和载荷，估计器 `identify` 只接收标称标定及四包光学和加速度观测。指定隐藏条件和设定种子仅为了复现实验。转姿控制器收到带估计质量和惯量的副本。执行过程中姿态、角速度、关节角与速度、轮动量读数理想，控制器要据此自己重建总角动量。模拟器只接受动作，独立用实际质量分布、当下的力臂及轮动量积分。设定值在结束后才列于结果面板。
 
-- 标称、机身减重、左右单侧刚性载荷适用于五机。铁球、吉翁号、食人魔机动舱另外测试缺少整臂并同时减重。双足机的臂上有喷口，移除这些喷口会改变分配问题，当前小游戏不开放这一项。五机在[织翎学习实验](adaptive-learning.md)中的范围另列。
+- 标称、机身减重、左右单侧刚性载荷、单臂缺损并同时减重适用于五机。缺臂按前臂的实际祖先支链处理。高达缺臂时关闭同侧两肩口，吉翁号关闭同侧四个手口，扎古保留两个背包口和双足喷口。早期网页只开放后三机的缺臂测试。五机在[织翎学习实验](adaptive-learning.md)中的范围另列。
 - 减重占机身部分质量的 4% 到 19%，假设局部质心不变、惯量同比例变化。缺臂还会移除那条支链。每个载荷是半径 0.78 m、质量 300 至 2,750 kg 的均匀球，固定在前臂局部质心矢量的 1.94 倍处。双侧同质量的球只用于范围外测试。没有绳索张力，推物和拖缆另见[受力任务](adaptive-learning.md)。
 - 质量变化发生在测试开始前，初态静止且总角动量为零。试探用时 4.8 s，不计入转姿时限。该设置不测量肢体分离瞬间的冲击。噪声、轮矩和几何标定预先指定，没有陀螺漂移、传输迟延或偏置。
 
@@ -34,7 +36,7 @@ $$
 
 ## 什么时候值得多做一次推演
 
-[三个分支](../viewer/orbit/response.js)分别是锁定关节、按辨识质量协同、沿用原参数协同。最后一组仍保留可用关节的信息，若识别出缺臂也要去掉缺失支链。该组省略机身额外减重与未知载荷。每组在自己的模型上试算立即跟随、6 s 和 12 s 平滑跟随。选择预计按时的最低喷口冲量方案。都不合格时该分支不下发，耗时留空。
+[三个分支](../viewer/orbit/probe.js)分别是锁定关节、按辨识质量协同、沿用原参数协同。最后一组仍保留可用关节的信息，若识别出缺臂也要去掉缺失支链。该组省略机身额外减重与未知载荷。每组在自己的模型上试算立即跟随、6 s 和 12 s 平滑跟随。选择预计按时的最低喷口冲量方案。都不合格时该分支不下发，耗时留空。
 
 同一目标都观察 18 s。记录末段同时达到角差 ≤ 0.5°、角速度 ≤ 0.5°/s 并保持至少 0.5 s 的进入时刻，比较其是否超过 6、10 或 18 s 时限。冲量为 18 s 内所有姿控阀推力标量的时间积分。轮速和关节角允许变化。这里不比较复位后的全周期推进剂。该比较见[闭合动作](economy.md)。
 
@@ -45,7 +47,7 @@ $$
 
 这项试验复用[自由驾驶动力学](orbit.md)，使用浏览器内的独立解算和反馈。它不通过 Rust 执行口，也没有 MuJoCo 的完整电机、碰撞与双步长复核。仿真中减少推演次数不等于在硬件时限内完成。
 
-## 换方向和转角后的独立测试
+## 早期构型换方向和转角后的独立测试
 
 [逐项结果](../results/conference/survey.csv) · [训练与测试汇总](../results/conference/data/flight_survey.json) · [训练记录](../results/conference/data/survey/train) · [留出记录](../results/conference/data/survey/test)
 
@@ -80,17 +82,23 @@ mkdir -p "$out"
 node viewer/orbit/practice.mjs "$out/models.json" results/conference/data/survey/train "$out/prior.json"
 cmp results/conference/data/flight_prior.json "$out/prior.json"
 node viewer/orbit/check_survey.mjs "$out/models.json"
-node viewer/orbit/build.mjs "$out/models.json" "$out/orbit.html"
-.venv/bin/python -m viewer.orbit.check_monitor "$out/orbit.html" "$out/browser"
-node viewer/orbit/verify_log.mjs "$out/models.json" "$out"/browser/*.json
 ```
 
-可另取同一标定生成五机 130 组观测，比较浏览器实际导出和正式输入。
+用同一批原始模型另行生成当前测绘构型。两版输入分开命名，历史测量和训练继续使用 `models.json`。
+
+```sh
+.venv/bin/python -m viewer.orbit.installation "$out/installed.json" --fixtures
+node viewer/orbit/build.mjs "$out/installed.json" "$out/orbit.html"
+.venv/bin/python -m viewer.orbit.check_monitor "$out/orbit.html" "$out/browser"
+node viewer/orbit/verify_log.mjs "$out/installed.json" "$out"/browser/*.json
+```
+
+可另取论文标定生成五机 130 组观测。配对检查用铁球第 08 方向比对浏览器导出与论文输入中实际的加速度、光学姿态及质量估计。当前网页已验证该例，未逐一验证全部方向。
 
 ```sh
 node scripts/conference/revision/probes.mjs "$out/models.json" "$out/paired-inputs"
-.venv/bin/python -m viewer.orbit.check_paired results/conference/orbit.html "$out/paired" --sensors "$out/paired-inputs"
-node viewer/orbit/verify_log.mjs "$out/models.json" "$out/paired/paired.json"
+.venv/bin/python -m viewer.orbit.check_paired "$out/orbit.html" "$out/paired" --sensors "$out/paired-inputs"
+node viewer/orbit/verify_log.mjs "$out/installed.json" "$out/paired/paired.json"
 ```
 
 `verify_log.mjs` 从请求重建传感器、辨识排序、推演、动作选择及执行，核对整个试飞日志。可将末尾日志换成自己导出的文件。与同机同版的浮点结果按绝对 $10^{-7}$ 和相对 $10^{-9}$ 的和容差比较。其他平台若数学库或决策分支有差异，需要单独核对。

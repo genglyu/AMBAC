@@ -2,10 +2,11 @@
 // from the paused flight. Truth is shown only by the renderer and end-of-trial audit.
 import * as T from 'three'
 import { missingArm } from '../twin/ms/absence.js'
-import { dt, rad, Flight, clamp } from './mechanics.js'
+import { dt, rad, clamp } from './mechanics.js'
+import { Pilot } from './pilot.js'
 import { describe, choices, generator, surveyTicks, pulseTicks, impactRadius } from './survey.js'
 import { names, trials, studyTicks } from './response.js'
-import { Reviewed } from './review.js'
+import { Probe } from './probe.js'
 
 const $ = (id) => document.getElementById(id)
 const text = (id, s) => {
@@ -150,7 +151,7 @@ export function monitor(view, redraw) {
       unit.userData = load
       cargo.add(unit)
     }
-    stationary = new Flight(model, false)
+    stationary = new Pilot(model, false, { armed: false })
   }
   function reset() {
     scan = branch = null
@@ -183,7 +184,7 @@ export function monitor(view, redraw) {
     camZoom = 1
     text('benchShip', src.visual.model + '  ' + src.label)
     $('change').replaceChildren(new Option('随机变化', 'random'))
-    for (const k of [...choices(src), 'twin']) {
+    for (const k of [...choices({ moving: false }), 'twin']) {
       $('change').append(new Option(describe(k) + (k === 'twin' ? ' · 范围外' : ''), k))
     }
     newSeed()
@@ -211,7 +212,7 @@ export function monitor(view, redraw) {
         az = draw() * 2 * Math.PI
       axis = [r * Math.cos(az), r * Math.sin(az), z]
     }
-    scan = new Reviewed(src, { axis, angle, deadline, seed, kind }, network)
+    scan = new Probe(src, { axis, angle, deadline, seed, kind }, network)
     paused = false
     prev = credit = 0
     $('experiment').hidden = true
@@ -288,7 +289,8 @@ export function monitor(view, redraw) {
       return
     }
     if (!c.done && !inMotion) {
-      text('activity', '检验与推演  ·  ' + c.branches.length + ' / 3')
+      text('activity', c.proposals === 9 ? '复核原方案' : '检验与推演  ·  ' + c.proposals + ' / 9')
+      $('benchProgress').style.width = (100 * c.proposals) / 9 + '%'
       text(
         'interpretation',
         '为每组推演三个节奏。按时通过的建议中，优先使用预计喷口冲量较小的一项。',
@@ -370,13 +372,14 @@ export function monitor(view, redraw) {
     prev = now
     credit += elapsed * scale
     if (scan.sweep.n >= surveyTicks && scan.branches.length < trials.length) {
-      scan.advance()
+      const until = performance.now() + 12
+      do scan.advance()
+      while (!scan.done && !scan.branches.length && performance.now() < until)
       credit = prev = 0
       if (scan.branches.length === trials.length) {
         branch =
           scan.branches.find((b) => b.key === scan.selection) ||
           scan.branches.find((b) => b.plan.selected)
-        for (const b of scan.branches) b.plant.turnError = scan.request.angle * rad
       }
     } else {
       let steps = 0

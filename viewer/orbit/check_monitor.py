@@ -51,25 +51,40 @@ def verify(page, dest, trials, path, mobile):
                 page.wait_for_timeout(750)
                 snapshot(page, dest / (name + "-test.png"))
             locked = page.locator('#paths button[data-method="conventional"]')
-            if vehicle == "zaku":
-                assert locked.is_disabled() and "未执行" in locked.inner_text()
+            if locked.is_disabled():
+                assert "未执行" in locked.inner_text()
             else:
                 locked.click()
         page.wait_for_selector("#saveBench:enabled", timeout=75000)
         page.evaluate("document.querySelector('#benchSheet').scrollTop=0")
         snapshot(page, dest / (name + "-" + vehicle + "-" + kind + ".png"))
-        if kind != "twin":
+        if kind != "twin" and page.locator('#paths button[data-method="active"]').is_enabled():
             page.click('#paths button[data-method="active"]')
             page.wait_for_selector('#paths button[data-method="active"][aria-pressed="true"]')
         log = capture(page, dest, name + "-" + vehicle + "-" + kind, button="#saveBench", trial=True)
         assert log["request"]["kind"] == kind and log["vehicle"] == vehicle
         if kind != "twin":
-            assert log["ticks"] == 2160 and log["estimate"]["choice"]["kind"] == kind
+            executing = any(r["selected"] is not None for r in log["branches"].values())
+            assert log["ticks"] == (2160 if executing else 0)
+            assert log["estimate"]["choice"]["kind"] == kind
+            if not executing:
+                assert log["selection"] is None and not log["trace_20Hz"]
             for key, r in log["branches"].items():
-                if (vehicle, key) == ("zaku", "conventional"):
+                button = page.locator(f'#paths button[data-method="{key}"]')
+                assert button.is_disabled() == (r["selected"] is None)
+                options = [
+                    o
+                    for o in r["proposals"]
+                    if o["within"] and o["settled_s"] <= log["request"]["deadline"]
+                ]
+                if not options:
                     assert r["selected"] is None and r["measured"] is None
                 else:
-                    assert r["measured"]["on_time"]
+                    assert r["selected"] == min(options, key=lambda x: (x["impulse_Ns"], x["settled_s"]))
+                    m = r["measured"]
+                    assert m["on_time"] == (m["within"] and m["settled_s"] <= log["request"]["deadline"])
+                    assert m["settled_s"] is None or m["settled_s"] > 0
+                    assert len(m["valve_Ns"]) == len(log["valve_names"])
         else:
             assert not log["branches"] and log["estimate"]["choice"] is None and log["ticks"] == 0
         page.click("#reconfigure")

@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import { clamp, rad } from './mechanics.js'
-import { actions, label } from './sortie.js'
+import { actions, label } from './mission.js'
+import { labelItem } from './equipment.js'
 const $ = (id) => document.getElementById(id)
 const aqua = '#71f6ea',
   amber = '#ffc371',
@@ -81,6 +82,7 @@ function tape(g, s, w, h) {
   line(g, w / 2, y + 23, w / 2 + 4, y + 19, amber, 2)
 }
 function reticles(g, w, h, meta, s) {
+  if (s.free) return
   const x = w / 2,
     y = h / 2,
     p = point(meta.nose, w, h, 0.78)
@@ -117,7 +119,7 @@ function reticles(g, w, h, meta, s) {
     if (l > 18) arc(g, 0, 0, 5, aqua, 1.7)
     g.restore()
   }
-  if (l > 70 || s.free || s.locked) {
+  if (l > 70) {
     g.fillStyle = aqua
     g.textAlign = 'center'
     g.font = 'bold 12px sans-serif'
@@ -172,7 +174,8 @@ function trend(v) {
   }
 }
 export function refreshKeys(keys) {
-  for (const node of document.querySelectorAll('[data-key]')) text(node, label(keys[node.dataset.key]))
+  for (const node of document.querySelectorAll('[data-key]'))
+    text(node, label(keys[node.dataset.key]))
   for (const node of document.querySelectorAll('#mobile [data-step]')) {
     if (['forward', 'left', 'right', 'back', 'rollLeft', 'rollRight'].includes(node.dataset.step))
       text(node, label(keys[node.dataset.step]))
@@ -195,15 +198,19 @@ export function hud(s, m, meta) {
   scale(g, w, h)
   tape(g, s, w, h)
   reticles(g, w, h, meta, s)
-  text($('speed'), v.toFixed(1))
-  text($('impulse'), (p.attitudeNs / 1000).toFixed(1))
+  text($('speed'), v.toFixed(s.position && v < 0.1 ? 3 : 1))
+  const c = p.chain,
+    ports = p.manifold.ports
+  text($('impulse'), impulse(p.impulse, 1))
+  text($('installed'), String(ports.length))
+  text($('ignition'), String(ports.filter((x) => x.force > 0).length))
   text($('rate'), (p.w.length() / rad).toFixed(1))
   text($('wheel'), Math.round(100 * (1 - clamp(p.wheelUse, 0, 1))).toString())
   text($('error'), (p.turnError / rad).toFixed(1))
   text(
     $('distance'),
     s.position
-      ? '偏离锁定点 ' + s.position.distanceTo(p.xyz).toFixed(2) + ' m'
+      ? '偏离标记点 ' + s.position.distanceTo(p.xyz).toFixed(2) + ' m'
       : '距起点 ' + p.xyz.length().toFixed(1) + ' m',
   )
   text($('task'), s.trial ? '定向测试' : s.gate === 5 ? '全程完成' : '穿越航环')
@@ -227,27 +234,98 @@ export function hud(s, m, meta) {
   )
   text($('pilotName'), s.selected ? '常规姿控' : 'AMBAC 协同')
   $('switch').classList.toggle('other', !!s.selected)
+  const parking = p.station?.held
+    ? p.w.length() > 0.5 * rad
+      ? '位置保持中 · 机体仍在转动'
+      : '位置保持中'
+    : p.station?.inBand
+      ? '已到标记点附近 · 检查残速'
+      : p.station?.near
+        ? '推演点火时机 · 修正漂移'
+        : '转向制动 · 尝试定位'
   text(
     $('modeLine'),
-    (s.locked ? '姿态锁定' : s.free ? '独立观察' : '跟随视线') + (s.position ? '  ·  位置保持' : ''),
+    s.free
+      ? '独立观察 · 机头偏离 ' + s.aiming.toFixed(1) + '°'
+      : s.position
+        ? parking
+        : p.motion
+          ? '调整喷口朝向'
+          : p.returning
+            ? '关节复位中'
+            : '跟随视线',
   )
+  text($('poseLabel'), p.returning ? '收姿中' : p.standard ? '标准姿势' : '收姿')
+  const pending = s.flights.some((p) => p.chain.change)
+  text(
+    $('inHand'),
+    c.change
+      ? c.change.waiting
+        ? '准备换装'
+        : '换装 ' + Math.floor((100 * c.change.elapsed) / c.duration) + '%'
+      : pending
+        ? '等待对照组挂稳'
+        : labelItem[c.current] || '',
+  )
+  text($('onArm'), c.loose ? '已离盾' : c.throw ? '后抛中' : s.charging ? '按住后抛' : '抛盾')
+  for (const node of document.querySelectorAll('[data-gear]')) {
+    node.hidden = node.dataset.gear === 'weapon' ? !c.kit : !c.items.has('shield')
+    if (node.dataset.step === 'shield') node.disabled = !c.shield
+  }
+  $('lock').classList.toggle('lit', p.returning || p.standard)
+  $('watch').classList.toggle('lit', s.free)
+  $('pin').classList.toggle('lit', !!s.position)
   text($('clock'), m.scale + '×')
-  for (const [key, id] of [
-    ['free', 'watch'],
-    ['locked', 'lock'],
-    ['position', 'pin'],
-  ])
-    $(id).classList.toggle('lit', !!s[key])
   for (const b of document.querySelectorAll('[data-step],[data-key]')) {
     const k = b.dataset.step || b.dataset.key
     b.classList.toggle(
       'lit',
-      s.pressed.has(k) || (k === 'park' && !!s.position) || (k === 'hold' && s.locked),
+      s.pressed.has(k) ||
+        (k === 'park' && !!s.position) ||
+        (k === 'hold' && (p.returning || p.standard)),
     )
   }
   trend(v)
 }
+const impulse = (v, d = 2) =>
+  v > 0 && v < 1000 * 10 ** -d ? '<' + (10 ** -d).toFixed(d) : (v / 1000).toFixed(d)
+function outlets(p) {
+  const { chain: c, manifold: e } = p
+  const gear = c.kit
+    ? [
+        c.change ? '换装中' : labelItem[c.current],
+        c.shield ? '持盾' : c.loose ? '盾牌已脱离' : '',
+      ].filter(Boolean)
+    : []
+  text(
+    $('mounts'),
+    [(c.mass / 1000).toFixed(2) + ' 吨', ...gear, e.ports.length + ' 个实装喷口'].join('  /  '),
+  )
+  const rows = $('byValve')
+  rows.replaceChildren()
+  const angles = []
+  for (const [i, port] of e.ports.entries()) {
+    const row = rows.insertRow()
+    const display = port.blocked
+      ? port.blocked === 'slewing'
+        ? '偏转中'
+        : port.blocked === 'absent'
+          ? '缺失'
+          : '受阻'
+      : impulse(port.force, 3)
+    for (const value of [port.name, display, impulse(e.delivered[i], 3)])
+      row.insertCell().textContent = value
+    if (port.drive === 'bell') {
+      const [x, y] = port.servo
+        .toArray()
+        .map((z) => (Math.abs(z) < Math.tan(0.05 * rad) ? 0 : Math.atan(z) / rad).toFixed(1) + '°')
+      angles.push((port.name.endsWith('_l') ? '左' : '右') + ' ' + x + ' / ' + y)
+    }
+  }
+  text($('vectors'), angles.length ? '背包主喷口偏转角（前向 / 侧向）  ' + angles.join('，') : '')
+}
 export function summary(s) {
+  outlets(s.pilot)
   const [a, b] = s.flights
   text($('comparisonTitle'), s.trial ? '30° 定向测试' : '同输入对照')
   text(
@@ -259,13 +337,15 @@ export function summary(s) {
       (s.selected ? '常规姿控' : '协同机体'),
   )
   const measures = [
-    ['姿控总冲量', (p) => (p.attitudeNs / 1000).toFixed(2) + ' kN·s'],
-    ['平移总冲量', (p) => (p.translationNs / 1000).toFixed(2) + ' kN·s'],
+    ['喷口总冲量', (p) => impulse(p.impulse) + ' kN·s'],
+    ...(!s.trial ? [['平移请求期间', (p) => impulse(p.translationNs) + ' kN·s']] : []),
+    ['质心位移', (p) => p.xyz.length().toFixed(2) + ' m'],
+    ['质心速率', (p) => p.velocity.length().toFixed(2) + ' m/s'],
     ['姿态角差', (p) => (p.turnError / rad).toFixed(2) + '°'],
     ['均方根角差', (p) => (p.rms / rad).toFixed(2) + '°'],
     ['机体转速', (p) => (p.w.length() / rad).toFixed(2) + ' °/s'],
     ['轮系余量', (p) => (100 * (1 - clamp(p.wheelUse, 0, 1))).toFixed(1) + ' %'],
-    ['分配未收敛', (p) => p.manifold.misses + ' 次'],
+    ['遮挡关阀', (p) => p.manifold.occluded + ' 次'],
     ...(!s.trial ? [['通过航环', (_, i) => s.passage[i] + ' / 5']] : []),
   ]
   if (s.trial)
@@ -280,20 +360,25 @@ export function summary(s) {
     const row = tbody.insertRow()
     for (const value of [name, fn(a, 0), fn(b, 1)]) row.insertCell().textContent = value
   }
-  const diff = b.attitudeNs - a.attitudeNs
+  const diff = b.impulse - a.impulse
   const amount = (Math.abs(diff) / 1000).toFixed(3)
   const comparable = s.testDone && s.result(0) !== null && s.result(1) !== null
   const relative =
-    b.attitudeNs > 1e-6 && Math.abs(diff) > 1 && comparable
-      ? '（' + ((Math.abs(diff) * 100) / b.attitudeNs).toFixed(1) + '%）'
+    b.impulse > 1e-6 && Math.abs(diff) > 1 && comparable
+      ? '（' + ((Math.abs(diff) * 100) / b.impulse).toFixed(1) + '%）'
       : ''
   text(
     $('difference'),
-    (Math.abs(diff) < 1
-      ? '两组姿控冲量相同。'
-      : '协同组姿控冲量' + (diff > 0 ? '少 ' : '多 ') + amount + ' kN·s' + relative + '。') +
-      (comparable ? '两组均达标，关节与轮速允许停在新状态。' : '请结合角差、转速和完成情况判读。') +
-      (Math.max(a.wheelUse, b.wheelUse) > 0.999 ? '至少一根轮轴已满，卸载成本未计入。' : '') +
-      (a.manifold.misses || b.manifold.misses ? '有喷口分配未收敛，相关步已关阀。' : ''),
+    (comparable
+      ? '两组均达标。' +
+        (Math.abs(diff) < 1
+          ? '总冲量相差不足 1 N·s。'
+          : '协同组喷口总冲量' + (diff > 0 ? '少 ' : '多 ') + amount + ' kN·s' + relative + '。')
+      : s.trial
+        ? s.testDone
+          ? '有机体未达标，不能据此判断节省。'
+          : '测试仍在进行。'
+        : '自由驾驶中两组路径可能不同，请同时比较位移、角差和完成情况。') +
+      (Math.max(a.peakWheel, b.peakWheel) > 0.999 ? '至少一根轮轴曾满载，卸载成本未计入。' : ''),
   )
 }

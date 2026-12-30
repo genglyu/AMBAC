@@ -43,7 +43,8 @@
   <canvas id="velocity"></canvas>
 </section>
 <section class="analysis block">
- <div class="pair"><span>姿控总冲量</span><span><b id="impulse">0.0</b> kN·s</span></div>
+ <div class="pair"><span>喷口点火</span><span><b id="ignition">0</b> / <span id="installed"></span></span></div>
+ <div class="pair"><span>总冲量</span><span><b id="impulse">0.0</b> kN·s</span></div>
  <div class="pair"><span>转速</span><span><b id="rate">0.0</b> °/s</span></div>
  <div class="pair"><span>轮系余量</span><span><b id="wheel">100</b> %</span></div>
  <div class="pair"><span>姿态角差</span><span><b id="error">0.0</b> °</span></div>
@@ -51,14 +52,16 @@
 <section class="status">
  <span id="clock">1.0×</span>
  <span id="watch"><kbd data-key="look"></kbd> 观察</span>
- <span id="lock"><kbd data-key="hold"></kbd> 稳姿</span>
+ <span id="lock"><kbd data-key="hold"></kbd><i id="poseLabel">收姿</i></span>
  <span id="pin"><kbd data-key="park"></kbd> 定位</span>
+ <span data-gear="weapon"><kbd data-key="weapon"></kbd><i id="inHand"></i></span>
+ <span data-gear="shield"><kbd data-key="shield"></kbd><i id="onArm"></i></span>
 </section>
 <div id="prompt">
  <span class="tag" id="resumeLabel">穿过五个航环，观察机体跟随视线转向</span>
  <button id="play">@icon(player-play)<b id="startName">进入飞行</b><kbd>Enter</kbd></button>
  <div class="promptActions">
-  <button id="demo" title="从起点演示穿环、稳姿和定位，可随时接管">飞行示范</button>
+  <button id="demo" title="从起点演示机动，可随时接管">飞行示范</button>
   <i></i><button id="trial">30° 转姿测试</button>
   <i></i><button id="binding">@icon(keyboard) 操作与改键</button>
  </div>
@@ -71,13 +74,16 @@
  <span><kbd data-key="boost"></kbd> 加速</span>
  <span><kbd data-key="up"></kbd><kbd data-key="down"></kbd> 升降</span>
  <span><kbd data-key="rollLeft"></kbd><kbd data-key="rollRight"></kbd> 滚转</span>
+ <span data-gear="weapon"><kbd data-key="weapon"></kbd> 换装</span>
+ <span data-gear="shield"><kbd data-key="shield"></kbd> 抛盾</span>
  <span><kbd>Esc</kbd> 释放鼠标</span>
 </div>
 <section id="mobile">
  <div class="pad"><button data-step="forward">W</button><button data-step="left">A</button><button data-step="back">S</button><button data-step="right">D</button></div>
  <div class="lifts"><button data-step="up">升</button><button data-step="down">降</button><button data-step="boost">加速</button></div>
  <div class="tilts"><button data-step="rollLeft">Q</button><button data-step="look">观察</button><button data-step="rollRight">E</button></div>
- <div class="stops"><button data-step="hold">稳姿</button><button data-step="park">定位</button></div>
+ <div class="stops"><button data-step="hold">收姿</button><button data-step="park">定位</button></div>
+ <div class="gear"><button data-step="weapon" data-gear="weapon">换装</button><button data-step="shield" data-gear="shield">抛盾</button></div>
 </section>
 <div id="notice" role="status"></div>
 <section id="monitor" hidden>
@@ -106,7 +112,7 @@
         <span id="pairedContext" role="status">沿用当前转轴</span>
       </div>
       <button type="submit" id="probe">开始试探 @icon(arrow-right)</button>
-      <p>静止起步，试探另计 4.8 秒。载入后使用与论文相同的目标和传感器输入。网页允许轮速和关节角改变。退出后可继续驾驶。</p>
+      <p>试探使用未带武器的共用机型，独立计时 4.8 秒。载入论文参数可重用转轴和试探条件。推演与执行都使用当前喷口，退出后可继续驾驶。</p>
     </form>
     <section id="findings" hidden>
       <h2 id="activity"></h2>
@@ -121,9 +127,9 @@
       <div id="actions"><button id="reconfigure">@icon(adjustments-horizontal) 重设任务</button><button id="saveBench" disabled>@icon(download) 导出</button></div>
       <details>
         <summary>怎样判断结果</summary>
-        <p>前三组试探用于估计，第四组检验。无法解释读数时保持未知。试飞场只对铁球、吉翁号和食人魔机动舱模拟整臂缺失。双侧载荷是超出估计范围的测试。</p>
+        <p>前三组试探用于估计，第四组检验。无法解释读数时保持未知。断臂会同时失去装在该臂的喷口，脱离质量由观测估计。双侧载荷是超出估计范围的测试。</p>
         <p>每组分别推演直接跟随、6 秒和 12 秒平滑过渡，保留预计能按时转稳且喷口总冲量最小的候选。星号标出执行前的推荐。未校正质量组知道可用关节，仍用标称质量。该组可独立展示，只有在辨识模型上再通过一次推演，才有资格被推荐。</p>
-        <p>前两组缺少建议时自动复核可用的原方案。否则，用仿真练习得到的 24 棵小树判断复核收益。只有复核也能按时，且预计比当前推荐至少省约 0.5% 姿控冲量时，才改选原方案。</p>
+        <p>前两组缺少建议时自动复核可用的原方案。否则沿用早期仿真的 24 棵决策树，决定是否多推演一次。旧模型在新构型上的预测精度尚未评估。若已有推荐，原方案须另经推演，能按时完成且预计节省超过 0.5% 喷口冲量，才会改选。</p>
         <p>执行均观察到 18 秒，转入并持续保持角差 ≤ 0.5°、转速 ≤ 0.5°/s 至少 0.5 秒，记下进入时间。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。允许新关节角和轮速，未检验电机功率、结构与碰撞。</p>
       </details>
     </section>
@@ -143,8 +149,9 @@
    <div class="row"><label for="sense">鼠标灵敏度</label><input type="range" id="sense" min="0.25" max="2.75" step=".05"><output id="gain"></output></div>
    <div class="row"><label for="invert">反转鼠标纵轴</label><input type="checkbox" id="invert"></div>
    <div class="row"><label for="detail">高清与阴影<span>帧率较低时可以关闭</span></label><input type="checkbox" id="detail"></div>
-   <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".83" max="2.4" step=".01"></div>
-   <p>白色准星代表视线，青色机翼标记代表机头。移动鼠标改变视线，机体会追上。平移跟随机体当前朝向。松开推力后会继续漂移。</p>
+   <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".45" max="2.4" step=".01"></div>
+   <p>白色准星代表视线，青色标记代表机头。鼠标先转动视线，机体随后跟进。按下平移键时按机体坐标取向，持续按住可用视线修正方向。为使喷口对准，机体可能先倾转。松开后仍会漂移。</p>
+   <p>吉翁号会先调整裙底朝向，装配在手上的方口可辅助机动。扎古只能用背包和足底喷口。喷口会受遮挡和摆角限制，有些方向难以抵达。</p>
    <p>任务按质心从入环侧通过判定。标灯间距 25 米，环和空间站是无碰撞参照物。触屏可在空白处拖动视线。</p>
   </section>
   <section id="bindings" hidden>
@@ -152,7 +159,8 @@
    <p id="hint">点选操作后按新键。允许鼠标左、中、右键。按 Esc 取消。重复键将交换，左右修饰键共用。</p>
    <div id="keyList"></div>
    <div class="foot"><button id="restore">@icon(rotate-2) 恢复默认</button><span id="saved" role="status"></span></div>
-   <p>稳姿锁定按下时的机体朝向，再按解除。定位会刹车并返回按下时的位置，再按或重新输入平移解除。独立观察不会改动机体目标。浏览器保留的组合键可另行改绑。</p>
+   <p>收姿让关节回到标准姿势，鼠标仍能引导机身。按住独立观察只转动视野。定位时机体会调整姿势制动，再按或输入平移解除。回到标记点 0.25 m 内且残速不超过 0.05 m/s，连续 10 秒才显示位置保持。机体仍可能自旋。推力受限时可能无法停稳。</p>
+   <p>高达把步枪挂回腰后，再取右侧光束军刀。轻按抛盾键松开盾牌，按住 0.45 秒启动后摆抛盾。扎古用右肩扛炮，弹匣朝上，换斧时把炮斜挂在背包右侧。换装约需 7 秒，手脚可能先让位。重新出发会还原装备。</p>
   </section>
   <section id="telemetry" hidden>
    <h2 id="comparisonTitle">同输入对照</h2>
@@ -163,10 +171,16 @@
    </table>
    <p id="difference"></p>
    <div class="foot"><button id="save">@icon(download) 导出记录</button><button id="repeatTest">@icon(focus-2) 重测 30°</button></div>
+   <details><summary>当前机体的喷口与装备</summary>
+    <p id="mounts"></p>
+    <table id="engines"><thead><tr><th>测绘口名</th><th>推力 / kN</th><th>累计 / kN·s</th></tr></thead><tbody id="byValve"></tbody></table>
+    <p id="vectors"></p>
+   </details>
    <details><summary>如何解读这次试飞</summary>
-    <p>两台机体由相同初态独立积分，接收同一世界姿态指令和同一本体平移输入。常规组保持关节不动，协同组另分配关节速度。都允许反作用轮和喷口。切换追踪时不会重置任何一组。</p>
+    <p>两台机体从相同初态出发，接收相同输入，分别积分。两组共享轮系、喷口与装备动作。协同组额外利用肢体运动调姿。切换追踪不会重置。定位时各自记录标记点，平移时各自计算所需的倾转角。</p>
     <p>30° 测试从静止出发，目标轴为 (−1, 1, 1) / √3。仿真 18 秒内，角差与转速须分别不超过 0.5° 和 0.5°/s，并在末尾连续保持至少 0.5 秒。关节可停在新位置。手动接管后取消计时。</p>
-    <p>实时版按关节位置重算角动量，姿控从六向标定力偶开始，随肢体运动重新平衡喷口推力，受单口和总供给限制。蓝色尾流表示姿控喷口。平移采用独立的理想过质心推力。估算冲量按各喷口推力相加，未扣除正反喷流。未复核喷流遮挡、接触、功率或电机力矩。与论文双步长离线验收分开。</p>
+    <p>平移与转向共用仿真 URDF 中的实装喷口。蓝色尾流沿排气方向，施力与之相反。冲量累计各口推力的大小，包括互相抵消的部分。按有无平移请求分段，不能将两段解释为独立的推进系统。</p>
+    <p>实时版随关节和装备运动重算质心及角动量，检查喷流遮挡。腰后步枪按约定忽略对背包喷流的遮挡。换装采用预先规划的关节轨迹，只在部分场景离线检查表面相交，没有模拟手指抓力、碰撞响应和电机功率。论文的旧构型数据另计。</p>
    </details>
   </section>
  </div>

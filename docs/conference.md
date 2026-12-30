@@ -7,7 +7,7 @@
 | [织翎控制](weftlark.md) · [未知质量与接触](adaptive.md) · [练习与迁移](adaptive-learning.md) | 试探、辨识、动作候选、推演、委托、实际执行与双步长验收 |
 | [自由转姿](turns.md) · [联合求解](coupled.md) · [等时耗剂](economy.md) | 允许关阀的缩时试验与 18 秒关节复位试验分列。初态不记作完成，未通过无有效时长 |
 | [插图索引](../results/conference/publication.json) · [视频](movies.md) | 对应页、源文件和数据摘要，中文讲稿与字幕 |
-| [自由飞行](orbit.md) · [感知试飞](orbit-survey.md) | `orbit.html` 单文件，F 锁姿态、C 制动回位、H 改键。选方向与「载入论文参数」复现观测。游戏允许保留轮速与末姿 |
+| [自由飞行](orbit.md) · [感知试飞](orbit-survey.md) | `orbit.html` 单文件，F 收姿、C 制动回位、H 改键、T 换装、G 放盾、Y 转姿测试。选方向与「载入论文参数」重做试探。当前使用[实装测绘](installation.md)，游戏允许保留轮速与末姿。旧实验结果按原构型读取 |
 
 ## 未纳入本版的扩展
 

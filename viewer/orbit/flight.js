@@ -1,11 +1,12 @@
 import { PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { View } from './view.js'
+import { View } from './hangar.js'
+import { longPress } from './equipment.js'
 import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
-import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './sortie.js'
+import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './mission.js'
 import { dt, clamp, rad } from './mechanics.js'
-import { demonstrate, trainingTicks } from './demonstration.js'
+import { demonstrate, trainingTicks, cue } from './tutorial.js'
 
 const $ = (id) => document.getElementById(id)
 const root = document.body
@@ -13,6 +14,8 @@ const panel = $('console'),
   canvas = $('scene')
 const stored = 'ambac.orbit.settings.1'
 const data = JSON.parse($('models').textContent).vehicles
+const preset = new URLSearchParams(location.hash.slice(1)).get('vehicle')
+const requestedVehicle = Object.hasOwn(data, preset) ? preset : null
 // The link supplies only a vehicle and an axis. No recorded answer is loaded.
 const source = /^#probe=([a-z0-9]+)-([0-9]{1,2})$/.exec(location.hash)
 const pair =
@@ -25,10 +28,10 @@ try {
 } catch {}
 const settings = {
   keys: keymap(old.keys),
-  scale: [0.5, 1, 2, 3].includes(old.scale) ? old.scale : 2,
+  scale: [0.5, 1, 2, 3].includes(old.scale) ? old.scale : 1,
   sense: clamp(Number(old.sense) || 1, 0.25, 2.75),
   invert: old.invert === true,
-  zoom: clamp(Number(old.zoom) || 1, 0.83, 2.4),
+  zoom: clamp(Number(old.zoom) || 1, 0.45, 2.4),
   detail: old.detail !== false,
 }
 let vehicle = Object.hasOwn(data, old.vehicle) ? old.vehicle : 'rx78'
@@ -52,6 +55,10 @@ let timer,
   ready = false
 const held = new Map()
 const touch = new Map()
+let shieldTime = 0
+function checkCharge() {
+  if (s?.charging?.wall && performance.now() - shieldTime >= 1000 * longPress) s.charge()
+}
 
 function fail(e) {
   console.error(e)
@@ -185,6 +192,8 @@ for (const v of Object.values(data)) {
 async function load(key, remember = true) {
   if (!data[key]) return
   stop()
+  clearTimeout(timer)
+  $('notice').classList.remove('show')
   loading = true
   root.classList.add('loading')
   const job = (pending = {})
@@ -201,7 +210,7 @@ async function load(key, remember = true) {
     if (remember) save()
     dirty = true
   } catch (e) {
-    fail(e)
+    if (pending === job) fail(e)
   }
 }
 
@@ -229,21 +238,7 @@ function demonstration() {
 }
 function tutorial() {
   const key = (action) => label(settings.keys[action])
-  const t = s.seconds
-  const prompt =
-    t < 2.25
-      ? key('forward') + ' + ' + key('boost') + '  沿机头加速'
-      : t < 3.78
-        ? '视线先转，机身跟随'
-        : t < 4.92
-          ? key('rollRight') + '  滚转'
-          : !s.position
-            ? key('hold') + '  保持朝向，继续滑行'
-            : t < 10.3
-              ? key('park') + '  记下位置，制动'
-              : t < 16.4
-                ? '反向推力，返回锁定点'
-                : '位置与姿态已保持，视野自由'
+  const prompt = cue(s, key)
   if ($('tutorial').textContent !== prompt) $('tutorial').textContent = prompt
   $('takeoff').style.setProperty('--time', s.frames / trainingTicks)
 }
@@ -285,11 +280,12 @@ function down(k) {
   if (k === 'switch') {
     s.press(k)
     dirty = true
-    notify(s.selected ? '已跟踪常规姿控组 · 关节锁定' : '已跟踪 AMBAC 协同组')
+    notify(s.selected ? '已跟踪常规组 · 轮系和喷口调姿' : '已跟踪 AMBAC 协同组')
     return
   }
   if (!running) play()
-  s.press(k)
+  if (k === 'shield') shieldTime = performance.now()
+  s.press(k, k === 'shield')
 }
 function press(code, token) {
   const k = Object.keys(settings.keys).find((a) => settings.keys[a] === code)
@@ -300,6 +296,7 @@ function press(code, token) {
   return true
 }
 function up(token) {
+  checkCharge()
   const k = held.get(token)
   if (!k) return
   held.delete(token)
@@ -398,7 +395,7 @@ canvas.addEventListener(
   (e) => {
     if (loading || panel.open || lab.active) return
     e.preventDefault()
-    settings.zoom = clamp(settings.zoom * Math.exp(e.deltaY * 0.0011), 0.83, 2.4)
+    settings.zoom = clamp(settings.zoom * Math.exp(e.deltaY * 0.0011), 0.45, 2.4)
     view.zoom = settings.zoom
     $('zoom').value = settings.zoom
     save()
@@ -434,7 +431,8 @@ function released(e) {
   if (e.pointerId === drag?.id) drag = null
   const k = touch.get(e.pointerId)
   if (k) {
-    s.release(k)
+    if (e.type === 'pointerup') checkCharge()
+    s.release(k, e.type !== 'pointerup')
     touch.delete(e.pointerId)
   }
 }
@@ -577,6 +575,7 @@ function frame(now) {
   }
   if (!loading && (running || dirty)) {
     if (running) {
+      checkCharge()
       const elapsed = previousTime ? Math.min(0.15, (now - previousTime) / 1000) : 0
       previousTime = now
       remainder += elapsed * (guiding ? 1 : settings.scale)
@@ -598,7 +597,7 @@ function frame(now) {
       tutorial()
       if (s.frames === trainingTicks) {
         stop()
-        $('resumeLabel').textContent = '示范结束 · 已返回锁定点，按平移键可继续穿环'
+        $('resumeLabel').textContent = '示范结束 · 定位仍在运行，按平移键可接管'
         $('startName').textContent = '接手飞行'
       }
     }
@@ -626,7 +625,7 @@ async function init() {
   view.zoom = settings.zoom
   view.sharp = settings.detail
   view.resize()
-  await load(pair?.key ?? vehicle, !pair)
+  await load(pair?.key ?? requestedVehicle ?? vehicle, !pair && !requestedVehicle)
   if (__ORBIT_TEST__) {
     window.flightTest = {
       get s() {

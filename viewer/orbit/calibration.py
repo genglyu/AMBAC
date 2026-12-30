@@ -1,4 +1,6 @@
-"""Export the real mechanical tree and an at-rest, force-balanced actuator envelope.
+"""Reproduce the conference v1 reference, including experimental position jets.
+
+Interactive flight uses installation.py and only shares the mass / linkage export.
 
 Visual skins are a separate input to the offline build. No solved animation
 is embedded. Small numerical fixtures compare browser kinematics to MuJoCo.
@@ -6,7 +8,6 @@ is embedded. Small numerical fixtures compare browser kinematics to MuJoCo.
 
 import argparse
 import json
-from hashlib import sha256
 from pathlib import Path
 
 import mujoco as mj
@@ -17,6 +18,7 @@ from scipy.spatial.transform import Rotation
 from ambac.twin.common import G0
 from ambac.twin.control.economy.plant import assemble, momentum
 from ambac.twin.design_data import ORDER
+from ambac.twin.installed import visual_binding
 from ambac.twin.ms_comparison import scenario
 from scripts.conference.direct_records import case
 from scripts.conference.media import ROOT
@@ -63,34 +65,13 @@ def authority(a):
     return axes
 
 
-def record(key, *, fixtures=False):
-    a = assemble(case(key, 8))
+def mechanical_tree(key, a, ports, *, fixtures=False, reference=None):
     r = a.original
     m = r.m
-    data = json.loads((ROOT / "results/film/replay" / f"{key}.json").read_text())
-    marks = data["latest"]["marks"]
-    visual = {
-        k: data[k]
-        for k in (
-            "model",
-            "member",
-            "scale",
-            "origin",
-            "mounts",
-            "armour",
-            "joints",
-            "pose",
-            "pivots",
-            "cant",
-        )
-    }
-    visual["latest"] = {"marks": marks}
-    path = MODELS / data["member"]
-    if sha256(path.read_bytes()).hexdigest() != data["hash"]:
-        raise ValueError("Mismatch between skin and rig")
-    if [j["name"] for j in data["joints"]] != [
+    visual, _ = visual_binding(key, MODELS)
+    if [j["name"] for j in visual["joints"]] != [
         m.joint(j).name for j in range(1, m.njnt)
-    ] or not np.allclose(data["pose"], a.start[: a.n]):
+    ] or not np.allclose(visual["pose"], a.start[: a.n]):
         raise ValueError("Mismatch between kinematic chains")
     parent = (m.body_parentid[1:] - 1).tolist()
     U = Rotation.from_quat(m.body_iquat[1:], scalar_first=True).as_matrix()
@@ -110,20 +91,6 @@ def record(key, *, fixtures=False):
             bounds[:, j] = np.deg2rad([-12, 12])
     else:
         bounds[0, [1, 4]] = np.maximum(bounds[0, [1, 4]], np.deg2rad(-2))
-    ports = []
-    for k in a.ids:
-        id = int(r.ids[k])
-        u = Rotation.from_quat(m.site_quat[id], scalar_first=True).as_matrix()[:, 2]
-        ports.append(
-            dict(
-                link=int(r.bodies[k]) - 1,
-                offset=m.site_pos[id].tolist(),
-                dir=u.tolist(),
-                cap=float(r.caps[k]),
-                aux=bool(r.aux[k]),
-                name=r.names[k],
-            )
-        )
     records = dict(
         name=key,
         label=LABELS[key],
@@ -141,7 +108,7 @@ def record(key, *, fixtures=False):
         moving=any(port["link"] != 0 for port in ports),
         manifold=float(r.bank),
         supply=float(scenario(key)[2] * G0),
-        jets=authority(a),
+        **({"jets": reference} if reference is not None else {}),
         wheel=(a.scale * a.fraction).tolist(),
         wheelTorque=a.rig.effort[-3:].tolist(),
         referenceCOM=p.tolist(),
@@ -161,6 +128,28 @@ def record(key, *, fixtures=False):
             poses.append(dict(q=q.tolist(), com=p.tolist(), map=A.tolist()))
         records["fixtures"] = poses
     return records
+
+
+def record(key, *, fixtures=False):
+    """Legacy study calibration only. Never used to install game actuators."""
+    a = assemble(case(key, 8))
+    r = a.original
+    m = r.m
+    ports = []
+    for k in a.ids:
+        id = int(r.ids[k])
+        u = Rotation.from_quat(m.site_quat[id], scalar_first=True).as_matrix()[:, 2]
+        ports.append(
+            dict(
+                link=int(r.bodies[k]) - 1,
+                offset=m.site_pos[id].tolist(),
+                dir=u.tolist(),
+                cap=float(r.caps[k]),
+                aux=bool(r.aux[k]),
+                name=r.names[k],
+            )
+        )
+    return mechanical_tree(key, a, ports, fixtures=fixtures, reference=authority(a))
 
 
 def main():

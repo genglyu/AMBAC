@@ -1,7 +1,9 @@
 // Re-integrate the pilot's inputs without the camera, renderer or recorded states.
 import { readFile } from 'node:fs/promises'
 import { Reviewed } from './review.js'
-import { replay } from './sortie.js'
+import { replay as archived } from './sortie.js'
+import { replay } from './mission.js'
+import { Probe, probeVersion } from './probe.js'
 const { vehicles } = JSON.parse(await readFile(process.argv[2], 'utf8'))
 if (!process.argv[3]) throw Error('Expected calibration JSON, then one or more exported logs')
 
@@ -35,14 +37,18 @@ function same(a, b, path) {
 for (const f of process.argv.slice(3)) {
   const data = JSON.parse(await readFile(f, 'utf8'))
   if (!Object.hasOwn(vehicles, data.vehicle)) throw Error('Unknown model')
-  if (data.version === 'ambac.orbit.survey.1') {
+  const priorLayout = ['ambac.orbit.1', 'ambac.orbit.survey.1'].includes(data.version)
+  if (priorLayout === !!vehicles[data.vehicle].installation)
+    throw Error('Use calibration from the log’s own configuration')
+  if (data.version === 'ambac.orbit.survey.1' || data.version === probeVersion) {
     const prior = JSON.parse(
       await readFile(
         new URL('../../results/conference/data/flight_prior.json', import.meta.url),
         'utf8',
       ),
     )
-    const trial = new Reviewed(vehicles[data.vehicle], data.request, prior)
+    const Survey = priorLayout ? Reviewed : Probe
+    const trial = new Survey(vehicles[data.vehicle], data.request, prior)
     while (!trial.done) trial.advance()
     same(trial.report(), data, 'survey')
     console.log(
@@ -54,8 +60,10 @@ for (const f of process.argv.slice(3)) {
     )
     continue
   }
-  const run = replay(vehicles[data.vehicle], data).report()
-  for (const k of ['completion_s', 'finish', 'trace_20Hz', 'valve_names', 'gates'])
+  const run = (priorLayout ? archived : replay)(vehicles[data.vehicle], data).report()
+  for (const k of priorLayout
+    ? ['completion_s', 'finish', 'trace_20Hz', 'valve_names', 'gates']
+    : Object.keys(run))
     same(run[k], data[k], k)
   console.log(data.vehicle, data.ticks, 'ticks,', data.trace_20Hz.length, 'observations matched')
 }

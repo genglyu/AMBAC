@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node viewer/build.mjs",
-    "build:orbit": "python -m viewer.orbit.calibration .local-study/orbit/models.json --fixtures && node viewer/orbit/checks.mjs .local-study/orbit/models.json .local-study/orbit/results.json && node viewer/orbit/check_survey.mjs .local-study/orbit/models.json && node viewer/orbit/build.mjs .local-study/orbit/models.json results/conference/orbit.html",
+    "build:orbit": "python -m viewer.orbit.installation .local-study/orbit/installed.json --fixtures && node viewer/orbit/installed.mjs .local-study/orbit/installed.json .local-study/orbit/installed-checks.json && node viewer/orbit/build.mjs .local-study/orbit/installed.json results/conference/orbit.html",
     "build:ms": "python -m ambac.twin.ms_view",
     "build:twin": "python -m ambac.twin.export && python -m ambac.twin.equipment && python -m ambac.twin.mobility_export && python -m ambac.twin.operations_export"
   },

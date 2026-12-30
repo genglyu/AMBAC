@@ -1023,3 +1023,37 @@ summary {
   display: grid;
   z-index: 90;
 }
+
+.status i {
+  font-style: normal;
+}
+#mobile .gear {
+  left: 12px;
+  bottom: 114px;
+}
+#mobile button:disabled {
+  opacity: .48;
+}
+#engines {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#engines td:first-child {
+  font-family: var(--digits);
+}
+@media(max-width: 960px) {
+  #hints span:nth-child(2) {
+    display: none;
+  }
+}
+@media(max-width: 540px) {
+  .status {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 90vw;
+  }
+  #engines td, #engines th {
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+}
