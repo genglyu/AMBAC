@@ -99,3 +99,16 @@ python -m scripts.conference.jet_sphere "$out/jet" --workers 3
 python -m scripts.conference.envelope .local-study/envelope --workers 3
 python -m pytest -q tests/test_conference_envelope.py
 ```
+
+### 区分起点、关断时间与按时数
+
+在仓库根目录运行 `.venv/bin/python -m scripts.conference.duration_audit`。它从三批形状搜索和配套的喷口记录重建原始[图谱表](../results/conference/atlas.csv)，对照控制时钟并按轨迹系数重新积分 130 条相位曲线。该表中的 `hybrid` 固定每机的关节增益，不能用于判定允许任意联合动作时的最快时间。
+
+| 量 | 含义与检查 |
+| --- | --- |
+| 经过时间 | 影片或轨迹的第一帧是初态。连续六次 30° 的[高达回放](../results/conference/replay/repeat-rx78-6.json)从差 180° 开始，每段 2.48 秒。14.88 秒关断，16.88 秒完成复核。七条回放共检查 27 段，均对照实际帧与两次积分记录。 |
+| 动作时间 | 从静止起转至关断，正整数拍数除以 25。后续 2 秒另计。原表 780 格中 730 格有值，范围为 0.56 至 47.96 秒。14 个固定增益动作两列均缺，另有 22 个纯肢体动作超过 18 秒而没有等时测量，合计空 50 格，均保留原因。 |
+| 按时数 | `0/26` 表示某个机体在给定时限内没有方向通过。改变时限不修改任何动作的时间。 |
+| 分阶段耗时 | 若初始角动量已经为零，捕获阶段可以省略。若不另设有驱动的保持段，该项也可以为零。两项都不代表完成转姿的用时。 |
+
+[回归测试](../tests/test_conference_atlas.py)会向已通过和缺测两类记录分别注入零秒，还会检查分数拍、非有限数、缺少初态或周期边界、错误的剩余角及滑行失稳。

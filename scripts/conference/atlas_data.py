@@ -18,13 +18,17 @@ HZ = 25
 COMMON = 18 * HZ
 
 
+def valid_ticks(value):
+    """A 30 degree slew cannot be an empty interval, including in derived tables."""
+    if type(value) is not int or value < 1:
+        raise ValueError("Expected a strictly positive integer controller clock")
+    return value
+
+
 def check_pair(pair, ticks, *, limb):
+    valid_ticks(ticks)
     a, b = pair
-    if (
-        not ticks > 0
-        or not math.isclose(a["step_s"], 1 / 1200)
-        or not math.isclose(b["step_s"], 1 / 2400)
-    ):
+    if not math.isclose(a["step_s"], 1 / 1200) or not math.isclose(b["step_s"], 1 / 2400):
         raise ValueError("Expected original step and half step")
     for q in pair:
         if limb:
@@ -154,7 +158,10 @@ def durations(atlas):
     return np.asarray(
         [
             [
-                [r[m]["quick"]["ticks"] if r[m]["quick"] else np.inf for m in MODES]
+                [
+                    valid_ticks(r[m]["quick"]["ticks"]) if r[m]["quick"] is not None else np.inf
+                    for m in MODES
+                ]
                 for r in atlas["vehicles"][k]
             ]
             for k in ORDER
@@ -204,7 +211,7 @@ def to_csv(atlas, p: Path):
                             record["reason"] = r[m].get("reason", "original_exceeds_deadline")
                         else:
                             record.update(q)
-                            record["duration_s"] = record.pop("ticks") / HZ
+                            record["duration_s"] = valid_ticks(record.pop("ticks")) / HZ
                         w.writerow(record)
 
 

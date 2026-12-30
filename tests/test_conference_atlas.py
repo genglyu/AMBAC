@@ -78,3 +78,59 @@ def test_bad_coast_or_wrong_units_are_not_included(key, value):
         corrupt[which][key] = value
         with pytest.raises(ValueError):
             check_pair(corrupt, ticks, limb=False)
+
+
+@pytest.mark.parametrize("ticks", [0, -1, 0.01, 1.0, True, False, float("nan"), float("inf")])
+def test_zero_or_malformed_duration_cannot_enter_the_tables(tmp_path, ticks):
+    record = read(OUT / "data/atlas.json")
+    record["vehicles"]["rx78"][0]["limbs"]["quick"]["ticks"] = ticks
+    with pytest.raises(ValueError, match="clock"):
+        check_pair(({}, {}), ticks, limb=True)
+    with pytest.raises(ValueError, match="clock"):
+        durations(record)
+    with pytest.raises(ValueError, match="clock"):
+        to_csv(record, tmp_path / "rejected.csv")
+
+
+def test_slew_and_elapsed_are_different_measurements():
+    from scripts.conference.time_labels import duration, stamp
+
+    assert stamp(0.0) == "初态"
+    assert duration(0.04) == stamp(0.04) == "0.04 s"
+    assert duration(1.0e-6) == "<0.01 s"
+    for value in (0, True, False, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            duration(value)
+
+
+def test_published_clock_integration_and_replay():
+    from scripts.conference.duration_audit import audit, check_repeat
+
+    assert audit() == dict(
+        positive=730, missing=50, min_s=0.56, max_s=47.96, clocks=130, sequences=7, cycles=27
+    )
+    sample = read(OUT / "data/repeat.json")["trials"][5]
+    view = read(OUT / "replay/repeat-rx78-6.json")
+    assert check_repeat(sample, view) == 6
+    for key, i, value in (("t", 0, 0.04), ("t", 248, 2.485), ("error", 0, 0.0), ("error", -1, 0.1)):
+        changed = deepcopy(view)
+        changed[key][i] = value
+        with pytest.raises(ValueError):
+            check_repeat(sample, changed)
+
+
+@pytest.mark.parametrize("found", ["0", "1"])
+def test_synthetic_zero_is_rejected_for_both_reported_and_absent_trials(tmp_path, found):
+    from scripts.conference.duration_audit import check_csv
+
+    record = read(OUT / "data/atlas.json")
+    path = tmp_path / "corrupt.csv"
+    with (OUT / "atlas.csv").open(encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    next(r for r in rows if r["verified"] == found)["duration_s"] = "0.00"
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    with pytest.raises(ValueError):
+        check_csv(record, path)
