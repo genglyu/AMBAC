@@ -173,3 +173,11 @@ AMBAC-twin-core.zip
 !/results/conference/atlas.html
 !/results/conference/atlas.csv
 !/results/conference/selection.csv
+!/results/conference/supply.csv
+!/results/conference/AMBAC*.json
+!/results/conference/AMBAC*.srt
+!/results/conference/AMBAC*.vtt
+!/results/conference/AMBAC.pdf
+!/results/conference/supplement.pdf
+!/results/conference/publication.json
+!/results/conference/index.html

@@ -60,7 +60,7 @@ def measurements(m, z, cut, step, *, replay=None):
             )
         }
         arrays["t"] = np.arange(len(arrays["qpos"])) * 0.0025
-        info = dict(time=cut, vehicle="rx78", id="early", fault=True)
+        info = dict(time=cut, vehicle="rx78", id=replay.stem, fault=replay.stem == "early")
         pack(replay, clip(arrays, info, index=np.arange(len(arrays["t"]))))
     err = (TARGET.inv() * Rotation.from_quat(coast[:, :4], scalar_first=True)).magnitude()
     table = np.rad2deg(np.column_stack([err, coast[:, 4:]]))
@@ -96,7 +96,8 @@ def compare(source, out):
     for fine in (False, True):
         row, z = evaluate(req, ch, c, fine=fine)
         for cut in (T, T - 0.0025):
-            replay = out.parent.parent / "replay/early.json" if fine and cut < T else None
+            name = "early" if cut < T else "on-time"
+            replay = out.parent.parent / "replay" / (name + ".json") if fine else None
             a = measurements(rig.m, z, cut, row["step_s"], replay=replay)
             if a["initial_error_deg"] > 0.001 or a["passed"] != (cut == T):
                 raise ArithmeticError(a)

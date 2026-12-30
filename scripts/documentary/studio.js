@@ -13,7 +13,7 @@ canvas.height = H
 document.body.appendChild(canvas)
 export const g = canvas.getContext('2d', { alpha: false })
 export const jpeg = (q) => canvas.toDataURL('image/jpeg', q)
-const webgl = new T.WebGLRenderer({
+export const webgl = new T.WebGLRenderer({
   alpha: true,
   antialias: true,
   powerPreference: 'high-performance',
