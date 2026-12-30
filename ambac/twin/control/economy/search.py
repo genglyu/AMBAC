@@ -9,14 +9,16 @@ from .shoot import preflight, shoot, strip
 from .verify import verify
 
 
-def candidate(a, locked, *, warm=None, log=print, attempts=6):
+def candidate(a, locked, *, warm=None, log=print, attempts=6, enforce=False, initial=1.0):
     N = len(TICKS)
     limits = np.ones((len(a.ids), N))
     walls = Walls(a.original, N)
     generous = a.fraction == GENEROUS
-    solve = setup(a, locked=locked, zero=generous)
+    if not 0 < initial <= 1 or attempts < 1:
+        raise ValueError("Invalid search radius or budget")
+    solve = setup(a, locked=locked, zero=generous, enforce=enforce)
     attempts_log = []
-    amplitude = 1.0
+    amplitude = initial
     seed = warm
     for trial in range(attempts):
         row = dict(amplitude=amplitude)
@@ -36,6 +38,9 @@ def candidate(a, locked, *, warm=None, log=print, attempts=6):
                 row["discard"] = "Collision cut"
                 if trial >= 2:
                     amplitude *= 0.85
+                    if initial < 1.0 and trial % 2 == 0:
+                        walls = Walls(a.original, N)
+                        seed = warm
                 log(row)
                 continue
             if h.force.any() and plumes(a.name, a.request, a.original, core, a.ids, limits, n=32):

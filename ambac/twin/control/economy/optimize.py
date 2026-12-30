@@ -17,7 +17,7 @@ def bounded(op, y, lower, upper):
     op.subject_to(op.bounded(ca.vec(lower), ca.vec(y), ca.vec(upper)))
 
 
-def setup(a, *, locked, debug=False, zero=False):
+def setup(a, *, locked, debug=False, zero=False, enforce=False):
     """Build once per hardware, branch and grid. No cross-request warm starts."""
     r, n, ids = a.rig, a.n, a.ids
     N, m = len(TICKS), len(ids)
@@ -26,6 +26,21 @@ def setup(a, *, locked, debug=False, zero=False):
     op = ca.Opti()
     target = op.parameter(3)
     f = reduced(a, locked)
+    if enforce:
+        from ..coupled.dynamics import body
+
+        # Isotropic rotors have no phase-dependent inertia. Their relative
+        # acceleration is one term in the motor torque, not its totality.
+        dyn = body(r, ids)
+        sx = ca.SX.sym("state", 7)
+        sq = ca.SX.sym("joints", n)
+        sv = ca.SX.sym("rates", n + 3)
+        sa = ca.SX.sym("accel", n + 3)
+        su = ca.SX.sym("force", m)
+        mat = r.at(a.start).B[:, ids]
+        omega = f(sx, sq, sv, mat[3:] @ su)[1]
+        torques = dyn(ca.vertcat(sq, ca.SX.zeros(3)), sv, sa, omega, su)[2]
+        monitor = ca.Function("effort", [sx, sq, sv, sa, su], [torques])
     x = ca.horzcat([1.0] + [0.0] * 6, op.variable(7, N))
     op.subject_to(x[1:4, -1] == target)
     if not zero:
@@ -109,8 +124,11 @@ def setup(a, *, locked, debug=False, zero=False):
     col, b = collocation(3)
     der = []
     y = [op.variable(7, N) for _ in col]
-    for s, z in zip(list(col) + [1.0], y + [x[:, 1:]], strict=True):
-        Q, V, _ = curve(
+    samples = list(zip(list(col) + [1.0], y + [x[:, 1:]], strict=True))
+    if enforce:
+        samples.append((0.0, x[:, :-1]))
+    for s, z in samples:
+        Q, V, A = curve(
             ca.vertcat(q[:, :-1], ca.MX.zeros(3, N)),
             vel[:, :-1],
             ac[:, :-1],
@@ -118,6 +136,11 @@ def setup(a, *, locked, debug=False, zero=False):
             ca.repmat(dt[None, :], n + 3, 1),
             s,
         )
+        if enforce:
+            tau = monitor(z, Q[:n, :], V, A, force)
+            bounded(op, tau / ca.repmat(r.effort, 1, N), -0.945, 0.945)
+        if s == 0.0:
+            continue
         if not locked:
             p = Q[:n, :]
             # Exclude identically fixed pieces from Opti constraints.
@@ -150,7 +173,7 @@ def setup(a, *, locked, debug=False, zero=False):
                 "acceptable_constr_viol_tol": 1e-8,
                 "bound_relax_factor": 1e-11,
                 "mu_strategy": "adaptive",
-                "max_cpu_time": 90.0,
+                "max_cpu_time": 200.0 if enforce else 90.0,
             },
         },
     )
