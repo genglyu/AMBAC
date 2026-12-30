@@ -188,6 +188,8 @@ export class Clearance {
     this.missing = new Set(src.absentLinks)
     this.loads = src.loads || []
     this.still = new Map()
+    this.previous = new Map()
+    this.framesAtCheck = []
     this.items = []
     for (const [name, s] of Object.entries(src.equipment?.shapes || {})) {
       if (!trees.has(s)) trees.set(s, build(s))
@@ -195,7 +197,45 @@ export class Clearance {
       this.items.push([name, trees.get(s).tree[0], part ? boxes(part.boxes) : null])
     }
   }
+  // Cache only an identical relative geometry. A moving foot, a gimbal,
+  // the wrist between sockets or a jettison changes this signature. The
+  // inertial pose of the whole spacecraft does not enter a plume test.
+  sameShape(chain) {
+    const saved = this.framesAtCheck
+    let i = 0
+    let equal = chain === this.lastChain && this.wasHeld === chain.shield
+    const compare = ({ p, R }) => {
+      let x = saved[i++]
+      if (!x) {
+        x = { p: p.clone(), R: R.clone() }
+        saved.push(x)
+        equal = false
+      } else if (!x.p.equals(p) || !x.R.equals(R)) {
+        x.p.copy(p)
+        x.R.copy(R)
+        equal = false
+      }
+    }
+    for (const b of chain.parts) compare(b)
+    if (chain.wristFrame) compare(chain.wristFrame)
+    if (chain.items) for (const load of chain.items.values()) compare(load)
+    for (const b of this.bells.values()) compare(b.shell)
+    this.lastChain = chain
+    this.wasHeld = chain.shield
+    if (!equal) this.previous.clear()
+  }
   blocker(port, chain) {
+    this.sameShape(chain)
+    let prev = this.previous.get(port)
+    if (prev && prev.f.equals(port.f)) return prev.result
+    const result = this.trace(port, chain)
+    if (prev) {
+      prev.f.copy(port.f)
+      prev.result = result
+    } else this.previous.set(port, { f: port.f.clone(), result })
+    return result
+  }
+  trace(port, chain) {
     // A forearm inertia box covers the louvre itself. Only the true
     // rectangular outlet and full moving shell apply to those valves.
     return (

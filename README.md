@@ -8,9 +8,11 @@
 
 机体在失去肢体、质量变化或推拉陌生物体时，先由观测辨识身体与负载，在模型中试算，再复核实际响应。见[练习、推拉与单臂转姿](docs/adaptive-learning.md)、[小模型与感知试飞](docs/orbit-survey.md)。
 
-五机各 26 方向的 30° 仿真，固定 18 秒并要求关节及轮速复位。[协同组](docs/economy.md)比锁定关节的喷口与反作用轮基准少用 72.54% 总冲量，同时限制电机正功及峰值功率后少用 45.30%。[另一组缩时试验](docs/turns.md)允许关节末姿改变，四秒内纯肢体、仅喷口、允许联合分别通过 77、82、129 项。均未验证实体机体。
+**论文历史构型**　五机各 26 方向的 30° 仿真，固定 18 秒并要求关节及轮速复位。[协同组](docs/economy.md)比锁定关节的喷口与反作用轮基准少用 72.54% 总冲量，同时限制电机正功及峰值功率后少用 45.30%。[另一组缩时试验](docs/turns.md)允许关节末姿改变，四秒内纯肢体、仅喷口、允许联合分别通过 77、82、129 项。均未验证实体机体。
 
-本机可直接打开[离线试飞场](results/conference/orbit.html)、[扎古右肩扛炮](results/conference/orbit.html#vehicle=zaku)或[换装实录](results/conference/zaku-exchange.mp4)。按住右键环视，T 换装，G 松盾或长按后抛，F 收姿，C 尝试返回标记点，Y 做 30° 对照。研究视频在 `results/conference/AMBAC.mp4` 和 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
+**当前试飞**　[进入试飞场](results/conference/orbit.html) · [五机分轴对照与 CSV](results/conference/orbit-comparison.html) · [损失、功率与漂移](docs/orbit.md) · [验收摘要](results/twin/installed/flight.json)。当前机体不装动量轮。默认按停稳时间、姿态偏离、关节正功和等效推进剂比较允许协同的候选。30° 标准组中，综合与 Shift 各 130/130 项停稳，平均 3.217 和 3.144 秒。实际摆肢与喷射重叠 42、55 项。只用喷口 28/130 项停稳。新关节姿势可以保留。
+
+打开[扎古横滚](results/conference/orbit.html#vehicle=zaku&axis=1,0,0)，Y 做转姿对照，Shift + Y 只按预计速度选解，B 关闭所有喷口。按镜头方向移动，按住左键稳停，右键环视，F 收姿，C 返回标记点，T 换装，G 松盾或长按后抛。另有[换装实录](results/conference/zaku-exchange.mp4)。研究视频在 `results/conference/AMBAC.mp4` 和 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
 
 [早期结构讨论稿](docs/AMBAC-structure.md) · [原五机同目标转姿对照图](docs/fleet-turn.svg)
 

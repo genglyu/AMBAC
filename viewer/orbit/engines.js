@@ -3,6 +3,7 @@
 import { Vector2, Vector3 } from 'three'
 import { clamp, rad } from './mechanics.js'
 import { Attitude as Quaternion, tangent } from './rotation.js'
+import { saturation } from './numbers.js'
 import { Clearance } from './clearance.js'
 
 const V = (...a) => new Vector3(...a),
@@ -71,18 +72,18 @@ class Port {
       .add(linear)
       .applyQuaternion(chain.parts[this.link].R.clone().invert())
     if (this.drive === 'pitch') {
-      t.x = rad * clamp(-13.75 + 1.25 * Math.tanh(ray.x), -this.cone, this.pitchMax)
+      t.x = rad * clamp(-13.75 + 1.25 * saturation(ray.x), -this.cone, this.pitchMax)
     } else if (this.drive === 'bell') {
       // Stay inside the intersection of the ignition wedge and the 15° cone.
       // Both pitch and lateral steering remain continuous over the full disk.
       const low = tan(this.pitchMin),
         high = this.limit
-      const x = low + (high - low) * clamp(0.54 + 0.46 * Math.tanh(ray.x + intent.x), 0, 1)
+      const x = low + (high - low) * clamp(0.54 + 0.46 * saturation(ray.x + intent.x), 0, 1)
       const side = Math.min(
         this.sideSlope + this.sideGain * (x - low),
         Math.sqrt(Math.max(0, high * high - x * x)),
       )
-      t.set(x, side * Math.tanh(ray.y + intent.y * 1.4))
+      t.set(x, side * saturation(ray.y + intent.y * 1.4))
     } else if (this.drive === 'hand') {
       t.set(ray.dot(this.ex), ray.dot(this.ey))
         .multiplyScalar(0.38)
@@ -98,7 +99,10 @@ class Port {
     if (this.drive !== 'fixed') {
       const dx = target.x - v.x,
         dy = target.y - v.y
-      const step = Math.min(1, (this.speed * rad * h) / Math.max(Math.hypot(dx, dy), 1e-15))
+      const step = Math.min(
+        1,
+        (this.speed * rad * h) / Math.max(Math.sqrt(dx * dx + dy * dy), 1e-15),
+      )
       v.x += dx * step
       v.y += dy * step
       if (this.drive === 'pitch') {
@@ -150,6 +154,35 @@ export class Engines {
       p.geometry(chain)
       if (p.drive === 'bell') p.unit.toArray(this.pointing.get(p.name))
     }
+  }
+  close() {
+    for (const p of this.ports) p.force = 0
+    this.net.setScalar(0)
+    this.moment.setScalar(0)
+    this.total = 0
+  }
+  position(chain, targets, h) {
+    for (let i = 0; i < this.ports.length; i++) {
+      const b = this.ports[i]
+      const [x, y] = targets[i]
+      if (!Number.isFinite(x + y)) throw Error('喷口转角无效')
+      if (b.drive === 'pitch') b.demand.set(clamp(x, -b.cone * rad, b.pitchMax * rad), 0)
+      else {
+        b.demand.set(x, y).clampLength(0, b.limit)
+        if (b.drive === 'bell') {
+          const low = tan(b.pitchMin)
+          b.demand.x = clamp(b.demand.x, low, b.limit)
+          const side = Math.min(
+            b.sideSlope + b.sideGain * (b.demand.x - low),
+            Math.sqrt(Math.max(0, b.limit * b.limit - b.demand.x * b.demand.x)),
+          )
+          b.demand.y = clamp(b.demand.y, -side, side)
+        }
+      }
+      b.slew(b.demand, h)
+      if (b.absent) b.blocked = 'absent'
+    }
+    this.geometry(chain)
   }
   prepare(chain, force, torque, intent, h) {
     const scale = chain.mass
@@ -238,6 +271,84 @@ export class Engines {
         this.occluded++
       }
     }
+  }
+  // Antiparallel surveyed hull apertures can exchange angular momentum
+  // with no translation. Require a reversible pair, including clearance
+  // of the opposite sign. Both valves are rescinded on any later veto.
+  couple(chain, torque) {
+    this.close()
+    if (torque.lengthSq() < 1e-8) return
+    const sets = []
+    for (let i = 0; i < this.ports.length; i++) {
+      const a = this.ports[i]
+      if (a.link || a.blocked || a.drive !== 'fixed') continue
+      for (let j = 0; j < i; j++) {
+        const b = this.ports[j]
+        if (b.link || b.blocked || b.drive !== 'fixed' || a.f.clone().add(b.f).lengthSq() > 1e-26)
+          continue
+        const arm = a.arm.clone().add(b.arm)
+        if (arm.lengthSq() < 1e-6) continue
+        if (
+          this.clearance &&
+          (this.clearance.blocker(a, chain) || this.clearance.blocker(b, chain))
+        )
+          continue
+        sets.push({ a, b, arm })
+      }
+    }
+    let high = 0,
+      request = null
+    for (const s of sets) {
+      const { a, b, arm } = s
+      const along = torque.dot(arm)
+      if (
+        along <= 0 ||
+        !sets.some((x) => x.arm.dot(arm) < -0.99999 * x.arm.length() * arm.length())
+      )
+        continue
+      const f = Math.min(a.cap, b.cap, along / arm.lengthSq())
+      const score = f * along
+      if (score > high) {
+        high = score
+        request = this.ports.map((p) => (p === a || p === b ? f : 0))
+      }
+    }
+    if (request) this.command(chain, request)
+  }
+  // Preserve the whole force/torque ratio under a feed or valve limit.
+  command(chain, request) {
+    let hull = 0,
+      rcs = 0,
+      left = 0,
+      right = 0,
+      ratio = 1
+    for (let i = 0; i < this.ports.length; i++) {
+      const b = this.ports[i]
+      const f = request[i]
+      if (!(Number.isFinite(f) && f >= 0)) throw Error('无效开度')
+      b.force = f
+      if (!f) continue
+      if (this.clearance && !b.blocked) b.blocked = this.clearance.blocker(b, chain) || ''
+      if (b.blocked) {
+        this.occluded++
+        this.close()
+        return 0
+      }
+      ratio = Math.max(ratio, f / b.cap)
+      if (b.feed === 'hand_l') left += f
+      else if (b.feed === 'hand_r') right += f
+      else hull += f
+      if (b.aux) rcs += f
+    }
+    ratio = Math.max(
+      ratio,
+      hull / (this.src.supply || 1),
+      rcs / (this.src.manifold || 1),
+      left / (this.src.hands.hand_l || 1),
+      right / (this.src.hands.hand_r || 1),
+    )
+    if (ratio > 1) for (const b of this.ports) b.force /= ratio
+    return 1 / ratio
   }
   sum(h) {
     this.net.setScalar(0)

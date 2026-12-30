@@ -260,8 +260,8 @@ export class Equipped extends Chain {
     this.wristPose(ahead)
     return this
   }
-  omega(h, wheel, rates) {
-    return super.omega(h.clone().sub(this.extra), wheel, rates)
+  spinFromMomentum(h, rates) {
+    return super.omega(h, this.extra, rates)
   }
   comRate(dq) {
     const v = V()
@@ -319,7 +319,7 @@ export class Equipped extends Chain {
     H.sub(angular).addScaledVector(V().crossVectors(r, relative), (-m * this.mass) / mass)
     this.loose = { x, v, R: orientation, H: angular, inverse: load.inertia.clone().invert(), m }
     this.pose(q, dq)
-    w.copy(this.omega(H.clone().applyQuaternion(R.clone().invert()), pilot.wheel, dq))
+    w.copy(this.spinFromMomentum(H.clone().applyQuaternion(R.clone().invert()), dq))
     this.released = {
       mode,
       time: pilot.time,
@@ -332,7 +332,7 @@ export class Equipped extends Chain {
     return true
   }
   discard(pilot, back) {
-    if (!this.shield || this.throw) return false
+    if (pilot.noPropellant || !this.shield || this.throw) return false
     if (back) this.throw = { elapsed: 0, phase: 'lift', attempt: 1 }
     else return this.detach(pilot, 'release')
     return true

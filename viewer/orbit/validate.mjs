@@ -14,6 +14,8 @@ export function checkInstallation(src, rig, hash) {
   }
   ok(
     !src.jets &&
+      !('wheel' in src) &&
+      !('wheelTorque' in src) &&
       rig.key === src.name &&
       hash === src.urdfHash &&
       src.installation === rig.installation,
@@ -24,6 +26,23 @@ export function checkInstallation(src, rig, hash) {
       rig.glb_sha256 === src.skinHash &&
       rig.source_profile === src.profile,
     '测绘版本',
+  )
+  const drive = src.motors
+  const rating = rig.spec.generator_kW * 1000
+  ok(
+    drive &&
+      near(drive.generator_W, rating) &&
+      near(drive.combined_W, 0.8 * rating) &&
+      near(drive.joint_W, 0.5 * rating) &&
+      near(drive.ramp_rad, Math.PI / 36) &&
+      [
+        drive.urdf_effort_Nm,
+        drive.urdf_velocity,
+        drive.inertia_kg_m2,
+        src.maxRate,
+        src.maxAccel,
+      ].every((a) => a.length === src.q0.length && a.every((x) => Number.isFinite(x) && x > 0)),
+    '关节功率与限值',
   )
   ok(
     near(src.supply, rig.budgets.total_N) &&

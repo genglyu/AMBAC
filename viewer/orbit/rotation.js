@@ -60,6 +60,10 @@ function quadrant(y, x) {
 }
 
 export class Attitude extends Quaternion {
+  angleTo(q) {
+    const d = Math.min(1, Math.abs(this.dot(q)))
+    return 2 * quadrant(Math.sqrt(1 - d * d), d)
+  }
   setFromAxisAngle(axis, angle) {
     const theta = angle * 0.5,
       n = Math.round(theta / half)

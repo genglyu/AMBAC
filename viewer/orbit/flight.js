@@ -4,7 +4,21 @@ import { View } from './hangar.js'
 import { longPress } from './equipment.js'
 import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
-import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './mission.js'
+import { defaultBias, normalizeBias, validBias, weightKeys } from './loss.js'
+import { defaultPosition, defaultVelocity, positionLimits, velocityLimits } from './deviation.js'
+import {
+  Sortie,
+  turnAxes,
+  defaultAxis,
+  tolerances,
+  defaults,
+  actions,
+  normalize,
+  keymap,
+  label,
+  assign,
+  validKey,
+} from './mission.js'
 import { dt, clamp, rad } from './mechanics.js'
 import { demonstrate, trainingTicks, cue } from './tutorial.js'
 
@@ -14,7 +28,8 @@ const panel = $('console'),
   canvas = $('scene')
 const stored = 'ambac.orbit.settings.1'
 const data = JSON.parse($('models').textContent).vehicles
-const preset = new URLSearchParams(location.hash.slice(1)).get('vehicle')
+const launch = new URLSearchParams(location.hash.slice(1))
+const preset = launch.get('vehicle')
 const requestedVehicle = Object.hasOwn(data, preset) ? preset : null
 // The link supplies only a vehicle and an axis. No recorded answer is loaded.
 const source = /^#probe=([a-z0-9]+)-([0-9]{1,2})$/.exec(location.hash)
@@ -28,6 +43,10 @@ try {
 } catch {}
 const settings = {
   keys: keymap(old.keys),
+  bias: validBias(old.bias) ? old.bias.slice() : defaultBias.slice(),
+  positionLimit: positionLimits.includes(old.positionLimit) ? old.positionLimit : defaultPosition,
+  velocityLimit: velocityLimits.includes(old.velocityLimit) ? old.velocityLimit : defaultVelocity,
+  tolerance: tolerances.includes(old.tolerance) ? old.tolerance : 0.2,
   scale: [0.5, 1, 2, 3].includes(old.scale) ? old.scale : 1,
   sense: clamp(Number(old.sense) || 1, 0.25, 2.75),
   invert: old.invert === true,
@@ -105,7 +124,7 @@ function stop() {
 function fallback() {
   if (!running || pointer) return
   passiveMouse = true
-  notify('浏览器未锁定指针，可按住左键拖动视线')
+  notify('浏览器未锁定指针，可在场景内移动鼠标转动视线')
 }
 function play(lock = true) {
   if (restoring || loading || running) return
@@ -147,6 +166,7 @@ function openPanel(id) {
   root.classList.add('busy')
   setPane(id)
   if (!panel.open) panel.showModal()
+  panel.querySelector('[data-pane="' + id + '"]').focus({ preventScroll: true })
 }
 function redrawBindings() {
   for (const button of $('keyList').children) {
@@ -201,7 +221,14 @@ async function load(key, remember = true) {
     await view.load(data[key])
     if (pending !== job) return
     vehicle = key
-    s = new Sortie(data[key])
+    s = new Sortie(
+      data[key],
+      s?.pure ?? launch.get('mode') === 'pure',
+      settings.tolerance,
+      settings.positionLimit,
+      settings.velocityLimit,
+      settings.bias,
+    )
     loading = false
     root.classList.remove('loading')
     $('vehicle').value = $('roster').value = key
@@ -214,11 +241,19 @@ async function load(key, remember = true) {
   }
 }
 
-function trial() {
+function trial(fast = false) {
   if (loading) return
+  const boost = [...held].filter(([, k]) => k === 'boost')
   clear()
-  s.reset(true)
-  notify('30° 测试运行中 · 移动鼠标或输入推力可接管')
+  for (const [token, k] of boost) held.set(token, k)
+  s.reset(true, fast || boost.length > 0, Number($('turnAxis').value))
+  notify(
+    fast
+      ? '30° 速度优先 · 只按完成时间选解'
+      : boost.length
+        ? '30° 速度优先 · 已锁定本次测试'
+        : '30° 综合测试 · 移动鼠标或输入推力可接管',
+  )
   // Leave normal pointer travel to the menu, so test runs are not
   // accidentally interrupted by a mouse recenter event.
   if (!running) play(false)
@@ -240,7 +275,7 @@ function tutorial() {
   const key = (action) => label(settings.keys[action])
   const prompt = cue(s, key)
   if ($('tutorial').textContent !== prompt) $('tutorial').textContent = prompt
-  $('takeoff').style.setProperty('--time', s.frames / trainingTicks)
+  $('takeoff').style.setProperty('--time', s.frames / trainingTicks(s))
 }
 function takeOver(lock = true) {
   if (!guiding) return
@@ -277,10 +312,22 @@ function down(k) {
     return
   }
   takeOver()
+  if (k === 'pure') {
+    s.press(k)
+    s.release(k)
+    dirty = true
+    return
+  }
   if (k === 'switch') {
     s.press(k)
     dirty = true
-    notify(s.selected ? '已跟踪常规组 · 轮系和喷口调姿' : '已跟踪 AMBAC 协同组')
+    notify(
+      s.selected
+        ? s.pure
+          ? '对照组 · 不主动摆肢，喷口关闭'
+          : '对照组 · 仅喷口转姿'
+        : '已跟踪 AMBAC 组',
+    )
     return
   }
   if (!running) play()
@@ -388,7 +435,13 @@ function gaze(dx, dy, factor = 1) {
 }
 document.addEventListener('mousemove', (e) => {
   if (!running || drag) return
-  if (pointer || (passiveMouse && e.buttons & 3)) gaze(e.movementX, e.movementY)
+  if (
+    pointer ||
+    (passiveMouse &&
+      e.target === canvas &&
+      ((!s.trial && !s.reversal && !guiding) || e.buttons & 2))
+  )
+    gaze(e.movementX, e.movementY)
 })
 canvas.addEventListener(
   'wheel',
@@ -487,6 +540,11 @@ canvas.addEventListener('webglcontextrestored', () => {
 })
 
 $('play').onclick = () => play()
+for (const mode of ['combined', 'pure'])
+  $(mode).onclick = () => {
+    $(mode).blur()
+    if (!loading && s.pure !== (mode === 'pure')) down('pure')
+  }
 $('bench').onclick = () => {
   if (loading || panel.open) return
   stop()
@@ -501,7 +559,49 @@ $('binding').onclick = () => openPanel('bindings')
 $('switch').onclick = () => {
   if (!loading) down('switch')
 }
-$('trial').onclick = $('repeatTest').onclick = trial
+$('trial').onclick = $('repeatTest').onclick = () => trial()
+const axisNames = [
+  ['左滚', '右滚'],
+  ['抬头', '低头'],
+  ['右转', '左转'],
+]
+const axisOrder = [
+  defaultAxis,
+  ...turnAxes
+    .map((_, i) => i)
+    .filter((i) => i !== defaultAxis)
+    .sort((a, b) => turnAxes[a].filter(Boolean).length - turnAxes[b].filter(Boolean).length),
+]
+for (const i of axisOrder) {
+  const a = turnAxes[i]
+  const label = a
+    .map((v, j) => (v ? axisNames[j][Number(v > 0)] : ''))
+    .filter(Boolean)
+    .join(' · ')
+  $('turnAxis').add(new Option(label + '  (' + a.join(', ') + ')', i))
+}
+const initialAxis = turnAxes.findIndex((a) => a.join(',') === launch.get('axis'))
+$('turnAxis').value = initialAxis < 0 ? defaultAxis : initialAxis
+$('speedTrial').onclick = () => trial(true)
+$('example').onclick = () => {
+  if (loading || s.pure) return
+  const example = { rx78: 21, zaku: 21, ball: 11, zeong: 21, oggo: 5 }
+  $('turnAxis').value = example[vehicle]
+  s.selected = 0
+  trial(vehicle === 'rx78' || vehicle === 'oggo')
+}
+for (const [id, boost] of [
+  ['reverseNormal', false],
+  ['reverseBoost', true],
+])
+  $(id).onclick = () => {
+    if (loading || s.pure) return
+    clear()
+    s.reverseTest(boost)
+    notify('换向测试 · 前进 6 秒，后退 12 秒，按移动键接管')
+    if (!running) play(false)
+    passiveMouse = !pointer
+  }
 $('continue').onclick = () => play()
 $('home').onclick = () => {
   if (!loading) {
@@ -529,7 +629,8 @@ panel.addEventListener('close', () => {
   bindAction = null
   root.classList.remove('busy')
   if (s?.testDone && !running) {
-    $('resumeLabel').textContent = '转姿测试已结束 · 可查看对照或重新飞行'
+    $('resumeLabel').textContent =
+      (s.reversal ? '换向' : '转姿') + '测试已结束 · 可查看对照或重新飞行'
     $('startName').textContent = '自由飞行'
   }
 })
@@ -548,7 +649,59 @@ $('fullscreen').onclick = async () => {
     notify('当前浏览器不支持全屏')
   }
 }
-for (const k of ['scale', 'sense', 'invert', 'zoom', 'detail']) {
+const descriptions = ['响应与完成用时', '姿态偏离', '关节正功', '等效推进剂']
+function drawWeights() {
+  const weights = normalizeBias(settings.bias)
+  const pct = weightKeys.map((k) => (weights[k] * 100).toFixed(1).replace(/\.0$/, '') + '%')
+  $('biasBadge').textContent =
+    '用时 ' + pct[0] + ' · 姿态 ' + pct[1] + ' · 关节 ' + pct[2] + ' · 推进剂 ' + pct[3]
+  for (const [i, key] of weightKeys.entries()) {
+    $('weight-' + key).value = settings.bias[i]
+    $('portion-' + key).textContent = pct[i]
+    $('weight-' + key).setAttribute('aria-valuetext', pct[i])
+  }
+}
+function adjustBias(values) {
+  if (validBias(values)) {
+    settings.bias = values
+    s?.setBias(values)
+    save()
+  }
+  drawWeights()
+}
+for (const [i, key] of weightKeys.entries()) {
+  const row = document.createElement('div'),
+    name = document.createElement('label')
+  const input = document.createElement('input'),
+    output = document.createElement('output')
+  row.className = 'row'
+  input.type = 'range'
+  input.id = name.htmlFor = 'weight-' + key
+  name.textContent = descriptions[i]
+  input.min = 0
+  input.max = 100
+  input.step = 1
+  input.oninput = () => adjustBias(settings.bias.map((v, j) => (i === j ? Number(input.value) : v)))
+  output.id = 'portion-' + key
+  output.setAttribute('for', input.id)
+  row.append(name, input, output)
+  $('biasRows').append(row)
+}
+$('resetBias').onclick = () => adjustBias(defaultBias.slice())
+drawWeights()
+for (const x of positionLimits) $('positionLimit').add(new Option(x + ' m', x))
+for (const x of velocityLimits) $('velocityLimit').add(new Option(x + ' m/s', x))
+for (const x of tolerances) $('tolerance').add(new Option(Math.round(100 * x) + '%', x))
+for (const k of [
+  'scale',
+  'sense',
+  'invert',
+  'zoom',
+  'detail',
+  'tolerance',
+  'positionLimit',
+  'velocityLimit',
+]) {
   const el = $(k),
     field = el.type === 'checkbox' ? 'checked' : 'value'
   el[field] = settings[k]
@@ -557,6 +710,9 @@ for (const k of ['scale', 'sense', 'invert', 'zoom', 'detail']) {
     view.zoom = settings.zoom
     view.sharp = settings.detail
     if (k === 'detail') view.resize()
+    if (k === 'tolerance') s?.setTolerance(settings.tolerance)
+    if (k === 'positionLimit' || k === 'velocityLimit')
+      s?.setTurnLimits(settings.positionLimit, settings.velocityLimit)
     $('gain').textContent = settings.sense.toFixed(2)
     save()
     dirty = true
@@ -585,7 +741,7 @@ function frame(now) {
         else s.tick()
         steps++
         remainder -= dt
-        if (s.testDone || (guiding && s.frames === trainingTicks)) {
+        if (s.testDone || (guiding && s.frames === trainingTicks(s))) {
           remainder = 0
           break
         }
@@ -595,9 +751,11 @@ function frame(now) {
     hud(s, guiding ? { ...settings, scale: 1 } : settings, m)
     if (guiding) {
       tutorial()
-      if (s.frames === trainingTicks) {
+      if (s.frames === trainingTicks(s)) {
         stop()
-        $('resumeLabel').textContent = '示范结束 · 定位仍在运行，按平移键可接管'
+        $('resumeLabel').textContent = s.pure
+          ? '示范结束 · 已保留纯 AMBAC 模式'
+          : '示范结束 · 定位仍在运行，按平移键可接管'
         $('startName').textContent = '接手飞行'
       }
     }

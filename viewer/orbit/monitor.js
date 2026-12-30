@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id)
 const text = (id, s) => {
   if ($(id).textContent !== s) $(id).textContent = s
 }
-const axisLabels = ['纵向', '横向', '竖向', '斜向复核']
+const axisLabels = ['左臂', '右臂', '双臂外摆', '交叉复核']
 const weight = (m) => Math.round(m).toLocaleString('zh-CN') + ' kg'
 const mass = (x) =>
   Math.abs(x) < 0.005
@@ -43,13 +43,17 @@ function reportMessage(c, branch) {
     rating +
     '。' +
     (m.ramp ? m.ramp + ' 秒平滑过渡' : '直接跟随') +
-    '，末态轮系余量 ' +
-    (100 * m.reserve).toFixed(1) +
-    '%。角差 ' +
+    '，预测损失 ' +
+    (branch.key === 'nominal' && c.recheck?.check
+      ? (c.recheck.check.cost?.score.toFixed(3) ?? '未达标')
+      : branch.plan.selected.cost.score.toFixed(3)) +
+    '，关节峰值功率 ' +
+    (m.peak_W / 1000).toFixed(1) +
+    ' kW。角差 ' +
     m.angle.toFixed(3) +
     '°，转速 ' +
     m.spin.toFixed(3) +
-    '°/s。轮速和关节不要求复位。'
+    '°/s。关节不要求复位。'
   )
 }
 const V = (...x) => new T.Vector3(...x)
@@ -78,7 +82,6 @@ export function monitor(view, redraw) {
   const band = new T.MeshStandardMaterial({ color: 0x10283a, metalness: 0.28, roughness: 0.6 })
   const hoop = new T.TorusGeometry(impactRadius, 0.038, 10, 44)
   const keys = []
-  const network = JSON.parse($('reviewModel').textContent)
   $('direction').append(new Option('新方向 · 按种子生成', 'novel'))
   for (const x of [-1, 0, 1])
     for (const y of [-1, 0, 1])
@@ -212,7 +215,7 @@ export function monitor(view, redraw) {
         az = draw() * 2 * Math.PI
       axis = [r * Math.cos(az), r * Math.sin(az), z]
     }
-    scan = new Probe(src, { axis, angle, deadline, seed, kind }, network)
+    scan = new Probe(src, { axis, angle, deadline, seed, kind })
     paused = false
     prev = credit = 0
     $('experiment').hidden = true
@@ -293,7 +296,7 @@ export function monitor(view, redraw) {
       $('benchProgress').style.width = (100 * c.proposals) / 9 + '%'
       text(
         'interpretation',
-        '为每组推演三个节奏。按时通过的建议中，优先使用预计喷口冲量较小的一项。',
+        '为每组推演三个节奏。在按时停稳、漂移与功率合格的动作中，比较姿态偏离、关节正功、推进剂和用时。',
       )
     } else if (!c.done) {
       text('activity', '转姿中  ·  ' + (branch ? names[branch.key] : '未选中'))
@@ -321,13 +324,11 @@ export function monitor(view, redraw) {
         ? c.selection === 'nominal'
           ? '复核后采用原方案'
           : !info.check.within || info.check.settled_s > c.request.deadline
-            ? '原方案复核超时'
+            ? '原方案复核未通过'
             : '复核后保留辨识方案'
-        : info.why === 'comparable'
-          ? '预计收益低，省略复核'
-          : info.why === 'unchanged'
-            ? '无变化，无需复核'
-            : '无可用原方案'
+        : info.why === 'unchanged'
+          ? '无变化，无需复核'
+          : '无可用原方案'
       lines.push(['策略选择', action])
     }
     readings(lines)
@@ -396,7 +397,14 @@ export function monitor(view, redraw) {
     needs = false
     if (scan) indicators(scan)
     const p = branch?.plant || stationary
-    if (scan && !branch) p.R.copy(scan.sweep.R)
+    if (scan && !branch) {
+      const sweep = scan.sweep
+      p.R.copy(sweep.R)
+      p.q = sweep.q.slice()
+      p.dq = sweep.dq.slice()
+      p.chain.pose(p.q, p.dq)
+      p.manifold.geometry(p.chain)
+    }
     for (const mesh of cargo.children) {
       const { index, x } = mesh.userData
       const part = p.chain.parts[index]

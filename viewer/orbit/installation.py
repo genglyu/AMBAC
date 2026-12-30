@@ -14,12 +14,13 @@ from scipy.spatial.transform import Rotation
 from ambac.twin.build import compile_urdf
 from ambac.twin.common import fk
 from ambac.twin.condition import assemble as mount
-from ambac.twin.control.economy.plant import assemble
 from ambac.twin.design_data import ORDER
 from ambac.twin.installed import ALLOWED, SURVEY, VERSION
+from ambac.twin.motor_power import budget, envelope, joint_inertia
 from ambac.twin.ms_ambac import initial
 from ambac.twin.ms_aperture import Aperture
 from ambac.twin.ms_module import CAP
+from ambac.twin.ms_propulsion import Engine
 from ambac.twin.ms_reel import Experiment
 from ambac.twin.ms_scan import DEFAULT
 from ambac.twin.ms_trim_mesh import mesh
@@ -37,6 +38,86 @@ def same(left, right, name):
 
 def encode(array, dtype):
     return b64encode(np.asarray(array, dtype=dtype).tobytes()).decode("ascii")
+
+
+def actuation(record, plant, ref, fixtures):
+    """Derive the drive envelope from generator power and free-base inertia.
+
+    The free-base Schur complement at the ready pose is a servo scaling
+    reference only. The running controller evaluates the loaded tree.
+    """
+    r = ref.original
+    # The former exercise box discarded much of the stroke of the limbs.
+    # Stay inside the measured URDF stops. Keep the original shoulder
+    # restrictions near carried equipment. Further guards run in the pilot.
+    key = record["name"]
+    if key in BACKPACK:
+        limits = np.deg2rad([[-34, 3, -32, -2, -30, -48], [88, 59, 34, 91, 30, 62]])
+        for side in (8, 14):
+            for i, row in enumerate(limits):
+                record["bounds"][i][side : side + 6] = row.tolist()
+    else:
+        arms = dict(
+            ball=[[-58, -4, -56], [85, 68, 64]],
+            zeong=[[-55, -5, 0], [80, 76, 114]],
+            oggo=[[-144, -8, -46], [144, 64, 110]],
+        )
+        record["bounds"] = np.deg2rad([x * 2 for x in arms[key]]).tolist()
+    low, high = np.asarray(record["bounds"])
+    if np.any(low < r.range[0]) or np.any(high > r.range[1]):
+        raise ValueError("Exercise exceeded a physical joint stop")
+    m = r.m
+    d = mj.MjData(m)
+    d.qpos[7:] = record["q0"]
+    mj.mj_forward(m, d)
+    matrix = np.empty((m.nv, m.nv))
+    mj.mj_fullM(m, d, matrix)
+    inertia = joint_inertia(matrix)
+    motors = budget(plant.data["spec"]["generator_kW"])
+    ref_limits = envelope(motors, inertia, np.subtract(*record["bounds"][::-1]))
+    record.update(
+        maxRate=ref_limits["speed"].tolist(),
+        maxAccel=ref_limits["acceleration"].tolist(),
+        motors=dict(
+            **motors,
+            inertia_kg_m2=inertia.tolist(),
+            urdf_effort_Nm=r.effort.tolist(),
+            urdf_bounds_rad=np.asarray(r.range).tolist(),
+            urdf_velocity=r.speed.tolist(),
+        ),
+    )
+    if fixtures:
+        rng = np.random.default_rng(58542)
+        for sample in record["fixtures"]:
+            sample["inverse"] = inverse_fixture(m, sample["q"], rng)
+
+
+def inverse_fixture(m, q, rng):
+    """Independent inverse dynamics, including rotation and an off-centre force."""
+    d = mj.MjData(m)
+    d.qpos[7:] = q
+    d.qvel[:] = rng.uniform(-0.7, 0.7, m.nv)
+    mj.mj_forward(m, d)
+    matrix = np.empty((m.nv, m.nv))
+    mj.mj_fullM(m, d, matrix)
+    load = np.zeros(m.nv)
+    link = int(rng.integers(1, m.nbody))
+    pos = d.xpos[link] + rng.uniform(-1, 1, 3)
+    force = rng.uniform(-50000, 50000, 3)
+    mj.mj_applyFT(m, d, force, np.zeros(3), pos, link, load)
+    acceleration = rng.uniform(-4, 4, m.nv)
+    bias = d.qfrc_bias - load
+    acceleration[:6] = np.linalg.solve(matrix[:6, :6], -bias[:6] - matrix[:6, 6:] @ acceleration[6:])
+    return dict(
+        dq=d.qvel[6:].tolist(),
+        w=d.qvel[3:6].tolist(),
+        ddq=acceleration[6:].tolist(),
+        force=force.tolist(),
+        at=pos.tolist(),
+        link=link - 1,
+        inertia=joint_inertia(matrix).tolist(),
+        torque=(matrix @ acceleration + bias)[6:].tolist(),
+    )
 
 
 def armament(record, fixtures):
@@ -69,7 +150,15 @@ def armament(record, fixtures):
                     pose[4:8] = c.q[4:8].tolist()
                 p, A = momentum(r.m, np.array(pose))
                 record["equipped"].append(
-                    dict(item=item, shield=shield, q=pose, mass=r.mass, com=p.tolist(), map=A.tolist())
+                    dict(
+                        item=item,
+                        shield=shield,
+                        q=pose,
+                        mass=r.mass,
+                        com=p.tolist(),
+                        map=A.tolist(),
+                        inverse=inverse_fixture(r.m, pose, np.random.default_rng(67811 + i)),
+                    )
                 )
 
 
@@ -211,8 +300,9 @@ def installation(key, folder, *, fixtures=False):
     plant = req.craft.plant
     drive = MainDrive(rig, req.nozzle_axes) if req.nozzle_axes else None
     ports, links = roster(plant, rig, drive, key)
-    a = assemble((req, check, SimpleNamespace(rig=rig)))
+    a = SimpleNamespace(original=rig, n=rig.m.nu, start=check.x.q)
     record = mechanical_tree(key, a, ports, fixtures=fixtures)
+    actuation(record, plant, a, fixtures)
     # The same measured openings must be present on the registered visual rig.
     visual = record["visual"]
     marks = {m["name"]: m for m in visual["latest"]["marks"]}
@@ -245,6 +335,7 @@ def installation(key, folder, *, fixtures=False):
     checksum = verify_urdf(plant.base / (key + ".urdf"), ports, a.original.m)
     record.update(
         installation=VERSION,
+        propellant=dict(isp_s=Engine().isp_s, effective_m_s=Engine().speed),
         profile=plant.data["source_profile"],
         rest=pose,
         inhibited=plant.data["inhibited"],

@@ -287,6 +287,16 @@ select option {
   display: block;
   margin-top: 5px;
 }
+#livePlan {
+  display: block;
+  margin-top: 5px;
+  color: #94f3e9;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 830px), (max-height: 540px) {
+  #livePlan {display: none}
+}
 .block {
   bottom: calc(env(safe-area-inset-bottom) + 86px);
 }
@@ -1056,4 +1066,96 @@ summary {
     padding-inline: 2px;
     font-size: 11px;
   }
+}
+
+.propulsion {display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-bottom:12px}
+.propulsion button {font-size:13px;padding:6px 11px;min-height:31px;line-height:1;background:#081728d9;border:1px solid #92c6e755;border-radius:5px 0 0 5px;color:#c1d5e5}
+.propulsion button + button {border-radius:0 5px 5px 0}
+.propulsion button[aria-pressed="true"] {color:#062834;font-weight:650;background:var(--blue);border-color:var(--blue)}
+.propulsion kbd {margin-left:6px}
+@media(max-width:880px){.propulsion kbd {display:none}.propulsion {margin-bottom:6px}.propulsion button{font-size:12px;min-height:28px;padding:5px 8px}.status{gap:13px}}
+@media(max-height:540px){.propulsion{margin-bottom:1px}.propulsion button{min-height:24px;padding:4px 6px}}
+
+#reverseActions {justify-content:flex-start;flex-wrap:wrap;margin-top:8px}
+#reverseActions button:disabled {opacity:.48;cursor:default}
+#reverseGuide {font-size:13px}
+#responseChart {margin:16px 0;color:#d9ebf9}
+#responseChart svg {width:100%;height:auto;display:block;overflow:visible}
+#responseChart figcaption {display:flex;gap:8px;align-items:center;font-size:13px}
+#responseChart figcaption span {color:var(--muted)}
+#responseChart b {margin-left:auto;color:#71f6ea;font-weight:500}
+#responseChart i {color:#ffc371;font-style:normal}
+#comparisonBody .split td {color:#86dfd8;padding-top:14px;font-size:13px;background:#182c3c}
+
+#strategy {border-block:1px solid #345267;padding:12px 0 8px;margin:10px 0 16px;color:#ceebfa;font-size:13px;font-variant-numeric:tabular-nums}
+.strategyTitle {display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+#strategyName {font-size:14px;font-weight:550;color:var(--paper,#f0faff)}
+#strategyCount {color:var(--muted);white-space:nowrap}
+.costRow {display:grid;grid-template-columns:34px 1fr 85px;align-items:center;gap:9px;margin:5px 0}
+.costRow b {text-align:right;font-weight:500}
+.costRow+.costRow {color:#a0b5c5}
+.costRow+.costRow .costBars span {opacity:.56}
+.costBars {display:flex;height:9px;overflow:hidden;border-radius:2px;background:#203243}
+#costLegend {display:flex;align-items:center;flex-wrap:wrap;column-gap:17px;row-gap:4px;margin:10px 0}
+#costLegend:empty {display:none}
+#costLegend span::before {content:'';display:inline-block;border-radius:1px;width:8px;height:8px;margin-right:5px;background:var(--shade)}
+.costBars span {background:var(--shade)}
+#strategy .time {--shade:#68ebdb}
+#strategy .work {--shade:#adb0ff}
+#strategy .attitude {--shade:#5fabff}
+#strategy .fuel {--shade:#ffc371}
+#strategy #planBasis {font-size:12px;color:#9db6c8;line-height:1.55;margin:6px 0 0}
+#ranking {margin:8px 0 2px;font-size:13px}
+#ranking .rankScroll {overflow:auto;max-height:225px;margin-top:8px;border:1px solid #2c475d;border-radius:6px}
+#ranking table {white-space:nowrap;font-size:12px}
+#ranking th {position:sticky;top:0;background:#132737;z-index:1}
+#ranking :is(td,th) {padding:7px 6px;width:auto}
+#ranking :is(td,th):nth-child(2) {color:inherit}
+#ranked tr:first-child {color:#79efde;background:#12353e}
+#ranking #rankingHint {font-size:12px;margin:8px 0 0;line-height:1.5}
+@media(max-width:550px){
+ #reverseActions {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #reverseActions button {min-width:0;padding-inline:5px;justify-content:center}
+ #costLegend {display:grid;grid-template-columns:1fr 1fr}
+ #strategyName {font-size:13px}
+}
+
+#biasSettings {border-bottom:1px solid #2b4154;padding:14px 0;margin:0}
+#biasSettings summary {color:#e1edf7}
+#biasBadge {font-size:12px;color:#9cbace;margin-left:11px}
+#biasRows output {width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--blue)}
+#biasRows .row {padding:6px 0;border:0}
+#resetBias {margin-top:7px;font-size:13px}
+@media(max-width:530px){
+ #biasBadge {display:block;margin:5px 0 0 17px}
+ #biasRows input {width:35%;min-width:0}
+ #biasRows label {font-size:13px}
+}
+
+#telemetry .axisRow {
+ min-height:34px;
+ gap:6px;
+ border-bottom:0;
+}
+#turnAxis {max-width:58%;font-size:13px;flex:1;min-width:0}
+#example {font-size:13px;min-height:34px;padding:6px 12px;color:#8deddf}
+#turnPlot {margin:14px 0 18px;color:#d9ebf9}
+#turnPlot svg {width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
+#turnPlot figcaption {font-size:14px;font-weight:550}
+#turnPlot label {display:flex;align-items:center;gap:9px;font-size:13px}
+#turnPlot output {color:#86dfd8;font-variant-numeric:tabular-nums;width:58px}
+#turnPlot input {flex:1;min-width:0}
+#turnPlot #trackNote {font-size:12px;color:#a8c3d3;margin:6px 0}
+#outcomes {margin-block:12px;font-variant-numeric:tabular-nums}
+#outcomes table {font-size:13px}
+#outcomes :is(td,th):first-child {width:auto}
+#outcomes :is(td,th):nth-child(2){color:inherit}
+#outcomes th {white-space:nowrap;color:#a9bbcc}
+#outcomes tbody tr:first-child {background:#12353e;color:#7bf4e8;font-weight:550}
+#outcomes #outcomeNote {font-size:12px;line-height:1.5;margin:6px 0;color:#a8c3d3}
+@media(max-width: 550px){
+ #telemetry .axisRow {display:flex;flex-wrap:wrap;font-size:13px}
+ #turnAxis {max-width:100%;width:100%;flex-basis:100%;order:3}
+ #outcomes :is(th,td){font-size:11px;padding:7px 1px}
+ #outcomes :is(td,th):nth-child(3){display:none}
 }

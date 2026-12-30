@@ -35,10 +35,10 @@ def capture(page, dest, label, *, button="#save", trial=False):
     info.value.save_as(name)
     data = json.loads(name.read_text())
     if trial:
-        assert data["version"] == "ambac.orbit.survey.2" and data["probe_ticks"] == 576
+        assert data["version"] == "ambac.orbit.survey.3" and data["probe_ticks"] == 576
     else:
         assert data["ticks"] > 0 and not data["truncated"]
-        assert data["version"] == "ambac.orbit.2"
+        assert data["version"] == "ambac.orbit.3"
     assert len(data["urdf"]) == 64
     assert (
         len(data["valve_names"])
@@ -120,7 +120,7 @@ def verify(page, dest, mobile=False):
     snapshot(page, dest / "launch.png")
     assert page.evaluate("typeof flightTest==='undefined'")
     page.click("#binding")
-    for action, label in [("weapon", "T"), ("shield", "G"), ("trial", "Y")]:
+    for action, label in [("weapon", "T"), ("shield", "G"), ("trial", "Y"), ("pure", "B")]:
         assert page.inner_text(f'[data-action="{action}"] kbd') == label
     page.click('[data-action="weapon"]')
     press(page, "g")
@@ -183,7 +183,11 @@ def verify(page, dest, mobile=False):
     page.click("#compare")
     log = capture(page, dest, "manual")
     assert log["finish"][0]["translation_Ns"] > 0
-    assert log["finish"][0]["attitude_Ns"] > 0
+    assert log["finish"][0]["work_J"] > 0
+    assert all(x["limits_exceeded"] == 0 for x in log["finish"])
+    assert log["turn_limit_m"] == 0.5 and log["turn_limit_m_s"] == 0.05
+    assert log["translation"][0][0]["decision"] is not None
+    assert all(x["within_limits"] for x in log["deviations"][0])
     assert any(r[4]["standard"] and r[5]["standard"] for r in log["trace_20Hz"])
     assert not log["finish"][0]["standard"]
     assert log["finish"][1]["q_rad"] != log["trace_20Hz"][0][5]["q_rad"]

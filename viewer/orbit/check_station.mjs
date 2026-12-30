@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { Sortie } from './mission.js'
-import { demonstrate } from './tutorial.js'
+import { demonstrate, markerTick } from './tutorial.js'
 
 const [path, key, output] = process.argv.slice(2)
 const src = JSON.parse(readFileSync(path, 'utf8')).vehicles[key]
@@ -30,7 +30,7 @@ function start(task) {
       break
     case 'demo':
       // Step the demonstration to the frame before it requests C.
-      while (s.frames < 2376) demonstrate(s)
+      while (s.frames < markerTick(s)) demonstrate(s)
       break
     case 'lateral':
       s.press('boost')
@@ -58,10 +58,11 @@ for (const task of tests) {
   const command = { position: s.position, target: s.target, local: new Vector3() }
   const before = p.impulse,
     initial = p.velocity.toArray()
+  const inside = p.xyz.distanceTo(s.position) <= 0.25 && p.velocity.length() <= 0.05
   let peak = 0,
     peakRate = 0,
-    first = null,
-    since = null
+    first = inside ? 0 : null,
+    since = first
   const samples = []
   for (let tick = 1; tick <= ticks; tick++) {
     p.step(command)
@@ -84,9 +85,13 @@ for (const task of tests) {
     initial_m_s: initial,
     peak_m: peak,
     peak_deg_s: peakRate,
-    first_s: first === null ? null : first * dt,
+    initially_within: inside,
+    first_s: first ? first * dt : null,
     accepted: ok,
-    entry_s: ok ? since * dt : null,
+    stayed_within: ok && since === 0,
+    entry_s: ok && since > 0 ? since * dt : null,
+    confirmed_s: ok ? since * dt + 10 : null,
+    power_violations: p.power.violations,
     impulse_Ns: p.impulse - before,
     last_m: p.xyz.distanceTo(s.position),
     last_m_s: p.velocity.length(),
@@ -98,10 +103,13 @@ for (const task of tests) {
     key,
     task,
     ok,
-    row.entry_s,
+    row.stayed_within ? 'already in range' : row.entry_s,
     row.last_m.toFixed(4),
     row.last_m_s.toFixed(5),
     row.last_deg_s.toFixed(2),
   )
 }
 writeFileSync(output, JSON.stringify(results, null, 2) + '\n')
+const count = results.tests.filter((r) => r.accepted && r.power_violations === 0).length
+console.log(key, 'confirmed', count, '/', results.tests.length)
+assert.equal(count, results.tests.length)

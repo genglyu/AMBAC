@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { Vector3 } from 'three'
 import { Pilot } from './pilot.js'
 import { Sortie } from './mission.js'
@@ -9,7 +10,7 @@ import { demonstrate, trainingTicks } from './tutorial.js'
 import { Attitude, aim } from './rotation.js'
 import { rad, dt } from './mechanics.js'
 
-function record(p) {
+export function record(p) {
   const c = p.chain,
     items = {}
   for (const [key, x] of c.items) {
@@ -45,9 +46,10 @@ export function exchangeTrial(src, action) {
     if (roll) aim(target, 0, 0, 32 * rad * dt)
     const before = p.dq
     p.step({ local, target, boost: false, roll })
+    assert.equal(p.power.violations, 0, src.name + ' ' + action + ' ' + p.time)
     p.dq.forEach((v, j) => {
-      assert(Math.abs(v) <= src.maxRate[j] + 1e-8)
-      assert(Math.abs(v - before[j]) <= src.maxAccel[j] * dt + 1e-8)
+      assert(Math.abs(v) <= p.power.maxRate[j] + 1e-8)
+      assert(Math.abs(v - before[j]) <= p.power.maxAccel[j] * dt + 1e-8)
       if (j >= 4 && j < 8) {
         assert(p.q[j] >= transfer.limits[0][j - 4] - 1e-8)
         assert(p.q[j] <= transfer.limits[1][j - 4] + 1e-8)
@@ -91,21 +93,23 @@ export function exchangeTrial(src, action) {
   return samples
 }
 
-const { vehicles } = JSON.parse(readFileSync(process.argv[2], 'utf8'))
-for (const key of ['rx78', 'zaku']) {
-  const modes = ['quiet', 'thrust', 'relax', 'roll']
-  if (key === 'rx78') modes.push('loose', 'throw')
-  for (const mode of modes) {
-    const scenarios = exchangeTrial(vehicles[key], mode)
-    writeFileSync(join(process.argv[3], key + '-' + mode + '.json'), JSON.stringify(scenarios))
-    console.log(key, mode, ...scenarios.map((a) => a.length))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { vehicles } = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+  for (const key of ['rx78', 'zaku']) {
+    const modes = ['quiet', 'thrust', 'relax', 'roll']
+    if (key === 'rx78') modes.push('loose', 'throw')
+    for (const mode of modes) {
+      const scenarios = exchangeTrial(vehicles[key], mode)
+      writeFileSync(join(process.argv[3], key + '-' + mode + '.json'), JSON.stringify(scenarios))
+      console.log(key, mode, ...scenarios.map((a) => a.length))
+    }
+    const s = new Sortie(vehicles[key])
+    const demo = s.flights.map(() => [])
+    while (s.frames < trainingTicks(s)) {
+      demonstrate(s)
+      for (const [i, p] of s.flights.entries()) demo[i].push(record(p))
+    }
+    writeFileSync(join(process.argv[3], key + '-demo.json'), JSON.stringify(demo))
+    console.log(key, 'demo', ...demo.map((a) => a.length))
   }
-  const s = new Sortie(vehicles[key])
-  const demo = s.flights.map(() => [])
-  while (s.frames < trainingTicks) {
-    demonstrate(s)
-    for (const [i, p] of s.flights.entries()) demo[i].push(record(p))
-  }
-  writeFileSync(join(process.argv[3], key + '-demo.json'), JSON.stringify(demo))
-  console.log(key, 'demo', ...demo.map((a) => a.length))
 }

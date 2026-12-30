@@ -18,7 +18,6 @@ if (
   names.some((k) => data.vehicles[k].name !== k)
 )
   throw Error('需要完整的五机构型')
-const adviser = await readFile(join(root, 'results/conference/data/flight_prior.json'), 'utf8')
 const testing = mode === '--test'
 const at = (name) => readFile(join(here, name), 'utf8')
 const block = (id, text) =>
@@ -53,7 +52,6 @@ for (const src of Object.values(data.vehicles)) {
   if (e) await embed('gear-' + src.name, e.member, e.sha256)
   if (e?.items.shield) await embed('gear-shield', e.items.shield.member, e.items.shield.sha256)
 }
-blobs.unshift(block('reviewModel', adviser.replaceAll('<', '\\u003c')))
 blobs.unshift(block('models', JSON.stringify(data).replaceAll('<', '\\u003c')))
 const bundle = await build({
   entryPoints: [join(here, 'flight.js')],

@@ -41,12 +41,14 @@ for (const f of process.argv.slice(3)) {
   if (priorLayout === !!vehicles[data.vehicle].installation)
     throw Error('Use calibration from the log’s own configuration')
   if (data.version === 'ambac.orbit.survey.1' || data.version === probeVersion) {
-    const prior = JSON.parse(
-      await readFile(
-        new URL('../../results/conference/data/flight_prior.json', import.meta.url),
-        'utf8',
-      ),
-    )
+    const prior = priorLayout
+      ? JSON.parse(
+          await readFile(
+            new URL('../../results/conference/data/flight_prior.json', import.meta.url),
+            'utf8',
+          ),
+        )
+      : undefined
     const Survey = priorLayout ? Reviewed : Probe
     const trial = new Survey(vehicles[data.vehicle], data.request, prior)
     while (!trial.done) trial.advance()

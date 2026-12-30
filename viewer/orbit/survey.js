@@ -195,8 +195,7 @@ function features(r) {
   )
     throw Error('Incomplete sensor packet')
   const phi = halfAngle(...r.optical_xyzw.map((u) => new Quaternion(...u)))
-  // Sign-weighted averaging of the origin acceleration cancels the
-  // centripetal term exactly for this symmetric wheel signal.
+  // The acceleration statistic follows the known command signs.
   const acc = V()
   r.accel_m_s2.forEach((x, k) => acc.addScaledVector(V(...x), sign(k) / pulseTicks))
   return { phi, acc }
@@ -210,11 +209,11 @@ function residual(chain, nominal, data, i) {
   const a = acc.distanceTo(data.acc) / (sensors.acceleration_m_s2 / Math.sqrt(pulseTicks))
   return r * r + a * a
 }
-function fit(kind, src, rows) {
+function fit(kind, src, rows, score) {
   const evaluate = (kg) => {
     const model = altered(src, { kind, kg })
     const chain = new Chain(model).pose(src.q0)
-    const train = rows.slice(0, 3).reduce((r, d, i) => r + residual(chain, src, d, i), 0)
+    const train = rows.slice(0, 3).reduce((r, d, i) => r + score(chain, src, d, i), 0)
     return { kind, kg, train, chain }
   }
   if (kind === 'intact') return evaluate(0)
@@ -237,14 +236,20 @@ function fit(kind, src, rows) {
 }
 
 export function identify(nominal, packet) {
+  return rank(nominal, packet, residual)
+}
+
+// Both the historical signal and the limb probes supply these two
+// observations. Each experiment must supply its own physics residual.
+export function rank(nominal, packet, score) {
   if (!Array.isArray(packet) || packet.length !== 4) throw Error('Missing confirmation')
   const rows = packet.map(features)
-  const ranking = choices(nominal).map((k) => fit(k, nominal, rows))
+  const ranking = choices(nominal).map((k) => fit(k, nominal, rows, score))
   ranking.sort((a, b) => a.train - b.train)
   const original = ranking.find((h) => h.kind === 'intact')
   // A near-zero perturbation is not distinguishable from the original vehicle.
   const best = original.train < 46 && original.train - ranking[0].train < 16 ? original : ranking[0]
-  const validation = residual(best.chain, nominal, rows[3], 3)
+  const validation = score(best.chain, nominal, rows[3], 3)
   const gap = ranking[1].train - ranking[0].train
   const reason =
     best.train > 64

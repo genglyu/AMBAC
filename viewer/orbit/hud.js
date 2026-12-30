@@ -1,7 +1,8 @@
 import { Vector3 } from 'three'
 import { clamp, rad } from './mechanics.js'
-import { actions, label } from './mission.js'
+import { actions, label, rollLead, turnAxes } from './mission.js'
 import { labelItem } from './equipment.js'
+import { turnPlot } from './turn_plot.js'
 const $ = (id) => document.getElementById(id)
 const aqua = '#71f6ea',
   amber = '#ffc371',
@@ -125,7 +126,7 @@ function reticles(g, w, h, meta, s) {
     g.font = 'bold 12px sans-serif'
     g.fillText('机头  ' + s.aiming.toFixed(1) + '°', p.x, p.y + 38)
   }
-  if (meta.gate && !s.trial) {
+  if (meta.gate && !s.trial && !s.reversal) {
     const a = point(meta.gate, w, h, 0.89)
     if (a.edge) {
       arrow(g, a, amber)
@@ -201,38 +202,61 @@ export function hud(s, m, meta) {
   text($('speed'), v.toFixed(s.position && v < 0.1 ? 3 : 1))
   const c = p.chain,
     ports = p.manifold.ports
-  text($('impulse'), impulse(p.impulse, 1))
+  const coast = p.noPropellant
+  text($('impulseLabel'), coast ? '本段冲量' : '总冲量')
+  text($('impulse'), impulse(p.impulse - (coast?.impulse || 0), 1))
+  $('pure').setAttribute('aria-pressed', String(s.pure))
+  $('combined').setAttribute('aria-pressed', String(!s.pure))
   text($('installed'), String(ports.length))
   text($('ignition'), String(ports.filter((x) => x.force > 0).length))
   text($('rate'), (p.w.length() / rad).toFixed(1))
-  text($('wheel'), Math.round(100 * (1 - clamp(p.wheelUse, 0, 1))).toString())
+  text($('drivePower'), Math.round(p.power.total / 1000).toString())
   text($('error'), (p.turnError / rad).toFixed(1))
   text(
     $('distance'),
-    s.position
-      ? '偏离标记点 ' + s.position.distanceTo(p.xyz).toFixed(2) + ' m'
-      : '距起点 ' + p.xyz.length().toFixed(1) + ' m',
+    coast
+      ? '本段 Δv ' + coast.dv.toFixed(4) + ' m/s'
+      : s.position
+        ? '偏离标记点 ' + s.position.distanceTo(p.xyz).toFixed(2) + ' m'
+        : '距起点 ' + p.xyz.length().toFixed(1) + ' m',
   )
-  text($('task'), s.trial ? '定向测试' : s.gate === 5 ? '全程完成' : '穿越航环')
-  text($('number'), s.trial ? '30°' : two(Math.min(5, s.gate + 1)) + ' / 05')
+  text(
+    $('task'),
+    s.reversal ? '换向测试' : s.trial ? '定向测试' : s.gate === 5 ? '全程完成' : '穿越航环',
+  )
+  text(
+    $('number'),
+    s.reversal
+      ? s.seconds < 6
+        ? '前进'
+        : '后退'
+      : s.trial
+        ? '30°'
+        : two(Math.min(5, s.gate + 1)) + ' / 05',
+  )
   if (!$('route').children.length)
     for (let i = 0; i < 5; i++) $('route').append(document.createElement('span'))
   ;[...$('route').children].forEach((c, i) => {
-    const idx = s.trial ? Math.min(5, Math.floor((5 * s.seconds) / 18)) : s.gate
+    const idx = s.reversal || s.trial ? Math.min(5, Math.floor((5 * s.seconds) / 18)) : s.gate
     const next = i < idx ? 'past' : i === idx ? 'now' : ''
     if (c.className !== next) c.className = next
   })
   text(
     $('goal'),
-    s.trial
-      ? s.seconds.toFixed(1) + ' / 18.0 s'
-      : s.gate === 5
-        ? '自由飞行'
-        : s.missed[s.selected]
-          ? '返回入环侧'
-          : two(s.gate + 1) + ' 号环  ·  ' + Math.round(meta.distance) + ' m',
+    s.reversal
+      ? (s.initialReversal ? '加速 · ' : '普通 · ') + s.seconds.toFixed(1) + ' / 18.0 s'
+      : s.trial
+        ? s.seconds.toFixed(1) + ' / 18.0 s'
+        : s.gate === 5
+          ? '自由飞行'
+          : s.missed[s.selected]
+            ? '返回入环侧'
+            : two(s.gate + 1) + ' 号环  ·  ' + Math.round(meta.distance) + ' m',
   )
-  text($('pilotName'), s.selected ? '常规姿控' : 'AMBAC 协同')
+  text(
+    $('pilotName'),
+    s.selected ? (s.pure ? '关节锁定对照' : '仅喷口对照') : s.pure ? '肢体转姿' : 'AMBAC 协同',
+  )
   $('switch').classList.toggle('other', !!s.selected)
   const parking = p.station?.held
     ? p.w.length() > 0.5 * rad
@@ -243,18 +267,8 @@ export function hud(s, m, meta) {
       : p.station?.near
         ? '推演点火时机 · 修正漂移'
         : '转向制动 · 尝试定位'
-  text(
-    $('modeLine'),
-    s.free
-      ? '独立观察 · 机头偏离 ' + s.aiming.toFixed(1) + '°'
-      : s.position
-        ? parking
-        : p.motion
-          ? '调整喷口朝向'
-          : p.returning
-            ? '关节复位中'
-            : '跟随视线',
-  )
+  text($('modeLine'), status(s, parking))
+  livePlan(p, s)
   text($('poseLabel'), p.returning ? '收姿中' : p.standard ? '标准姿势' : '收姿')
   const pending = s.flights.some((p) => p.chain.change)
   text(
@@ -269,19 +283,20 @@ export function hud(s, m, meta) {
   )
   text($('onArm'), c.loose ? '已离盾' : c.throw ? '后抛中' : s.charging ? '按住后抛' : '抛盾')
   for (const node of document.querySelectorAll('[data-gear]')) {
-    node.hidden = node.dataset.gear === 'weapon' ? !c.kit : !c.items.has('shield')
-    if (node.dataset.step === 'shield') node.disabled = !c.shield
+    node.hidden = node.dataset.gear === 'weapon' ? !c.kit : !c.items.has('shield') || s.pure
+    if (node.dataset.step === 'shield') node.disabled = !c.shield || s.pure
   }
   $('lock').classList.toggle('lit', p.returning || p.standard)
   $('watch').classList.toggle('lit', s.free)
-  $('pin').classList.toggle('lit', !!s.position)
+  $('pin').classList.toggle('lit', !!s.anchors)
+  $('brake').classList.toggle('lit', !!s.temporary)
   text($('clock'), m.scale + '×')
   for (const b of document.querySelectorAll('[data-step],[data-key]')) {
     const k = b.dataset.step || b.dataset.key
     b.classList.toggle(
       'lit',
       s.pressed.has(k) ||
-        (k === 'park' && !!s.position) ||
+        (k === 'park' && !!s.anchors) ||
         (k === 'hold' && (p.returning || p.standard)),
     )
   }
@@ -327,16 +342,46 @@ function outlets(p) {
 export function summary(s) {
   outlets(s.pilot)
   const [a, b] = s.flights
-  text($('comparisonTitle'), s.trial ? '30° 定向测试' : '同输入对照')
+  timeline(s)
+  turnPlot(s)
+  strategy(s)
+  outcomes(s)
+  $('reverseNormal').disabled = $('reverseBoost').disabled = s.pure
+  $('example').hidden = s.pure
+  text(
+    $('reverseGuide'),
+    s.pure
+      ? '定向 30°，切回「允许喷射」可测试换向。'
+      : '换向先前进 6 秒，再后退 12 秒。加速漂移容差 ' + Math.round(s.tolerance * 100) + '%。',
+  )
+  text(
+    $('comparisonTitle'),
+    s.reversal
+      ? s.initialReversal
+        ? '加速换向测试'
+        : '普通换向测试'
+      : s.trial
+        ? (s.testBoost ? '快速转姿' : '综合转姿') +
+          '  /  30°  (' +
+          turnAxes[s.turnIndex].join(', ') +
+          ')'
+        : '同输入对照',
+  )
+  text($('branchA'), s.pure ? '纯 AMBAC' : 'AMBAC 协同')
+  text($('branchB'), s.pure ? '关节锁定' : '仅喷口')
   text(
     $('summaryLine'),
     s.src.label +
       '  /  已仿真 ' +
       s.seconds.toFixed(2) +
       ' 秒  /  当前跟踪' +
-      (s.selected ? '常规姿控' : '协同机体'),
+      (s.selected ? '对照机体' : '协同机体') +
+      '  /  发电 ' +
+      s.src.motors.generator_W / 1000 +
+      ' kW',
   )
   const measures = [
+    ['等效推进剂', (p) => (p.impulse / p.src.propellant.effective_m_s).toFixed(3) + ' kg'],
     ['喷口总冲量', (p) => impulse(p.impulse) + ' kN·s'],
     ...(!s.trial ? [['平移请求期间', (p) => impulse(p.translationNs) + ' kN·s']] : []),
     ['质心位移', (p) => p.xyz.length().toFixed(2) + ' m'],
@@ -344,18 +389,50 @@ export function summary(s) {
     ['姿态角差', (p) => (p.turnError / rad).toFixed(2) + '°'],
     ['均方根角差', (p) => (p.rms / rad).toFixed(2) + '°'],
     ['机体转速', (p) => (p.w.length() / rad).toFixed(2) + ' °/s'],
-    ['轮系余量', (p) => (100 * (1 - clamp(p.wheelUse, 0, 1))).toFixed(1) + ' %'],
+    ['全身关节峰值', (p) => (p.power.peak / 1000).toFixed(1) + ' kW'],
+    ['单关节峰值', (p) => (p.power.jointPeak / 1000).toFixed(1) + ' kW'],
+    ['关节正功', (p) => (p.power.positiveJ / 1000).toFixed(1) + ' kJ'],
     ['遮挡关阀', (p) => p.manifold.occluded + ' 次'],
-    ...(!s.trial ? [['通过航环', (_, i) => s.passage[i] + ' / 5']] : []),
+    ...(!s.trial && !s.reversal ? [['通过航环', (_, i) => s.passage[i] + ' / 5']] : []),
   ]
+  if (s.flights.some((p) => p.deviation.read()?.mode !== 'translate' && p.deviation.read())) {
+    const extra = (fn) => (p) => (p.deviation.read() ? fn(p.deviation.read()) : '—')
+    measures.unshift(
+      ['转姿最大附加位移', extra((d) => d.peak_m.toFixed(4) + ' m')],
+      ['峰值附加速度', extra((d) => d.peak_m_s.toFixed(4) + ' m/s')],
+      ['末端附加速度', extra((d) => d.terminal_m_s.toFixed(4) + ' m/s')],
+      ['漂移检查', extra((d) => (d.within_limits ? '容差内' : '超限'))],
+    )
+  }
+  if (s.pure)
+    measures.unshift(
+      ['本段最大 Δv', (p) => p.noPropellant.dv.toFixed(5) + ' m/s'],
+      ['偏离惯性路径', (p) => p.noPropellant.dx.toFixed(5) + ' m'],
+      ['本段喷口冲量', (p) => (p.impulse - p.noPropellant.impulse).toFixed(2) + ' N·s'],
+    )
   if (s.trial)
     measures.unshift([
       '转姿用时',
       (_, i) =>
         !s.testDone ? '测试中' : s.result(i) === null ? '未达标' : s.result(i).toFixed(3) + ' s',
     ])
+  if (s.trial && s.testDone) {
+    const result = s.turns.map((m, i) => m.read(s.flights[i]))
+    measures.splice(
+      1,
+      0,
+      ['实测综合损失', (_, i) => result[i].cost?.score.toFixed(3) ?? '—'],
+      ['偏离目标转轴', (_, i) => result[i].off_axis_deg.toFixed(2) + '°'],
+      ['累计转角', (_, i) => result[i].travel_deg.toFixed(2) + '°'],
+      [
+        '摆肢同时喷射',
+        (_, i) => (result[i].concurrent_s > 0 ? result[i].concurrent_s.toFixed(3) + ' s' : '无'),
+      ],
+    )
+  }
   const tbody = $('comparisonBody')
   tbody.replaceChildren()
+  translationTable(s, tbody)
   for (const [name, fn] of measures) {
     const row = tbody.insertRow()
     for (const value of [name, fn(a, 0), fn(b, 1)]) row.insertCell().textContent = value
@@ -374,11 +451,346 @@ export function summary(s) {
         (Math.abs(diff) < 1
           ? '总冲量相差不足 1 N·s。'
           : '协同组喷口总冲量' + (diff > 0 ? '少 ' : '多 ') + amount + ' kN·s' + relative + '。')
-      : s.trial
-        ? s.testDone
-          ? '有机体未达标，不能据此判断节省。'
-          : '测试仍在进行。'
-        : '自由驾驶中两组路径可能不同，请同时比较位移、角差和完成情况。') +
-      (Math.max(a.peakWheel, b.peakWheel) > 0.999 ? '至少一根轮轴曾满载，卸载成本未计入。' : ''),
+      : s.reversal
+        ? '换向从后退指令下达时重新计时。表中沿指令增速取速度变化在各段目标方向的分量，图中始终以前方为正。'
+        : s.trial
+          ? s.testDone
+            ? '有机体未达标，不能据此判断节省。'
+            : '测试仍在进行。'
+          : '自由驾驶中两组路径可能不同，请同时比较位移、角差和完成情况。') +
+      (s.pure ? '纯 AMBAC 期间两组都保持原有质心速度，内部运动只能改变机体相对于质心的姿态。' : ''),
+  )
+}
+
+const phases = {
+  braking: '停止上一个动作',
+  swing: '调整姿势',
+  planning: '推演点火姿态',
+  slew: '喷口偏转中',
+  burn: '沿目标方向加速',
+  closest: '近似方向',
+  outside: '近似方向 · 超出漂移容差',
+  blocked: '喷流受阻',
+  unavailable: '暂未找到可用推力',
+}
+function status(s, parking) {
+  const p = s.pilot
+  if (s.free) return '独立观察 · 机头偏离 ' + s.aiming.toFixed(1) + '°'
+  if (p.finishingPulse) return '消除残余角动量 · 已接收新指令'
+  const priority = (s.trial ? s.testBoost : p.boost) ? '速度优先' : '综合权衡'
+  if (p.pulse?.plan)
+    return priority + (p.noPropellant ? ' · 推演肢体动作' : ' · 推演关节与喷口动作')
+  if (p.pulse?.current && !p.pulse.current.stopped)
+    return priority + ' · ' + (stageNames[p.turnChoice?.task] || '转姿')
+  if (p.pair?.phase === 'deploy' && p.pair?.decision?.task === 'pivot')
+    return priority + ' · 展臂配平'
+  if (p.pair?.decision?.task === 'fixed' && !s.position && !s.temporary)
+    return priority + ' · 固定姿势喷射'
+  if (s.temporary) {
+    if (s.pure) return '收姿 · 保留惯性'
+    if (p.hold?.settling) {
+      return p.returning
+        ? '制动结束 · 收姿中'
+        : p.velocity.length() <= 0.005 && p.w.length() <= 0.5 * rad
+          ? '已稳停'
+          : '已收姿 · 存在残余运动'
+    }
+    return p.burn?.fired ? '制动中' : '调整制动方向'
+  }
+  if (s.position) return parking
+  if (s.pressed.has('rollLeft') || s.pressed.has('rollRight')) {
+    const angle = rollLead(p.R, s.camera)
+    return angle === null
+      ? '滚转 · 等待机头转回'
+      : '相对滚转 ' + Math.abs(angle / rad).toFixed(1) + '° / 45°'
+  }
+  if (p.motion) {
+    const part = p.response.segment
+    const fallback = p.burn?.phase === 'outside'
+    const name = p.steering
+      ? '转向中 · 沿视线分配推力'
+      : phases[p.burn?.phase] || (p.articulated ? '等待姿势就绪' : '喷口分配')
+    if (!part || !part.acceleration) return name
+    const a = part.acceleration.toFixed(2) + ' m/s²'
+    return fallback
+      ? name + ' · ' + a
+      : name + ' · ' + a + (part.deviation > 1 ? '  偏 ' + part.deviation.toFixed(1) + '°' : '')
+  }
+  return p.returning ? '关节复位中' : p.passive ? '惯性滑行' : '跟随视线'
+}
+
+function timeline(s) {
+  const chart = $('responseChart')
+  chart.hidden = !s.reversal
+  if (!s.reversal) return
+  const svg = chart.querySelector('svg')
+  svg.replaceChildren()
+  const mark = (type, attrs, content = '') => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', type)
+    for (const [key, v] of Object.entries(attrs)) el.setAttribute(key, v)
+    el.textContent = content
+    svg.appendChild(el)
+  }
+  const samples = s.trace.map((row) => [
+    row[0],
+    row[4].acceleration_m_s2[0],
+    row[5].acceleration_m_s2[0],
+  ])
+  const range = Math.max(0.01, ...samples.map(([, u, v]) => Math.max(Math.abs(u), Math.abs(v))))
+  const font = { 'font-size': '12', 'font-family': 'monospace', fill: '#a7c3d8' }
+  const x = (t) => 58 + (t * 478) / 18,
+    y = (a) => 58 - (a * 43) / range
+  for (const n of [-1, 0, 1]) {
+    mark('path', { d: 'M58 ' + y(n * range) + 'H536', stroke: n ? '#2a4358' : '#657f92' })
+    mark(
+      'text',
+      { ...font, x: 49, y: y(n * range) + 4, 'text-anchor': 'end' },
+      n ? (n * range).toFixed(2) : '0',
+    )
+  }
+  for (const t of [0, 3, 6, 9, 12, 15, 18])
+    mark(
+      'text',
+      { ...font, x: x(t), y: 123, 'text-anchor': 'middle' },
+      t === 6 ? '6 s 换向' : t + ' s',
+    )
+  mark('path', { d: 'M' + x(6) + ' 6V105', stroke: '#a7c3d8', 'stroke-dasharray': '3 4' })
+  for (const k of [2, 1]) {
+    const data = samples
+      .map((p, j) => (j ? 'H' : 'M') + x(p[0]).toFixed(2) + (j ? 'V' : ' ') + y(p[k]).toFixed(2))
+      .join('')
+    mark('path', { d: data, stroke: k === 1 ? aqua : amber, 'stroke-width': 1.9, fill: 'none' })
+  }
+}
+function translationTable(s, body) {
+  const history = s.flights.map((p) => p.response.all())
+  const count = s.reversal ? Math.min(2, history[0].length) : history[0].length ? 1 : 0
+  const time = (v) => (v > 0 ? v.toFixed(3) + ' s' : '—')
+  const disp = (v, u) => (Number.isFinite(v) ? v.toFixed(3) + ' ' + u : '—')
+  for (let i = 0; i < count; i++) {
+    const items = history.map((rows) => (s.reversal ? rows[i] : rows.at(-1)))
+    const row = body.insertRow()
+    row.className = 'split'
+    const head = row.insertCell()
+    head.colSpan = 3
+    head.textContent =
+      (s.reversal ? (i ? '后退指令' : '前进指令') : '最近一次平移') +
+      '  /  ' +
+      (items[0].boost ? '加速 · 漂移容差 ' + Math.round(items[0].tolerance * 100) + '%' : '普通') +
+      '  /  ' +
+      items[0].duration_s.toFixed(2) +
+      ' s'
+    for (const [label, format] of [
+      ['推力起效', (r) => time(r.onset_s)],
+      ['90% 响应', (r) => time(r.t90_s)],
+      ['增加 1 m/s', (r) => time(r.add_1m_s_s)],
+      ...(items.some(
+        (r) => r && r.direction.reduce((t, v, j) => t + v * r.initial_velocity_m_s[j], 0) < -1e-6,
+      )
+        ? [['速度反向', (r) => time(r.velocity_reversal_s)]]
+        : []),
+      ['稳定加速度', (r) => disp(r.final_axial_m_s2, 'm/s²')],
+      ['沿指令增速', (r) => disp(r.gain_m_s, 'm/s')],
+      ['新增横速', (r) => disp(r.added_lateral_m_s, 'm/s')],
+      [
+        '漂移比例',
+        (r) =>
+          r.drift_ratio === null
+            ? '—'
+            : (100 * r.drift_ratio).toFixed(1) + '%' + (r.boost_unavailable ? ' · 超限' : ''),
+      ],
+      ['关节正功', (r) => disp(r.work_J / 1000, 'kJ')],
+      ['等效推进剂', (r) => disp(r.equivalent_kg, 'kg')],
+      [
+        '候选排序',
+        (r) =>
+          !r.decision
+            ? '—'
+            : r.decision.objective !== 'balanced'
+              ? '仅速度'
+              : '综合损失 ' + r.decision.score.toFixed(3),
+      ],
+      ['最大角差', (r) => r.max_attitude_deg.toFixed(1) + '°'],
+    ]) {
+      const line = body.insertRow()
+      line.insertCell().textContent = label
+      for (const entry of items) line.insertCell().textContent = entry ? format(entry) : '—'
+    }
+  }
+}
+
+function outcomes(s) {
+  const trials = s.comparison()
+  $('outcomes').hidden = !trials
+  if (!trials) return
+  const body = $('alternatives')
+  body.replaceChildren()
+  for (const t of trials) {
+    const row = body.insertRow()
+    const group = { mixed: '混合', pure: '纯肢体', fixed: '仅喷口', locked: '关节锁定' }[t.mode]
+    const tag =
+      group + (t.mode === 'fixed' || t.mode === 'locked' ? '' : t.fast ? ' · 快速' : ' · 综合')
+    for (const value of [
+      tag,
+      t.settled_s?.toFixed(3) ?? '未达标',
+      t.off_axis_deg.toFixed(1),
+      (t.positive_J / 1000).toFixed(1),
+      t.equivalent_kg.toFixed(3),
+      t.cost?.toFixed(3) ?? '—',
+    ]) {
+      row.insertCell().textContent = value
+    }
+  }
+  const a = trials[0]
+  const use =
+    a.concurrent_s > 0
+      ? '摆肢与喷射重叠 ' + a.concurrent_s.toFixed(3) + ' 秒'
+      : a.equivalent_kg > 0
+        ? a.positive_J > 1e-7
+          ? '摆肢与喷射分段执行'
+          : '仅用喷口'
+        : '全程未喷射'
+  text($('outcomeNote'), '首行为本次试飞，' + use + '。各组用相同权重评分。')
+}
+
+const costKeys = [
+  ['time', '用时'],
+  ['attitude', '姿态偏离'],
+  ['work', '关节正功'],
+  ['fuel', '推进剂'],
+]
+const stageNames = {
+  pulse: '摆肢与脉冲喷射',
+  curve: '连续摆肢',
+  pivot: '摆臂与喷口',
+  fixed: '固定姿势喷射',
+  stroke: '分段摆动',
+  swing: '单次摆动',
+  limbs: '纯肢体',
+  translate: '平移',
+  barrel: '前进与滚转',
+  arrest: '制动',
+  roll: '持续滚转 45°',
+}
+function livePlan(p, s) {
+  const el = $('livePlan')
+  const pick = p.burn?.decision || p.pair?.decision || (!p.motion && p.turnChoice)
+  el.hidden = !!(
+    s.free ||
+    s.temporary ||
+    s.position ||
+    p.passive ||
+    p.standard ||
+    p.pulse?.plan ||
+    !pick?.eligible ||
+    p.chain.change ||
+    p.chain.throw ||
+    (!p.motion && p.turnError < 0.5 * rad && p.w.length() < 0.5 * rad)
+  )
+  if (el.hidden) return
+  const number =
+    pick.objective === 'balanced'
+      ? '预计损失 ' + pick.score.toFixed(3)
+      : pick.objective === 'gain' && pick.gain_m_s > 0
+        ? '6 秒预计增速 ' + pick.gain_m_s.toFixed(2) + ' m/s'
+        : '预计用时 ' + pick.duration_s.toFixed(3) + ' s'
+  text(el, number + ' · ' + pick.eligible + ' 个候选')
+}
+function strategy(s) {
+  // Prices are forecasts of the same stage. Never compare the price of
+  // a single late correction with the cost of the completed manoeuvre.
+  const box = $('strategy'),
+    p = s.flights[0]
+  const record = p.selections.at(-1)
+  const price = record?.choice
+  box.hidden = !price?.components || !Number.isFinite(price.score)
+  if (box.hidden) return
+  const mode = price.objective
+  const balanced = mode === 'balanced'
+  const gain = mode === 'gain' && price.gain_m_s > 0
+  const title = balanced
+    ? '综合损失 · 越低越好'
+    : gain
+      ? '6 秒预计增速 · 越高越好'
+      : '预计用时 · 越短越好'
+  const options = record.candidates
+    .filter((x) => x.objective === mode && Number.isFinite(x.score))
+    .sort((a, b) => a.score - b.score)
+  const label = stageNames[price.task] || '转姿'
+  text($('strategyName'), label + '  /  ' + title)
+  text($('strategyCount'), (price.eligible ?? options.length) + ' 个候选')
+  const second = options.find(
+    (x) => x.score > price.score + 1e-7 && x.score.toFixed(3) !== price.score.toFixed(3),
+  )
+  const shown = [price]
+  if (second) shown.push(second)
+  const value = (x) => (gain ? x.gain_m_s : balanced ? x.score : x.duration_s)
+  const limit = Math.max(...shown.map(value), 1e-7)
+  const make = (tag, name, t = '') => {
+    const e = document.createElement(tag)
+    e.className = name
+    e.textContent = t
+    return e
+  }
+  const fill = (name, amount) => {
+    const el = make('span', name)
+    el.style.width = (100 * Math.max(0, amount)) / limit + '%'
+    return el
+  }
+  const graph = $('planRows'),
+    legend = $('costLegend')
+  graph.replaceChildren()
+  for (const [j, x] of shown.entries()) {
+    const row = make('div', 'costRow')
+    const bars = make('div', 'costBars')
+    if (balanced) {
+      for (const [key] of costKeys) bars.append(fill(key, x.components[key]))
+    } else bars.append(fill('time', value(x)))
+    const tags = make('span', '', j ? '备选' : '选用')
+    const stamp = make('b', '', value(x).toFixed(3) + (balanced ? '' : gain ? ' m/s' : ' s'))
+    row.append(tags, bars, stamp)
+    graph.append(row)
+  }
+  legend.replaceChildren()
+  if (balanced)
+    for (const [k, name] of costKeys) {
+      const tag = make('span', k, name + ' ' + price.components[k].toFixed(3))
+      legend.append(tag)
+    }
+  const timing = record.time_s > 0 ? '第 ' + record.time_s.toFixed(2) + ' 秒' : '起步时'
+  const comments = balanced
+    ? ''
+    : price.fallback
+      ? '未找到容差内的方案，采用近似方向。'
+      : '只按速度排序。'
+  text($('planBasis'), comments + timing + '的阶段预测，完整表现见实测表。')
+  text($('rankMeasure'), balanced ? '损失' : gain ? '增速 m/s' : '用时排名')
+  const tbody = $('ranked')
+  tbody.replaceChildren()
+  for (const [i, x] of options.entries()) {
+    const row = tbody.insertRow()
+    const name = stageNames[x.task || price.task] || '转姿'
+    const note = x.tuned
+      ? ' · 修正'
+      : x.pace != null && x.pace < 1
+        ? ' · ' + Math.round(100 * x.pace) + '%'
+        : ''
+    const metric = balanced ? x.score.toFixed(4) : gain ? x.gain_m_s.toFixed(3) : String(i + 1)
+    for (const v of [
+      name + note,
+      metric,
+      x.duration_s.toFixed(3),
+      x.angle_deg.toFixed(2),
+      (x.positive_J / 1000).toFixed(1),
+      x.equivalent_kg.toFixed(3),
+    ])
+      row.insertCell().textContent = v
+  }
+  text(
+    $('rankingHint'),
+    '首行为选用方案。同名动作可有不同关节路径、开阀时序或节奏。' +
+      (gain
+        ? '增速取 6 秒内沿指令方向的速度变化。用时取增速 1 m/s 的时间，滚转组合还计入 45° 滚转。'
+        : '同分时保留候选顺序。仅比较当前阶段的可用方案。'),
   )
 }

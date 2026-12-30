@@ -107,6 +107,7 @@ async function inspectMounts(key) {
       plume,
       on,
       axes,
+      bell_N: ports.filter((x) => x.drive === 'bell').map((x) => x.force),
       shoulder,
       grab,
     })
@@ -122,6 +123,17 @@ async function inspectMounts(key) {
   for (const n of [75, 100, 127]) {
     f.step(n)
     check('roll' + n)
+  }
+  // A moment-free cruise from rest may use only the sole banks.
+  // Check two-axis vectoring while the main outlets are really firing.
+  for (const direction of ['forward', 'left', 'up']) {
+    s.reset()
+    s.press(direction)
+    s.press('boost')
+    for (const tick of [27, 633]) {
+      f.step(tick)
+      check(direction + tick)
+    }
   }
   if (s.pilot.chain.kit) {
     s.reset()

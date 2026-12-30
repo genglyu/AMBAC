@@ -14,21 +14,16 @@ const pod = { position: 0.05, velocity: 0.42, weight: 0.1, trim: 0.018 }
 const ball = { ...pod, position: 0.064, velocity: 0.55, weight: 0.082 }
 const skirt = { ...pod, position: 0.07, velocity: 0.6 }
 
-// Rehearse the torque-free drift of the present shape with the wheel
-// momentum held. The next valve solve rechecks every opening. Only the
+// Rehearse the torque-free drift of the current locked shape. The next valve solve rechecks every opening. Only the
 // first part of the first interval can reach the plant.
 function intercept(p, model, position, free) {
   const e = p.manifold
   const open = e.ports.filter((b) => !b.blocked && (!e.clearance || !e.clearance.blocker(b, model)))
   const R = p.R.clone()
-  const H = free.clone().applyMatrix3(model.locked).add(p.wheel).add(model.extra).applyQuaternion(R)
+  const H = free.clone().applyMatrix3(model.locked).add(model.extra).applyQuaternion(R)
   const omega = V()
   const spin = (rotation) =>
-    omega
-      .copy(H)
-      .applyQuaternion(rotation.clone().invert())
-      .sub(p.wheel)
-      .applyMatrix3(model.inverse)
+    omega.copy(H).applyQuaternion(rotation.clone().invert()).applyMatrix3(model.inverse)
   const span = clamp((0.9 * 2 * Math.PI) / Math.max(0.01, p.w.length()), 12, 48)
   const bins = 18,
     step = span / bins
@@ -101,6 +96,7 @@ export class Station {
     this.turn = 0
     this.authority = 0
     this.inBand = 0
+    this.inside = position.distanceTo(p.xyz) <= 0.25 && p.velocity.length() <= 0.05
   }
   observe(p, h) {
     const inBand = this.position.distanceTo(p.xyz) <= 0.25 && p.velocity.length() <= 0.05

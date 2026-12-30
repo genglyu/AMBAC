@@ -109,8 +109,11 @@ def mechanical_tree(key, a, ports, *, fixtures=False, reference=None):
         manifold=float(r.bank),
         supply=float(scenario(key)[2] * G0),
         **({"jets": reference} if reference is not None else {}),
-        wheel=(a.scale * a.fraction).tolist(),
-        wheelTorque=a.rig.effort[-3:].tolist(),
+        **(
+            dict(wheel=(a.scale * a.fraction).tolist(), wheelTorque=a.rig.effort[-3:].tolist())
+            if reference is not None
+            else {}
+        ),
         referenceCOM=p.tolist(),
         referenceMap=A.tolist(),
     )

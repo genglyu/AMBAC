@@ -26,7 +26,11 @@ def run(page, key):
         for side in range(2):
             assert rows[0]["axes"][side] == [0, 0]
             for axis in range(2):
-                assert max(abs(r["axes"][side][axis]) for r in rows) > 0.001
+                assert any(abs(r["axes"][side][axis]) > 0.001 and r["bell_N"][side] > 1 for r in rows), (
+                    key,
+                    side,
+                    axis,
+                )
         assert rows[-1]["phase"] == ("release" if key == "rx78" else "return")
     if key == "zaku":
         for row in rows:

@@ -6,6 +6,7 @@ import { Quaternion, Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { Attitude, logarithm, sine, increment } from './rotation.js'
 import { Equipped } from './equipment.js'
+import { Inverse, reflected } from './power.js'
 import { Pilot } from './pilot.js'
 import { Sortie, replay, capture, keymap, defaults, assign } from './mission.js'
 import { defaults as oldKeys } from './sortie.js'
@@ -16,7 +17,18 @@ import { checkInstallation } from './validate.mjs'
 const file = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const { vehicles, version, mujoco } = file(process.argv[2])
 assert.equal(version, 'ambac.installation.2')
-const stats = { version, mujoco, bare: 0, equipped: 0, comMax: 0, mapMax: 0, drills: {}, demos: {} }
+const stats = {
+  version,
+  mujoco,
+  bare: 0,
+  equipped: 0,
+  torqueMax: 0,
+  inertiaMax: 0,
+  comMax: 0,
+  mapMax: 0,
+  drills: {},
+  demos: {},
+}
 const V = (...a) => new Vector3(...a)
 function near(x, y, eps = 1e-8) {
   assert(Math.abs(x - y) <= eps, `${x} != ${y} (limit ${eps})`)
@@ -65,6 +77,10 @@ function calibrated(src) {
   const counts = { rx78: 10, zaku: 4, ball: 10, oggo: 6, zeong: 17 }
   assert.equal(src.ports.length, counts[src.name])
   assert.equal(src.fixtures.length, 12)
+  assert(!('wheel' in src) && !('wheelTorque' in src))
+  near(src.motors.combined_W, 0.8 * src.motors.generator_W)
+  near(src.motors.joint_W, 0.5 * src.motors.generator_W)
+  assert.throws(() => checkInstallation({ ...src, wheel: 1 }, rig, hash))
   for (const ref of src.fixtures.concat(src.equipped ?? [])) {
     const c = new Equipped(src, !!ref.item)
     if (ref.item) {
@@ -73,6 +89,15 @@ function calibrated(src) {
       stats.equipped++
     } else stats.bare++
     c.pose(ref.q)
+    const a = ref.inverse
+    const tau = new Inverse(c).solve(c, V(...a.w), a.dq, a.ddq, [
+      { link: a.link, force: 1, at: V(...a.at), f: V(...a.force) },
+    ])
+    for (const [j, t] of tau.entries()) {
+      stats.torqueMax = Math.max(stats.torqueMax, Math.abs(t - a.torque[j]))
+      stats.inertiaMax = Math.max(stats.inertiaMax, Math.abs(reflected(c, j) - a.inertia[j]))
+    }
+    assert(stats.torqueMax < 1e-5 && stats.inertiaMax < 1e-6)
     near(c.mass, ref.mass ?? src.mass)
     stats.comMax = Math.max(stats.comMax, c.com.distanceTo(V(...ref.com)))
     assert.equal(ref.map[0].length, ref.q.length + 3)
@@ -141,6 +166,8 @@ function physical(src) {
     const mid = increment(p.R.clone(), p.w, dt / 2)
     const old = e.ports.map((a) => a.servo.clone())
     p.step(control)
+    assert(p.power.total <= src.motors.combined_W + 1e-6)
+    assert(p.power.high <= src.motors.joint_W + 1e-6)
     const thrust = e.net.clone().applyQuaternion(mid)
     equalVector(p.velocity, v.clone().addScaledVector(thrust, dt / p.chain.mass), 1e-10)
     equalVector(p.xyz, x.addScaledVector(v.add(p.velocity), 0.5 * dt), 1e-9)
@@ -163,14 +190,16 @@ function physical(src) {
       }
     }
     if (src.name === 'zeong' && i === 0) {
-      near(p.commanded.angleTo(new Attitude()), Math.PI / 2)
+      equalVector(p.wanted, V(1, 0, 0))
+      near(p.commanded.angleTo(new Attitude()), 0)
       assert(p.velocity.x < 0.01)
     }
     if (i === 830) control.local.set(0, 1, 0)
   }
   if (['zaku', 'rx78'].includes(src.name)) assert(skew)
   if (src.name === 'zeong') {
-    assert(p.velocity.x > 5)
+    assert(p.velocity.x > 1 && p.w.length() < 0.01)
+    assert(p.deviation.read().within_limits)
     for (const group of ['hand_l', 'hand_r', 'main'])
       assert(src.ports.some((b, i) => b.feed === group && e.delivered[i] > 0))
   }
@@ -181,7 +210,7 @@ function controls(src) {
     b = new Sortie(src)
   const still = new Sortie(src)
   tap(still, 'park')
-  advance(still, 1200)
+  advance(still, 1199)
   assert(!still.pilot.station.held)
   still.tick()
   assert(still.pilot.station.held)
@@ -347,10 +376,14 @@ function trial(src) {
     impulse_Ns: p.impulse,
     drift_m: p.xyz.length(),
     speed_m_s: p.velocity.length(),
-    wheel_peak: p.peakWheel,
+    peak_W: p.power.peak,
+    positive_J: p.power.positiveJ,
+    equivalent_kg: p.impulse / src.propellant.effective_m_s,
+    drift: p.deviation.read(),
+    overloads: p.power.violations,
   }))
   s.reset()
-  while (s.frames < trainingTicks) demonstrate(s)
+  while (s.frames < trainingTicks(s)) demonstrate(s)
   stats.demos[src.name] = {
     first_gate: s.pilot.events.find((e) => e.pass) ?? null,
     distance_m: s.pilot.xyz.length(),
@@ -358,7 +391,7 @@ function trial(src) {
     speed_m_s: s.pilot.velocity.length(),
     held: s.pilot.chain.current ?? null,
   }
-  if (['rx78', 'zaku', 'zeong'].includes(src.name)) assert(s.gate >= 1)
+  assert(s.gate >= 1)
   if (src.equipment) assert.equal(s.pilot.chain.current, src.equipment.order[1])
   if (src.name === 'rx78') assert(s.pilot.chain.released.relative[0] < -0.1)
   assert(s.position)

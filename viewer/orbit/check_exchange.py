@@ -45,7 +45,7 @@ def shells(p, kit):
     return blocks
 
 
-def audit(p, kit, blocks, frames):
+def audit(p, kit, blocks, frames, *, exchange=True):
     points = fk(p.joints, np.asarray([f["q"] for f in frames]))
     wrist = np.array(kit["wrist_m"])
     lever = np.subtract(kit["anchor_m"], wrist)
@@ -83,12 +83,16 @@ def audit(p, kit, blocks, frames):
                 if hits(blocks[item], art):
                     key = item + "/" + name
                     collisions.setdefault(key, []).append(i)
-        if "shield" in blocks and not frame["held"]:
+        if "shield" in blocks and (not exchange or not frame["held"]):
             for name, art in blocks.items():
-                if name != "shield" and hits(blocks["shield"], art):
+                # The installed forearm is the plate's mounting interface.
+                if name == "shield" or (frame["held"] and name == "fore_l"):
+                    continue
+                if hits(blocks["shield"], art):
                     collisions.setdefault("shield/" + name, []).append(i)
     assert peak < 1.0e-6, peak
-    assert empty > 0
+    if exchange:
+        assert empty > 0
     return peak, {key: (min(v), max(v), len(v)) for key, v in collisions.items()}
 
 

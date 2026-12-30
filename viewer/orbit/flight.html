@@ -33,8 +33,10 @@
  <span class="sub" id="goal">沿标灯飞往 01 号环</span>
 </section>
 <aside id="modeBox">
+  <div class="propulsion" role="group" aria-label="推进模式"><button id="combined" aria-pressed="true">允许喷射</button><button id="pure" aria-pressed="false">纯 AMBAC</button><kbd data-key="pure"></kbd></div>
   <button id="switch" title="切换当前跟踪的机体"><span id="pilotName">AMBAC 协同</span> @icon(switch-horizontal)</button>
   <span class="sub" id="modeLine">机体追随视线</span>
+  <span id="livePlan" class="sub" hidden></span>
 </aside>
 <section class="speed block">
   <div class="metricLabel">相对速度</div>
@@ -44,14 +46,15 @@
 </section>
 <section class="analysis block">
  <div class="pair"><span>喷口点火</span><span><b id="ignition">0</b> / <span id="installed"></span></span></div>
- <div class="pair"><span>总冲量</span><span><b id="impulse">0.0</b> kN·s</span></div>
+ <div class="pair"><span id="impulseLabel">总冲量</span><span><b id="impulse">0.0</b> kN·s</span></div>
  <div class="pair"><span>转速</span><span><b id="rate">0.0</b> °/s</span></div>
- <div class="pair"><span>轮系余量</span><span><b id="wheel">100</b> %</span></div>
+ <div class="pair"><span>关节功率</span><span><b id="drivePower">0</b> kW</span></div>
  <div class="pair"><span>姿态角差</span><span><b id="error">0.0</b> °</span></div>
 </section>
 <section class="status">
  <span id="clock">1.0×</span>
  <span id="watch"><kbd data-key="look"></kbd> 观察</span>
+ <span id="brake"><kbd data-key="stabilize"></kbd> 稳停</span>
  <span id="lock"><kbd data-key="hold"></kbd><i id="poseLabel">收姿</i></span>
  <span id="pin"><kbd data-key="park"></kbd> 定位</span>
  <span data-gear="weapon"><kbd data-key="weapon"></kbd><i id="inHand"></i></span>
@@ -82,7 +85,7 @@
  <div class="pad"><button data-step="forward">W</button><button data-step="left">A</button><button data-step="back">S</button><button data-step="right">D</button></div>
  <div class="lifts"><button data-step="up">升</button><button data-step="down">降</button><button data-step="boost">加速</button></div>
  <div class="tilts"><button data-step="rollLeft">Q</button><button data-step="look">观察</button><button data-step="rollRight">E</button></div>
- <div class="stops"><button data-step="hold">收姿</button><button data-step="park">定位</button></div>
+ <div class="stops"><button data-step="stabilize">稳停</button><button data-step="hold">收姿</button><button data-step="park">定位</button></div>
  <div class="gear"><button data-step="weapon" data-gear="weapon">换装</button><button data-step="shield" data-gear="shield">抛盾</button></div>
 </section>
 <div id="notice" role="status"></div>
@@ -100,7 +103,7 @@
     <div class="benchLabel"><span></span> AMBAC <i>/</i> 感知试飞</div>
     <form id="experiment">
       <h2>机体变了，还能转准吗？</h2>
-      <p>机体先用反作用轮做四组微小试探。解算器只看加速度计与姿态观测，推断质量变化和重心偏移。</p>
+      <p>机体先用双臂做四组往返试探。解算器只看加速度计与姿态观测，推断质量变化和重心偏移。</p>
       <label>隐藏条件<select id="change"></select></label>
       <label>目标转轴<select id="direction"></select></label>
       <label>转角<input type="range" id="angle" min="10" max="60" step="1" value="30"><output id="arc">30°</output></label>
@@ -128,9 +131,9 @@
       <details>
         <summary>怎样判断结果</summary>
         <p>前三组试探用于估计，第四组检验。无法解释读数时保持未知。断臂会同时失去装在该臂的喷口，脱离质量由观测估计。双侧载荷是超出估计范围的测试。</p>
-        <p>每组分别推演直接跟随、6 秒和 12 秒平滑过渡，保留预计能按时转稳且喷口总冲量最小的候选。星号标出执行前的推荐。未校正质量组知道可用关节，仍用标称质量。该组可独立展示，只有在辨识模型上再通过一次推演，才有资格被推荐。</p>
-        <p>前两组缺少建议时自动复核可用的原方案。否则沿用早期仿真的 24 棵决策树，决定是否多推演一次。旧模型在新构型上的预测精度尚未评估。若已有推荐，原方案须另经推演，能按时完成且预计节省超过 0.5% 喷口冲量，才会改选。</p>
-        <p>执行均观察到 18 秒，转入并持续保持角差 ≤ 0.5°、转速 ≤ 0.5°/s 至少 0.5 秒，记下进入时间。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。允许新关节角和轮速，未检验电机功率、结构与碰撞。</p>
+        <p>每组分别推演直接跟随、6 秒和 12 秒平滑过渡，对预计按时停稳、漂移和功率合格的候选，按偏离目标转轴的幅度、关节正功、推进剂和完成时间比较损失。星号标出执行前的推荐。未校正质量组知道可用关节，仍用标称质量。该组可独立展示，只有在辨识模型上再通过一次推演，才有资格被推荐。</p>
+        <p>辨识出质量变化时，已通过名义检查的原方案要用新的估计重新推演。复核按时通过且预测损失更低，才会替换已有推荐。</p>
+        <p>执行均观察到 18 秒，转入并持续保持角差 ≤ 0.5°、转速 ≤ 0.5°/s 至少 0.5 秒，记下进入时间。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。关节受功率和行程约束，结束时允许保留新姿势。未验证材料强度或全身连续碰撞。</p>
       </details>
     </section>
   </aside>
@@ -146,12 +149,24 @@
    <h2>飞行设置</h2>
    <div class="row"><label for="roster">机体<span>更换机体会重新出发</span></label><select id="roster"></select></div>
    <div class="row"><label for="scale">仿真速度<span>物理步长始终为 1/120 秒</span></label><select id="scale"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+   <div class="row"><label for="tolerance">加速时的漂移容差<span>新增横向速度 ÷ 沿指令方向新增的速度</span></label><select id="tolerance"></select></div>
+   <div class="row"><label for="positionLimit">转姿附加位移上限<span>相对惯性轨迹和主动平移的最大偏移</span></label><select id="positionLimit"></select></div>
+   <div class="row"><label for="velocityLimit">转姿末端附加速度上限<span>俯仰、偏航、滚转共用一份空间容差</span></label><select id="velocityLimit"></select></div>
+   <details id="biasSettings">
+    <summary>综合损失权重 <span id="biasBadge"></span></summary>
+    <p>拖动滑块改变相对权重，右边显示归一后的占比。下一次选解时生效，快速模式始终只比较速度。</p>
+    <div id="biasRows"></div>
+    <button id="resetBias">恢复默认权重</button>
+   </details>
    <div class="row"><label for="sense">鼠标灵敏度</label><input type="range" id="sense" min="0.25" max="2.75" step=".05"><output id="gain"></output></div>
    <div class="row"><label for="invert">反转鼠标纵轴</label><input type="checkbox" id="invert"></div>
    <div class="row"><label for="detail">高清与阴影<span>帧率较低时可以关闭</span></label><input type="checkbox" id="detail"></div>
    <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".45" max="2.4" step=".01"></div>
-   <p>白色准星代表视线，青色标记代表机头。鼠标先转动视线，机体随后跟进。按下平移键时按机体坐标取向，持续按住可用视线修正方向。为使喷口对准，机体可能先倾转。松开后仍会漂移。</p>
-   <p>吉翁号会先调整裙底朝向，装配在手上的方口可辅助机动。扎古只能用背包和足底喷口。喷口会受遮挡和摆角限制，有些方向难以抵达。</p>
+   <p>白色准星代表视线，青色标记代表机头。平移跟随镜头坐标，W 沿视线前进，S 面朝前方尝试后退，A、D 和升降沿画面左右与上下。原有速度不会随镜头转弯。按住滚转键时，视角最多领先机体 45°。</p>
+   <p>普通飞行优先找接近目标方向的加速度，默认按响应与完成用时（50%）、姿态偏离（20%）、关节正功（15%）和推进剂（15%）综合选解。按住加速键时，在漂移容差内选取预计 6 秒内增加目标方向速度最多的动作。找不到时尝试最接近的可行方向，屏幕会提示超限。</p>
+   <p>转姿时会扣除原有惯性和计划中的平移，再计算额外位移和速度变化。连续改变按键不会增加容差。通过完整推演的动作可短暂加速，在位移限制内制动。中途改向会先完成必要的制动。强制关阀会保留当时的速度。设为零时要求合力严格抵消。主动制动、返回标记和抛盾另算。</p>
+   <p>纯 AMBAC 只用肢体转姿。切换时保留质心速度和总角动量，喷口、定位和抛盾停用。按住稳停仍会尝试收姿，无法凭内力消除已有的平移和总角动量。</p>
+   <p>吉翁号可调整裙底朝向，也可使用装配在手上的方口。扎古只能用背包和足底喷口。喷口会受遮挡和摆角限制，有些方向难以抵达。</p>
    <p>任务按质心从入环侧通过判定。标灯间距 25 米，环和空间站是无碰撞参照物。触屏可在空白处拖动视线。</p>
   </section>
   <section id="bindings" hidden>
@@ -159,28 +174,73 @@
    <p id="hint">点选操作后按新键。允许鼠标左、中、右键。按 Esc 取消。重复键将交换，左右修饰键共用。</p>
    <div id="keyList"></div>
    <div class="foot"><button id="restore">@icon(rotate-2) 恢复默认</button><span id="saved" role="status"></span></div>
-   <p>收姿让关节回到标准姿势，鼠标仍能引导机身。按住独立观察只转动视野。定位时机体会调整姿势制动，再按或输入平移解除。回到标记点 0.25 m 内且残速不超过 0.05 m/s，连续 10 秒才显示位置保持。机体仍可能自旋。推力受限时可能无法停稳。</p>
+   <p>放开控制后可自由漂移和旋转。按住稳停会尝试制动、消旋和收姿。收姿键只请求恢复标准关节角。按住独立观察只转动视野。定位键单独记录位置，再按或输入平移解除。连续 10 秒在 0.25 m 内且残速不超过 0.05 m/s 才显示位置保持。推力受限时可能无法停稳。</p>
    <p>高达把步枪挂回腰后，再取右侧光束军刀。轻按抛盾键松开盾牌，按住 0.45 秒启动后摆抛盾。扎古用右肩扛炮，弹匣朝上，换斧时把炮斜挂在背包右侧。换装约需 7 秒，手脚可能先让位。重新出发会还原装备。</p>
   </section>
   <section id="telemetry" hidden>
    <h2 id="comparisonTitle">同输入对照</h2>
    <p id="summaryLine"></p>
+   <div class="row axisRow"><label for="turnAxis">下次转姿 30°</label><select id="turnAxis"></select><button id="example" title="在当前权重和容差下重新求解示例转轴">协同示例</button></div>
+   <div class="foot" id="reverseActions">
+     <button id="repeatTest">@icon(focus-2) 综合转姿</button>
+     <button id="speedTrial">@icon(bolt) 快速转姿</button>
+     <button id="reverseNormal">@icon(arrow-left) 普通换向</button>
+     <button id="reverseBoost">加速换向 @icon(arrow-right)</button>
+   </div>
+   <p id="reverseGuide"></p>
+   <section id="outcomes" hidden>
+     <table aria-label="同初态策略比较">
+      <thead><tr><th>控制方式</th><th>停稳 s</th><th>偏离 °</th><th>正功 kJ</th><th>推进剂 kg</th><th>损失</th></tr></thead>
+      <tbody id="alternatives"></tbody>
+     </table>
+     <p id="outcomeNote"></p>
+   </section>
+   <section id="strategy" hidden aria-label="协同控制的候选预测">
+    <div class="strategyTitle"><strong id="strategyName"></strong><span id="strategyCount"></span></div>
+    <div id="planRows"></div>
+    <div id="costLegend"></div>
+    <p id="planBasis"></p>
+    <details id="ranking">
+      <summary>查看本次选解的全部候选</summary>
+      <div class="rankScroll" tabindex="0" aria-label="候选排名，可横向滚动">
+        <table aria-label="同一阶段的预测值">
+          <thead><tr><th>候选动作</th><th id="rankMeasure">损失</th><th>用时 s</th><th>偏离 °</th><th>正功 kJ</th><th>推进剂 kg</th></tr></thead>
+          <tbody id="ranked"></tbody>
+        </table>
+      </div>
+      <p id="rankingHint"></p>
+    </details>
+   </section>
+   <figure id="turnPlot" hidden>
+     <figcaption>混合动作过程</figcaption>
+     <svg viewBox="0 0 552 228" role="img" aria-label="转姿的姿态误差、关节功率、喷口推力和附加运动"></svg>
+     <label for="inspectTime">观察时刻 <output id="atTime" for="inspectTime"></output><input id="inspectTime" type="range" min="0" value="0" step="1"></label>
+     <p id="trackNote"></p>
+   </figure>
+   <figure id="responseChart" hidden>
+     <figcaption>沿初始前方的加速度 <span>m/s²</span><b>协同</b><i>仅喷口</i></figcaption>
+     <svg viewBox="0 0 552 132" role="img" aria-label="换向测试的加速度随仿真时间变化曲线"></svg>
+   </figure>
    <table>
-    <thead><tr><th>读数</th><th>AMBAC 协同</th><th>常规姿控</th></tr></thead>
+    <thead><tr><th>读数</th><th id="branchA">AMBAC 协同</th><th id="branchB">仅喷口</th></tr></thead>
     <tbody id="comparisonBody"></tbody>
    </table>
    <p id="difference"></p>
-   <div class="foot"><button id="save">@icon(download) 导出记录</button><button id="repeatTest">@icon(focus-2) 重测 30°</button></div>
+   <div class="foot"><button id="save">@icon(download) 导出记录</button></div>
    <details><summary>当前机体的喷口与装备</summary>
     <p id="mounts"></p>
     <table id="engines"><thead><tr><th>测绘口名</th><th>推力 / kN</th><th>累计 / kN·s</th></tr></thead><tbody id="byValve"></tbody></table>
     <p id="vectors"></p>
    </details>
    <details><summary>如何解读这次试飞</summary>
-    <p>两台机体从相同初态出发，接收相同输入，分别积分。两组共享轮系、喷口与装备动作。协同组额外利用肢体运动调姿。切换追踪不会重置。定位时各自记录标记点，平移时各自计算所需的倾转角。</p>
-    <p>30° 测试从静止出发，目标轴为 (−1, 1, 1) / √3。仿真 18 秒内，角差与转速须分别不超过 0.5° 和 0.5°/s，并在末尾连续保持至少 0.5 秒。关节可停在新位置。手动接管后取消计时。</p>
+    <p>两组从相同初态分别积分。第一组可用肢体转姿，第二组只执行收姿与装备操作。切换纯 AMBAC 会同时关掉两组的喷口。每组各自保留已有的惯性运动。</p>
+    <p>30° 测试从静止出发，默认目标轴为 (−1, 1, 1) / √3，可切换 26 个转轴。协同示例按机体选取一根示例转轴，使用当前容差和权重实时求解。仿真 18 秒内，角差与转速须分别不超过 0.5° 和 0.5°/s，并在末尾连续保持至少 0.5 秒，且满足附加位移、末速、关节功率和行程上限。关节可停在新位置。手动接管后取消计时。</p>
+    <p>综合损失越低越好。姿态偏离按 30° 归一，关节正功按全机关节功率上限工作 1 秒归一，等效推进剂按理想增速 1 m/s 的用量归一，用时按 3 秒归一。平移用时计入 35% 起效等待和 65% 增速 1 m/s 的总时间。定向用时取停稳时间，姿态偏离取旋转向量偏离目标线段的峰值。</p>
+    <p>转轴用初始机体坐标表示，X 向前、Y 向左、Z 向上，正负号遵循右手定则。混合控制允许单独使用肢体。每组从相同初态独立积分，按同一组权重计算实测损失。仅对停稳的动作给分。</p>
+    <p>快速转姿只比较完成时间，加速平移只比较 6 秒沿目标新增速度。按钮启动的测试在全程保持相应模式。手动驾驶时，可按住加速键再按转姿测试键。预测用于挑选本阶段动作，表中实测取完整仿真。推进剂依逐口冲量和假设比冲 2,000 秒折算，飞行中不扣减质量。</p>
+    <p>起效和 90% 响应均从本段输入开始计时。沿目标方向的加速度连续 0.10 秒达到 0.005 m/s² 记为起效。末 0.25 秒在均值 ±5% 内时，找到首次连续 0.25 秒达到该均值 90% 的时刻。指令换向后还要抵消原有速度才能倒飞。未达到或时间不足均显示为横线。</p>
     <p>平移与转向共用仿真 URDF 中的实装喷口。蓝色尾流沿排气方向，施力与之相反。冲量累计各口推力的大小，包括互相抵消的部分。按有无平移请求分段，不能将两段解释为独立的推进系统。</p>
-    <p>实时版随关节和装备运动重算质心及角动量，检查喷流遮挡。腰后步枪按约定忽略对背包喷流的遮挡。换装采用预先规划的关节轨迹，只在部分场景离线检查表面相交，没有模拟手指抓力、碰撞响应和电机功率。论文的旧构型数据另计。</p>
+    <p>按实装构型重算质心和角动量，检查喷流遮挡。腰后步枪不影响背包排气。以关节正机械功率估算用电，合计最多用发电功率的 80%，单关节最多 50%。腕部为运动学绑定。未模拟手指抓力和碰撞响应。论文沿用历史构型。</p>
    </details>
   </section>
  </div>

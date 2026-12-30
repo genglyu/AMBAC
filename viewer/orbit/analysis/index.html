@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AMBAC · 五机飞行实测对照</title>
+  <style>
+    __STYLE__
+  </style>
+  <header>
+    <div class="wrap">
+      <div class="wordmark">
+        <svg
+          width="38"
+          height="38"
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.3"
+          aria-hidden="true"
+        >
+          <ellipse cx="20" cy="20" rx="19" ry="6.2" transform="rotate(-35 20 20)" />
+          <circle cx="20" cy="20" r="12" />
+          <circle cx="29" cy="10" r="2.9" fill="currentColor" /></svg
+        ><b>AMBAC</b><span>轨道飞行实验</span>
+      </div>
+      <a class="open" href="orbit.html">进入试飞场 <span>↗</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="titles">
+      <div>
+        <div class="kicker">五机对照研究　 /　自由漂浮仿真</div>
+        <h1>关节与喷口怎样配合</h1>
+        <p>在同一机体、同一初态下比较策略。混合控制可以只摆肢，是否实际喷射以每项记录为准。</p>
+      </div>
+      <button id="save">↓　下载本组 CSV</button>
+    </div>
+    <nav aria-label="实验">
+      <button data-view="turn" aria-pressed="true">30° 转姿</button
+      ><button data-view="move" aria-pressed="false">平移与换向</button
+      ><button data-view="weights" aria-pressed="false">改变损失权重</button>
+    </nav>
+    <section id="stats" class="stats" aria-label="本组汇总"></section>
+    <div id="attitude">
+      <section class="panel">
+        <div class="tools">
+          <h2 id="compareTitle">逐轴对照</h2>
+          <div class="options">
+            <select id="sample" aria-label="转轴组">
+              <option value="grid">26 个标准转轴</option>
+              <option value="held">24 个新转轴</option>
+            </select>
+            <select id="compare" aria-label="比较方案"></select>
+            <select id="metric" aria-label="评价指标"></select>
+          </div>
+        </div>
+        <p id="legend" class="muted"></p>
+        <div class="matrixScroll" tabindex="0" aria-label="五机逐轴结果，可横向滚动">
+          <div id="matrix"></div>
+        </div>
+        <div class="keys">
+          <span><i class="good"></i>左侧方案指标更低</span
+          ><span><i class="bad"></i>右侧方案指标更低</span><span><i class="same"></i>相同</span
+          ><span><i class="fail"></i>未能配对</span>
+        </div>
+        <p id="finding"></p>
+      </section>
+      <section class="panel" id="focus">
+        <div class="tools">
+          <h2 id="axisTitle"></h2>
+          <div class="options">
+            <select id="craft" aria-label="机体"></select
+            ><select id="axis" aria-label="具体转轴"></select>
+          </div>
+        </div>
+        <div class="inspect">
+          <div>
+            <svg id="diagram" viewBox="0 0 360 220" role="img" aria-label="综合损失分解"></svg>
+            <div id="terms" class="keys"></div>
+          </div>
+          <div>
+            <div class="scroll"><table id="one"></table></div>
+            <p class="muted" id="why"></p>
+          </div>
+        </div>
+        <div class="launch">
+          <span id="note"></span
+          ><a id="simulate" class="open" target="_blank" rel="noopener">试飞此转轴 ↗</a>
+        </div>
+      </section>
+      <details>
+        <summary>停稳、损失与未完成项怎样计算</summary>
+        <p>
+          静止出发，按 120 Hz 观察 18 秒。角差 ≤ 0.5° 且角速率 ≤ 0.5°/s，直到观察结束连续保持至少
+          0.5 秒，记录最后一次进入区间的时刻。还需满足关节行程、功率、转姿附加位移峰值 0.50 m
+          和末速变化 0.05 m/s。允许停留在新关节角。未通过不填耗时、不计损失。
+        </p>
+        <p>
+          为横向比较，图中用同一套默认权重重算实测损失。用时项为 0.50 × 停稳时间 / 3 s，姿态项为
+          0.20 × 转动向量偏离目标线段的峰值 / 30°，关节项为 0.15 × 正功 / (0.80 × 发电功率 × 1
+          s)，推进项为 0.15 × 总冲量 / (总质量 × 1 m/s)。喷口冲量逐口累加，等效推进剂按 2,000 s
+          假设比冲折算。
+        </p>
+        <p>
+          26 个标准转轴由三分量分别取 −1、0、1
+          的非零组合归一化得到，控制器可复用已算的候选。新转轴使用种子
+          931129，每组三个独立均匀分量归一化，各机共用。控制器只能使用当时可得的输入。结果只比较这组候选，未证明全局最优。
+        </p>
+      </details>
+    </div>
+    <div id="motion" hidden>
+      <section class="panel">
+        <div class="tools">
+          <h2>恒定方向输入 6 秒</h2>
+          <div class="options">
+            <select id="moveCraft" aria-label="平移机体"></select>
+            <select id="cone" aria-label="Shift 漂移容差">
+              <option value="0.05">容差 5%</option>
+              <option value="0.2" selected>容差 20%</option>
+              <option value="0.5">容差 50%</option>
+              <option value="2">容差 200%</option>
+            </select>
+          </div>
+        </div>
+        <p class="muted">
+          普通模式优先贴近指令方向，再综合选解。Shift 按 6
+          秒沿目标的新增速度选解。侧偏比为新增横向速度的模除以沿目标的新增速度。
+        </p>
+        <div class="scroll"><table id="axesMove"></table></div>
+        <p id="moveNote"></p>
+      </section>
+      <section class="panel">
+        <div class="tools">
+          <h2>前进后立即后退</h2>
+          <span class="muted">先 W 6 秒，再 S 12 秒，Shift 容差固定 20%</span>
+        </div>
+        <div class="scroll"><table id="reverse"></table></div>
+        <p class="muted">
+          以上时刻从切到 S 开始。沿目标方向的加速度连续 0.10 秒达到 0.005 m/s² 记为起效。末 0.25
+          秒稳定在均值 ±5% 内，记录首次连续 0.25 秒达到该均值 90%
+          的时刻。速度过零还要抵消原有前进速度。延长观察列继续执行同一指令，最长观察至换向后 80 秒。
+        </p>
+      </section>
+    </div>
+    <footer><b>AMBAC</b>　实装构型仿真 / 120 Hz　<span id="digest"></span></footer>
+  </main>
+  <script id="dataset" type="application/json">
+    __DATA__
+  </script>
+  <script>
+    __SCRIPT__
+  </script>
+</html>

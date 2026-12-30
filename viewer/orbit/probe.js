@@ -1,29 +1,22 @@
-// Reuse the four symmetric wheel probes and the original fitted review prior.
+// Reciprocal limb motions identify changes without any rotor or propellant.
 // Each rehearsal and each observed flight uses the installed vehicle and
 // physically separate controller/plant inertias. The probe is unarmed.
 import { Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { Attitude as Quaternion, logarithm } from './rotation.js'
+import { TurnMeasure } from './metrics.js'
+import { criteria } from './loss.js'
 import { Pilot } from './pilot.js'
-import {
-  Sweep,
-  surveyTicks,
-  altered,
-  condition,
-  generator,
-  identify,
-  impactRadius,
-} from './survey.js'
+import { surveyTicks, altered, condition, generator, impactRadius } from './survey.js'
+import { Sweep, identify } from './limb_sensor.js'
 import { studyTicks, ramps, trials, reference } from './response.js'
-import { review, choose } from './review.js'
 
 const V = (...a) => new Vector3(...a)
 const Q = () => new Quaternion()
 const origin = V()
-export const probeVersion = 'ambac.orbit.survey.2'
+export const probeVersion = 'ambac.orbit.survey.3'
 
-// The legacy estimator accepts a *locked*, wheel-only experiment. Its arm
-// hypothesis looks for a side suffix. Name only the arm channels that way
+// The arm hypothesis looks for a side suffix. Name only arm channels that way
 // in this projection. Never remove the hip, leg or a hull-mounted bell.
 function calibration(src) {
   const arms = new Set()
@@ -77,9 +70,11 @@ class Run {
     // counterstrokes leave the total world momentum at the initial zero.
     p.R.copy(sensor.R)
     p.w.copy(sensor.w)
-    p.wheel.copy(sensor.h)
+    p.q = sensor.q.slice()
+    p.dq = sensor.dq.slice()
+    p.chain.pose(p.q, p.dq)
     this.command = { target: Q(), local: origin }
-    this.start = null
+    this.measure = new TurnMeasure(p, goal)
     this.distance = 0
     this.angle = logarithm(p.R, goal).length() / rad
     this.spin = p.w.length() / rad
@@ -97,19 +92,19 @@ class Run {
     this.spin = p.w.length() / rad
     p.turnError = this.angle * rad
     if (!Number.isFinite(this.angle + this.spin)) throw Error('Invalid trajectory')
-    if (Math.max(this.angle, this.spin) > 0.5) this.start = null
-    else this.start ??= p.counter
+    this.measure.sample(p)
   }
   result() {
     const p = this.plant
-    const within = this.start !== null && p.counter - this.start >= 0.5 / dt
     return {
       ramp: this.ramp,
-      within,
-      settled_s: within ? this.start * dt : null,
+      ...this.measure.read(p),
       angle: this.angle,
       spin: this.spin,
-      reserve: 1 - p.wheelUse,
+      peak_W: p.power.peak,
+      single_joint_W: p.power.jointPeak,
+      positive_J: p.power.positiveJ,
+      limit_violations: p.power.violations,
       impulse_Ns: p.impulse,
       drift_m: p.xyz.length(),
       speed_m_s: p.velocity.length(),
@@ -123,7 +118,7 @@ class Run {
       spin_deg_s: this.spin,
       impulse_Ns: p.impulse,
       q_rad: p.q.slice(),
-      wheel_Nms: p.wheel.toArray(),
+      power_W: p.power.total,
       xyz_m: p.xyz.toArray(),
       v_m_s: p.velocity.toArray(),
       valve_N: p.manifold.ports.map((port) => port.force),
@@ -135,7 +130,7 @@ class Run {
 class Branch {
   constructor(key, actual, belief, goal, observation, proposals, deadline) {
     const candidates = proposals.filter((x) => x.within && x.settled_s <= deadline)
-    candidates.sort((x, y) => x.impulse_Ns - y.impulse_Ns || x.settled_s - y.settled_s)
+    candidates.sort((x, y) => x.cost.score - y.cost.score)
     this.key = key
     this.plan = { proposals, selected: candidates[0] || null }
     this.deadline = deadline
@@ -160,7 +155,7 @@ class Branch {
         ...m,
         on_time: m.within && m.settled_s <= this.deadline,
         peak_N: p.manifold.peakForce,
-        peak_wheel: p.peakWheel,
+        total_angular_momentum_Nms: p.H.toArray(),
         travel_rad: this.run.distance,
         blocked_events: p.manifold.occluded,
         valve_Ns: [...p.manifold.delivered],
@@ -181,11 +176,7 @@ function* rehearse(plant, belief, active, goal, ramp, observation) {
 }
 
 export class Probe {
-  constructor(
-    src,
-    { seed, kind = 'random', axis = reference, angle = 30, deadline = 18 },
-    network,
-  ) {
+  constructor(src, { seed, kind = 'random', axis = reference, angle = 30, deadline = 18 }) {
     if (
       ![6, 10, 18].includes(deadline) ||
       !Number.isFinite(angle) ||
@@ -198,7 +189,6 @@ export class Probe {
       throw Error('Invalid target')
     this.request = { seed, kind, axis, angle, deadline }
     this.src = src
-    this.network = network
     this.goal = Q().setFromAxisAngle(V(...axis).normalize(), angle * rad)
     this.truth = condition(calibration(src), seed, kind)
     this.plant = changed(src, this.truth)
@@ -224,7 +214,8 @@ export class Probe {
     const observation = {
       R: this.sweep.R.clone(),
       w: this.sweep.w.clone(),
-      h: this.sweep.h.clone(),
+      q: this.sweep.q.slice(),
+      dq: this.sweep.dq.slice(),
     }
     const branches = []
     for (const key of trials) {
@@ -249,15 +240,21 @@ export class Probe {
       )
     }
     const options = branches.slice(0, 2).filter((b) => b.plan.selected)
-    options.sort((a, b) => a.plan.selected.impulse_Ns - b.plan.selected.impulse_Ns)
+    options.sort((a, b) => a.plan.selected.cost.score - b.plan.selected.cost.score)
     const baseline = options[0]?.key ?? null
     const proposals = Object.fromEntries(branches.map((b) => [b.key, b.plan.selected]))
-    const q = review(this.network, this.src, this.request, choice, baseline, proposals)
+    const ask = choice.kind !== 'intact' && !!proposals.nominal
+    const q = { ask, why: choice.kind === 'intact' ? 'unchanged' : ask ? 'rehearse' : 'ineligible' }
     const check = q.ask
       ? yield* rehearse(estimated, nominal, true, this.goal, proposals.nominal.ramp, observation)
       : null
     this.recheck = { baseline, ...q, check }
-    this.selection = q.ask ? choose(baseline, proposals, check, this.request.deadline) : baseline
+    this.selection =
+      check?.within &&
+      check.settled_s <= this.request.deadline &&
+      (!baseline || check.cost.score < proposals[baseline].cost.score)
+        ? 'nominal'
+        : baseline
     this.branches = branches
   }
   advance() {
@@ -287,7 +284,9 @@ export class Probe {
       estimate: this.estimate,
       selection: this.selection,
       branches: Object.fromEntries(this.branches.map((b) => [b.key, b.outcome()])),
-      model: this.network.id,
+      model: 'ambac.limb-probe.1',
+      objectives: criteria,
+      probe_peak_W: this.sweep.power.peak,
       review: this.recheck,
       trace_20Hz: this.trace,
       valve_names: this.src.ports.map((p) => p.name),
@@ -298,7 +297,7 @@ export class Probe {
         absent_links: this.plant.absentLinks,
       },
       basis:
-        'Unarmed installed vehicle. Four symmetric wheel probes. Tracking uses ideal attitude and joint observations. No terminal joint or wheel reset. A frozen prior can only request a new rehearsal.',
+        'Unarmed installed vehicle. Four reciprocal limb probes. Tracking uses ideal attitude and joint observations. No terminal joint reset. A changed estimate requires a new rehearsal of an eligible nominal plan.',
     }
   }
 }

@@ -1,4 +1,4 @@
-"""Check the optional wheel survey in a browser using only the public UI."""
+"""Check the reciprocal limb survey in a browser using only the public UI."""
 
 import argparse
 import re
@@ -80,11 +80,26 @@ def verify(page, dest, trials, path, mobile):
                 if not options:
                     assert r["selected"] is None and r["measured"] is None
                 else:
-                    assert r["selected"] == min(options, key=lambda x: (x["impulse_Ns"], x["settled_s"]))
+                    assert r["selected"] == min(options, key=lambda x: x["cost"]["score"])
+                    for opt in options:
+                        assert opt["limit_violations"] == 0 and opt["settled_s"] > 0
+                        assert all(d["within_limits"] for d in opt["deviation"])
+                        assert (
+                            abs(opt["cost"]["score"] - sum(opt["cost"]["components"].values())) < 1e-10
+                        )
                     m = r["measured"]
                     assert m["on_time"] == (m["within"] and m["settled_s"] <= log["request"]["deadline"])
                     assert m["settled_s"] is None or m["settled_s"] > 0
                     assert len(m["valve_Ns"]) == len(log["valve_names"])
+            # A nominal route competes only at its new-model price.
+            eligible = {
+                k: r["selected"] for k, r in log["branches"].items() if k != "nominal" and r["selected"]
+            }
+            checked = log["review"]["check"]
+            if checked and checked["within"] and checked["settled_s"] <= log["request"]["deadline"]:
+                eligible["nominal"] = checked
+            expected = min(eligible, key=lambda k: eligible[k]["cost"]["score"], default=None)
+            assert expected == log["selection"]
         else:
             assert not log["branches"] and log["estimate"]["choice"] is None and log["ticks"] == 0
         page.click("#reconfigure")
