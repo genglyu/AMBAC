@@ -445,6 +445,60 @@ kbd {
   width: 17px;
   height: 17px;
 }
+#takeoff:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 111px);
+  transform: translateX(-50%);
+  background: #06111ce0;
+  gap: 18px;
+  padding: 11px 16px;
+  font-size: 14px;
+  text-shadow: 0 1px 5px black;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#takeoff b {
+  color: var(--a);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#takeoff svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+#takeoff i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--a);
+  height: 2px;
+  width: 100%;
+  transform: scaleX(var(--time, 0));
+  transform-origin: left;
+}
+@media (max-width: 900px) {
+  #takeoff:not([hidden]) {
+    top: 31%;
+    padding: 8px 11px;
+    font-size: 12px;
+    gap: 10px;
+    max-width: 96vw;
+    white-space: normal;
+  }
+  #takeoff b {
+    white-space: nowrap;
+  }
+  .promptActions {
+    gap: 1px;
+  }
+  .promptActions button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
 .play #prompt,
 .play #hints,
 body:not(.play) .status,

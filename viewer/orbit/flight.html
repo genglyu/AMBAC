@@ -56,8 +56,15 @@
 <div id="prompt">
  <span class="tag" id="resumeLabel">穿过五个航环，观察机体跟随视线转向</span>
  <button id="play">@icon(player-play)<b id="startName">进入飞行</b><kbd>Enter</kbd></button>
- <div class="promptActions"><button id="trial">30° 转姿测试</button><i></i><button id="binding">@icon(keyboard) 操作与改键</button></div>
+ <div class="promptActions">
+  <button id="demo" title="从起点演示穿环、稳姿和定位，可随时接管">飞行示范</button>
+  <i></i><button id="trial">30° 转姿测试</button>
+  <i></i><button id="binding">@icon(keyboard) 操作与改键</button>
+ </div>
 </div>
+<button id="takeoff" title="接管当前飞行" hidden>
+ <span id="tutorial"></span><b>接管 @icon(player-play)</b><i></i>
+</button>
 <div id="hints">
  <span><kbd data-key="forward"></kbd><kbd data-key="left"></kbd><kbd data-key="back"></kbd><kbd data-key="right"></kbd> 平移</span>
  <span><kbd data-key="boost"></kbd> 加速</span>

@@ -40,9 +40,11 @@ def capture(page, dest, label):
 
 def verify(page, dest, mobile=False):
     if mobile:
-        page.touchscreen.tap(200, 700)
-        if not page.evaluate("document.body.classList.contains('play')"):
-            page.tap("#play")
+        snapshot(page, dest / "initial-touch.png")
+        page.tap("#demo")
+        page.wait_for_selector("#takeoff", state="visible")
+        page.tap("[data-step='right']")
+        page.wait_for_selector("#takeoff", state="hidden")
         page.wait_for_selector("#mobile", state="visible")
         page.tap("[data-step='hold']")
         assert page.locator("#lock").evaluate("el=>el.classList.contains('lit')")
@@ -134,8 +136,35 @@ def verify(page, dest, mobile=False):
             arg=k,
         )
         snapshot(page, dest / (k + ".png"))
+    page.click("#demo")
+    page.wait_for_selector("#takeoff", state="visible")
+    page.wait_for_selector("#pin.lit", state="attached", timeout=60000)
+    snapshot(page, dest / "demonstration.png")
+    page.wait_for_function(
+        "document.querySelector('#startName').textContent==='接手飞行'", timeout=80000
+    )
+    page.click("#compare")
+    demo = capture(page, dest, "demo")
+    assert demo["ticks"] == demo["demo_ticks"] == 2564
+    assert demo["gates"][0][0]["pass"]
+    assert demo["completion_s"] is None
+    page.click("#close")
+    page.click("#demo")
+    page.wait_for_function("Number(document.querySelector('#speed').textContent)>3")
+    page.click("#takeoff")
+    page.wait_for_function("!!document.pointerLockElement")
+    page.keyboard.down("a")
+    page.wait_for_timeout(350)
+    page.keyboard.up("a")
+    press(page, "Escape")
+    page.wait_for_function("!document.pointerLockElement")
+    page.click("#compare")
+    handoff = capture(page, dest, "handoff")
+    assert 0 < handoff["demo_ticks"] < handoff["ticks"]
+    assert any(e[1:] == ["down", "left"] for e in handoff["events"])
+    assert not handoff["gates"][0]
     print(
-        "Pose, holds, pointer lock, view-only rotation, remap persistence, export, drill and five skins passed.",
+        "Pose, holds, pointer lock, view, remap, export, drill, five models, demo and takeover passed.",
         flush=True,
     )
 

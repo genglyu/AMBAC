@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { Quaternion, Vector3 } from 'three'
 import { Chain, Flight, dt, rad, aim } from './mechanics.js'
+import { demonstrate, trainingTicks } from './demonstration.js'
 import {
   assign,
   defaults,
@@ -34,7 +35,12 @@ function maps(src) {
   for (const ref of src.fixtures) {
     c.pose(ref.q)
     const J = c.locked.elements
-    const map = [J.slice(0, 3), J.slice(3, 6), J.slice(6), ...c.parts.slice(1).map((b) => b.H.toArray())]
+    const map = [
+      J.slice(0, 3),
+      J.slice(3, 6),
+      J.slice(6),
+      ...c.parts.slice(1).map((b) => b.H.toArray()),
+    ]
     stats.comMax = Math.max(stats.comMax, c.com.distanceTo(new Vector3(...ref.com)))
     for (let k = 0; k < map.length; k++) {
       for (let l = 0; l < 3; l++)
@@ -200,6 +206,32 @@ function stress(d) {
   assert(p.turnError < 0.2 * rad && p.w.length() < 0.2 * rad)
 }
 
+function training(d) {
+  const s = new Sortie(d)
+  let hold,
+    maximum = 0
+  for (let i = 0; i < trainingTicks; i++) {
+    demonstrate(s)
+    if (s.locked) {
+      hold ||= s.target.toArray()
+      assert.deepEqual(s.target.toArray(), hold)
+    }
+    if (s.position) maximum = Math.max(maximum, s.position.distanceTo(s.pilot.xyz))
+  }
+  assert.equal(s.gate, 1)
+  assert.ok(s.locked && s.position && maximum > 35 && maximum < 45)
+  assert.ok(s.position.distanceTo(s.pilot.xyz) < 0.05 && s.pilot.velocity.length() < 0.1)
+  assert.ok(s.pilot.w.length() < 0.5 * rad && s.pilot.turnError < 0.5 * rad)
+  assert.equal(s.report().demo_ticks, trainingTicks)
+  roundtrip(s)
+  s.press('right')
+  advance(s, 40)
+  assert.ok(s.locked && !s.position && s.pilot.velocity.length() > 1)
+  roundtrip(s)
+  const bad = { ...s.report(), demo_ticks: s.frames + 1 }
+  assert.throws(() => replay(d, bad))
+}
+
 assert.equal(normalize('ControlRight'), 'Control')
 assert.equal(normalize('ArrowLeft'), 'ArrowLeft')
 const keys = assign(defaults, 'look', 'KeyW').bindings
@@ -220,6 +252,7 @@ for (const d of Object.values(vehicles)) {
   maps(d)
   translation(d)
   controls(d)
+  training(d)
   benchmark(d)
   stress(d)
   console.log(d.name, 'map, paired controls, 30 degree drill, replay and 14400 stress steps passed')

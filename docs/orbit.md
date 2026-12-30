@@ -4,6 +4,10 @@
 
 ## 驾驶
 
+初次打开可点「飞行示范」。当前机体回到起点，按正常仿真速度依次加速、跟随视线、滚转、稳姿、穿过首环和定位。提示跟随你的改键。可随时点「接管」或输入飞行操作，接管会保留当前运动和已开启的稳姿、定位状态。示范结束后点击「接手飞行」或直接按方向键，若希望机体重新跟随视线，先解除稳姿。示范和手动飞行都可在「对照」里导出。
+
+示范来自[固定的输入序列](../viewer/orbit/demonstration.js)，没有预写轨迹。高达在 6.36 s 穿过首环，按 C 时速度约 26.6 m/s，在随后制动阶段一度偏离 39.36 m。五台都跑满 2,564 步，检验首环、回到 5 cm 内、残余速度小于 0.1 m/s、角差小于 0.5°、角速率小于 0.5°/s，并在接手后验证横移解除定位而保留稳姿。示范日志标注 `demo_ticks`，指明已由示范自动执行的步数。
+
 | 默认输入 | 行为 |
 | --- | --- |
 | 点击进入或 Enter | 捕获指针。Esc 释放并暂停。在无法捕获时，按住左键拖动 |
@@ -62,7 +66,8 @@ mkdir -p .local-study/orbit
 node viewer/orbit/checks.mjs .local-study/orbit/models.json .local-study/orbit/results.json
 node viewer/orbit/build.mjs .local-study/orbit/models.json results/conference/orbit.html
 .venv/bin/python -m viewer.orbit.check_browser results/conference/orbit.html .local-study/orbit/browser
-node viewer/orbit/verify_log.mjs .local-study/orbit/models.json .local-study/orbit/browser/{manual,drill}.json
+node viewer/orbit/verify_log.mjs .local-study/orbit/models.json .local-study/orbit/browser/{manual,drill,demo,handoff}.json
+node viewer/orbit/demonstration.mjs .local-study/orbit/models.json .local-study/orbit/demo.json results/conference/replay/play.json
 ```
 
 在“对照”中导出自己的 JSON 后，可把最后一行末尾的样例路径换为下载的记录。重放从记录里的初态选择和输入事件重新积分，并核对终态、20 Hz 轨迹、完成时刻与穿环事件。记满 12 分钟采样或 18 万条事件后标记截断，截断记录不能用于重放验收。

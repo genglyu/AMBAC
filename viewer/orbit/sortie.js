@@ -131,6 +131,7 @@ export class Sortie {
     this.truncated = false
     this.initialView = this.selected
     this.startedAsTrial = trial
+    this.demonstrated = 0
     this.camera = new Quaternion()
     this.target = new Quaternion()
     this.locked = false
@@ -197,7 +198,10 @@ export class Sortie {
     } else if (action === 'park') {
       this.position = this.position ? null : this.pilot.xyz.clone()
       this.notice = this.position ? '正在刹停并返回锁定点' : '解除位置保持'
-    } else if (this.position && ['forward', 'left', 'right', 'back', 'up', 'down'].includes(action)) {
+    } else if (
+      this.position &&
+      ['forward', 'left', 'right', 'back', 'up', 'down'].includes(action)
+    ) {
       this.position = null
       this.notice = '平移输入已解除位置保持'
     }
@@ -226,7 +230,11 @@ export class Sortie {
     const roll = (on('rollRight') - on('rollLeft')) * dt * rad * 42
     if (roll) aim(this.camera, 0, 0, roll)
     if (!this.locked && !this.free) this.target.copy(this.camera)
-    const local = new Vector3(on('forward') - on('back'), on('left') - on('right'), on('up') - on('down'))
+    const local = new Vector3(
+      on('forward') - on('back'),
+      on('left') - on('right'),
+      on('up') - on('down'),
+    )
     const command = { target: this.target, local, position: this.position, boost: !!on('boost') }
     this.frames++
     for (let i = 0; i < this.flights.length; i++) {
@@ -252,7 +260,8 @@ export class Sortie {
                   ' m'
               : '错过航环，退到入环侧后再向前穿越'
         }
-        if (this.missed[i] && p.xyz.clone().sub(gate.center).dot(gate.normal) < 0) this.missed[i] = false
+        if (this.missed[i] && p.xyz.clone().sub(gate.center).dot(gate.normal) < 0)
+          this.missed[i] = false
       }
       if (this.trial) {
         if (Math.max(p.turnError, p.w.length()) > 0.5 * rad) this.settled[i] = null
@@ -287,11 +296,19 @@ export class Sortie {
       ticks: this.frames,
       truncated: !!this.truncated,
       mode: this.startedAsTrial ? '30deg' : 'manual',
+      ...(this.demonstrated ? { demo_ticks: this.demonstrated } : {}),
       initialView: this.initialView,
       criterion:
         'First entry into final uninterrupted error and spin <= 0.5 deg, 0.5 deg/s, dwell >= 0.5 s within 18 s',
       completion_s: this.testDone ? [this.result(0), this.result(1)] : null,
-      columns: ['t_s', 'view_xyzw', 'command_xyzw', 'held_position_m', 'coordinated', 'conventional'],
+      columns: [
+        't_s',
+        'view_xyzw',
+        'command_xyzw',
+        'held_position_m',
+        'coordinated',
+        'conventional',
+      ],
       basis:
         'body forward X, left Y, up Z. Both controllers see the same command. Torque from current nozzle geometry. Ideal translation through COM.',
       valve_names: this.src.ports.map((p) => p.name),
@@ -319,6 +336,16 @@ export function replay(src, report) {
   const run = new Sortie(src)
   run.selected = report.initialView
   run.reset(report.mode === '30deg')
+  if (report.demo_ticks !== undefined) {
+    if (
+      run.trial ||
+      !Number.isInteger(report.demo_ticks) ||
+      report.demo_ticks <= 0 ||
+      report.demo_ticks > report.ticks
+    )
+      throw Error('示范时间与操作记录不符')
+    run.demonstrated = report.demo_ticks
+  }
   let index = 0
   for (let t = 0; t <= report.ticks; t++) {
     while (report.events[index]?.[0] === t) {

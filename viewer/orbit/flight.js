@@ -2,6 +2,7 @@ import { View } from './view.js'
 import { hud, refreshKeys, summary } from './hud.js'
 import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './sortie.js'
 import { dt, clamp, rad } from './mechanics.js'
+import { demonstrate, trainingTicks } from './demonstration.js'
 
 const $ = (id) => document.getElementById(id)
 const root = document.body
@@ -27,6 +28,7 @@ let bindAction = null,
   s,
   loading = true,
   running = false,
+  guiding = false,
   pointer = false,
   passiveMouse = false
 let timer,
@@ -61,6 +63,8 @@ function notify(text) {
   timer = setTimeout(() => $('notice').classList.remove('show'), 2300)
 }
 function clear() {
+  guiding = false
+  $('takeoff').hidden = true
   s?.clearKeys()
   held.clear()
   touch.clear()
@@ -70,6 +74,7 @@ function stop() {
   clear()
   running = false
   previousTime = 0
+  remainder = 0
   passiveMouse = false
   root.classList.remove('play')
   if (document.pointerLockElement) document.exitPointerLock()
@@ -94,7 +99,10 @@ function play(lock = true) {
   previousTime = 0
   root.classList.add('play')
   dirty = true
-  if (lock && !matchMedia('(pointer: coarse)').matches) {
+  if (lock) lockMouse()
+}
+function lockMouse() {
+  if (!matchMedia('(pointer: coarse)').matches) {
     try {
       if (!canvas.requestPointerLock) return fallback()
       const p = canvas.requestPointerLock()
@@ -196,6 +204,48 @@ function trial() {
   if (!running) play(false)
   passiveMouse = !pointer
 }
+function demonstration() {
+  if (loading || running) return
+  clear()
+  s.selected = 0
+  s.reset()
+  play(false)
+  guiding = true
+  $('takeoff').hidden = false
+  clearTimeout(timer)
+  $('notice').classList.remove('show')
+  tutorial()
+}
+function tutorial() {
+  const key = (action) => label(settings.keys[action])
+  const t = s.seconds
+  const prompt =
+    t < 2.25
+      ? key('forward') + ' + ' + key('boost') + '  沿机头加速'
+      : t < 3.78
+        ? '视线先转，机身跟随'
+        : t < 4.92
+          ? key('rollRight') + '  滚转'
+          : !s.position
+            ? key('hold') + '  保持朝向，继续滑行'
+            : t < 10.3
+              ? key('park') + '  记下位置，制动'
+              : t < 16.4
+                ? '反向推力，返回锁定点'
+                : '位置与姿态已保持，视野自由'
+  if ($('tutorial').textContent !== prompt) $('tutorial').textContent = prompt
+  $('takeoff').style.setProperty('--time', s.frames / trainingTicks)
+}
+function takeOver(lock = true) {
+  if (!guiding) return
+  // Only the scripted buttons are released. Keep momentum and any active
+  // attitude or position setpoint for a continuous hand-off.
+  guiding = false
+  $('takeoff').hidden = true
+  s.clearKeys()
+  if (lock) lockMouse()
+  notify('已接管飞行')
+}
 function restart() {
   clear()
   s.reset()
@@ -220,6 +270,7 @@ function down(k) {
     restart()
     return
   }
+  takeOver()
   if (k === 'switch') {
     s.press(k)
     dirty = true
@@ -296,6 +347,7 @@ document.addEventListener(
       if (e.button === 0) play()
       return
     }
+    takeOver()
     press(code, code)
   },
   true,
@@ -352,6 +404,7 @@ for (const el of document.querySelectorAll('[data-step]')) {
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' || !running || drag) return
+  takeOver(false)
   canvas.setPointerCapture(e.pointerId)
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId }
 })
@@ -392,6 +445,8 @@ canvas.addEventListener('webglcontextrestored', () => {
 })
 
 $('play').onclick = () => play()
+$('demo').onclick = demonstration
+$('takeoff').onclick = () => takeOver()
 $('pause').onclick = stop
 $('settings').onclick = () => openPanel('controls')
 $('compare').onclick = () => openPanel('telemetry')
@@ -431,7 +486,8 @@ panel.addEventListener('close', () => {
     $('startName').textContent = '自由飞行'
   }
 })
-for (const btn of document.querySelectorAll('[data-pane]')) btn.onclick = () => setPane(btn.dataset.pane)
+for (const btn of document.querySelectorAll('[data-pane]'))
+  btn.onclick = () => setPane(btn.dataset.pane)
 for (const id of ['vehicle', 'roster'])
   $(id).onchange = () => {
     $(id).blur()
@@ -465,20 +521,29 @@ function frame(now) {
     if (running) {
       const elapsed = previousTime ? Math.min(0.15, (now - previousTime) / 1000) : 0
       previousTime = now
-      remainder += elapsed * settings.scale
+      remainder += elapsed * (guiding ? 1 : settings.scale)
       let steps = 0
       while (remainder >= dt && steps < 54) {
-        s.tick()
+        if (guiding) demonstrate(s)
+        else s.tick()
         steps++
         remainder -= dt
-        if (s.testDone) {
+        if (s.testDone || (guiding && s.frames === trainingTicks)) {
           remainder = 0
           break
         }
       }
     }
     const m = view.draw(s)
-    hud(s, settings, m)
+    hud(s, guiding ? { ...settings, scale: 1 } : settings, m)
+    if (guiding) {
+      tutorial()
+      if (s.frames === trainingTicks) {
+        stop()
+        $('resumeLabel').textContent = '示范结束 · 已返回锁定点，按平移键可继续穿环'
+        $('startName').textContent = '接手飞行'
+      }
+    }
     dirty = false
     if (s.notice) {
       notify(s.notice)
