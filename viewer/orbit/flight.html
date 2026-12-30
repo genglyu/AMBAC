@@ -133,7 +133,7 @@
         <p>前三组试探用于估计，第四组检验。无法解释读数时保持未知。断臂会同时失去装在该臂的喷口，脱离质量由观测估计。双侧载荷是超出估计范围的测试。</p>
         <p>每组分别推演直接跟随、6 秒和 12 秒平滑过渡，对预计按时停稳、漂移和功率合格的候选，按偏离目标转轴的幅度、关节正功、推进剂和完成时间比较损失。星号标出执行前的推荐。未校正质量组知道可用关节，仍用标称质量。该组可独立展示，只有在辨识模型上再通过一次推演，才有资格被推荐。</p>
         <p>辨识出质量变化时，已通过名义检查的原方案要用新的估计重新推演。复核按时通过且预测损失更低，才会替换已有推荐。</p>
-        <p>执行均观察到 18 秒，转入并持续保持角差 ≤ 0.5°、转速 ≤ 0.5°/s 至少 0.5 秒，记下进入时间。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。关节受功率和行程约束，结束时允许保留新姿势。未验证材料强度或全身连续碰撞。</p>
+        <p>执行均观察到 18 秒，角差 ≤ 0.5°、转速 ≤ 0.5°/s、附加速度 ≤ 0.05 m/s 要同时满足到最后，至少 0.5 秒。记录这段时间的起点。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。关节受功率和行程约束，结束时允许保留新姿势。未验证材料强度或全身连续碰撞。</p>
       </details>
     </section>
   </aside>
@@ -147,6 +147,7 @@
  <div class="body">
   <section id="controls">
    <h2>飞行设置</h2>
+   <p id="presetHint" hidden>此页使用链接中的试飞参数。只有手动修改的设置会保存到下次飞行。</p>
    <div class="row"><label for="roster">机体<span>更换机体会重新出发</span></label><select id="roster"></select></div>
    <div class="row"><label for="scale">仿真速度<span>物理步长始终为 1/120 秒</span></label><select id="scale"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
    <div class="row"><label for="tolerance">加速时的漂移容差<span>新增横向速度 ÷ 沿指令方向新增的速度</span></label><select id="tolerance"></select></div>
@@ -180,7 +181,20 @@
   <section id="telemetry" hidden>
    <h2 id="comparisonTitle">同输入对照</h2>
    <p id="summaryLine"></p>
-   <div class="row axisRow"><label for="turnAxis">下次转姿 30°</label><select id="turnAxis"></select><button id="example" title="在当前权重和容差下重新求解示例转轴">协同示例</button></div>
+   <div class="row axisRow"><label for="turnAxis">下次转轴</label><select id="turnAxis"></select><button id="example" title="在当前权重和容差下重新求解示例转轴">协同示例</button></div>
+   <div id="trialCoordinates" hidden>
+    <label>X 前<input id="trialX" type="number" step="any" value="-1" required></label>
+    <label>Y 左<input id="trialY" type="number" step="any" value="1" required></label>
+    <label>Z 上<input id="trialZ" type="number" step="any" value="1" required></label>
+   </div>
+   <div class="row" id="trialBounds">
+    <label for="trialArc">转角</label>
+    <input id="trialArc" type="range" min="5" max="90" value="30" step="1">
+    <output for="trialArc" id="trialArcValue">30°</output>
+    <label for="trialWindow">观察窗</label>
+    <select id="trialWindow"><option value="18">18 秒</option><option value="60">60 秒</option></select>
+   </div>
+   <p id="badAxis" hidden role="alert">请输入三个数，至少一个分量须非零。</p>
    <div class="foot" id="reverseActions">
      <button id="repeatTest">@icon(focus-2) 综合转姿</button>
      <button id="speedTrial">@icon(bolt) 快速转姿</button>
@@ -234,7 +248,7 @@
    </details>
    <details><summary>如何解读这次试飞</summary>
     <p>两组从相同初态分别积分。第一组可用肢体转姿，第二组只执行收姿与装备操作。切换纯 AMBAC 会同时关掉两组的喷口。每组各自保留已有的惯性运动。</p>
-    <p>30° 测试从静止出发，默认目标轴为 (−1, 1, 1) / √3，可切换 26 个转轴。协同示例按机体选取一根示例转轴，使用当前容差和权重实时求解。仿真 18 秒内，角差与转速须分别不超过 0.5° 和 0.5°/s，并在末尾连续保持至少 0.5 秒，且满足附加位移、末速、关节功率和行程上限。关节可停在新位置。手动接管后取消计时。</p>
+    <p>转姿测试从静止出发，默认绕 (−1, 1, 1) / √3 转 30°。可选 26 个标准轴或输入非零向量，系统会归一化。协同示例重设为该机体的 30° 示例和 18 秒观察窗，保留容差与权重。大转角可选 60 秒。停稳要求角差 ≤ 0.5°、转速 ≤ 0.5°/s、附加速度在所选容差内，同时满足到最后至少 0.5 秒。按这段区间的起点计时。全程还要满足附加位移、关节功率和行程上限。关节可停在新位置。手动接管后取消计时。</p>
     <p>综合损失越低越好。姿态偏离按 30° 归一，关节正功按全机关节功率上限工作 1 秒归一，等效推进剂按理想增速 1 m/s 的用量归一，用时按 3 秒归一。平移用时计入 35% 起效等待和 65% 增速 1 m/s 的总时间。定向用时取停稳时间，姿态偏离取旋转向量偏离目标线段的峰值。</p>
     <p>转轴用初始机体坐标表示，X 向前、Y 向左、Z 向上，正负号遵循右手定则。混合控制允许单独使用肢体。每组从相同初态独立积分，按同一组权重计算实测损失。仅对停稳的动作给分。</p>
     <p>快速转姿只比较完成时间，加速平移只比较 6 秒沿目标新增速度。按钮启动的测试在全程保持相应模式。手动驾驶时，可按住加速键再按转姿测试键。预测用于挑选本阶段动作，表中实测取完整仿真。推进剂依逐口冲量和假设比冲 2,000 秒折算，飞行中不扣减质量。</p>

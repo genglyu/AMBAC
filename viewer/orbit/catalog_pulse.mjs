@@ -26,7 +26,9 @@ for (const folder of dirs) {
       if (t.urdf !== src.urdfHash) throw Error('机体不匹配')
       stat.proposed++
       const target = new Attitude().setFromAxisAngle(new Vector3(...t.axis), t.angle * rad)
-      const tested = solver.fit(solver.from(t), target)
+      const tested = solver.fit(solver.from(t), target, {
+        horizon: t.long ? freeHorizon : finiteHorizon,
+      })
       if (!tested) continue
       const { flow, ticks, trace } = tested
       const { work, excess, impulse, peakV, peakX } = trace
@@ -48,7 +50,9 @@ for (const folder of dirs) {
       if (!impulse) flow.servo = null
       const pose = {
         sample,
+        ...(t.trial_s > 0 ? { trial_s: t.trial_s } : {}),
         angle: t.angle,
+        ...(t.long ? { window: freeHorizon } : {}),
         axis: t.axis,
         ticks,
         flow,
@@ -59,16 +63,23 @@ for (const folder of dirs) {
         endV,
         peakX: coast(finiteHorizon),
         freeX: coast(freeHorizon),
-        slopes: solver.slopes(flow, target),
+        slopes: solver.slopes(t.long && impulse ? { ...flow, trimVelocity: true } : flow, target),
         price: {},
       }
       // The last control tick and the first tick of the final quiet
       // interval need not coincide. Meter each pace independently.
+      let passed = true
       for (const pace of [1, 0.8, 0.6]) {
         const r = validate(src, pose, pace)
-        if (!r.ok) throw Error('Rejected by installed flight: ' + sample + ' at ' + pace)
-        pose.price[pace] = [r.entry_s, r.work, r.excess_deg]
+        if (!r.ok) {
+          if (!t.long) throw Error('Rejected by installed flight: ' + sample + ' at ' + pace)
+          console.log('recheck failed', sample, pace, JSON.stringify(r))
+          passed = false
+          break
+        }
+        pose.price[pace] = r.price
       }
+      if (!passed) continue
       poses.push(pose)
       stat.passed++
     }

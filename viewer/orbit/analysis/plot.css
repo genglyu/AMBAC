@@ -265,11 +265,30 @@ details {
   font-weight: 600;
 }
 #matrix button.cell {
+  position: relative;
   border: 1px solid transparent;
   height: 29px;
   border-radius: 4px;
   padding: 0;
   line-height: 1.1;
+}
+#matrix button.cell.overlap::before,
+.keys i.overlap::before {
+  content: '';
+  position: absolute;
+  inset: auto 20% 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 1px #102637;
+}
+.keys i.overlap {
+  position: relative;
+  background: #35495d;
+}
+#nextJoint:disabled {
+  opacity: 0.48;
+  cursor: default;
 }
 #matrix button.cell:hover {
   border-color: var(--ink);
@@ -316,6 +335,12 @@ details {
   border-radius: 2px;
   vertical-align: baseline;
   margin-right: 6px;
+}
+#observed {
+  color: #b7d4e6;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.75;
 }
 #finding,
 #moveNote {
@@ -531,5 +556,82 @@ footer b {
     transition:
       border-color 130ms,
       color 130ms;
+  }
+}
+
+#rescore {
+  margin-block: 20px 0;
+}
+#rescore button {
+  padding-inline: 13px;
+  font-size: 13px;
+}
+#rescore button[aria-pressed='true'] {
+  color: var(--ink);
+  background: #15374a;
+  border-color: #72e6d5;
+}
+#resolved {
+  margin-top: 10px;
+  color: #a9cfe3;
+}
+#sliders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 32px;
+  margin-block: 18px 10px;
+}
+#sliders label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 14px;
+}
+#sliders output {
+  color: var(--term);
+  font-size: 17px;
+  font-weight: 650;
+}
+#sliders input {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  grid-column: span 2;
+  accent-color: var(--term);
+  cursor: pointer;
+}
+#change {
+  margin-top: 9px;
+  color: var(--ink);
+}
+#sliders input:focus-visible {
+  outline: 2px solid var(--term);
+  outline-offset: 4px;
+}
+@media (max-width: 800px) {
+  #sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 17px;
+  }
+  #rescore button {
+    padding-inline: 9px;
+  }
+  #sliders label {
+    font-size: 12px;
+  }
+  #sliders output {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .scroll :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--card);
+    box-shadow: 1px 0 var(--line);
+    padding-right: 12px;
   }
 }

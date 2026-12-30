@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { Attitude } from './rotation.js'
 import { record } from './check_exchange.mjs'
+import { EquipmentSweep } from './interference.js'
+import examples from './contact_samples.json' with { type: 'json' }
 import { Sortie } from './mission.js'
 import { Pilot } from './pilot.js'
 import { profile } from './loss.js'
@@ -22,7 +24,25 @@ const write = (label, frames) =>
   writeFileSync(join(folder, key + '-' + label + '.json'), JSON.stringify(frames))
 const norm = (a) => Math.max(...a.map(Math.abs))
 mkdirSync(folder, { recursive: true })
-for (const g of pulses[key].poses) validate(src, g, 1, folder)
+// Frozen counterexamples include both sides of entry and exit. Do not
+// put rejected actions in the actual maneuver library for testing.
+if (key === 'rx78') {
+  assert.equal(examples.urdf, src.urdfHash)
+  const p = new Pilot(src)
+  const geometry = new EquipmentSweep(p.manifold.clearance)
+  const frames = []
+  for (const sample of examples.samples) {
+    p.q = sample.q.slice()
+    p.chain.pose(p.q)
+    assert.equal(geometry.contact(p.chain), sample.pair, sample.candidate + ' frame ' + sample.tick)
+    frames.push(record(p))
+  }
+  writeFileSync(join(folder, 'contacts.json'), JSON.stringify(frames))
+}
+for (const g of pulses[key].poses) {
+  const result = validate(src, g, 1, folder)
+  assert(result.ok, g.sample + ' ' + result.interference)
+}
 for (const pose of [...Object.values(library[key].poses).flat(), ...barrels[key].poses]) {
   const p = new Pilot(src)
   p.setPure(true)

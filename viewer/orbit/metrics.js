@@ -2,6 +2,7 @@
 // tick. Do not use key duration, planning time or valve light as a proxy.
 import { logarithm } from './rotation.js'
 import { loss } from './loss.js'
+import { speedWithin, velocityLimits } from './deviation.js'
 import { dt, rad } from './mechanics.js'
 
 const threshold = 0.005
@@ -141,12 +142,14 @@ export class Response {
 // the start pose, with the projection clipped to the requested segment.
 // Use the same statistic in forecasts, the flight test and the mass probe.
 export class TurnMeasure {
-  constructor(p, goal) {
+  constructor(p, goal, { calibrate = false } = {}) {
     this.basis = { motors: p.src.motors, propellant: p.src.propellant, weights: p.src.weights }
     this.from = p.R.clone()
     this.axis = logarithm(this.from, goal)
     this.goal = goal.clone()
     this.first = null
+    this.angular = null
+    this.calibration = calibrate ? [] : null
     this.off = 0
     this.travel = 0
     this.overlap = 0
@@ -160,9 +163,35 @@ export class TurnMeasure {
     if (p.manifold.total > 1 && p.dq.some((x) => Math.abs(x) > 1e-5)) this.overlap += dt
     const [lo, hi] = p.src.motors.urdf_bounds_rad
     for (const [j, q] of p.q.entries()) this.excess = Math.max(this.excess, lo[j] - q, q - hi[j])
-    if (logarithm(p.R, this.goal).length() > 0.5 * rad || p.w.length() > 0.5 * rad)
+    // Only count the last uninterrupted interval. Being pointed correctly
+    // while the braking pulse is still cancelling translation is not enough.
+    if (logarithm(p.R, this.goal).length() > 0.5 * rad || p.w.length() > 0.5 * rad) {
+      this.angular = null
       this.first = null
-    else this.first ??= p.counter
+      if (this.calibration) this.calibration.length = 0
+      return
+    }
+    this.angular ??= p.counter
+    const d = p.deviation.active
+    const speed = d ? d.dv.length() : Infinity
+    this.calibration?.push(speed)
+    if (d && speedWithin(speed, d.maxV)) this.first ??= p.counter
+    else this.first = null
+  }
+  // Offline only. A replayed manoeuvre has the same work and deviation
+  // at any admissible speed tolerance, but its arrival time may differ.
+  price(work) {
+    if (!this.first || !this.calibration) return null
+    const price = [this.first * dt, work, this.off]
+    const overrides = {}
+    for (const v of velocityLimits) {
+      if (v === 0) continue // powered candidates are excluded at zero tolerance
+      const offset = this.calibration.findLastIndex((x) => !speedWithin(x, v)) + 1
+      const tick = this.angular + offset
+      if (tick !== this.first) overrides[v] = offset === this.calibration.length ? null : tick * dt
+    }
+    if (Object.keys(overrides).length) price.push(overrides)
+    return price
   }
   read(p) {
     const d = p.deviation.all()
@@ -184,6 +213,8 @@ export class TurnMeasure {
       : null
     return {
       within: ok,
+      angular_entry_s:
+        this.angular > 0 && (p.counter - this.angular) * dt >= 0.5 ? this.angular * dt : null,
       settled_s: seconds,
       off_axis_deg: this.off,
       travel_deg: this.travel,

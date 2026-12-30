@@ -36,10 +36,29 @@
       <button id="save">↓　下载本组 CSV</button>
     </div>
     <nav aria-label="实验">
-      <button data-view="turn" aria-pressed="true">30° 转姿</button
+      <button data-view="turn" aria-pressed="true">转姿对照</button
       ><button data-view="move" aria-pressed="false">平移与换向</button
       ><button data-view="weights" aria-pressed="false">改变损失权重</button>
     </nav>
+    <section class="panel" id="rescore" aria-label="按实测结果重新评分" hidden>
+      <div class="tools">
+        <h2>用实测轨迹重新评分</h2>
+        <div class="options">
+          <button id="restore">默认权重</button>
+          <button id="fastest">只计用时</button>
+          <button id="rapid">用时权重 80%</button>
+          <button id="equal">四项等权</button>
+          <button id="thrift">耗剂权重 60%</button>
+        </div>
+      </div>
+      <div id="sliders"></div>
+      <p id="rescoreNote" class="muted">
+        八组权重各飞了 130 条轨迹。滑块按比例归一化，只改变评分。点「按此权重试飞」，再按 Y
+        重新求解。
+      </p>
+      <p id="resolved"></p>
+      <p id="change" aria-live="polite"></p>
+    </section>
     <section id="stats" class="stats" aria-label="本组汇总"></section>
     <div id="attitude">
       <section class="panel">
@@ -47,8 +66,12 @@
           <h2 id="compareTitle">逐轴对照</h2>
           <div class="options">
             <select id="sample" aria-label="转轴组">
-              <option value="grid">26 个标准转轴</option>
-              <option value="held">24 个新转轴</option>
+              <option value="grid">30° · 26 个标准轴</option>
+              <option value="held">30° · 24 个新方向</option>
+              <option value="middle">60° · 26 个标准轴</option>
+              <option value="novel">75° · 24 个新方向</option>
+              <option value="long">90° · 26 个标准轴</option>
+              <option value="practice">30° · 24 个调试方向</option>
             </select>
             <select id="compare" aria-label="比较方案"></select>
             <select id="metric" aria-label="评价指标"></select>
@@ -62,13 +85,16 @@
           <span><i class="good"></i>左侧方案指标更低</span
           ><span><i class="bad"></i>右侧方案指标更低</span><span><i class="same"></i>相同</span
           ><span><i class="fail"></i>未能配对</span>
+          <span><i class="overlap"></i>底部白线标记左侧方案同时摆肢和喷射且成功停稳</span>
         </div>
         <p id="finding"></p>
+        <p id="observed"></p>
       </section>
       <section class="panel" id="focus">
         <div class="tools">
           <h2 id="axisTitle"></h2>
           <div class="options">
+            <button id="nextJoint" type="button">下一项联合动作</button>
             <select id="craft" aria-label="机体"></select
             ><select id="axis" aria-label="具体转轴"></select>
           </div>
@@ -91,20 +117,29 @@
       <details>
         <summary>停稳、损失与未完成项怎样计算</summary>
         <p>
-          静止出发，按 120 Hz 观察 18 秒。角差 ≤ 0.5° 且角速率 ≤ 0.5°/s，直到观察结束连续保持至少
-          0.5 秒，记录最后一次进入区间的时刻。还需满足关节行程、功率、转姿附加位移峰值 0.50 m
-          和末速变化 0.05 m/s。允许停留在新关节角。未通过不填耗时、不计损失。
+          静止出发，按 120 Hz 步进。重叠时长累计喷口总推力大于 1 N 且至少一个关节速率超过 0.00001
+          rad/s 的时间。30° 观察 18 秒，60°、75°、90° 观察 60 秒。角差 ≤ 0.5°、角速率 ≤
+          0.5°/s、附加速度 ≤ 0.05 m/s 需同时满足到最后，连续保持至少 0.5
+          秒。停稳耗时取该区间的起点。
+          另列角度与角速率达标的时刻，以及还要等多久才能满足末速要求。附加位移峰值不得超过 0.50 m，
+          关节须满足行程与功率约束。允许停留在新关节角。未通过不填停稳耗时、不计损失。
         </p>
         <p>
-          为横向比较，图中用同一套默认权重重算实测损失。用时项为 0.50 × 停稳时间 / 3 s，姿态项为
-          0.20 × 转动向量偏离目标线段的峰值 / 30°，关节项为 0.15 × 正功 / (0.80 × 发电功率 × 1
-          s)，推进项为 0.15 × 总冲量 / (总质量 × 1 m/s)。喷口冲量逐口累加，等效推进剂按 2,000 s
-          假设比冲折算。
+          为横向比较，图中按同一组权重重算实测损失。「改变损失权重」页使用滑块设定，其余页面保持默认。默认用时项为
+          0.50 × 停稳时间 / 3 s，姿态项为 0.20 × 转动向量偏离目标线段的峰值 / 30°，关节项为 0.15 ×
+          正功 / (0.80 × 发电功率 × 1 s)，推进项为 0.15 × 总冲量 / (总质量 × 1
+          m/s)。喷口冲量逐口累加，等效推进剂按 2,000 s 假设比冲折算。
         </p>
         <p>
           26 个标准转轴由三分量分别取 −1、0、1
-          的非零组合归一化得到，控制器可复用已算的候选。新转轴使用种子
-          931129，每组三个独立均匀分量归一化，各机共用。控制器只能使用当时可得的输入。结果只比较这组候选，未证明全局最优。
+          的非零组合归一化得到，控制器可复用已算的候选。调试方向使用种子 931129，30° 新方向和 75°
+          新方向的种子分别为 71801209 和
+          316274011。每个方向取三个独立均匀分量再归一化，各机共用。控制器只能使用当时可得的输入。结果只比较这组候选，未证明全局最优。
+        </p>
+        <p>
+          60°、75° 和 90°
+          可对照练习前的协同策略。练习前保留独立优化和在线推演，练习后再允许使用从既往摆肢轨迹重新优化出的候选。练习只用
+          60° 和 90° 的标准转轴。75° 转角与轴向都没有参与练习。
         </p>
       </details>
     </div>

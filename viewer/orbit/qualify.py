@@ -22,6 +22,16 @@ HERE = Path(__file__).resolve().parent
 FLEET = ("rx78", "zaku", "ball", "zeong", "oggo")
 PARTS = ("build", "turns", "controls", "dynamics", "geometry", "browser")
 COMPONENTS = ("barrels", "pivots", "pulses", "recipes", "locked")
+# Order is time, departure from the commanded arc, positive work, propellant.
+PREFERENCES = {
+    "thrift": [15, 10, 15, 60],
+    "equal": [25, 25, 25, 25],
+    "rapid": [80, 5, 5, 10],
+    "time": [100, 0, 0, 0],
+    "attitude": [0, 100, 0, 0],
+    "work": [0, 0, 100, 0],
+    "fuel": [0, 0, 0, 100],
+}
 
 
 def sha(file):
@@ -74,13 +84,20 @@ class Suite:
         )
 
     def turns(self):
+        paths = self.out / "turn-poses"
+        paths.mkdir()
         tasks = []
         both = ("normal", "fast")
+        all_three = ("mixed", "pure", "fixed")
+        with_prior = (*all_three, "prior")
         for group, layout, angle, duration, branches, modes, targets in [
-            ("grid", "cube", 30, 18, ("mixed", "pure", "fixed"), both, ("default",)),
-            ("held", "extra", 30, 18, ("mixed", "pure", "fixed"), both, ("default",)),
-            ("long", "cube", 90, 60, ("pure",), ("normal",), ("default",)),
-            ("weights", "cube", 30, 18, ("mixed",), ("normal",), ("time", "attitude", "work", "fuel")),
+            ("grid", "cube", 30, 18, all_three, both, ("default",)),
+            ("practice", "extra", 30, 18, all_three, both, ("default",)),
+            ("held", "blind", 30, 18, all_three, both, ("default",)),
+            ("middle", "cube", 60, 60, with_prior, both, ("default",)),
+            ("novel", "unseen", 75, 60, with_prior, both, ("default",)),
+            ("long", "cube", 90, 60, with_prior, both, ("default",)),
+            ("weights", "cube", 30, 18, ("mixed",), ("normal",), tuple(PREFERENCES)),
         ]:
             folder = self.out / group
             folder.mkdir()
@@ -99,14 +116,40 @@ class Suite:
                         branch,
                         layout,
                         priority,
+                        paths,
+                        *(
+                            [",".join(map(str, PREFERENCES[priority]))]
+                            if priority in PREFERENCES
+                            else []
+                        ),
                     )
                 )
         self.batch("turns", tasks)
+        pairs = self.out / "objectives"
+        pairs.mkdir()
+        self.batch(
+            "objectives",
+            [
+                (f"objectives-{key}", "check_objectives.mjs", self.out, key, pairs / f"{key}.json")
+                for key in FLEET
+            ],
+        )
+
+        forecasts = self.out / "interpolation"
+        forecasts.mkdir()
+        self.batch(
+            "interpolation",
+            [
+                (f"interpolation-{n}", "check_interpolation.mjs", self.model, n, forecasts / f"{n}.json")
+                for n in range(4)
+            ],
+        )
 
     def controls(self):
         tasks = [
             ("probe", "check_probe.mjs", self.model, self.out / "reciprocal", 12),
             ("random", "check_random.mjs", self.model, self.out / "random.json"),
+            ("schedule", "check_schedule.mjs", self.model, self.out / "schedule.json"),
         ]
         for test in ["controls", "station", "interrupt", "pulses"]:
             folder = self.out / test
@@ -127,7 +170,19 @@ class Suite:
         self.batch(
             "geometry",
             [
-                ("paths", "check_paths.py", self.model, self.out / "paths", "--jobs", self.jobs),
+                (
+                    "paths",
+                    "check_paths.py",
+                    self.model,
+                    self.out / "paths",
+                    "--jobs",
+                    self.jobs,
+                    *(
+                        ["--turns", self.out / "turn-poses"]
+                        if (self.out / "turn-poses").is_dir()
+                        else []
+                    ),
+                ),
                 ("exchange", "check_exchange.py", self.model, self.out / "exchange"),
             ],
         )

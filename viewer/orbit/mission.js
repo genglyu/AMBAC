@@ -8,6 +8,7 @@ import { TurnMeasure } from './metrics.js'
 import { criteria, defaultBias, validBias, normalizeBias, weightKeys } from './loss.js'
 import { actions as previous, crossing, gates, validKey } from './sortie.js'
 import { Pilot } from './pilot.js'
+import { prepareTurn } from './pulse.js'
 import { longPress, labelItem } from './equipment.js'
 export { normalize, label, validKey } from './sortie.js'
 
@@ -16,6 +17,16 @@ for (const x of [-1, 0, 1])
   for (const y of [-1, 0, 1])
     for (const z of [-1, 0, 1]) if (x || y || z) turnAxes.push(Object.freeze([x, y, z]))
 export const defaultAxis = turnAxes.findIndex(([x, y, z]) => x === -1 && y === 1 && z === 1)
+// The input is an axis, not three Euler angles. Keep its original
+// coefficients in the log so a measured off-grid case is reproducible.
+export function validAxis(axis) {
+  if (!Array.isArray(axis) || axis.length !== 3 || !axis.every(Number.isFinite)) return false
+  const n = new Vector3(...axis).length()
+  return Number.isFinite(n) && n > 1e-12
+}
+export function validArc(degrees, window) {
+  return Number.isInteger(degrees) && degrees >= 5 && degrees <= 90 && [18, 60].includes(window)
+}
 export const actions = {
   ...previous,
   hold: ['恢复标准姿势', 'KeyF'],
@@ -24,7 +35,7 @@ export const actions = {
   pure: ['切换纯 AMBAC', 'KeyB'],
   weapon: ['切换右手武器', 'KeyT'],
   shield: ['松盾 / 长按后抛', 'KeyG'],
-  trial: ['30° 转姿测试', 'KeyY'],
+  trial: ['转姿测试', 'KeyY'],
 }
 export const defaults = Object.fromEntries(
   Object.entries(actions).map(([key, entry]) => [key, entry[1]]),
@@ -261,9 +272,15 @@ export class Sortie {
     this.reversal = true
     this.initialReversal = !!boost
   }
-  reset(trial = false, boost = false, index = defaultAxis) {
-    if (!Number.isInteger(index) || !turnAxes[index]) throw Error('未知转轴')
-    this.turnIndex = trial ? index : null
+  reset(trial = false, boost = false, index = defaultAxis, degrees = 30, window = 18) {
+    const axis = Number.isInteger(index) ? turnAxes[index] : index
+    if (!validAxis(axis)) throw Error('转轴必须是非零三维向量')
+    if (!validArc(degrees, window)) throw Error('无效转角或观察窗')
+    this.axis = trial ? Object.freeze(axis.slice()) : null
+    this.turnIndex = trial ? turnAxes.findIndex((row) => row.every((v, i) => v === axis[i])) : null
+    this.degrees = trial ? degrees : null
+    this.duration = trial ? window : 18
+    this.customTrial = trial && (degrees !== 30 || this.turnIndex < 0 || window !== 18)
     this.testBoost = trial ? boost : null
     this.shadows = []
     this.initialBias = this.bias.slice()
@@ -297,13 +314,17 @@ export class Sortie {
     this.passage = [0, 0]
     this.missed = [false, false]
     if (trial) {
-      this.camera.setFromAxisAngle(new Vector3(...turnAxes[index]).normalize(), 30 * rad)
+      this.camera.setFromAxisAngle(new Vector3(...this.axis).normalize(), degrees * rad)
       this.target.copy(this.camera)
       for (const p of this.flights) {
         p.commanded.copy(this.target)
-        p.turnError = 30 * rad
+        p.turnError = degrees * rad
       }
       this.turns = this.flights.map((p) => new TurnMeasure(p, this.target))
+      // Only the initial, identical mathematical problem is common.
+      // Every branch integrates and scores its own actions independently.
+      const trials = new Map()
+      this.flights[0].firstTarget = trials
       // Same initial conditions, independent integrators. No comparison
       // trajectory or result is visible to a controller choosing a move.
       for (const [pure, fast] of this.pure
@@ -313,6 +334,7 @@ export class Sortie {
             [true, boost],
           ]) {
         const other = new Pilot(this.src)
+        other.firstTarget = trials
         other.setPure(pure)
         this.shadows.push({ pure, fast, other, measure: new TurnMeasure(other, this.target) })
       }
@@ -429,6 +451,16 @@ export class Sortie {
     }
     this.record('look', dx, dy)
   }
+  // Stage the expensive retargeting of one tick across browser frames.
+  // Each branch owns its search, pilot and evidence. tick() also works
+  // without this hook and produces the same deterministic flight log.
+  prepare(deadline) {
+    if (this.testDone) return true
+    for (const p of this.flights) if (!prepareTurn(p.pulse, deadline)) return false
+    if (this.trial)
+      for (const { other } of this.shadows) if (!prepareTurn(other.pulse, deadline)) return false
+    return true
+  }
   tick() {
     if (this.testDone) return
     if (
@@ -461,7 +493,7 @@ export class Sortie {
         target: this.target,
         camera: this.camera,
         track: this.trial || this.follow > 0,
-        continuous: !this.trial && !this.reversal,
+        continuous: this.trial ? this.duration === 60 : !this.reversal,
         steering: !this.free && this.follow > 0,
         turning:
           (!!roll && !this.free) ||
@@ -510,6 +542,7 @@ export class Sortie {
           local,
           track: true,
           turning: true,
+          continuous: this.duration === 60,
           boost: fast,
           positionLimit: this.positionLimit,
           velocityLimit: this.velocityLimit,
@@ -531,7 +564,7 @@ export class Sortie {
       this.follow = 0
     else this.follow = Math.max(0, this.follow - dt)
     if (this.frames % 6 === 0) this.sample()
-    if ((this.trial || this.reversal) && this.frames >= 18 / dt) this.testDone = true
+    if ((this.trial || this.reversal) && this.frames >= this.duration / dt) this.testDone = true
   }
   sample() {
     if (this.trace.length >= 14401) {
@@ -556,6 +589,7 @@ export class Sortie {
       return {
         mode,
         fast,
+        angular_entry_s: r.angular_entry_s,
         settled_s: r.settled_s,
         off_axis_deg: r.off_axis_deg,
         concurrent_s: r.concurrent_s,
@@ -597,15 +631,24 @@ export class Sortie {
       weight_order: weightKeys,
       initial_bias: this.initialBias,
       reversal_boost: this.initialReversal,
-      turn_axis: this.turnIndex === null ? null : turnAxes[this.turnIndex],
+      turn_axis: this.axis,
+      ...(this.customTrial ? { turn_angle_deg: this.degrees, turn_window_s: this.duration } : {}),
       trial_boost: this.testBoost,
       comparison: this.comparison(),
       translation: this.flights.map((p) => p.response.all()),
       motors: this.src.motors,
-      mode: this.startedAsTrial ? '30deg' : this.initialReversal !== null ? 'reverse' : 'manual',
+      mode: this.startedAsTrial
+        ? this.customTrial
+          ? 'turn'
+          : '30deg'
+        : this.initialReversal !== null
+          ? 'reverse'
+          : 'manual',
       ...(this.demonstrated ? { demo_ticks: this.demonstrated } : {}),
       criterion:
-        'First entry into the final uninterrupted 0.5 deg and 0.5 deg/s band, maintained for at least 0.5 s within 18 s, within joint, power and trajectory limits',
+        'First entry into the final uninterrupted 0.5 deg, 0.5 deg/s and extra velocity bands, maintained for at least 0.5 s within ' +
+        this.duration +
+        ' s, within joint, power and trajectory limits',
       turns: this.testDone && this.trial ? this.turns.map((m, i) => m.read(this.flights[i])) : null,
       completion_s: this.testDone && this.trial ? [this.result(0), this.result(1)] : null,
       events: this.changes,
@@ -639,13 +682,16 @@ export function replay(src, report) {
     !tolerances.includes(report.drift_tolerance) ||
     !positionLimits.includes(report.turn_limit_m) ||
     !velocityLimits.includes(report.turn_limit_m_s) ||
-    (report.mode === '30deg'
-      ? typeof report.trial_boost !== 'boolean' || !Array.isArray(report.turn_axis)
+    (report.mode === 'turn'
+      ? !validArc(report.turn_angle_deg, report.turn_window_s)
+      : report.turn_angle_deg !== undefined || report.turn_window_s !== undefined) ||
+    (report.mode === '30deg' || report.mode === 'turn'
+      ? typeof report.trial_boost !== 'boolean' || !validAxis(report.turn_axis)
       : report.turn_axis !== null || report.trial_boost !== null) ||
     (report.mode === 'reverse'
       ? report.pure || typeof report.reversal_boost !== 'boolean'
       : report.reversal_boost !== null) ||
-    !['30deg', 'reverse', 'manual'].includes(report.mode)
+    !['30deg', 'turn', 'reverse', 'manual'].includes(report.mode)
   )
     throw Error('记录不完整或机体构型不匹配')
   const run = new Sortie(
@@ -658,15 +704,16 @@ export function replay(src, report) {
   )
   run.selected = report.initialView
   if (report.mode === 'reverse') run.reverseTest(report.reversal_boost)
-  else if (report.mode === '30deg')
+  else if (report.mode === '30deg' || report.mode === 'turn') {
     run.reset(
       true,
       report.trial_boost,
-      turnAxes.findIndex(
-        (a) => a.length === report.turn_axis.length && a.every((x, j) => report.turn_axis[j] === x),
-      ),
+      report.turn_axis,
+      report.turn_angle_deg,
+      report.turn_window_s,
     )
-  else run.reset()
+    if (run.customTrial !== (report.mode === 'turn')) throw Error('转姿请求与记录不一致')
+  } else run.reset()
   if (report.demo_ticks !== undefined) {
     if (
       run.trial ||

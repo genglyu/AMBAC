@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { clamp, rad } from './mechanics.js'
-import { actions, label, rollLead, turnAxes } from './mission.js'
+import { actions, label, rollLead } from './mission.js'
 import { labelItem } from './equipment.js'
 import { turnPlot } from './turn_plot.js'
 const $ = (id) => document.getElementById(id)
@@ -231,13 +231,14 @@ export function hud(s, m, meta) {
         ? '前进'
         : '后退'
       : s.trial
-        ? '30°'
+        ? s.degrees + '°'
         : two(Math.min(5, s.gate + 1)) + ' / 05',
   )
   if (!$('route').children.length)
     for (let i = 0; i < 5; i++) $('route').append(document.createElement('span'))
   ;[...$('route').children].forEach((c, i) => {
-    const idx = s.reversal || s.trial ? Math.min(5, Math.floor((5 * s.seconds) / 18)) : s.gate
+    const idx =
+      s.reversal || s.trial ? Math.min(5, Math.floor((5 * s.seconds) / s.duration)) : s.gate
     const next = i < idx ? 'past' : i === idx ? 'now' : ''
     if (c.className !== next) c.className = next
   })
@@ -246,7 +247,7 @@ export function hud(s, m, meta) {
     s.reversal
       ? (s.initialReversal ? '加速 · ' : '普通 · ') + s.seconds.toFixed(1) + ' / 18.0 s'
       : s.trial
-        ? s.seconds.toFixed(1) + ' / 18.0 s'
+        ? s.seconds.toFixed(1) + ' / ' + s.duration.toFixed(1) + ' s'
         : s.gate === 5
           ? '自由飞行'
           : s.missed[s.selected]
@@ -351,7 +352,7 @@ export function summary(s) {
   text(
     $('reverseGuide'),
     s.pure
-      ? '定向 30°，切回「允许喷射」可测试换向。'
+      ? '纯肢体转姿可用 60 秒观察窗。切回「允许喷射」可测试换向。'
       : '换向先前进 6 秒，再后退 12 秒。加速漂移容差 ' + Math.round(s.tolerance * 100) + '%。',
   )
   text(
@@ -362,8 +363,10 @@ export function summary(s) {
         : '普通换向测试'
       : s.trial
         ? (s.testBoost ? '快速转姿' : '综合转姿') +
-          '  /  30°  (' +
-          turnAxes[s.turnIndex].join(', ') +
+          '  /  ' +
+          s.degrees +
+          '°  (' +
+          s.axis.map((v) => Number(v.toPrecision(4))).join(', ') +
           ')'
         : '同输入对照',
   )
@@ -421,6 +424,11 @@ export function summary(s) {
     measures.splice(
       1,
       0,
+      [
+        '角度与角速率达标',
+        (_, i) =>
+          result[i].angular_entry_s == null ? '—' : result[i].angular_entry_s.toFixed(3) + ' s',
+      ],
       ['实测综合损失', (_, i) => result[i].cost?.score.toFixed(3) ?? '—'],
       ['偏离目标转轴', (_, i) => result[i].off_axis_deg.toFixed(2) + '°'],
       ['累计转角', (_, i) => result[i].travel_deg.toFixed(2) + '°'],
@@ -650,7 +658,13 @@ function outcomes(s) {
           ? '摆肢与喷射分段执行'
           : '仅用喷口'
         : '全程未喷射'
-  text($('outcomeNote'), '首行为本次试飞，' + use + '。各组用相同权重评分。')
+  const wait =
+    a.settled_s !== null && a.angular_entry_s < a.settled_s
+      ? '角度与角速率达标后，附加速度再用 ' +
+        (a.settled_s - a.angular_entry_s).toFixed(3) +
+        ' 秒进入容差。'
+      : ''
+  text($('outcomeNote'), '首行为本次试飞，' + use + '。' + wait + '各组用相同权重评分。')
 }
 
 const costKeys = [
@@ -763,7 +777,8 @@ function strategy(s) {
     : price.fallback
       ? '未找到容差内的方案，采用近似方向。'
       : '只按速度排序。'
-  text($('planBasis'), comments + timing + '的阶段预测，完整表现见实测表。')
+  const source = price.trial_s ? '以一次摆肢试飞为初值重新优化。' : ''
+  text($('planBasis'), comments + source + timing + '的阶段预测，完整表现见实测表。')
   text($('rankMeasure'), balanced ? '损失' : gain ? '增速 m/s' : '用时排名')
   const tbody = $('ranked')
   tbody.replaceChildren()
@@ -777,7 +792,7 @@ function strategy(s) {
         : ''
     const metric = balanced ? x.score.toFixed(4) : gain ? x.gain_m_s.toFixed(3) : String(i + 1)
     for (const v of [
-      name + note,
+      name + (x.trial_s ? ' · 练习' : '') + note,
       metric,
       x.duration_s.toFixed(3),
       x.angle_deg.toFixed(2),
@@ -789,6 +804,9 @@ function strategy(s) {
   text(
     $('rankingHint'),
     '首行为选用方案。同名动作可有不同关节路径、开阀时序或节奏。' +
+      (options.some((x) => x.trial_s)
+        ? '「练习」表示复用摆肢经验，「修正」表示本次针对新目标重新求解。'
+        : '') +
       (gain
         ? '增速取 6 秒内沿指令方向的速度变化。用时取增速 1 m/s 的时间，滚转组合还计入 45° 滚转。'
         : '同分时保留候选顺序。仅比较当前阶段的可用方案。'),

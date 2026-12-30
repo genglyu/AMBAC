@@ -4,10 +4,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
-from .comparison import compile_turns, read
-from .qualify import COMPONENTS, FLEET, HERE, PARTS, sha
+from .comparison import CUBE, compile_turns, overview, read
+from .qualify import COMPONENTS, FLEET, HERE, PARTS, PREFERENCES, sha
 
 
 def subset(row, fields):
@@ -47,12 +47,13 @@ def controls(folder):
                 for r in data["reversal"]
             ],
             stops=data["stops"],
+            braking=data.get("braking", []),
             chords=data["chords"],
             pure=data["pure"],
             settings=[
                 subset(
                     r,
-                    "name bias fast budget within settled_s off_axis_deg concurrent_s impulse_Ns positive_J",
+                    "name bias fast budget within angular_entry_s settled_s off_axis_deg concurrent_s impulse_Ns positive_J",
                 )
                 for r in data["turns"]
             ],
@@ -83,11 +84,16 @@ def independent(folder):
     pulses = [r for k in FLEET for r in read(folder / "pulses" / (k + ".json"))]
     interrupted = [r for k in FLEET for r in read(folder / "interrupt" / (k + ".json"))]
     random = read(folder / "random.json")
+    schedule = read(folder / "schedule.json")
+    assert len(schedule["rows"]) == len(FLEET) + 5
     limits = [d for r in random for branch in r["deviations"] for d in branch]
-    assert len(dynamics) == 40 and all(not r["collisions"] for r in paths.values())
+    changing = read(folder / "turn-poses/audit.json")
+    assert len(changing) == 2 * (4 * (3 * 26 + 3 * 24) + 2 * (2 * 26 + 24) + len(PREFERENCES) * 26)
+    assert len(dynamics) == 45
+    assert all(not r["collisions"] for r in (*paths.values(), *changing.values()))
     assert len(random) == 20 and all(d["within_limits"] for d in limits)
     assert len(interrupted) == 240 and not any(r["violations"] for r in interrupted)
-    assert all(r["ok"] and r["entry_s"] > 0 for r in pulses)
+    assert all(r["ok"] and not r["interference"] and r["entry_s"] > 0 for r in pulses)
 
     def interruptions(test):
         g = [x for x in interrupted if x["test"] == test]
@@ -99,6 +105,7 @@ def independent(folder):
         )
 
     return dict(
+        scheduling=schedule,
         probe=dict(
             seeds=[36972, 36983],
             known=len(known),
@@ -125,12 +132,24 @@ def independent(folder):
         geometry=dict(
             paths=len(paths),
             frames=sum(r["frames"] for r in paths.values()),
-            max_error_m=max(r["max_error"] for r in paths.values()),
+            separate_contacts=read(folder / "paths/contact-check.json"),
+            operational_paths=len(changing),
+            operational_poses=sum(r["frames"] for r in changing.values()),
+            max_error_m=max(r["max_error"] for r in (*paths.values(), *changing.values())),
             collisions=0,
         ),
         pulses=dict(
             programs=len(pulses) // 3,
             plays=len(pulses),
+            library_by_angle={
+                str(angle): dict(
+                    programs=len(runs) // 3,
+                    with_simultaneous_actuation=sum(r["overlap_s"] > 0 and r["pace"] == 1 for r in runs),
+                    longer_than_assigned_window=sum(not r["fits_window"] for r in runs),
+                )
+                for angle in (30, 60, 90)
+                if (runs := [r for r in pulses if int(r["sample"].split("-")[1]) == angle])
+            },
             accepted=sum(r["ok"] for r in pulses),
             peak_fraction={k: max(r[k] for r in pulses) for k in ("power", "rate", "acc")},
         ),
@@ -166,10 +185,116 @@ def provenance(folder):
         passed = (folder / "logs" / ("replay-" + g + ".log")).read_text().count("matched")
         assert passed == len(list((folder / g).glob("*.json"))) > 0
         counts[g] = passed
+    # The controls UI accepts arbitrary axes and observation windows.
+    # Compare real browser exports against four independent headless
+    # runs for the same request, including nulls in the locked branch.
+    matched = 0
+    for group, index in (("held", 9), ("long", 21)):
+        tape = read(folder / "strategy" / (group + ".json"))
+        assert len(tape["comparison"]) == 4
+        for result in tape["comparison"]:
+            mode = "fast" if result["fast"] else "normal"
+            raw = read(folder / group / f"zaku-{result['mode']}-{mode}.json")
+            trial = raw["trials"][index]
+            assert tape["turn_axis"] == trial["axis"]
+            assert tape["turn_angle_deg"] == raw["degrees"]
+            assert tape["turn_window_s"] * 120 == raw["ticks"]
+            fields = "angular_entry_s settled_s off_axis_deg concurrent_s positive_J equivalent_kg overloads peak_m peak_m_s dv_m_s"
+            assert subset(result, fields) == subset(trial, fields)
+            matched += 1
+    braking = read(folder / "strategy/braking.json")
+    assert braking["vehicle"] == "ball" and braking["initial_bias"] == [0, 0, 100, 0]
+    trial = read(folder / "weights/ball-work.json")["trials"][21]
+    assert braking["turn_axis"] == trial["axis"]
+    observed = braking["comparison"][0]
+    assert subset(observed, fields) == subset(trial, fields)
+    assert observed["angular_entry_s"] < observed["settled_s"]
     return dict(
+        matched_browser_branches=matched + 1,
         release_sha256=built["release"],
         browser_replays=counts,
         libraries_sha256={s: built["source"][s + ".json"] for s in COMPONENTS},
+    )
+
+
+def forecast_trials(folder):
+    trials = []
+    for i in range(4):
+        run = read(folder / f"interpolation/{i}.json")
+        assert run["vehicle"] == "zeong" and run["seed"] == 23109157 + i
+        assert run["dt_s"] == 1 / 120 and run["window_s"] == 60 and run["exact"] == 208
+        assert len(run["trials"]) == 32
+        trials.extend((run["seed"], row) for row in run["trials"])
+    assert len({tuple(r["axis"]) for _, r in trials}) == len(trials)
+    return trials
+
+
+def forecasts(folder):
+    records = forecast_trials(folder)
+    trials = [row for _, row in records]
+    actual = [r for r in trials if r["pure"]["settled_s"] is not None]
+    joint = [r for r in trials if r["fast"]["settled_s"] and r["normal"]["settled_s"]]
+    assert all(r["pure"]["impulse_Ns"] == 0 for r in trials)
+    errors = {}
+    for k in ("nearest_s", "interpolated_s"):
+        diff = [abs(r[k] - r["pure"]["settled_s"]) for r in actual]
+        errors[k] = dict(mean=mean(diff), median=median(diff), maximum=max(diff))
+    delta = [r["fast"]["settled_s"] - r["normal"]["settled_s"] for r in joint]
+    return dict(
+        vehicle="zeong",
+        seeds=sorted({s for s, _ in records}),
+        angle_deg=[22.5, 45, 75, "uniform [15,90)"],
+        axis="uniform sphere",
+        ticks=7200,
+        attempts=len(trials),
+        matched_reference_points=208,
+        pure_settled=len(actual),
+        absolute_error_s=errors,
+        normal_settled=sum(r["normal"]["settled_s"] is not None for r in trials),
+        fast_settled=sum(r["fast"]["settled_s"] is not None for r in trials),
+        paired=len(delta),
+        fast_earlier=sum(d < 0 for d in delta),
+        same=sum(d == 0 for d in delta),
+        fast_later=sum(d > 0 for d in delta),
+        max_fast_minus_normal_s=max(delta),
+        mean_normal_s=mean(r["normal"]["settled_s"] for r in joint),
+        mean_fast_s=mean(r["fast"]["settled_s"] for r in joint),
+    )
+
+
+def paired_commands(folder):
+    """Compare actuator commands every tick, and states modulo uniform translation."""
+    columns = ["dq_rad_s", "thrust_N", "servo_rad", "position_m", "velocity_m_s", "spin_rad_s"]
+    inertial, fast = [], []
+    for key in FLEET:
+        record = read(folder / f"objectives/{key}.json")
+        assert key == record["vehicle"] and record["columns"] == columns
+        assert record["initial_m_s"] == [7.5, -3, 2.25]
+        assert [t["axis"] for t in record["trials"]] == CUBE
+        assert len({tuple(t["keys"]) for t in record["translations"]}) == 10
+        for t in record["trials"]:
+            a, b, c, d = t["arrival"]
+            assert a == b > 0 and c == d > 0
+            inertial.append(t["inertial"])
+        fast.extend(t["fast"] for t in record["trials"] + record["translations"])
+
+    def max_error(samples):
+        return dict(zip(columns, map(max, zip(*samples, strict=True)), strict=True))
+
+    assert not any(any(row) for row in fast)
+    assert all(0 <= x < 1e-8 and (i in (3, 4) or x == 0) for row in inertial for i, x in enumerate(row))
+    return dict(
+        shift=dict(
+            preferences=[[50, 20, 15, 15], [0, 0, 0, 100]],
+            turns=len(inertial),
+            translations_and_chords=len(fast) - len(inertial),
+            peak_difference=max_error(fast),
+        ),
+        coast=dict(
+            initial_m_s=[7.5, -3, 2.25],
+            turns=len(inertial),
+            peak_difference=max_error(inertial),
+        ),
     )
 
 
@@ -241,7 +366,10 @@ def summarize(folder):
         version="ambac.orbit.3",
         build=provenance(folder),
         controls=controls(folder),
+        paired_commands=paired_commands(folder),
+        forecast=forecasts(folder),
         turns=turns,
+        overview=overview(details),
         independent=independent(folder),
         calibration_sha256=hashlib.sha256((folder / "installed.json").read_bytes()).hexdigest(),
         checks=checks,

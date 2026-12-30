@@ -26,6 +26,9 @@ def main():
     cli.add_argument("models", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--jobs", type=int, default=6)
+    cli.add_argument(
+        "--turns", type=Path, help="Also check distinct changing poses from the turn matrix"
+    )
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     names = ("rx78", "zaku")
@@ -36,7 +39,19 @@ def main():
     for proc in tasks:
         if proc.wait():
             raise RuntimeError("Could not export equipped poses")
+    # Check contact labels using the independent full equipment mesh.
+    frames = json.loads((args.out / "contacts.json").read_text())
+    p, kit = published("rx78"), equipment("rx78")
+    _, contacts = audit(p, kit, shells(p, kit), frames, exchange=False)
+    assert len(frames) == 8 and contacts == {
+        "shield/foot_l": (1, 2, 2),
+        "rifle/foot_r": (5, 6, 2),
+    }, contacts
+    (args.out / "contact-check.json").write_text(json.dumps(contacts) + "\n")
     report = check_paths(args.out, names, args.jobs, minimum=27)
+    if args.turns is not None:
+        extra = check_paths(args.turns, names, args.jobs)
+        report.update(extra)
     hits = {k: v["collisions"] for k, v in report.items() if v["collisions"]}
     print(len(report), sum(x["frames"] for x in report.values()), hits)
     assert not hits

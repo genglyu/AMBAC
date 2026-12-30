@@ -50,7 +50,7 @@ for (const axes of [nominal, braking]) {
         if (p.finishingPulse) tail++
         const done =
           test === 'steer'
-            ? p.turnError / rad <= 0.5
+            ? p.turnError / rad <= 0.5 && p.velocity.length() <= 0.05 + 1e-10
             : test === 'stop' && p.velocity.length() <= 0.005 && p.standard && !p.returning
         if (done && p.w.length() / rad <= 0.5) settle ??= (j + 1) * dt
         else settle = null

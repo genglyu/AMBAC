@@ -10,21 +10,23 @@ import { Sortie, turnAxes } from './mission.js'
 const [source, key, out] = process.argv.slice(2)
 const src = JSON.parse(readFileSync(source)).vehicles[key]
 const V = (...a) => new Vector3(...a)
-for (const code of ['turn', 'fast', 'pure', 'W', 'S', 'WQ', 'example', 'oblique']) {
+for (const code of ['turn', 'fast', 'pure', 'W', 'S', 'WQ', 'example', 'oblique', 'large']) {
   const run = new Sortie(src),
     p = run.pilot
-  const rotating = ['turn', 'fast', 'pure', 'example', 'oblique'].includes(code)
-  const seconds = rotating ? 18 : code === 'WQ' ? 12 : 6
+  const rotating = ['turn', 'fast', 'pure', 'example', 'oblique', 'large'].includes(code)
+  const large = code === 'large'
+  const seconds = large ? 60 : rotating ? 18 : code === 'WQ' ? 12 : 6
   const example = { rx78: 21, zaku: 21, ball: 11, zeong: 21, oggo: 5 }
-  const axis =
-    code === 'example'
+  const axis = large
+    ? V(1, 1, 1)
+    : code === 'example'
       ? V(...turnAxes[example[key]])
       : code === 'oblique'
         ? V(0.49, -0.22, -0.59)
         : code === 'turn'
           ? V(-1, 1, 1)
           : V(1, 0, 0)
-  const target = new Attitude().setFromAxisAngle(axis.normalize(), 30 * rad)
+  const target = new Attitude().setFromAxisAngle(axis.normalize(), (large ? 90 : 30) * rad)
   if (code === 'pure') p.setPure(true)
   if (code === 'WQ') {
     run.press('forward')
@@ -36,7 +38,8 @@ for (const code of ['turn', 'fast', 'pure', 'W', 'S', 'WQ', 'example', 'oblique'
   const control = {
     local: rotating ? V() : V(code === 'W' ? 1 : -1),
     target: rotating ? target : new Attitude(),
-    boost: code === 'fast' || (code === 'example' && ['rx78', 'oggo'].includes(key)),
+    continuous: large,
+    boost: large || code === 'fast' || (code === 'example' && ['rx78', 'oggo'].includes(key)),
     track: rotating,
     turning: rotating,
   }

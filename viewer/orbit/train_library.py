@@ -251,7 +251,7 @@ class Run:
         )
         self.batch(
             "pivot-price",
-            {str(i): ["price_pivot.mjs", i, w / "pivot-price" / f"{i}.json"] for i in range(26)},
+            {str(i): ["price_pivot.mjs", i, w / "pivot-price" / f"{i}.json"] for i in range(26 * 3 * 2)},
         )
         self.batch(
             "pivot-book",
@@ -264,11 +264,22 @@ class Run:
         batches = []
 
         def run(
-            tag, seed, design="cube", keys=FLEET, modes=("mixed", "pure"), width=13, transient=False
+            tag,
+            seed,
+            design="cube",
+            keys=FLEET,
+            modes=("mixed", "pure"),
+            width=13,
+            transient=False,
+            angle=30,
+            warm=None,
+            stages=None,
         ):
             commands = {}
             for key, mode, i in product(keys, modes, range(0, 24 if design == "sphere" else 26, width)):
-                n = 10 if key in ("zeong", "oggo") and mode != "vector" else 7
+                n = stages or (
+                    10 if angle > 30 or (key in ("zeong", "oggo") and mode != "vector") else 7
+                )
                 name = f"{key}-{mode}-{i}"
                 commands[name] = [
                     "train_pulse.py",
@@ -285,12 +296,16 @@ class Run:
                     "--design",
                     design,
                     "--angle",
-                    30,
+                    angle,
                     "--seed",
                     seed,
                     "--mode",
                     mode,
                 ]
+                if angle > 30:
+                    commands[name] += ["--horizon", 60]
+                if warm is not None:
+                    commands[name] += ["--warm-dir", w / warm]
                 if transient:
                     commands[name].append("--transient")
             self.batch(tag, commands)
@@ -302,6 +317,61 @@ class Run:
         run("pace", 400, keys=("rx78", "zaku", "ball", "oggo"))
         run("brakeA", 700, modes=("mixed",), width=7, transient=True)
         run("brakeB", 800, keys=("rx78", "zaku", "zeong"), modes=("vector",), width=5, transient=True)
+        # A long joint trajectory seeds the co-optimisation of rates and
+        # nonnegative flows. The same actuator checks apply to all stages.
+        for angle, rest, mixed, vector in [(60, 1200, 1300, 1510), (90, 901, 1102, 1411)]:
+            warm = f"reach{angle}"
+            run(warm, rest, modes=("pure",), width=7, angle=angle)
+            run(
+                f"couple{angle}",
+                mixed,
+                keys=("rx78", "zaku", "ball", "oggo"),
+                modes=("mixed",),
+                width=7,
+                transient=True,
+                angle=angle,
+                warm=warm,
+            )
+            run(
+                f"steer{angle}",
+                vector,
+                keys=("rx78", "zaku"),
+                modes=("vector",),
+                width=5,
+                transient=True,
+                angle=angle,
+                warm=warm,
+            )
+        # Use motion from complete pilot trials as an independent warm
+        # start. The private pulse table is still empty here. No trial
+        # from the test-only directions is used in these training runs.
+        learners = ("rx78", "zaku", "ball", "oggo")
+        for keys, angle, knots, pure, both in [
+            (learners, 60, 16, 1852, 1972),
+            (learners, 90, 16, 1651, 1702),
+            (("oggo",), 90, 24, 1801, 2080),
+        ]:
+            step = f"{angle}_{knots}"
+            demo = f"attempt{step}"
+            self.batch(
+                demo,
+                {
+                    key: ["observed.mjs", key, w / demo / f"{key}-pure-0.json", angle, knots]
+                    for key in keys
+                },
+            )
+            for mode, seed in (("pure", pure), ("mixed", both)):
+                run(
+                    f"learn_{mode}_{step}",
+                    seed,
+                    keys=keys,
+                    modes=(mode,),
+                    width=7,
+                    transient=mode == "mixed",
+                    angle=angle,
+                    warm=demo,
+                    stages=knots,
+                )
         self.batch(
             "pulse", {k: ["catalog_pulse.mjs", k, w / "pulse" / (k + ".json"), *batches] for k in FLEET}
         )

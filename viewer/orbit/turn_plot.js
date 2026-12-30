@@ -25,7 +25,7 @@ export function turnPlot(s) {
   ])
   const dt = s.result(0),
     d = s.flights[0].deviation.read()
-  const x = (t) => 84 + (t * 374) / 18
+  const x = (t) => 84 + (t * 374) / s.duration
   const rows = [
     ['角差', '°', '#70f2df', 2],
     ['关节正功率', 'kW', '#b3afff', 1],
@@ -34,7 +34,7 @@ export function turnPlot(s) {
     ['附加速率', 'm/s', '#fd989c', 4],
   ]
   const outputs = []
-  for (let tick = 0; tick <= 18; tick += 3) {
+  for (let tick = 0; tick <= s.duration; tick += s.duration / 6) {
     node('path', { d: 'M' + x(tick) + ' 7V205', stroke: '#243d51' })
     node('text', { ...font, x: x(tick), y: 222, 'text-anchor': 'middle' }, tick + ' s')
   }

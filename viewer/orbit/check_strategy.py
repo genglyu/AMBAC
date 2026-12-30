@@ -22,7 +22,7 @@ def verify(page, html, dest, software):
     start(page, software)
     assert page.input_value("#vehicle") == "ball"
     assert page.input_value("#turnAxis") == "15"
-    assert page.locator("#turnAxis option").count() == 26
+    assert page.locator("#turnAxis option").count() == 27
     page.click("#binding")
     for action, key in [("stabilize", "j"), ("pure", "u")]:
         page.click(f'[data-action="{action}"]')
@@ -152,6 +152,83 @@ def verify(page, html, dest, software):
     assert data["completion_s"][0] > 0 and data["completion_s"][1] is None
     assert all(x["total_Ns"] == 0 for x in data["finish"])
 
+    # Re-run the same non-grid request as in the browser comparison.
+    from .comparison import axes
+
+    axis = axes("held")[9]
+    page.goto("about:blank")
+    page.goto(url + "#vehicle=zaku&axis=" + ",".join(map(str, axis)))
+    start(page, False)
+    page.click("#compare")
+    assert page.input_value("#turnAxis") == "custom"
+    assert [float(page.input_value("#trial" + x)) for x in "XYZ"] == axis
+    snapshot(page, dest / "axis.png")
+    page.click("#repeatTest")
+    finished(page)
+    held = capture(page, dest, "held")
+    assert held["turn_axis"] == axis and held["mode"] == "turn"
+    assert held["turn_angle_deg"] == 30 and held["turn_window_s"] == 18
+    assert held["comparison"][0]["concurrent_s"] > 0
+    for field in "XYZ":
+        page.fill("#trial" + field, "0")
+    assert page.is_visible("#badAxis")
+    assert page.is_disabled("#repeatTest") and page.is_disabled("#speedTrial")
+    page.fill("#trialX", "1")
+    assert not page.is_visible("#badAxis")
+    page.locator("#trialArc").focus()
+    press(page, "End")
+    assert page.text_content("#trialArcValue") == "90°"
+    page.select_option("#trialWindow", "60")
+    page.click("#speedTrial")
+    finished(page)
+    page.locator("#inspectTime").focus()
+    press(page, "End")
+    assert page.text_content("#atTime") == "60.00 s"
+    snapshot(page, dest / "long.png")
+    rot = capture(page, dest, "long")
+    assert rot["turn_angle_deg"] == 90 and rot["turn_window_s"] == 60
+    assert rot["turn_axis"] == [1, 0, 0] and rot["ticks"] == 7200
+    assert rot["trial_boost"] and all(x[0]["horizon_s"] == 60 for x in rot["deviations"])
+    assert rot["trace_20Hz"][-1][0] == 60 and len(rot["trace_20Hz"]) == 1201
+    assert rot["comparison"][0]["settled_s"] is not None
+
+    # Open a comparison link with different preferences in local storage.
+    # Changing the playback rate must not save the linked weights or limits.
+    page.click('[data-pane="controls"]')
+    page.select_option("#velocityLimit", "0.1")
+    page.select_option("#positionLimit", "1")
+    stored = "()=>JSON.parse(localStorage.getItem('ambac.orbit.settings.1'))"
+    before = page.evaluate(stored)
+    assert before["velocityLimit"] == 0.1 and before["positionLimit"] == 1
+    page.goto("about:blank")
+    page.goto(url + "#vehicle=ball&axis=1,0,0&weights=0,0,100,0&limits=0.5,0.05")
+    start(page, False)
+    page.click("#settings")
+    assert page.is_visible("#presetHint") and page.input_value("#weight-work") == "100"
+    assert page.input_value("#velocityLimit") == "0.05" and page.input_value("#positionLimit") == "0.5"
+    page.select_option("#scale", "2")
+    assert page.evaluate(stored) == {**before, "scale": 2}
+    page.click("#close")
+    press(page, "y")
+    finished(page)
+    data = capture(page, dest, "braking")
+    assert data["initial_bias"] == [0, 0, 100, 0]
+    a = data["comparison"][0]
+    assert 0 < a["angular_entry_s"] < a["settled_s"]
+    assert data["selections"][0][0]["choice"]["duration_s"] == a["settled_s"]
+    assert "附加速度再用" in page.inner_text("#outcomeNote")
+    page.locator("#outcomes").evaluate("el=>el.scrollIntoView({block:'center'})")
+    snapshot(page, dest / "braking.png")
+    page.goto("about:blank")
+    page.goto(url + "#weights=0,0,0,0&limits=10,NaN")
+    start(page, False)
+    page.click("#settings")
+    assert not page.is_visible("#presetHint")
+    assert page.input_value("#velocityLimit") == "0.1"
+    assert page.input_value("#positionLimit") == "1"
+    assert page.input_value("#weight-work") == "15"
+    assert page.input_value("#vehicle") == before["vehicle"]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -177,7 +254,7 @@ def main():
             raise
         finally:
             browser.close()
-    print("Checked six cockpit exports and two modes with no external requests.")
+    print("Checked nine cockpit exports and two modes with no external requests.")
 
 
 if __name__ == "__main__":

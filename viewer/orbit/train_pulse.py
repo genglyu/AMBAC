@@ -20,8 +20,9 @@ from viewer.orbit.trim import RAD, I, functions, limits, nominal, rotation, vect
 
 
 class Fit:
-    def __init__(self, src, stages=5, steps=3, mode="mixed", transient=False):
+    def __init__(self, src, stages=5, steps=3, mode="mixed", transient=False, horizon=18):
         self.src = src
+        self.horizon = horizon
         self.stages = n = stages
         self.q0 = q0 = nominal(src)
         lo, hi, planes = limits(src)
@@ -170,14 +171,24 @@ class Fit:
         bound(ca.trace(err), 2.8)
         if k:
             bound(H, 0, 0)
-            bound(1 - ca.sumsqr(V) / (0.021 * T) ** 2)
-            bound(1 - ca.sumsqr(X + V * 18 / T) / 0.43**2)
+            if horizon == 18:
+                bound(1 - ca.sumsqr(V) / (0.021 * T) ** 2)
+                bound(1 - ca.sumsqr(X + V * horizon / T) / 0.43**2)
+            else:
+                # A conservative axis box lies within the terminal ball.
+                # Component constraints avoid a steep squared residual at
+                # long coast times during the first optimisation iterations.
+                bound(X + V * horizon / T, -0.24, 0.24)
+                bound(V / T, -0.011, 0.011)
         objective = price[0] * T + price[1] * cost_angle / n + price[2] * cost_work + price[3] * cost_jet
         objective += 1e-4 * (ca.sumsqr(rate) + ca.sumsqr(thrust))
         self.lb = lb
         self.ub = ub
         self.low = np.r_[0.28, np.full(m * (n - 1), -5.6), np.zeros(k * n)]
-        self.high = np.r_[12, np.full(m * (n - 1), 5.6), np.tile(self.cap * 144, n)]
+        duration_limit = 12 if horizon == 18 else 26
+        self.high = np.r_[
+            duration_limit, np.full(m * (n - 1), 5.6), np.tile(self.cap * duration_limit**2, n)
+        ]
         z = ca.vertcat(T, ca.vec(rate), ca.vec(thrust))
         if steer:
             for i, b in enumerate(jets):
@@ -191,7 +202,7 @@ class Fit:
             "ipopt.print_level": 0,
             "print_time": False,
             "ipopt.sb": "yes",
-            "ipopt.max_iter": 160,
+            "ipopt.max_iter": 160 if self.horizon == 18 else 120,
             "ipopt.hessian_approximation": "limited-memory",
             "ipopt.tol": 5e-7,
             "ipopt.acceptable_tol": 1e-5,
@@ -203,7 +214,7 @@ class Fit:
         )
         self.y = ca.Function("details", [z, par], [err, H, V, X, cost_work, cost_jet])
 
-    def run(self, axis, angle, seed, price):
+    def run(self, axis, angle, seed, price, earlier=None):
         rng = np.random.default_rng(seed)
         m = len(self.q0)
         k = len(self.jets)
@@ -211,7 +222,17 @@ class Fit:
         v = rng.normal(size=(n - 1, m)) * 0.15
         if self.src["name"] == "zaku":
             v[:, 4:8] = 0
-        x = np.r_[2.0, v.ravel(), np.tile(np.minimum(self.cap, 0.0001), n)]
+        x = np.r_[
+            2.0 if self.horizon == 18 else 6.0, v.ravel(), np.tile(np.minimum(self.cap, 0.0001), n)
+        ]
+        if earlier is not None:
+            assert (
+                earlier["urdf"] == self.src["urdfHash"]
+                and earlier["axis"] == axis
+                and earlier["angle"] == angle
+            )
+            assert np.shape(earlier["rates"]) == (n - 1, m)
+            x = np.r_[earlier["T"], np.ravel(earlier["rates"]), np.zeros(k * n)]
         R = np.array(rotation(vector(axis) * RAD * angle))
         params = np.r_[R.T.ravel(), price]
         t0 = time.monotonic()
@@ -246,7 +267,7 @@ class Fit:
             round(float(a), 3),
             flush=True,
         )
-        if not np.isfinite(gap) or gap > 1e-4:
+        if not np.isfinite(gap) or gap > (1e-4 if self.horizon == 18 else 0.02):
             return None
         return dict(
             urdf=self.src["urdfHash"],
@@ -271,13 +292,15 @@ def main():
     p.add_argument("--stages", type=int, default=5)
     p.add_argument("--steps", type=int, default=3)
     p.add_argument("--angle", type=float, default=30.0)
+    p.add_argument("--horizon", type=int, choices=[18, 60], default=18)
+    p.add_argument("--warm-dir", type=Path)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--start", type=int, default=0)
     p.add_argument("--design", choices=["cube", "sphere"], default="cube")
     p.add_argument("--count", type=int, default=3)
     args = p.parse_args()
     src = json.loads(args.models.read_text())["vehicles"][args.key]
-    fit = Fit(src, args.stages, args.steps, args.mode, args.transient)
+    fit = Fit(src, args.stages, args.steps, args.mode, args.transient, args.horizon)
     if args.design == "sphere":
         z = np.linspace(-0.95, 0.95, 24)
         phi = np.arange(24) * (3 - np.sqrt(5)) * np.pi + 0.452
@@ -287,20 +310,31 @@ def main():
         directions = [
             [i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1) if i or j or k
         ]
+    warm = {}
+    if args.warm_dir:
+        for path in sorted(args.warm_dir.glob(args.key + "-pure-*.json")):
+            for g in json.loads(path.read_text()):
+                warm[tuple(g["axis"])] = g
     out = []
     for i in range(args.start, min(len(directions), args.start + args.count)):
         seed = args.seed + i
         axis = directions[i]
         axis = (np.array(axis) / np.linalg.norm(axis)).tolist()
+        prior = warm.get(tuple(axis))
         item = fit.run(
             axis,
             args.angle,
             seed,
             [[1, 0.30, 0.09, 0.20], [1, 0.15, 0.025, 0.02], [1, 0.45, 0.22, 0.5]][args.seed % 3],
+            prior,
         )
         if item is not None:
+            if prior and "original" in prior:
+                item["trial_s"] = prior["original"]
             if args.transient:
                 item["transient"] = True
+            if args.horizon == 60:
+                item["long"] = True
             out.append(item)
         args.output.write_text(json.dumps(out) + "\n")
 

@@ -9,6 +9,8 @@ import { Attitude } from './rotation.js'
 import { Pilot } from './pilot.js'
 import { dt, rad } from './mechanics.js'
 import { Pulse } from './pulse.js'
+import { EquipmentSweep } from './interference.js'
+import { finiteHorizon, freeHorizon } from './deviation.js'
 import { TurnMeasure } from './metrics.js'
 import { record } from './check_exchange.mjs'
 import library from './pulses.json' with { type: 'json' }
@@ -17,12 +19,15 @@ export function validate(src, g, pace = 1, folder) {
   const p = new Pilot(src)
   const target = new Attitude().setFromAxisAngle(new Vector3(...g.axis), g.angle * rad)
   const ticks = Math.ceil(g.ticks / pace)
-  const control = { local: new Vector3(), target, track: true }
+  const horizon = g.window || finiteHorizon
+  const control = { local: new Vector3(), target, track: true, continuous: horizon === freeHorizon }
   if (!g.impulse) p.setPure(true)
   const current = new Pulse({ ...g, ticks })
-  const measure = new TurnMeasure(p, target)
+  const measure = new TurnMeasure(p, target, { calibrate: true })
   p.pulse = { target, current, fast: false }
   const geometry = folder ? [record(p)] : null
+  const sweep = new EquipmentSweep(p.manifold.clearance)
+  let interference = null
   let rate = 0,
     acc = 0,
     stop = 0,
@@ -32,6 +37,7 @@ export function validate(src, g, pace = 1, folder) {
     const before = p.dq.slice()
     p.step(control)
     measure.sample(p)
+    interference ||= sweep.contact(p.chain)
     assert.equal(current.tick, i + 1)
     for (const [j, x] of p.dq.entries()) {
       rate = Math.max(rate, Math.abs(x) / p.power.maxRate[j])
@@ -56,7 +62,9 @@ export function validate(src, g, pace = 1, folder) {
   )
   const ok =
     measure.first > 0 &&
-    error + Math.max(0.5, 18 - t) * w < 0.45 &&
+    // This check also measures slower tempos for longer tasks. The
+    // selected window is enforced on both the action and its tail at use.
+    error + Math.max(0.5, horizon - t) * w < 0.45 &&
     Math.abs(p.impulse - predicted) < 0.0001 &&
     rate <= 1 + 1e-8 &&
     acc <= 1 + 1e-8 &&
@@ -64,11 +72,12 @@ export function validate(src, g, pace = 1, folder) {
     stop < 1e-8 &&
     p.power.violations === 0 &&
     !p.manifold.occluded &&
+    !interference &&
     d.within_limits &&
     d.limited_ticks === 0 &&
     p.xyz
       .clone()
-      .addScaledVector(p.velocity, Math.max(0.5, 18 - t))
+      .addScaledVector(p.velocity, Math.max(0.5, horizon - t))
       .length() <=
       0.5 + 1e-8
   return {
@@ -76,6 +85,7 @@ export function validate(src, g, pace = 1, folder) {
     pace,
     seconds: t,
     entry_s: measure.first ? measure.first * dt : null,
+    price: measure.price(p.power.positiveJ),
     excess_deg: measure.off,
     ok,
     rate,
@@ -91,6 +101,9 @@ export function validate(src, g, pace = 1, folder) {
     work: p.power.positiveJ,
     limited: d.limited_ticks,
     occluded: p.manifold.occluded,
+    interference,
+    window: horizon,
+    fits_window: t + 0.5 <= horizon,
     peak_m: d.peak_m,
     peak_m_s: d.peak_m_s,
     terminal_m_s: d.terminal_m_s,
@@ -105,7 +118,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const g of library[key].poses)
     for (const pace of [1, 0.8, 0.6]) {
       const r = validate(src, g, pace)
-      assert.deepEqual(g.price[pace], [r.entry_s, r.work, r.excess_deg])
+      assert.deepEqual(g.price[pace], r.price)
       if (!r.ok) console.log('fail', JSON.stringify(r))
       rows.push(r)
     }

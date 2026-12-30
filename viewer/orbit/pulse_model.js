@@ -10,6 +10,7 @@ import { dt, rad } from './mechanics.js'
 import { guard, project } from './range_guards.js'
 import { propose } from './translation.js'
 import { cubeRoot } from './numbers.js'
+import { EquipmentSweep } from './interference.js'
 import { finiteHorizon } from './deviation.js'
 
 function run(batches) {
@@ -38,6 +39,7 @@ export class Predictor {
     this.c.command(this.home)
     this.c.pose(this.home)
     this.e = new Engines(src)
+    this.sweep = new EquipmentSweep(this.e.clearance)
     this.src = src
     this.power = new Power(src, this.c)
     const [lo, hi] = src.bounds.map((a) => a.slice())
@@ -86,6 +88,7 @@ export class Predictor {
     const axis = logarithm(Q(), target),
       length = axis.lengthSq()
     const denied = new Set()
+    let interference = null
     let work = 0,
       seconds = 0,
       powerScale = 0,
@@ -116,7 +119,8 @@ export class Predictor {
         powerScale = Math.max(powerScale, hull / (src.supply || 1), aux / (src.manifold || 1))
       }
       for (let k = 0; k < steps; k++) {
-        if (full && (i * steps + k) % 28 === 27) yield
+        const batch = full ? 28 : 122
+        if ((i * steps + k) % batch === batch - 1) yield
         for (let j = 0; j < q.length; j++) {
           dq[j] = n * rates[i][j] + h * k * a[j]
           speed[j] = dq[j] + 0.5 * h * a[j]
@@ -164,6 +168,7 @@ export class Predictor {
           H.addScaledVector(M, 0.5)
           F.applyQuaternion(mid)
           if (full) X.addScaledVector(F, 0.5 * h * h)
+          if (!full && flow.trimVelocity) D.addScaledVector(F, h)
         }
         if (full) {
           X.addScaledVector(D, h)
@@ -182,6 +187,9 @@ export class Predictor {
         c.pose(q, dq)
         w.copy(c.spinFromMomentum(A.copy(H).applyQuaternion(R.clone().invert()), dq))
         if (full) {
+          // A corrected rate curve can leave a previously clear path.
+          // Test the reconstructed limb frames again at actuator rate.
+          interference ||= this.sweep.contact(c)
           if (burn && k === steps - 1) {
             e.geometry(c)
             for (let j = 0; j < u.length; j++)
@@ -196,12 +204,28 @@ export class Predictor {
       }
     }
     const residual = [...logarithm(R, target).toArray(), ...w.toArray()]
+    if (flow.trimVelocity) residual.push(...D.toArray())
     if (!full) return residual
     seconds = Math.max(seconds, Math.sqrt(powerScale))
-    return { residual, R, w, seconds, work, impulse, excess, peakX, peakV, denied, checkpoints }
+    return {
+      residual,
+      R,
+      w,
+      seconds,
+      work,
+      impulse,
+      excess,
+      peakX,
+      peakV,
+      denied,
+      checkpoints,
+      interference,
+    }
   }
-  // Correct both finite-step attitude and residual angular momentum.
-  // The six task-space rows remain fixed regardless of limb count.
+  // Six rows constrain finite-step attitude and spin. When adapting a
+  // long powered path, include the three components of the additional
+  // COM velocity. They guide the fit but never replace the inertial
+  // peak displacement and terminal speed checks in required().
   coordinates(flow) {
     const { points, forces } = flow
     const columns = []
@@ -253,7 +277,11 @@ export class Predictor {
   *refine(flow, target, err, slopes) {
     const cols = yield* this.columns(flow, target, slopes)
     const jac = cols.map((c) => ({ ...c, v: [c.x], j: 0 }))
-    propose(jac, err, [1, 1, 1, 6, 6, 6], 1e-10, 0.34)
+    const w = [1, 1, 1, 6, 6, 6]
+    // D is the velocity scaled by total duration. Prefer zero terminal
+    // impulse with soft regularisation while closing pose and spin.
+    if (flow.trimVelocity) w.push(1e-6, 1e-6, 1e-6)
+    propose(jac, err, w, 1e-10, 0.34)
     for (let k = 0; k < cols.length; k++) {
       const c = cols[k]
       c.v[c.j] = jac[k].v[0] * c.scale
@@ -275,7 +303,7 @@ export class Predictor {
       const next = this.trace(flow, 3, target)
       err = add(err, sub(next, ref), 1)
       if (
-        (max(err.slice(0, 3)) < 0.00002 && max(err.slice(3)) < 3e-9) ||
+        (max(err.slice(0, 3)) < 0.00002 && max(err.slice(3, 6)) < 3e-9) ||
         this.coordinates(flow).length !== slopes.length
       )
         break
@@ -316,6 +344,15 @@ export class Predictor {
     let ticks = 6,
       priced = false
     for (let i = 0; i < loops; i++) {
+      // First reject mismatched endpoints without the expensive power
+      // and plume tests. Only a full pass may certify the new candidate.
+      if (slopes && priced && ticks > 8) {
+        const probe = yield* this.integrate(flow, ticks, target)
+        if (max(probe.slice(0, 3)) >= 0.001 || max(probe.slice(3, 6)) >= 3e-8) {
+          yield* this.adjust(flow, target, probe, i < 3 ? slopes : null)
+          continue
+        }
+      }
       const tr = yield* this.integrate(flow, ticks, target, true)
       if (tr.denied.size) {
         for (const id of tr.denied) flow.forces[Math.floor(id / m)][id % m] = 0
@@ -327,11 +364,21 @@ export class Predictor {
       const err = tr.residual
       const need = this.required(tr, position, velocity, flow.transient, horizon)
       const next = Math.ceil(need / dt / n)
-      if (!(next > 0 && next * n * dt < 17)) return null
-      if (priced && ticks >= next && max(err.slice(0, 3)) < 0.001 && max(err.slice(3)) < 3e-8) {
+      if (!(next > 0 && next * n * dt < (horizon > finiteHorizon ? 34 : 17))) {
+        if (!flow.trimVelocity) return null
+        // If coasting would fail, jointly adjust the shape and valve
+        // schedule. Never truncate real thrust or clamp the actual COM.
+        yield* this.adjust(flow, target, err, i < 3 ? slopes : null)
+        if (tr.peakX > 0.96 * position) {
+          for (const v of flow.forces) for (let j = 0; j < v.length; j++) v[j] *= 0.86
+        }
+        continue
+      }
+      if (priced && ticks >= next && max(err.slice(0, 3)) < 0.001 && max(err.slice(3, 6)) < 3e-8) {
+        if (tr.interference) return null
         return { trace: tr, flow, ticks }
       }
-      if (max(err.slice(0, 3)) > 0.00045 || max(err.slice(3)) > 1e-8)
+      if (max(err.slice(0, 3)) > 0.00045 || max(err.slice(3, 6)) > 1e-8)
         yield* this.adjust(flow, target, err, i < 3 ? slopes : null)
       ticks = Math.max(next, priced ? ticks : 0)
       priced = true

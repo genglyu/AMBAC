@@ -2,11 +2,11 @@
 // to reload the limbs and a second stroke, integrating total momentum.
 // These forecasts never set body pose or velocity on the real pilot.
 import { Vector3 } from 'three'
-import { pathLimits, pathEstimate } from './power.js'
+import { pathLimits } from './power.js'
 import { profile, loss } from './loss.js'
 import { guard, project } from './range_guards.js'
 import { Equipped } from './equipment.js'
-import { rad, clamp } from './mechanics.js'
+import { dt, rad, clamp } from './mechanics.js'
 import { increment, logarithm } from './rotation.js'
 const V = () => new Vector3()
 const norm = (x) => Math.max(0, ...x.map(Math.abs))
@@ -74,11 +74,11 @@ export class Rehearsal {
       this.start.clone(),
     )
   }
-  measure(path) {
+  measure(path, n = this.fixedEnd ? 10 : 5) {
     const R = this.start.clone(),
       trace = []
     for (let i = 0; i < path.length; i++) {
-      this.move(R, i ? path[i - 1] : this.q, path[i], this.fixedEnd ? 10 : 5)
+      this.move(R, i ? path[i - 1] : this.q, path[i], n)
       trace.push(logarithm(R, this.goal))
     }
     return trace
@@ -100,6 +100,9 @@ export class Rehearsal {
       const weight = iter < maxIter - 3 ? 0.028 : iter === maxIter - 3 ? 0.0005 : 0
       const diff = (t) => t.map((x, k) => x.clone().addScaledVector(initial, -(last - k) / n))
       const loss = (t) => t.reduce((a, e, k) => a + (k === last ? 1 : weight) * e.lengthSq(), 0)
+      const fine = !this.fixedEnd && iter >= maxIter - 3
+      const base = fine ? this.measure(path) : trace
+      if (fine) trace = this.measure(path, 20)
       const residual = diff(trace)
       if (!weight && trace[last].length() < 0.00035) break
       for (const q of this.fixedEnd ? path.slice(0, -1) : path)
@@ -107,7 +110,7 @@ export class Rehearsal {
           if (hi[j] === lo[j]) continue
           const x = q[j]
           q[j] = x + epsilon
-          const d = this.measure(path).map((e, k) => e.sub(trace[k]).divideScalar(-epsilon))
+          const d = this.measure(path).map((e, k) => e.sub(base[k]).divideScalar(-epsilon))
           q[j] = x
           cols.push({ q, j, x, d })
           if (cols.length % 5 === 0) yield
@@ -130,7 +133,7 @@ export class Rehearsal {
         }
       for (const q of path) project(chain, q, lo, hi)
       for (let step = 0; step < 4; step++) {
-        const next = this.measure(path)
+        const next = this.measure(path, fine ? 20 : undefined)
         if (loss(diff(next)) < loss(residual)) {
           trace = next
           break
@@ -219,28 +222,55 @@ export class Rehearsal {
     for (const c of choices) {
       this.best = c
       c.remaining = yield* this.refine()
-      const errors = this.measure(c.path)
+      const state = this.start.clone()
       const initial = logarithm(this.start, this.goal)
       let angle = 0
       // Only excess travel away from the requested rotation is a cost.
-      for (const e of errors) {
-        const along = clamp(e.dot(initial) / Math.max(initial.lengthSq(), 1e-16), 0, 1)
-        angle = Math.max(angle, e.addScaledVector(initial, -along).length() / rad)
+      for (const [i, goal] of c.path.entries()) {
+        const origin = i ? c.path[i - 1] : this.q
+        for (let t = 1; t <= 8; t++) {
+          const point = (s) => origin.map((v, j) => v + ((goal[j] - v) * s) / 8)
+          this.move(state, point(t - 1), point(t), 2)
+          const e = logarithm(this.start, state)
+          const along = clamp(e.dot(initial) / Math.max(initial.lengthSq(), 1e-16), 0, 1)
+          angle = Math.max(angle, e.addScaledVector(initial, -along).length() / rad)
+        }
       }
-      const estimate = pathEstimate(this.src, this.chain, this.q, c.path)
+      const segments = c.path
+        .map((q, i) => pathLimits(this.src, this.chain, i ? c.path[i - 1] : this.q, q))
+        .filter(Boolean)
       for (const pace of this.fast ? [1] : [1, 0.78, 0.58]) {
+        let seconds = 0,
+          positive = 0
+        for (const part of segments) {
+          const predicted = part.timed(pace, dt)
+          seconds += part === segments.at(-1) ? predicted.settle : predicted.time
+          positive += predicted.positive_J
+        }
+        const leg_s = seconds
+        if (c.remaining > 0.5 * rad) {
+          // Forecast unfinished turns at the projected angular progress
+          // per second. This is a duration estimate, never an angle tax.
+          const factor = this.angle / Math.max(this.angle * 0.1, this.angle - c.remaining)
+          seconds *= factor
+          positive *= factor
+        }
         const cost = loss(
           this.src,
           this.mass,
           {
             angle,
-            positive: estimate.positive_J * pace * pace,
+            positive,
             impulse: 0,
-            seconds: estimate.time / pace,
+            seconds,
           },
           this.fast,
         )
-        routes.push({ ...c, pace, decision: { task: 'stroke', pace, ...cost } })
+        routes.push({
+          ...c,
+          pace,
+          decision: { task: 'stroke', pace, leg_s, left_deg: c.remaining / rad, ...cost },
+        })
       }
       // More exploration can cost longer than the resulting move.
       if (c.remaining < 0.18 * rad && angle < 9) break
@@ -332,6 +362,9 @@ export class Strokes {
       this.fast = p.boost
       this.goal = p.commanded.clone()
       this.search = new Rehearsal(p, this.goal)
+      // Identical attempts use the same proposal sequence. Choosing a
+      // different pace must not reshuffle the next search by one clock tick.
+      this.search.seed = (536281 + this.tried * 13) >>> 0
       this.tried++
     }
     const s = this.search

@@ -10,45 +10,76 @@ import { Rehearsal } from './stroke.js'
 import { loss, criteria } from './loss.js'
 import { authority } from './wrench.js'
 import { pathLimits } from './power.js'
-import { defaultPosition, defaultVelocity, finiteHorizon } from './deviation.js'
+import { defaultPosition, defaultVelocity } from './deviation.js'
 import library from './pivots.json' with { type: 'json' }
 
 const V = (...v) => new Vector3(...v)
 const norm = (a) => Math.max(...a.map(Math.abs))
 const distance = (a, b) => norm(a.map((x, j) => x - b[j]))
 const sum = (a) => a.reduce((s, v) => s + v, 0)
+// The 26 reference directions are the vertices, edge centres and face
+// centres of a cube. Project the requested direction onto the nearest
+// face. In each octant the ordered components pick a triangle with
+// vertices (1,0,0), (1,1,0), (1,1,1), up to signs and permutation.
+// Equal components give zero weight to the ambiguous vertex. Interpolate
+// angle separately so midpoint ties cannot jump to a different policy.
+export function limbEstimate(angle, axis, fast) {
+  const refs = library.reference
+    .filter((r) => r.mode === (fast ? 'fast' : 'normal'))
+    .sort((a, b) => a.degrees - b.degrees)
+  const xyz = axis.toArray()
+  const order = [0, 1, 2].sort((a, b) => Math.abs(xyz[b]) - Math.abs(xyz[a]))
+  const length = Math.abs(xyz[order[0]])
+  if (!length || !refs.length || !(angle > 0)) return null
+  const vertex = [0, 0, 0]
+  const corners = []
+  for (let i = 0; i < 3; i++) {
+    const j = order[i]
+    const next = i === 2 ? 0 : Math.abs(xyz[order[i + 1]])
+    const weight = (Math.abs(xyz[j]) - next) / length
+    vertex[j] = Math.sign(xyz[j])
+    if (weight > 0) corners.push({ weight, point: vertex.slice() })
+  }
+
+  const deg = angle / rad
+  const lo = refs.findLast((r) => r.degrees <= deg) ?? refs[0]
+  const hi = refs.find((r) => r.degrees >= deg) ?? refs.at(-1)
+  const t = lo === hi ? 0 : (deg - lo.degrees) / (hi.degrees - lo.degrees)
+  const mix =
+    lo === hi
+      ? [[lo, deg / lo.degrees]]
+      : [
+          [lo, 1 - t],
+          [hi, t],
+        ]
+  const estimate = { seconds: 0, positive: 0, angle: 0, impulse: 0 }
+  for (const [sample, factor] of mix) {
+    for (const { weight, point } of corners) {
+      const row = sample.rows.find(([d]) => d.every((x, j) => x === point[j]))
+      if (!row?.[1]) return null
+      estimate.seconds += weight * factor * row[1]
+      estimate.positive += weight * factor * row[2]
+      estimate.angle += weight * factor * row[3]
+    }
+  }
+  return estimate
+}
 function baseline(p, angle, axis) {
   const fast = !!p.boost
-  const refs = library.reference.filter((r) => r.mode === (fast ? 'fast' : 'normal'))
-  const sample = refs.reduce((a, b) =>
-    Math.abs(angle / rad - a.degrees) < Math.abs(angle / rad - b.degrees) ? a : b,
-  )
-  const projection = (a) =>
-    V(...a[0])
-      .normalize()
-      .dot(axis)
-  const t = sample.rows.reduce((a, b) => (projection(a) > projection(b) ? a : b))
-  if (!t[1]) return null
-  const scale = angle / (rad * sample.degrees)
-  return loss(
-    p.calibration,
-    p.model.mass,
-    { angle: t[3] * scale, positive: t[2] * scale, impulse: 0, seconds: t[1] * scale },
-    fast,
-  )
+  const estimate = limbEstimate(angle, axis, fast)
+  return estimate ? loss(p.calibration, p.model.mass, estimate, fast) : null
 }
 
 // Servo motion and early arm thrust overlap. Their net cost cannot be
 // recovered by adding up a separate arm time and a static thrust time.
 // Only replay a price from exactly this trim and window. A moved arm,
 // changed tolerance or free steering returns to the local prediction.
-function replayed(p, error) {
+function calibrated(p, error) {
   const s = p.deviation.active
   if (
     !library.prices ||
     !s ||
     p.motion ||
-    s.horizon !== finiteHorizon ||
     s.maxX !== defaultPosition ||
     s.maxV !== defaultVelocity ||
     s.duration > 0.5 ||
@@ -61,13 +92,52 @@ function replayed(p, error) {
     p.manifold.ports.some((b) => b.servo.lengthSq() > 1e-14)
   )
     return null
-  return library.prices.find(
-    (row) =>
-      V(...row.axis)
-        .normalize()
-        .multiplyScalar(30 * rad)
-        .distanceTo(error) < 1e-7,
-  )
+  const near = []
+  const angle = error.length() / rad
+  let scale = 0
+  for (const row of library.prices) {
+    if (row.window !== s.horizon) continue
+    const offset = Math.abs(angle - row.angle)
+    const inside = angle >= 30 && angle <= 90
+    const span = inside ? 30 : 10
+    if (!(offset < span)) continue
+    scale = inside ? 1 : 1 - offset / span
+    const factor = 1 - offset / span
+    const axis = V(...row.axis).normalize()
+    if (
+      axis
+        .clone()
+        .multiplyScalar(row.angle * rad)
+        .distanceTo(error) < 1e-7
+    )
+      return { exact: row }
+    if (row.forecasts) {
+      const dist = axis.distanceToSquared(error.clone().normalize())
+      if (dist < 1.9) near.push({ row, weight: factor * (1 / (0.05 + dist)) ** 3 })
+    }
+  }
+  if (!near.length) return null
+  return { near, scale }
+}
+
+// Interpolate measured minus predicted values independently for each
+// posture and preview policy. At each angle use inverse distance weights
+// between unit axes, then blend neighbouring turn angles. Outside the
+// measured range taper back to the local prediction over ten degrees.
+// Directional authority and leakage are still solved for the new target.
+function compensate(model, key, quick, raw) {
+  if (!model?.near) return raw
+  const delta = [0, 0, 0, 0]
+  let sum = 0
+  for (const { row, weight } of model.near) {
+    const estimate = row.forecasts[key]
+    const measured = row.actions[key]?.find((a) => a[0] === quick)
+    if (!estimate || !measured) continue
+    sum += weight
+    for (let i = 0; i < 4; i++) delta[i] += weight * (measured[i + 1] - estimate[i])
+  }
+  if (!sum) return raw
+  return raw.map((x, i) => Math.max(i === 0 ? x / 2 : 0, x + (model.scale * delta[i]) / sum))
 }
 
 export function pivotChoice(p, error, roll, continuous = false, only = null) {
@@ -84,7 +154,8 @@ export function pivotChoice(p, error, roll, continuous = false, only = null) {
     u = error.clone().normalize()
   const reference = roll || continuous || !p.articulated ? null : baseline(p, angle, u)
   const pure = reference?.score ?? Infinity
-  const prices = only || roll ? null : replayed(p, error)
+  const model = only || roll ? null : calibrated(p, error)
+  const prices = model?.exact
   const rehearsal = new Rehearsal(p, p.commanded)
   const c = rehearsal.chain,
     e = new Engines(p.calibration)
@@ -111,6 +182,7 @@ export function pivotChoice(p, error, roll, continuous = false, only = null) {
         task,
         sample: pose.trialSeed,
         source: prices ? 'replay' : 'forecast',
+        ...(model?.near ? { calibrated: true } : {}),
         quick,
         ...value,
       }
@@ -139,13 +211,17 @@ export function pivotChoice(p, error, roll, continuous = false, only = null) {
     const moving = logarithm(p.R, R)
     const excess =
       moving.addScaledVector(u, -Math.max(0, Math.min(angle, moving.dot(u)))).length() / rad
-    const cost = loss(
-      p.calibration,
-      c.mass,
-      { angle: excess, positive: est.positive_J, impulse, seconds },
-      p.boost,
-    )
-    append(cost, null)
+    const estimate = [seconds, excess, est.positive_J, impulse]
+    for (const quick of model?.near ? [false, true] : [null]) {
+      const [duration, angle, positive, ns] = compensate(model, pose.trialSeed, quick, estimate)
+      const cost = loss(
+        p.calibration,
+        c.mass,
+        { angle, positive, impulse: ns, seconds: duration },
+        p.boost,
+      )
+      append(cost, quick)
+    }
   }
   const preferred = winner && winner.cost.score < pure
   if (reference) ranking.push({ task: 'limbs', ...reference })

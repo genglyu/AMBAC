@@ -13,8 +13,9 @@ export const finiteHorizon = 18,
   freeHorizon = 60
 const V = () => new Vector3()
 const eps = 1e-10
+export const speedWithin = (speed, limit) => speed <= limit + eps
 function within(dx, dv, maxX, maxV) {
-  return dx.length() <= maxX + eps && dv.length() <= maxV + eps
+  return dx.length() <= maxX + eps && speedWithin(dv.length(), maxV)
 }
 
 export class Deviation {
@@ -51,8 +52,7 @@ export class Deviation {
         last: p.time,
         duration: 0,
         mass: p.chain.mass,
-        x: p.xyz.clone(),
-        v: p.velocity.clone(),
+        extra: V(),
         horizon: control.continuous ? freeHorizon : finiteHorizon,
         entry: p.velocity.clone(),
         peak: 0,
@@ -120,12 +120,14 @@ export class Deviation {
       this.close('mass')
       return
     }
-    const a = this.reference
-    s.x.addScaledVector(s.v, h).addScaledVector(a, 0.5 * h * h)
-    s.v.addScaledVector(a, h)
-    s.ref.addScaledVector(a, h)
-    s.dx.copy(p.xyz).sub(s.x)
-    s.dv.copy(p.velocity).sub(s.v)
+    // p.force is the delivered midpoint acceleration in world axes,
+    // after the plume, power and supply checks. Integrate the difference
+    // directly. Subtracting two large coasting positions can perturb the
+    // small remaining budget enough to switch a later braking decision.
+    const extra = s.extra.subVectors(p.force, this.reference)
+    s.dx.addScaledVector(s.dv, h).addScaledVector(extra, 0.5 * h * h)
+    s.dv.addScaledVector(extra, h)
+    s.ref.addScaledVector(this.reference, h)
     s.duration = p.time - s.start
     s.peak = Math.max(s.peak, s.dx.length())
     s.peakSpeed = Math.max(s.peakSpeed, s.dv.length())
@@ -149,7 +151,7 @@ export class Deviation {
       terminal_m_s: s.dv.length(),
       position_limit_m: s.maxX,
       velocity_limit_m_s: s.maxV,
-      within_limits: s.peak <= s.maxX + eps && s.dv.length() <= s.maxV + eps,
+      within_limits: s.peak <= s.maxX + eps && speedWithin(s.dv.length(), s.maxV),
       limited_ticks: s.limited,
       torque_s: s.assisted,
       boost: s.boost,

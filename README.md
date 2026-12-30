@@ -10,7 +10,11 @@
 
 **论文历史构型**　五机各 26 方向的 30° 仿真，固定 18 秒并要求关节及轮速复位。[协同组](docs/economy.md)比锁定关节的喷口与反作用轮基准少用 72.54% 总冲量，同时限制电机正功及峰值功率后少用 45.30%。[另一组缩时试验](docs/turns.md)允许关节末姿改变，四秒内纯肢体、仅喷口、允许联合分别通过 77、82、129 项。均未验证实体机体。
 
-**当前试飞**　[进入试飞场](results/conference/orbit.html) · [五机分轴对照与 CSV](results/conference/orbit-comparison.html) · [损失、功率与漂移](docs/orbit.md) · [验收摘要](results/twin/installed/flight.json)。当前机体不装动量轮。默认按停稳时间、姿态偏离、关节正功和等效推进剂比较允许协同的候选。30° 标准组中，综合与 Shift 各 130/130 项停稳，平均 3.217 和 3.144 秒。实际摆肢与喷射重叠 42、55 项。只用喷口 28/130 项停稳。新关节姿势可以保留。
+**当前试飞**　[进入试飞场](results/conference/orbit.html) · [五机分轴对照与 CSV](results/conference/orbit-comparison.html) · [五机分屏实录](results/conference/orbit-comparison.mp4) · [离线包](results/conference/AMBAC-flight.zip) · [损失、功率与漂移](docs/orbit.md) · [验收摘要](results/twin/installed/flight.json)。当前机体不装动量轮。默认按停稳时间、姿态偏离、关节正功和等效推进剂比较允许协同的候选。30° 标准组中，综合与 Shift 各 130/130 项停稳，平均 3.216 和 3.143 秒。实际摆肢与喷射重叠 42、55 项。只用喷口 28/130 项停稳。新关节姿势可以保留。
+
+[改变损失权重](results/conference/orbit-comparison.html#view=weights&vehicle=zeong&axis=18&weights=15,10,15,60&compare=thrift,mixed-normal)可给八组已有轨迹重评分，再把权重带入试飞场重飞。[六组共 750 项](docs/orbit.md#六组请求中按住-shift-能快多少)的平均停稳时间为 6.811 / 6.733 秒，等效耗剂为 7.353 / 9.263 kg。
+
+[实际联合动作](docs/orbit.md#真正同时摆肢与喷射时收益来自哪里)与只用喷口共同停稳的 94 项中，联合动作全部更快，67 项节剂。其中 92 项来自吉翁号。[大转角练习](docs/orbit.md#大角度转姿与练习对照)从摆肢试飞提取关节路径作为新初值。加入练习轨迹后，90° 组的综合模式平均由 14.949 降至 11.046 秒。[75° 新轴](results/conference/orbit-comparison.html#group=novel&vehicle=zaku&compare=mixed-normal,prior-normal&metric=settled_s)由 13.193 降至 11.195 秒，仍有 36/120 项变慢。
 
 打开[扎古横滚](results/conference/orbit.html#vehicle=zaku&axis=1,0,0)，Y 做转姿对照，Shift + Y 只按预计速度选解，B 关闭所有喷口。按镜头方向移动，按住左键稳停，右键环视，F 收姿，C 返回标记点，T 换装，G 松盾或长按后抛。另有[换装实录](results/conference/zaku-exchange.mp4)。研究视频在 `results/conference/AMBAC.mp4` 和 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
 

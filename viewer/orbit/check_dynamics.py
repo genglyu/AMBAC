@@ -185,7 +185,7 @@ def main():
         assert all(p.wait() == 0 for p in procs)
     jobs = []
     for key, src in fleet.items():
-        for code in ["turn", "fast", "pure", "W", "S", "WQ", "example", "oblique"]:
+        for code in ["turn", "fast", "pure", "W", "S", "WQ", "example", "oblique", "large"]:
             jobs.append(
                 (
                     args.folder / f"{key}-{code}.json",

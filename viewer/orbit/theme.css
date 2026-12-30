@@ -1159,3 +1159,25 @@ summary {
  #outcomes :is(th,td){font-size:11px;padding:7px 1px}
  #outcomes :is(td,th):nth-child(3){display:none}
 }
+
+#trialCoordinates:not([hidden]) {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:10px
+}
+#trialCoordinates label {font-size:12px;color:#b3ccde;display:grid;gap:4px}
+#trialCoordinates input {
+ font:13px var(--digits);font-variant-numeric:tabular-nums;
+ color:#def0ff;background:#14283b;border:1px solid #2d4a63;padding:6px 8px;
+ border-radius:5px;width:100%;min-width:0
+}
+#trialCoordinates input:focus-visible {outline:2px solid var(--blue)}
+#telemetry #badAxis {color:#ffbd80;margin-bottom:4px}
+#trialBounds {gap:10px}
+#trialBounds label {flex:none;color:#c9dcea;font-size:13px}
+#trialBounds input {flex:1;min-width:0}
+#trialBounds output {text-align:left;min-width:40px;color:#84e9e2}
+#trialBounds select {font-size:13px;border:0;padding:5px 8px}
+@media(max-width:440px) {
+ #trialBounds {gap:6px}
+ #trialBounds output {min-width:31px}
+ #trialCoordinates input {padding:6px 3px}
+}

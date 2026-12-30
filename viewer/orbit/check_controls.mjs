@@ -9,6 +9,7 @@ import { Attitude } from './rotation.js'
 import { dt, rad } from './mechanics.js'
 import { Pilot } from './pilot.js'
 import { Deviation } from './deviation.js'
+import { TurnMeasure } from './metrics.js'
 
 const [file, key, out] = process.argv.slice(2)
 const src = JSON.parse(readFileSync(file)).vehicles[key]
@@ -253,6 +254,70 @@ for (const [name, bias, fast, budget] of [
     assert.equal(other.positive_J, end.positive_J)
   }
   result.turns.push(end)
+}
+// Meter fixture, not a physical flight. The COM initially coasts at
+// 4 m/s. A later excursion in three axes breaks a previously quiet tail.
+{
+  const p = new Pilot(src)
+  p.velocity.set(4, 0, 0)
+  p.passive = false
+  const meter = new TurnMeasure(p, p.R)
+  p.deviation.begin(p, {})
+  const sample = (off) => {
+    const next = V(4 + off, -off, off)
+    p.force.subVectors(next, p.velocity).divideScalar(dt)
+    p.xyz.addScaledVector(p.velocity, dt).addScaledVector(p.force, 0.5 * dt * dt)
+    p.velocity.copy(next)
+    p.counter++
+    p.time = p.counter * dt
+    p.deviation.sample(p, dt)
+    meter.sample(p)
+  }
+  for (let i = 0; i < 64; i++) sample(0)
+  near(meter.read(p).settled_s, dt)
+  sample(0.03) // every component below 0.05, Euclidean norm above it
+  assert.equal(meter.read(p).settled_s, null)
+  for (let i = 0; i < 60; i++) sample(0)
+  assert.equal(meter.read(p).settled_s, null)
+  sample(0)
+  near(meter.read(p).settled_s, 66 * dt)
+  near(meter.read(p).angular_entry_s, dt)
+}
+if (key === 'ball') {
+  // A real jet braking tail, measured again directly from inertial
+  // velocities, independently of the turn meter and the price table.
+  result.braking = []
+  for (const axis of [4, 21])
+    for (const limit of [0, 0.025, 0.05, 0.1]) {
+      const s = new Sortie(src, false, 0.2, 0.5, limit, [0, 0, 100, 0])
+      s.reset(true, false, axis)
+      let angle = null,
+        full = null
+      for (let t = 1; t <= 2160; t++) {
+        s.tick()
+        const p = s.pilot
+        if (p.turnError <= 0.5 * rad && p.w.length() <= 0.5 * rad) angle ??= t
+        else angle = null
+        if (angle && p.velocity.length() <= limit + 1e-10) full ??= t
+        else full = null
+      }
+      const row = s.comparison()[0],
+        c = s.pilot.selections[0].choice
+      assert(full > 0 && full <= 2100 && c.source === 'replay')
+      assert.equal(row.angular_entry_s, angle * dt)
+      assert.equal(row.settled_s, full * dt)
+      assert.equal(c.duration_s, row.settled_s)
+      if (limit === 0.05) assert(full > angle)
+      if (limit === 0.1) assert(full === angle)
+      if (limit === 0) assert.equal(s.pilot.impulse, 0)
+      result.braking.push({
+        axis,
+        limit,
+        angular_entry_s: angle * dt,
+        settled_s: full * dt,
+        sample: c.sample,
+      })
+    }
 }
 console.log(key, 'reticle', result.turns.map((x) => x.settled_s?.toFixed(2) || '-').join('/'))
 for (const code of [

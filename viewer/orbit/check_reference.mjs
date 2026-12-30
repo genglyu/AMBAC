@@ -52,7 +52,7 @@ else {
       const p = new Pilot(src, false),
         e = p.manifold
       const target = new Attitude().setFromAxisAngle(new Vector3(...axis).normalize(), 30 * rad)
-      const m = new TurnMeasure(p, target)
+      const m = new TurnMeasure(p, target, { calibrate: true })
       const control = { local: new Vector3(), target, track: true, turning: true }
       const elapsed = ticks * inputs.length
       const zero = p.dq.slice()
@@ -102,7 +102,7 @@ else {
           work: 0,
           excess: r.off_axis_deg,
           impulse: p.impulse * time,
-          settled: r.settled_s,
+          price: { 1: m.price(0) },
           peakX: d.peak_m,
           peakV: d.peak_m_s * time,
           endV: d.terminal_m_s * time,

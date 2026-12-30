@@ -2,12 +2,17 @@ const $ = (id) => document.getElementById(id)
 const data = JSON.parse($('dataset').textContent)
 const models = { rx78: '高达', zaku: '扎古', ball: '铁球', zeong: '吉翁号', oggo: '食人魔' }
 const labels = {
-  'mixed-normal': '混合综合',
-  'mixed-fast': '混合 Shift',
+  'mixed-normal': '协同 · 综合',
+  'mixed-fast': '协同 · Shift',
   'pure-normal': '纯肢体综合',
   'pure-fast': '纯肢体快速',
   'fixed-normal': '仅喷口综合',
   'fixed-fast': '仅喷口快速',
+  'prior-normal': '练习前综合',
+  'prior-fast': '练习前快速',
+  thrift: '耗剂 60%',
+  equal: '四项等权',
+  rapid: '用时 80%',
   time: '只计用时',
   work: '只计正功',
   fuel: '只计推进剂',
@@ -17,8 +22,11 @@ const measures = {
   settled_s: ['停稳耗时', 's', 3],
   loss: ['综合损失', '', 3],
   onset_s: ['首个转动响应', 's', 3],
+  angular_entry_s: ['角度与角速率达标', 's', 3],
+  braking_delay_s: ['等待附加速度达标', 's', 3],
   deviation_deg: ['姿态偏离', '°', 2],
   work_kJ: ['关节正功', 'kJ', 1],
+  overlap_s: ['摆肢喷射重叠', 's', 3],
   propellant_kg: ['推进剂', 'kg', 3],
   peak_m: ['附加位移峰值', 'm', 4],
   final_m_s: ['末速变化', 'm/s', 4],
@@ -26,7 +34,7 @@ const measures = {
 const controls = data.controls.vehicles
 const base = 'mixed-normal'
 const normal = [base, 'mixed-fast', 'pure-normal', 'pure-fast', 'fixed-normal', 'fixed-fast']
-const singles = [base, 'time', 'work', 'fuel', 'attitude']
+const variants = [base, ...Object.keys(data.turns.weights.preferences)]
 const tests = [
   ['mixed-fast', base],
   [base, 'pure-normal'],
@@ -76,6 +84,122 @@ let view = 'turn',
   index = 21,
   csv = []
 let records, pair, axes, policies, group
+const names = ['停稳时间', '姿态偏离', '关节正功', '推进剂']
+const defaults = [50, 20, 15, 15]
+const trials = { [base]: defaults, ...data.turns.weights.preferences }
+const presets = { restore: base, fastest: 'time', thrift: 'thrift', equal: 'equal', rapid: 'rapid' }
+let bias = defaults.slice()
+const shares = () => {
+  const v = view === 'weights' ? bias : defaults
+  const n = v.reduce((s, x) => s + x, 0)
+  return v.map((x) => x / n)
+}
+function components(k, r) {
+  const w = shares()
+  const { power, propellant } = data.models[k]
+  return [
+    (w[0] * r.settled_s) / 3,
+    (w[1] * r.deviation_deg) / 30,
+    (w[2] * r.work_kJ * 1000) / power.combined_W,
+    (w[3] * r.propellant_kg * propellant.effective_m_s) / r.mass_kg,
+  ]
+}
+const percent = (n) => (n * 100).toFixed(1).replace(/\.0$/, '') + '%'
+function assess() {
+  const w = shares()
+  const matched = variants.find((p) => trials[p].every((v, i) => Math.abs(v / 100 - w[i]) < 1e-10))
+  for (const [id, p] of Object.entries(presets))
+    $(id).setAttribute('aria-pressed', String(p === matched))
+  const s = data.turns.weights.resolved[matched]
+  $('resolved').textContent = s
+    ? '按这组权重重新求解的 ' +
+      s.attempts +
+      ' 项中，与默认及四个单项策略重评后的最低损失相比，' +
+      s.lower +
+      ' 项更低，' +
+      s.equal +
+      ' 项持平，' +
+      s.higher +
+      ' 项更高。'
+    : matched
+      ? '表中「' + labels[matched] + '」已按当前权重试飞。其他行保留原轨迹，按当前权重重新计分。'
+      : '当前配比没有预先试飞的记录。下方比较八条既有轨迹，重新求解可能找到更好的解。'
+  const items = document.querySelectorAll('#sliders label')
+  items.forEach((el, i) => {
+    el.querySelector('input').value = String(bias[i])
+    el.querySelector('input').setAttribute('aria-valuetext', bias[i] + '，占 ' + percent(w[i]))
+    el.querySelector('output').textContent = percent(w[i])
+  })
+  for (const k of data.fleet)
+    for (const p of policies) {
+      records[k][p] = records[k][p].map((r) => ({
+        ...r,
+        default_loss: r.loss,
+        loss: r.loss == null ? null : components(k, r).reduce((a, b) => a + b, 0),
+      }))
+    }
+}
+function rankObserved() {
+  const ranked = policies
+    .map((p) => [p, records[craft][p][index].loss])
+    .filter(([, score]) => score !== null)
+    .sort((a, b) => a[1] - b[1])
+  if (!ranked.length) {
+    $('change').textContent = '当前方向没有通过约束检查的轨迹。'
+    return
+  }
+  const best = ranked[0][1]
+  const msg = ranked
+    .filter(([, score]) => score <= best + 1e-8)
+    .map(([p]) => labels[p])
+    .join('、')
+  $('change').textContent =
+    models[craft] +
+    ' · 转轴 ' +
+    String(index).padStart(2, '0') +
+    ' 当前最低损失为 ' +
+    fmt(best, 3) +
+    '，来自' +
+    msg +
+    (best === 0 ? '。零分只说明加权项为零，停稳耗时另列。' : '。')
+}
+function setWeights(next) {
+  bias = next.slice()
+  $('metric').value = 'loss'
+  refresh()
+}
+for (const [i, label] of names.entries()) {
+  const item = node('label'),
+    slider = node('input'),
+    output = node('output')
+  item.style.setProperty('--term', colors[i])
+  Object.assign(slider, {
+    type: 'range',
+    id: 'share' + i,
+    min: 0,
+    max: 100,
+    step: 1,
+    value: bias[i],
+  })
+  slider.setAttribute('aria-label', label + '相对权重')
+  slider.setAttribute('aria-describedby', 'rescoreNote')
+  output.setAttribute('for', slider.id)
+  item.append(node('span', label), output, slider)
+  slider.oninput = () => {
+    const raw = bias.slice()
+    raw[i] = Number(slider.value)
+    if (raw.every((x) => x === 0)) raw[i] = 1
+    setWeights(raw)
+  }
+  $('sliders').append(item)
+}
+for (const [id, p] of Object.entries(presets)) {
+  $(id).onclick = () => {
+    if (p !== base) $('compare').value = p + ',' + base
+    setWeights(trials[p])
+  }
+}
+
 function setCraft(key) {
   craft = key
   $('craft').value = $('moveCraft').value = craft
@@ -90,14 +214,22 @@ function setView(name) {
   $('attitude').hidden = name === 'move'
   $('motion').hidden = name !== 'move'
   $('sample').hidden = w
-  $('compareTitle').textContent = w ? '单项权重与默认综合策略' : '逐轴对照'
-  policies = w ? singles : normal
-  const options = w ? singles.slice(1).map((k) => [k, base]) : tests
+  $('rescore').hidden = !w
+  $('compareTitle').textContent = w ? '各组权重与默认策略' : '逐轴对照'
+  const extra = !w && data.turns[$('sample').value].window === 60
+  policies = w ? variants : extra ? [...normal, 'prior-normal', 'prior-fast'] : normal
+  const options = w
+    ? variants.slice(1).map((k) => [k, base])
+    : extra
+      ? [...tests, [base, 'prior-normal'], ['mixed-fast', 'prior-fast']]
+      : tests
+  const keep = $('compare').value
   fill(
     'compare',
     options.map(([a, b]) => [a + ',' + b, labels[a] + '  /  ' + labels[b]]),
   )
-  if (w) $('metric').value = 'settled_s'
+  if ([...$('compare').options].some((o) => o.value === keep)) $('compare').value = keep
+  if (w) $('metric').value = 'loss'
   refresh()
 }
 function refresh() {
@@ -112,6 +244,7 @@ function refresh() {
   records = {}
   for (const k of data.fleet)
     records[k] = { ...data.turns[group].runs[k], ...(w ? data.turns.weights.runs[k] : {}) }
+  if (w) assess()
   pair = $('compare').value.split(',')
   const [left, right] = pair,
     met = $('metric').value
@@ -120,7 +253,9 @@ function refresh() {
   const statsFor = (a, b) =>
     a.flatMap((r, j) => (valid(r) && valid(b[j]) ? [[r[met], b[j][met]]] : []))
   let size = 0,
+    closed = 0,
     diffs = []
+  const joint = []
   const pairs = []
   csv = []
   for (const k of data.fleet) {
@@ -131,17 +266,39 @@ function refresh() {
     size += a.length
     diffs.push(...z.map(([u, v]) => u - v))
     pairs.push({ k, a, b, z })
+    for (const [j, r] of a.entries()) {
+      if (!valid(r) || !valid(b[j])) continue
+      if (r.overlap_s > 0) joint.push([r[met], b[j][met]])
+      else if (r.propellant_kg === 0) closed++
+    }
     for (const policy of policies)
-      for (const [j, t] of entries[policy].entries()) {
+      for (const [j, raw] of entries[policy].entries()) {
+        const { default_loss, ...t } = raw
         csv.push({
-          group,
+          group: w ? 'weights' : group,
           vehicle: k,
+          angle_deg: data.turns[group].angle,
+          window_s: data.turns[group].window,
           axis_id: j,
           x: axes[j][0],
           y: axes[j][1],
           z: axes[j][2],
           policy,
           ...t,
+          ...(w
+            ? {
+                loss: default_loss,
+                review_loss: t.loss,
+                trial_weight_time: trials[policy][0] / 100,
+                trial_weight_attitude: trials[policy][1] / 100,
+                trial_weight_work: trials[policy][2] / 100,
+                trial_weight_propellant: trials[policy][3] / 100,
+                weight_time: shares()[0],
+                weight_attitude: shares()[1],
+                weight_work: shares()[2],
+                weight_propellant: shares()[3],
+              }
+            : {}),
         })
       }
   }
@@ -154,7 +311,11 @@ function refresh() {
   const a = totals(left),
     b = totals(right)
   stats([
-    ['平均差值 · ' + label, display, Math.abs(value) < 1e-8 ? '两组相同' : best + '更低'],
+    [
+      '平均差值 · ' + label,
+      display,
+      value === null ? '无共同达标项' : Math.abs(value) < 1e-8 ? '两组相同' : best + '更低',
+    ],
     [
       labels[left] + '停稳',
       a.length + ' / ' + size,
@@ -186,12 +347,12 @@ function refresh() {
     )
   }
   $('legend').textContent =
-    '列号对应转轴。点选格子查看原始读数。颜色越深，差值越小。右列是各机共同达标项的均值，单位为' +
+    '列号对应转轴。点选格子查看原始读数。颜色越亮，差值越大。右列是各机共同达标项的均值，单位为' +
     (unit || '无量纲损失') +
     '。'
   if (!unit)
     $('legend').textContent =
-      '列号对应转轴。点选格子查看原始读数。颜色越深，差值越小。右列是共同达标项的平均损失。'
+      '列号对应转轴。点选格子查看原始读数。颜色越亮，差值越大。右列是共同达标项的平均损失。'
   const scale = Math.max(...diffs.map(Math.abs), 1e-8),
     grid = $('matrix')
   grid.style.gridTemplateColumns = '64px repeat(' + axes.length + ',minmax(17px,1fr)) 157px'
@@ -213,7 +374,11 @@ function refresh() {
         cell.style.backgroundColor =
           'color-mix(in srgb,' + (d < 0 ? '#38baa6' : '#ec9c54') + ' ' + power + '%,#1f3242)'
       }
-      cell.title = title(k, j)
+      const joined = valid(a[j]) && a[j].overlap_s > 0
+      if (joined) cell.classList.add('overlap')
+      cell.title =
+        title(k, j) +
+        (joined ? '，' + labels[left] + '摆肢与喷射重叠 ' + fmt(a[j].overlap_s, 3) + ' 秒' : '')
       cell.setAttribute('aria-label', cell.title)
       cell.dataset.key = k
       cell.dataset.i = j
@@ -228,6 +393,8 @@ function refresh() {
       : '无共同达标项'
     grid.append(node('span', label, 'compare'))
   }
+  $('nextJoint').disabled = !grid.querySelector('.overlap')
+  $('nextJoint').title = '依次查看「' + labels[left] + '」中摆肢和喷射同时进行且停稳的转轴'
   $('finding').textContent =
     '在 ' +
     diffs.length +
@@ -245,8 +412,41 @@ function refresh() {
     (diffs.length - lower - greater) +
     ' 项。' +
     (w
-      ? '每次只给一项 100% 权重并重新飞行。图中的综合损失统一按默认权重复算。'
+      ? '四个单项组和三个混合权重组均单独试飞。图中的损失按上方滑块重算。'
       : '只统计双方均停稳的动作，未达标项保留在分母。')
+  const other = diffs.length - joint.length - closed
+  let note =
+    '在这 ' +
+    diffs.length +
+    ' 对中，左侧方案有 ' +
+    joint.length +
+    ' 项同时摆肢和喷射，' +
+    closed +
+    ' 项全程关阀' +
+    (other ? '，其余 ' + other + ' 项喷射时没有同时摆肢。' : '。')
+  if (joint.length) {
+    const summary = (side) =>
+      fmt(average(joint.map((values) => values[side])), digits) + (unit ? ' ' + unit : '')
+    const lower = joint.filter(([x, y]) => x < y - 1e-8).length
+    const higher = joint.filter(([x, y]) => x > y + 1e-8).length
+    note +=
+      '只看这 ' +
+      joint.length +
+      ' 项联合动作，两侧平均' +
+      label +
+      '分别为 ' +
+      summary(0) +
+      ' 和 ' +
+      summary(1) +
+      '。左侧更低 ' +
+      lower +
+      ' 项，相同 ' +
+      (joint.length - lower - higher) +
+      ' 项，更高 ' +
+      higher +
+      ' 项。'
+  }
+  $('observed').textContent = diffs.length ? note : '没有可比较的共同停稳记录。'
   fill(
     'axis',
     axes.map((_, j) => [j, axisLabel(j)]),
@@ -256,12 +456,13 @@ function refresh() {
 function axisLabel(j) {
   const raw = axes[j],
     n = Math.hypot(...raw)
-  const dir = group === 'grid' ? raw : raw.map((x) => fmt(x / n, 3))
+  const dir = ['grid', 'middle', 'long'].includes(group) ? raw : raw.map((x) => fmt(x / n, 3))
   return String(j).padStart(2, '0') + '   (' + dir.join(', ') + ')'
 }
 function breakdown() {
   const svg = $('diagram')
   svg.replaceChildren()
+  svg.setAttribute('viewBox', '0 0 356 ' + (50 + 31 * policies.length))
   function shape(tag, attrs, label) {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
@@ -280,13 +481,7 @@ function breakdown() {
       t(91, y + 4, '未停稳', '#8fa4b1')
       continue
     }
-    const pw = data.models[craft].power.combined_W
-    const values = [
-      r.settled_s / 6,
-      r.deviation_deg / 150,
-      (0.15 * r.work_kJ * 1000) / pw,
-      (0.15 * r.propellant_kg * data.models[craft].propellant.effective_m_s) / r.mass_kg,
-    ]
+    const values = components(craft, r)
     if (Math.abs(values.reduce((s, v) => s + v, 0) - r.loss) > 1e-8)
       throw Error('分项合计与记录不一致')
     let x = 90
@@ -297,13 +492,15 @@ function breakdown() {
     t(350, y + 4, fmt(r.loss, 3), '#dceef9', { 'text-anchor': 'end' })
   }
   $('terms').replaceChildren(
-    ...['停稳时间 50%', '姿态偏离 20%', '关节正功 15%', '等效推进剂 15%'].map((m, i) => {
-      const s = node('span', m),
-        key = node('i')
-      key.style.background = colors[i]
-      s.prepend(key)
-      return s
-    }),
+    ...names
+      .map((label, i) => label + ' ' + percent(shares()[i]))
+      .map((m, i) => {
+        const s = node('span', m),
+          key = node('i')
+        key.style.background = colors[i]
+        s.prepend(key)
+        return s
+      }),
   )
 }
 function inspect() {
@@ -316,8 +513,18 @@ function inspect() {
         String(c.dataset.key === craft && (c.dataset.i == null || Number(c.dataset.i) === index)),
       ),
     )
+  // A custom deep link or a keyboard selection can be well beyond
+  // the first ten columns on a phone. Keep the current cell in view.
+  const highlight = $('matrix').querySelector('.cell[aria-pressed="true"]')
+  const scroller = $('matrix').parentElement
+  if (highlight && scroller.scrollWidth > scroller.clientWidth) {
+    const x = highlight.getBoundingClientRect().left - scroller.getBoundingClientRect().left
+    if (x < 68 || x + highlight.clientWidth > scroller.clientWidth - 4)
+      scroller.scrollLeft += x - (scroller.clientWidth + 64 - highlight.clientWidth) / 2
+  }
   $('axisTitle').textContent = models[craft] + '　/　转轴 ' + String(index).padStart(2, '0')
   breakdown()
+  if (view === 'weights') rankObserved()
   const rows = policies.map((p) => {
     const r = records[craft][p][index]
     return {
@@ -350,17 +557,40 @@ function inspect() {
           : r.work_kJ === 0
             ? '只用喷口'
             : '分段执行'
-    return labels[p] + motion + '，' + fmt(r.onset_s, 3) + ' 秒起转'
+    return (
+      labels[p] +
+      motion +
+      '，' +
+      fmt(r.onset_s, 3) +
+      ' 秒起转' +
+      (r.braking_delay_s > 0
+        ? '，' +
+          fmt(r.angular_entry_s, 3) +
+          ' 秒角度与角速率达标，再等 ' +
+          fmt(r.braking_delay_s, 3) +
+          ' 秒末速达标'
+        : '') +
+      (r.prior_trial_s ? '，取材于 ' + fmt(r.prior_trial_s, 3) + ' 秒的摆肢试飞' : '')
+    )
   }
   $('why').textContent =
     pair.map(info).join('。') +
     '。起转取首个角速率达到 0.5°/s 的时刻。重叠指摆肢同时喷射。偏移和末速是相对惯性轨迹的附加量。'
-  $('note').textContent =
-    group === 'held'
-      ? '新转轴没有预存答案。表中的时间包含在线试算占用的仿真步。'
+  $('note').textContent = ['held', 'practice', 'novel'].includes(group)
+    ? '自定义转轴包含在线试算时间。打开试飞场后按 Y 复测，Shift + Y 测快速转姿。'
+    : view === 'weights'
+      ? '试飞沿用当前权重和标准容差。按 Y 测综合，Shift + Y 只按速度选择。'
       : 'X 向前、Y 向左、Z 向上。打开试飞场后按 Y 复测，Shift + Y 测快速转姿。'
-  $('simulate').hidden = group === 'held'
-  $('simulate').href = 'orbit.html#vehicle=' + craft + '&axis=' + axes[index].join(',')
+  $('simulate').textContent = view === 'weights' ? '按此权重试飞 ↗' : '试飞此转轴 ↗'
+  $('simulate').href =
+    'orbit.html#vehicle=' +
+    craft +
+    '&axis=' +
+    axes[index].map((x) => encodeURIComponent(x)).join(',') +
+    (data.turns[group].window === 60 ? '&angle=' + data.turns[group].angle + '&window=60' : '') +
+    '&weights=' +
+    (view === 'weights' ? bias : defaults).join(',') +
+    '&limits=0.5,0.05'
 }
 
 function move() {
@@ -495,12 +725,51 @@ for (const name of ['craft', 'moveCraft']) {
   $(name).value = craft
   $(name).onchange = () => setCraft($(name).value)
 }
-for (const name of ['sample', 'compare', 'metric', 'cone']) $(name).onchange = refresh
+$('sample').onchange = () => setView('turn')
+for (const name of ['compare', 'metric', 'cone']) $(name).onchange = refresh
 for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => setView(b.dataset.view)
 $('axis').onchange = () => {
   index = Number($('axis').value)
   inspect()
 }
+$('nextJoint').onclick = () => {
+  const cells = [...$('matrix').querySelectorAll('.cell')]
+  const start = cells.findIndex((b) => b.getAttribute('aria-pressed') === 'true')
+  for (let offset = 1; offset <= cells.length; offset++) {
+    const b = cells[(start + offset) % cells.length]
+    if (b.classList.contains('overlap')) {
+      b.click()
+      return
+    }
+  }
+}
 $('save').onclick = download
 $('digest').textContent = '离线试飞场 SHA-256  ' + data.signature.slice(0, 16)
-setView('turn')
+function route() {
+  const args = new URLSearchParams(location.hash.slice(1))
+  const select = (id, value) => {
+    if ([...$(id).options].some((o) => o.value === value)) $(id).value = value
+  }
+  const vehicle = args.get('vehicle')
+  if (data.fleet.includes(vehicle)) craft = vehicle
+  $('craft').value = $('moveCraft').value = craft
+  const which = args.get('view')
+  select('sample', args.get('group'))
+  const sample = data.turns[which === 'weights' ? 'grid' : $('sample').value]
+  const n = Number(args.get('axis'))
+  if (args.has('axis') && Number.isInteger(n) && n >= 0 && n < sample.axes.length) index = n
+  const preset = (args.get('weights') || '').split(',').map(Number)
+  if (
+    preset.length === 4 &&
+    preset.some((x) => x > 0) &&
+    preset.every((x) => Number.isInteger(x) && x >= 0 && x <= 100)
+  )
+    bias = preset
+  else bias = defaults.slice()
+  setView(['weights', 'move'].includes(which) ? which : 'turn')
+  select('compare', args.get('compare'))
+  select('metric', args.get('metric'))
+  refresh()
+}
+window.addEventListener('hashchange', route)
+route()

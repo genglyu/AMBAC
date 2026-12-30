@@ -1,6 +1,6 @@
 // The same registered, rigid bone groups as ms_aperture.skins. Each link
 // keeps a small local BVH. Transform the stream planes, not the entire GLB.
-import { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 
 const V = (...x) => new Vector3(...x)
 const trees = new WeakMap()
@@ -183,6 +183,9 @@ export class Clearance {
     this.frames = shell.frames
     this.bells = new Map(ports.filter((p) => p.drive === 'bell').map((p) => [p.name, p]))
     this.P = new Float64Array(34 * 4)
+    this.halfSpaces = [new WeakMap(), new WeakMap()]
+    this.toLocal = new Quaternion()
+    this.normal = V()
     this.buffers = [new Float64Array(120), new Float64Array(120)]
     this.tri = new Float64Array(9)
     this.missing = new Set(src.absentLinks)
@@ -244,11 +247,58 @@ export class Clearance {
       null
     )
   }
+  // Cache only the planes. In particular, moving a limb still requires
+  // testing the new body against a stationary nozzle's exhaust.
+  sides(port, mass) {
+    const cache = this.halfSpaces[+mass]
+    const at = mass ? port.seat : port.at
+    const base = mass ? port.f : port.flange
+    const tangent = port.half && !mass ? port.tangentNow : null
+    let v = cache.get(port)
+    if (!v) {
+      v = { at: V(), base: V(), f: V(), tangent: V() }
+      cache.set(port, v)
+    } else if (
+      v.at.equals(at) &&
+      v.f.equals(port.f) &&
+      v.base.equals(base) &&
+      (!tangent || v.tangent.equals(tangent))
+    )
+      return v.sides
+    v.at.copy(at)
+    v.f.copy(port.f)
+    v.base.copy(base)
+    if (tangent) v.tangent.copy(tangent)
+    v.sides = planes(port, mass)
+    return v.sides
+  }
+  meshHit(shape, local, sides) {
+    // Same separating planes and roundoff allowance as hits(). As soon
+    // as one plane excludes the root, avoid mapping all remaining sides.
+    const { lo, hi } = shape
+    const { P, normal } = this
+    const inv = this.toLocal.copy(local.R).invert()
+    let k = 0
+    for (let j = 0; j < sides.length; j++) {
+      const a = sides[j][0]
+      const { x, y, z } = normal.copy(a).applyQuaternion(inv)
+      const c = sides[j][1] - a.dot(local.p) + 1e-7
+      if (
+        x * (x > 0 ? lo[0] : hi[0]) + y * (y > 0 ? lo[1] : hi[1]) + z * (z > 0 ? lo[2] : hi[2]) >
+        c
+      )
+        return false
+      P[k++] = x
+      P[k++] = y
+      P[k++] = z
+      P[k++] = c
+    }
+    return hits(shape, P, k, this.buffers)
+  }
   test(port, chain, mass) {
-    const { tree, seams, P, buffers, frames } = this
-    const sides = planes(port, mass),
+    const { tree, seams, P, buffers, frames, normal } = this
+    const sides = this.sides(port, mass),
       length = sides.length * 4
-    const normal = V()
     for (let i = 0; i < tree.length; i++) {
       const group = frames[i]
       const shape = mass ? this.boxes[i] : tree[i]
@@ -258,14 +308,7 @@ export class Clearance {
       if (group === 'wrist_r' && this.missing.has(chain.rightForearm)) continue
       const sameFrame = i === port.link && port.drive === 'fixed'
       if (sameFrame && this.still.get(port)?.[+mass]) continue
-      const inv = local.R.clone().invert()
-      let k = 0
-      for (const [a, c] of sides) {
-        normal.copy(a).applyQuaternion(inv).toArray(P, k)
-        P[k + 3] = c - a.dot(local.p) + 1e-7
-        k += 4
-      }
-      if (hits(shape, P, length, buffers)) return group
+      if (this.meshHit(shape, local, sides)) return group
       if (sameFrame) {
         if (!this.still.has(port)) this.still.set(port, [false, false])
         this.still.get(port)[+mass] = true
@@ -287,14 +330,7 @@ export class Clearance {
         if (name === 'shield' && !chain.shield) continue
         if (name === 'rifle' && port.drive === 'bell' && load.stowed) continue
         const local = load || chain.parts[0]
-        const inv = local.R.clone().invert()
-        let k = 0
-        for (const [a, c] of sides) {
-          normal.copy(a).applyQuaternion(inv).toArray(P, k)
-          P[k + 3] = c - a.dot(local.p) + 1e-7
-          k += 4
-        }
-        if (hits(shape, P, length, buffers)) return name
+        if (this.meshHit(shape, local, sides)) return name
       }
     if (!mass && seams.length) {
       let k = 0

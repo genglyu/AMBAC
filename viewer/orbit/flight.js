@@ -9,6 +9,8 @@ import { defaultPosition, defaultVelocity, positionLimits, velocityLimits } from
 import {
   Sortie,
   turnAxes,
+  validAxis,
+  validArc,
   defaultAxis,
   tolerances,
   defaults,
@@ -31,7 +33,7 @@ const data = JSON.parse($('models').textContent).vehicles
 const launch = new URLSearchParams(location.hash.slice(1))
 const preset = launch.get('vehicle')
 const requestedVehicle = Object.hasOwn(data, preset) ? preset : null
-// The link supplies only a vehicle and an axis. No recorded answer is loaded.
+// Links only carry trial inputs. No recorded answer is loaded.
 const source = /^#probe=([a-z0-9]+)-([0-9]{1,2})$/.exec(location.hash)
 const pair =
   source && Object.hasOwn(data, source[1]) && +source[2] < 26
@@ -52,6 +54,33 @@ const settings = {
   invert: old.invert === true,
   zoom: clamp(Number(old.zoom) || 1, 0.45, 2.4),
   detail: old.detail !== false,
+}
+// A comparison link is a temporary trial, with independent user defaults.
+const preview = new Set(requestedVehicle ? ['vehicle'] : [])
+function previewSetting(key, value) {
+  preview.add(key)
+  settings[key] = value
+}
+const numbers = (name) =>
+  launch
+    .get(name)
+    ?.split(',')
+    .map((s) => (s.trim() ? Number(s) : NaN))
+const linkWeights = numbers('weights')
+if (validBias(linkWeights)) previewSetting('bias', linkWeights)
+const limits = numbers('limits')
+if (
+  limits?.length === 2 &&
+  positionLimits.includes(limits[0]) &&
+  velocityLimits.includes(limits[1])
+) {
+  previewSetting('positionLimit', limits[0])
+  previewSetting('velocityLimit', limits[1])
+}
+function describePreview() {
+  const temporary = ['bias', 'positionLimit', 'velocityLimit'].some((key) => preview.has(key))
+  $('presetHint').hidden = !temporary
+  return temporary
 }
 let vehicle = Object.hasOwn(data, old.vehicle) ? old.vehicle : 'rx78'
 let restoring = false
@@ -87,7 +116,12 @@ function fail(e) {
 }
 function save() {
   try {
-    localStorage.setItem(stored, JSON.stringify({ ...settings, vehicle }))
+    const next = { ...settings, vehicle }
+    if (preview.size) {
+      const saved = JSON.parse(localStorage.getItem(stored)) || {}
+      for (const k of preview) next[k] = saved[k]
+    }
+    localStorage.setItem(stored, JSON.stringify(next))
     return true
   } catch {
     return false
@@ -117,7 +151,9 @@ function stop() {
   if (document.pointerLockElement) document.exitPointerLock()
   $('resumeLabel').textContent = s?.frames
     ? '已暂停 · ' + s.seconds.toFixed(1) + ' 秒'
-    : '穿过五个航环，观察机体跟随视线转向'
+    : describePreview()
+      ? '已载入试飞参数 · 点击转姿测试或按 ' + label(settings.keys.trial)
+      : '穿过五个航环，观察机体跟随视线转向'
   $('startName').textContent = s?.frames ? '继续飞行' : '进入飞行'
   dirty = true
 }
@@ -234,7 +270,10 @@ async function load(key, remember = true) {
     $('vehicle').value = $('roster').value = key
     if (panel.open) setPane('controls')
     stop()
-    if (remember) save()
+    if (remember) {
+      preview.delete('vehicle')
+      save()
+    }
     dirty = true
   } catch (e) {
     if (pending === job) fail(e)
@@ -243,16 +282,26 @@ async function load(key, remember = true) {
 
 function trial(fast = false) {
   if (loading) return
+  const axis = requestedAxis()
+  if (!validAxis(axis)) {
+    if (!panel.open) openPanel('telemetry')
+    trialLabel()
+    $('trialX').focus()
+    return
+  }
   const boost = [...held].filter(([, k]) => k === 'boost')
   clear()
   for (const [token, k] of boost) held.set(token, k)
-  s.reset(true, fast || boost.length > 0, Number($('turnAxis').value))
+  s.reset(
+    true,
+    fast || boost.length > 0,
+    axis,
+    Number($('trialArc').value),
+    Number($('trialWindow').value),
+  )
   notify(
-    fast
-      ? '30° 速度优先 · 只按完成时间选解'
-      : boost.length
-        ? '30° 速度优先 · 已锁定本次测试'
-        : '30° 综合测试 · 移动鼠标或输入推力可接管',
+    s.degrees +
+      (s.testBoost ? '° 速度优先 · 只按完成时间选解' : '° 综合测试 · 移动鼠标或输入推力可接管'),
   )
   // Leave normal pointer travel to the menu, so test runs are not
   // accidentally interrupted by a mouse recenter event.
@@ -580,13 +629,50 @@ for (const i of axisOrder) {
     .join(' · ')
   $('turnAxis').add(new Option(label + '  (' + a.join(', ') + ')', i))
 }
-const initialAxis = turnAxes.findIndex((a) => a.join(',') === launch.get('axis'))
-$('turnAxis').value = initialAxis < 0 ? defaultAxis : initialAxis
+$('turnAxis').add(new Option('自定义转轴 · XYZ 向量', 'custom'))
+const coordinates = ['trialX', 'trialY', 'trialZ'].map($)
+function requestedAxis() {
+  return $('turnAxis').value === 'custom'
+    ? coordinates.map((field) => field.valueAsNumber)
+    : turnAxes[Number($('turnAxis').value)]
+}
+function trialLabel() {
+  $('trialCoordinates').hidden = $('turnAxis').value !== 'custom'
+  const invalid = !validAxis(requestedAxis())
+  $('badAxis').hidden = !invalid
+  $('speedTrial').disabled = $('repeatTest').disabled = invalid
+  const text = $('trialArc').value + '°'
+  $('trialArcValue').textContent = text
+  $('trial').textContent = text + ' 转姿测试'
+}
+function setTurn(axis, angle, seconds) {
+  const index = turnAxes.findIndex((a) => a.every((x, j) => x === axis[j]))
+  $('turnAxis').value = index < 0 ? 'custom' : String(index)
+  coordinates.forEach((field, j) => {
+    field.value = String(axis[j])
+  })
+  $('trialArc').value = String(angle)
+  $('trialWindow').value = String(seconds)
+  trialLabel()
+}
+const linkedAxis = launch
+  .get('axis')
+  ?.split(',')
+  .map((s) => (s.trim() ? Number(s) : NaN))
+const linkedArc = Number(launch.get('angle') ?? 30)
+const linkedWindow = Number(launch.get('window') ?? 18)
+const validLink = validArc(linkedArc, linkedWindow)
+setTurn(
+  validAxis(linkedAxis) ? linkedAxis : turnAxes[defaultAxis],
+  validLink ? linkedArc : 30,
+  validLink ? linkedWindow : 18,
+)
+for (const field of [$('turnAxis'), $('trialArc'), ...coordinates]) field.oninput = trialLabel
 $('speedTrial').onclick = () => trial(true)
 $('example').onclick = () => {
   if (loading || s.pure) return
   const example = { rx78: 21, zaku: 21, ball: 11, zeong: 21, oggo: 5 }
-  $('turnAxis').value = example[vehicle]
+  setTurn(turnAxes[example[vehicle]], 30, 18)
   s.selected = 0
   trial(vehicle === 'rx78' || vehicle === 'oggo')
 }
@@ -663,6 +749,8 @@ function drawWeights() {
 }
 function adjustBias(values) {
   if (validBias(values)) {
+    preview.delete('bias')
+    describePreview()
     settings.bias = values
     s?.setBias(values)
     save()
@@ -706,6 +794,8 @@ for (const k of [
     field = el.type === 'checkbox' ? 'checked' : 'value'
   el[field] = settings[k]
   el.oninput = () => {
+    preview.delete(k)
+    describePreview()
     settings[k] = field === 'checked' ? el.checked : Number(el.value)
     view.zoom = settings.zoom
     view.sharp = settings.detail
@@ -736,7 +826,14 @@ function frame(now) {
       previousTime = now
       remainder += elapsed * (guiding ? 1 : settings.scale)
       let steps = 0
+      const deadline = performance.now() + 9
       while (remainder >= dt && steps < 54) {
+        // Give input, pausing and the renderer a turn while fitting
+        // trajectories. Never skip a tick or rush a long backlog.
+        if (performance.now() >= deadline || !s.prepare(deadline)) {
+          remainder = Math.min(remainder, 2 * dt)
+          break
+        }
         if (guiding) demonstrate(s)
         else s.tick()
         steps++
