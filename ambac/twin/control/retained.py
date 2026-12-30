@@ -37,7 +37,7 @@ def load_bank(source):
     return bank
 
 
-def proposer(bank, job):
+def proposer(bank, job, *, screen=False):
     """No scene, latent mass, damage field, simulator, or execution receipt here."""
     vehicle, initial, goal, force = parse(job)
     turn = job["goal"].get("relative_rotvec_deg")
@@ -47,5 +47,11 @@ def proposer(bank, job):
     if bank.scope == "large":
         if vehicle not in VEHICLES or force is not None:
             raise ValueError("Large-turn memory needs a calibrated free-flight vehicle")
+        if screen:
+            from .screened import prepare
+
+            return prepare(repertoire(), bank, job)
         return bank.guide(job, book=repertoire())
+    if screen:
+        raise ValueError("Screening requires a retained single-arm bank")
     return bank.guide(job)
