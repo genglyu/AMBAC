@@ -98,7 +98,7 @@ def test_reject_substitution_of_sensor_data_plan_or_execution():
 
 
 def test_duration_fields_have_a_physical_meaning():
-    for name, count in [("learning", 2956), ("crossed", 720)]:
+    for name, count in [("learning", 2956), ("crossed", 720), ("screen", 1080)]:
         with (OUT / f"{name}.csv").open(newline="") as src:
             trials = list(csv.DictReader(src))
         assert len(trials) == count
@@ -147,3 +147,37 @@ def test_single_arm_dynamic_replay_keeps_missing_geometry_and_corrected_clock(i,
         clock = r["timing"]
         assert r["ticks"] == np.ceil(clock["original_s"] * clock["dilation"] / 0.04)
         assert z["error"][-1] < 1
+
+
+def test_screening_reuses_same_directions_and_counts_exhausted_search_separately():
+    r = replication.report("screen")
+    assert (r["n"], r["runs"], r["rebuilt"]) == (360, 2160, 1710)
+    assert [
+        (r["methods"][k]["success"], r["methods"][k]["within_18"])
+        for k in ("catalogue", "substitute", "screen")
+    ] == [(284, 49), (283, 47), (288, 51)]
+    assert r["effects"]["catalogue"]["within_18"]["exact_p"] == 0.5
+    assert r["effort"]["screen"]["reserve_after_exhaustion"] == 2
+    doc = archive.unpack(summary.LEARNING / "screen.json.gz")
+    bank = load_bank("large")
+    exhausted = [
+        (t["task"], v)
+        for t in doc["items"]
+        for v in t["runs"]["screen"]
+        if v["rebuilt"] and not v["lookup_success"]
+    ]
+    assert len(exhausted) == 4
+    for task, row in exhausted:
+        assert row["used_reserve"] and row["first"] == row["reserve"]
+        for key, bad in [
+            ("lookup_success", True),
+            ("used_reserve", False),
+            ("reserve", "unknown"),
+            ("last", "unknown"),
+        ]:
+            with pytest.raises(ValueError):
+                replication.screen_evidence(task, row | {key: bad}, bank)
+    with pytest.raises(ValueError):
+        replication.check_packet(
+            "screen", doc | {"plan": doc["plan"] | {"algorithm": "different"}}, bank
+        )

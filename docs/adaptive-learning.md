@@ -118,6 +118,10 @@ python -m scripts.conference.learning.screen "$out/evaluation"
 
 [预先固定的比较](../scripts/conference/learning/screen.py)使用新任务和新的观测种子。两组分别围绕练习轴、从球面均匀抽取，各 180 项。三机、三类缺损或带载、两个转角区间完全交叉，每格 10 项。三种方法使用完全相同的最近方向顺序。比较原路径、直接替换、估计节奏后筛选。主要比较为筛选相对原路径的双步长 18 秒按时率差。另报告成功率、共同通过任务的关断时长和实际正功，以及计算开销。并发时每个进程指定不同的 `--part i n`，先单独运行一次 `--register`，登记后禁止改变解算代码和任务。
 
+[360 项筛选表](../results/conference/screen.csv)和[逐组摘要](../results/conference/data/screen.json)已按登记设计核对。原目录、直接替换、先筛选三组在两种步长都通过的有 284、283、288 项，其余各 76、77、72 项为未知。18 秒内完成 49、47、51 项。筛选比原目录增加两项，无反向变化。主要比较的双侧精确检验 $p=0.50$，未证实按时率提高。
+
+283 个共同通过项中筛选使 48 项更快，4 项更慢，231 项相同。平均每项少 0.504 秒，正功合计增加 1.12%。筛选完成的细步任务中有 53 次借用练习路径。两次检索用尽五个方向后，第一方向的备用时钟通过了单独的规划推演。这里将检索状态与推演结果分列，不能把后者算作首次检索成功。共 2,160 条仿真记录、2,259,885 拍写入，实体执行结果均为未知。
+
 ## 复核数据和生成过程
 
 [学习主表](../results/conference/learning.csv) · [交叉复测表](../results/conference/crossed.csv) · [复测摘要](../results/conference/data/crossed.json) · [逐项证据](../results/conference/data/learning/)
@@ -129,6 +133,7 @@ python -m scripts.conference.learning.screen "$out/evaluation"
 ```sh
 python -m scripts.conference.learning.summary --check
 python -m scripts.conference.learning.replication crossed
+python -m scripts.conference.learning.replication screen
 python -m pytest -q tests/test_retained.py tests/test_screened.py tests/test_conference_learning.py
 ```
 

@@ -65,6 +65,12 @@ $$
 
 扎古 03 号轴的协同冲量从 40.42 kN·s 降至零，正功从 1,764.38 降至 299.38 kJ。反向时速度变号，驱动正功率也会改变。供体轨迹的正功率峰值为 163.65 kW，迁移后为 113.55 kW。对整组而言，协同正功反而从 115.93 增至 128.45 MJ。这个追加检验是在看到反例后设计的。原先的对照、配套影像和固定预算实验都保留原解库，以便解释方案的差异。
 
+## 与常规姿控相同的正功和峰值功率上限
+
+[统一比较](../results/conference/budget.csv)固定原来 130 条常规轨迹的正功与峰值正功率。协同控制可选原解、按关节缩放并重新求解的控制器、常规基准。两种步长逐一与相同步长基准比较。4 项选择原解，115 项选重新求解的程序，11 项回退。冲量合计从 2,868.14 降至 1,568.76 kN·s，降幅 45.30%。高达、扎古、铁球、吉翁号和食人魔分别降低 89.66%、67.60%、57.73%、1.38% 和 7.56%。36 项无需点火，50 项低于必要冲量下界。总正功由 34.13 降至 26.07 MJ。
+
+影片举例用第 08 方向的补充试验。[复核记录](../results/conference/data/budget.json)中 `all` 与 `vehicles` 只计统一方法，`example` 单列五机第 08 轴再允许三个平滑基函数的结果。吉翁号同轴分别节省 0.95% 和 1.74%。共归档 130 + 5 次独立搜索。扩展搜索其他方向没有全部结束，未纳入报告。
+
 ## 复查入口
 
 从项目根目录使用项目虚拟环境。比较数据包含程序、两种步长的读数、未通过的尝试、输入与求解代码摘要。复算网格喷流需要工作区原机体资源。程序使用本地 CasADi 和 MuJoCo。
@@ -77,7 +83,8 @@ python -m scripts.conference.fuel --replay zeong 8 rated
 python -m scripts.conference.fuel_motion zeong
 python -m scripts.conference.fuel_audit --check
 python -m scripts.conference.symmetry
-python -m pytest -q tests/test_economy.py tests/test_conference_economy.py tests/test_conference_reversal.py
+python -m scripts.conference.budget_report
+python -m pytest -q tests/test_conference_budget.py tests/test_economy.py tests/test_conference_economy.py tests/test_conference_reversal.py
 ```
 
 第一轮使用 `7456c95868eed2b67d184308fcdf6cec68060dac`。复现实验如需重算两轮，可在保留原工作树的另一个副本上运行 `scripts.conference.economy`。补充求解使用当前 `scripts.conference.economy_follow`，对 [全套程序](../results/conference/data/fuel) 中的第一轮数据按原摘要核对。程序版本、约束与密集核验保持独立记录。非线性求解会受版本及处理器耗时限制影响。重跑比较应核对可行性和目标值，不能假定每次都返回同一路径。

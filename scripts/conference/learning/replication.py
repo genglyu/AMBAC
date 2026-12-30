@@ -4,10 +4,12 @@ import argparse
 import csv
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 from ambac.twin.control import screened
+from ambac.twin.control.adaptive.path import Motion
 from ambac.twin.control.gate import digest, file_digest
 from ambac.twin.control.learning.short import FeedbackPrior
 from ambac.twin.control.retained import load_bank, repertoire
@@ -27,7 +29,48 @@ def evidence_at(folder, t, row, bank):
         a = runner.read(folder / "adaptation.json")["adviser"]
         if a["variant"] != row["mode"] or a["vehicle"] != t["request"]["state"]["vehicle"]:
             raise ValueError("Foreign screening adviser")
-        data.update(origin=a["origin"], search=a["lookups"])
+        # The lookup returns a path. The independent planner can accept its
+        # reserve clock even if the lookup exhausted both slots on two shapes.
+        f = runner.read(folder / "forecast.json")
+        snap = f["snapshot"]
+        method = f["method"]
+        primary = Motion(
+            np.asarray(a["offsets_rad"]),
+            np.asarray(a["clock_coefficients"]),
+            a["ticks"],
+            protect=a["trim_clearance"],
+            dense=a["dense"],
+            anticipate=a.get("anticipate", False),
+            keep_inertia=a.get("keep_inertia", False),
+            interleave=a.get("interleave", False),
+        )
+        alt = primary.slower(SimpleNamespace(t=snap["history_s"]))
+        reserve = alt.name if alt else None
+        if (
+            snap["adviser"] != a
+            or digest(a["offsets_rad"]) != data["path"]
+            or a["candidate"] != primary.name
+            or f["suggested"] != primary.name
+            or method["reserve_clock"] != reserve
+            or method["shape_ticks"] != primary.count
+            or f["selected"] != row["first"]
+            or row["scores"]
+            != [
+                dict(action=p["candidate"], cost=p.get("cost"), outcome=p["outcome"])
+                for p in f["predictions"]
+            ]
+        ):
+            raise ValueError("Changed independent rehearsal")
+        log = a["lookups"]
+        initial = a["origin"]
+        source = initial if initial is not None else log[0]["reviews"][0]["origin"]
+        data.update(
+            origin=source,
+            search=log,
+            lookup_success=initial is not None,
+            reserve=reserve,
+            used_reserve=row["first"] != primary.name,
+        )
     return data
 
 
@@ -38,7 +81,7 @@ def screen_evidence(t, row, bank):
         or len(set(row["lookups"])) != len(log)
         or not 1 <= len(log) <= 5
         or any(len(q["reviews"]) > 2 for q in log)
-        or row["source"] != log[-1]["direction"]
+        or row["source"] != log[-1 if row["lookup_success"] else 0]["direction"]
     ):
         raise ValueError("Invalid directional search")
     passed = [
@@ -47,8 +90,38 @@ def screen_evidence(t, row, bank):
         for v in q["reviews"]
         if v["outcome"] == "success"
     ]
-    if passed != [(row["source"], row["origin"], row["first"])]:
-        raise ValueError("Unverified recommendation")
+    if row["lookup_success"]:
+        if (
+            passed != [(row["source"], row["origin"], row["first"])]
+            or log[-1]["reviews"][-1]["outcome"] != "success"
+        ):
+            raise ValueError("Unverified recommendation")
+    else:
+        # With no successful search, Screened returns the primary shape
+        # from the first direction to the separate planning stage.
+        first = log[0]["reviews"][0]
+        if (
+            passed
+            or first["candidate"] != row["candidate"]
+            or first["origin"] != row["origin"]
+            or not row["used_reserve"]
+            or first["outcome"] == "success"
+            or len(log) != 5
+        ):
+            raise ValueError("Wrong fallback path")
+    selected = log[-1 if row["lookup_success"] else 0]["shapes"][row["origin"]]
+    scores = row["scores"]
+    expected = [row["candidate"]] + ([row["reserve"]] if row["used_reserve"] else [])
+    if (
+        not row["candidate"].startswith(f"shape.{selected['ticks']}.")
+        or None in expected
+        or [s["action"] for s in scores] != expected
+        or [s["action"] for s in scores if s["outcome"] == "success"] != [row["first"]]
+        or scores[-1]["action"] != row["first"]
+        or row["first"] != row["last"]
+        or row["forecasts"] != len(scores)
+    ):
+        raise ValueError("Inconsistent independent reserve clock")
     name = t["request"]["state"]["vehicle"]
     options = [r for r in bank.entries if r["name"] == name]
     for entry in log:
@@ -66,7 +139,7 @@ def screen_evidence(t, row, bank):
             raise ValueError("Dual correction without screening")
         if any(r["origin"] not in shapes for r in entry["reviews"]):
             raise ValueError("Unidentified proposal")
-    if log[-1]["shapes"][row["origin"]]["before"] != row["before"]:
+    if selected["before"] != row["before"]:
         raise ValueError("Different seed selected")
 
 
@@ -244,6 +317,8 @@ def effort(items, mode):
     return dict(
         n=len(f),
         borrowed=n,
+        used_reserve=sum(r["used_reserve"] for r in f),
+        reserve_after_exhaustion=sum(not r["lookup_success"] for r in f),
         corrections=sum(len(q["shapes"]) for r in f for q in r["search"]),
         compared=sum(len(q["shapes"]) > 1 for r in f for q in r["search"]),
         lookups=sum(len(r["search"]) for r in f),
