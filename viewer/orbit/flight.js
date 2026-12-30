@@ -1,0 +1,533 @@
+import { View } from './view.js'
+import { hud, refreshKeys, summary } from './hud.js'
+import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './sortie.js'
+import { dt, clamp, rad } from './mechanics.js'
+
+const $ = (id) => document.getElementById(id)
+const root = document.body
+const panel = $('console'),
+  canvas = $('scene')
+const stored = 'ambac.orbit.settings.1'
+const data = JSON.parse($('models').textContent).vehicles
+let old = {}
+try {
+  old = JSON.parse(localStorage.getItem(stored)) || {}
+} catch {}
+const settings = {
+  keys: keymap(old.keys),
+  scale: [0.5, 1, 2, 3].includes(old.scale) ? old.scale : 2,
+  sense: clamp(Number(old.sense) || 1, 0.25, 2.75),
+  invert: old.invert === true,
+  zoom: clamp(Number(old.zoom) || 1, 0.83, 2.4),
+  detail: old.detail !== false,
+}
+let vehicle = Object.hasOwn(data, old.vehicle) ? old.vehicle : 'rx78'
+let bindAction = null,
+  view,
+  s,
+  loading = true,
+  running = false,
+  pointer = false,
+  passiveMouse = false
+let timer,
+  dirty = true,
+  previousTime = 0,
+  remainder = 0,
+  dropMouse = false,
+  drag = null,
+  pending = null,
+  ready = false
+const held = new Map()
+const touch = new Map()
+
+function fail(e) {
+  console.error(e)
+  root.classList.add('loading')
+  $('loadText').textContent =
+    '试飞场未能启动。请用支持 WebGL 2 的桌面浏览器打开完整文件。' + (e?.message || e)
+}
+function save() {
+  try {
+    localStorage.setItem(stored, JSON.stringify({ ...settings, vehicle }))
+    return true
+  } catch {
+    return false
+  }
+}
+function notify(text) {
+  clearTimeout(timer)
+  $('notice').textContent = text
+  $('notice').classList.add('show')
+  timer = setTimeout(() => $('notice').classList.remove('show'), 2300)
+}
+function clear() {
+  s?.clearKeys()
+  held.clear()
+  touch.clear()
+  drag = null
+}
+function stop() {
+  clear()
+  running = false
+  previousTime = 0
+  passiveMouse = false
+  root.classList.remove('play')
+  if (document.pointerLockElement) document.exitPointerLock()
+  $('resumeLabel').textContent = s?.frames
+    ? '已暂停 · ' + s.seconds.toFixed(1) + ' 秒'
+    : '穿过五个航环，观察机体跟随视线转向'
+  $('startName').textContent = s?.frames ? '继续飞行' : '进入飞行'
+  dirty = true
+}
+function fallback() {
+  if (!running || pointer) return
+  passiveMouse = true
+  notify('浏览器未锁定指针，可按住左键拖动视线')
+}
+function play(lock = true) {
+  if (loading || running) return
+  if (panel.open) panel.close()
+  bindAction = null
+  root.classList.remove('busy')
+  if (s.testDone) s.reset()
+  running = true
+  previousTime = 0
+  root.classList.add('play')
+  dirty = true
+  if (lock && !matchMedia('(pointer: coarse)').matches) {
+    try {
+      if (!canvas.requestPointerLock) return fallback()
+      const p = canvas.requestPointerLock()
+      if (p) p.catch(fallback)
+    } catch {
+      fallback()
+    }
+  }
+}
+function setPane(id) {
+  bindAction = null
+  const panes = ['controls', 'bindings', 'telemetry']
+  for (const k of panes) $(k).hidden = k !== id
+  for (const btn of document.querySelectorAll('[data-pane]'))
+    btn.classList.toggle('active', btn.dataset.pane === id)
+  if (id === 'telemetry') summary(s)
+  $('saved').textContent = ''
+  redrawBindings()
+  panel.querySelector('.body').scrollTop = 0
+}
+function openPanel(id) {
+  if (loading) return
+  stop()
+  root.classList.add('busy')
+  setPane(id)
+  if (!panel.open) panel.showModal()
+}
+function redrawBindings() {
+  for (const button of $('keyList').children) {
+    const k = button.dataset.action
+    button.classList.toggle('capture', k === bindAction)
+    button.lastElementChild.textContent = k === bindAction ? '请按键' : label(settings.keys[k])
+  }
+  refreshKeys(settings.keys)
+}
+function remap(code) {
+  if (!bindAction) return
+  if (code === 'Escape') {
+    bindAction = null
+    $('saved').textContent = '已取消'
+  } else if (validKey(code)) {
+    const result = assign(settings.keys, bindAction, code)
+    settings.keys = result.bindings
+    bindAction = null
+    const persisted = save()
+    $('saved').textContent =
+      (result.other ? '已与「' + actions[result.other][0] + '」交换' : '已更新') +
+      (persisted ? ' · 已保存' : ' · 仅当前页面')
+  } else $('saved').textContent = '这个键不可用，请另选'
+  redrawBindings()
+}
+for (const [key, [name]] of Object.entries(actions)) {
+  const btn = document.createElement('button')
+  btn.dataset.action = key
+  btn.append(document.createTextNode(name), document.createElement('kbd'))
+  btn.onclick = () => {
+    bindAction = key
+    $('saved').textContent = '按 Esc 取消'
+    redrawBindings()
+  }
+  $('keyList').append(btn)
+}
+function compactName(src) {
+  return src.visual.model + '  ' + src.label
+}
+for (const v of Object.values(data)) {
+  for (const id of ['vehicle', 'roster']) $(id).append(new Option(compactName(v), v.name))
+}
+async function load(key) {
+  if (!data[key]) return
+  stop()
+  loading = true
+  root.classList.add('loading')
+  const job = (pending = {})
+  try {
+    await view.load(data[key])
+    if (pending !== job) return
+    vehicle = key
+    s = new Sortie(data[key])
+    loading = false
+    root.classList.remove('loading')
+    $('vehicle').value = $('roster').value = key
+    if (panel.open) setPane('controls')
+    stop()
+    save()
+    dirty = true
+  } catch (e) {
+    fail(e)
+  }
+}
+
+function trial() {
+  if (loading) return
+  clear()
+  s.reset(true)
+  notify('30° 测试运行中 · 移动鼠标或输入推力可接管')
+  // Leave normal pointer travel to the menu, so test runs are not
+  // accidentally interrupted by a mouse recenter event.
+  if (!running) play(false)
+  passiveMouse = !pointer
+}
+function restart() {
+  clear()
+  s.reset()
+  dirty = true
+  notify('已回到起点')
+}
+function down(k) {
+  if (k === 'pause') {
+    if (running) stop()
+    else play()
+    return
+  }
+  if (k === 'setup') {
+    openPanel('bindings')
+    return
+  }
+  if (k === 'trial') {
+    trial()
+    return
+  }
+  if (k === 'restart') {
+    restart()
+    return
+  }
+  if (k === 'switch') {
+    s.press(k)
+    dirty = true
+    notify(s.selected ? '已跟踪常规姿控组 · 关节锁定' : '已跟踪 AMBAC 协同组')
+    return
+  }
+  if (!running) play()
+  s.press(k)
+}
+function press(code, token) {
+  const k = Object.keys(settings.keys).find((a) => settings.keys[a] === code)
+  if (!k || held.has(token)) return false
+  const already = [...held.values()].includes(k)
+  if (!already) down(k)
+  if (running) held.set(token, k)
+  return true
+}
+function up(token) {
+  const k = held.get(token)
+  if (!k) return
+  held.delete(token)
+  if (![...held.values()].includes(k)) s.release(k)
+}
+document.addEventListener('keydown', (e) => {
+  if (loading || e.metaKey) return
+  if (bindAction) {
+    e.preventDefault()
+    if (!e.repeat) remap(normalize(e.code))
+    return
+  }
+  if (panel.open) return
+  if (!running && e.target.tagName === 'SELECT' && e.code !== 'Escape') return
+  if (e.code === 'Escape') {
+    if (running) stop()
+    return
+  }
+  if (e.code === 'Enter' && !running && e.target.tagName !== 'BUTTON') {
+    e.preventDefault()
+    if (!e.repeat) play()
+    return
+  }
+  const code = normalize(e.code)
+  if (Object.values(settings.keys).includes(code)) {
+    e.preventDefault()
+    if (!e.repeat) press(code, e.code)
+  }
+})
+document.addEventListener('keyup', (e) => up(e.code))
+document.addEventListener('contextmenu', (e) => e.preventDefault())
+document.addEventListener('pointerlockchange', () => {
+  const before = pointer
+  pointer = document.pointerLockElement === canvas
+  if (pointer) {
+    passiveMouse = false
+    dropMouse = false
+  } else if (before && running) stop()
+})
+document.addEventListener('pointerlockerror', fallback)
+document.addEventListener(
+  'mousedown',
+  (e) => {
+    if (loading) return
+    const code = 'Mouse' + e.button
+    if (bindAction) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      dropMouse = true
+      remap(code)
+      return
+    }
+    if (panel.open || (!pointer && e.target !== canvas)) return
+    e.preventDefault()
+    if (!running) {
+      if (e.button === 0) play()
+      return
+    }
+    press(code, code)
+  },
+  true,
+)
+document.addEventListener(
+  'click',
+  (e) => {
+    if (dropMouse) {
+      dropMouse = false
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+  },
+  true,
+)
+document.addEventListener('mouseup', (e) => {
+  up('Mouse' + e.button)
+  if (dropMouse)
+    setTimeout(() => {
+      dropMouse = false
+    }, 0)
+})
+function gaze(dx, dy, factor = 1) {
+  const scale = 0.105 * rad * settings.sense * factor
+  s.gaze(dx * scale, dy * scale * (settings.invert ? -1 : 1))
+}
+document.addEventListener('mousemove', (e) => {
+  if (!running || drag) return
+  if (pointer || (passiveMouse && e.buttons & 3)) gaze(e.movementX, e.movementY)
+})
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (loading || panel.open) return
+    e.preventDefault()
+    settings.zoom = clamp(settings.zoom * Math.exp(e.deltaY * 0.0011), 0.83, 2.4)
+    view.zoom = settings.zoom
+    $('zoom').value = settings.zoom
+    save()
+    dirty = true
+  },
+  { passive: false },
+)
+for (const el of document.querySelectorAll('[data-step]')) {
+  el.addEventListener('pointerdown', (e) => {
+    if (!running) return
+    e.preventDefault()
+    e.stopPropagation()
+    el.setPointerCapture(e.pointerId)
+    const action = el.dataset.step
+    touch.set(e.pointerId, action)
+    down(action)
+  })
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || !running || drag) return
+  canvas.setPointerCapture(e.pointerId)
+  drag = { x: e.clientX, y: e.clientY, id: e.pointerId }
+})
+canvas.addEventListener('pointermove', (e) => {
+  if (running && drag?.id === e.pointerId) {
+    gaze(e.clientX - drag.x, e.clientY - drag.y, 1.9)
+    drag.x = e.clientX
+    drag.y = e.clientY
+  }
+})
+function released(e) {
+  if (e.pointerId === drag?.id) drag = null
+  const k = touch.get(e.pointerId)
+  if (k) {
+    s.release(k)
+    touch.delete(e.pointerId)
+  }
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  document.addEventListener(event, released)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && running) stop()
+})
+window.addEventListener('blur', () => {
+  if (running) stop()
+})
+window.addEventListener('resize', () => {
+  view?.resize()
+  dirty = true
+})
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  stop()
+  fail(Error('图形设备暂时不可用，恢复后请重新载入。'))
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  location.reload()
+})
+
+$('play').onclick = () => play()
+$('pause').onclick = stop
+$('settings').onclick = () => openPanel('controls')
+$('compare').onclick = () => openPanel('telemetry')
+$('binding').onclick = () => openPanel('bindings')
+$('switch').onclick = () => {
+  if (!loading) down('switch')
+}
+$('trial').onclick = $('repeatTest').onclick = trial
+$('continue').onclick = () => play()
+$('home').onclick = () => {
+  if (!loading) {
+    restart()
+    play()
+  }
+}
+$('close').onclick = () => panel.close()
+$('restore').onclick = () => {
+  bindAction = null
+  settings.keys = { ...defaults }
+  $('saved').textContent = save() ? '已恢复默认键位' : '当前页面已恢复默认'
+  redrawBindings()
+}
+$('save').onclick = () => {
+  const b = new Blob([JSON.stringify(s.report())], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(b)
+  a.download = 'AMBAC-' + vehicle + '-' + s.frames + '.json'
+  a.click()
+  if (s.truncated) notify('记录只含前 12 分钟或前 18 万条输入，末态单独保留')
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+panel.addEventListener('close', () => {
+  bindAction = null
+  root.classList.remove('busy')
+  if (s?.testDone && !running) {
+    $('resumeLabel').textContent = '转姿测试已结束 · 可查看对照或重新飞行'
+    $('startName').textContent = '自由飞行'
+  }
+})
+for (const btn of document.querySelectorAll('[data-pane]')) btn.onclick = () => setPane(btn.dataset.pane)
+for (const id of ['vehicle', 'roster'])
+  $(id).onchange = () => {
+    $(id).blur()
+    load($(id).value)
+  }
+$('fullscreen').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    notify('当前浏览器不支持全屏')
+  }
+}
+for (const k of ['scale', 'sense', 'invert', 'zoom', 'detail']) {
+  const el = $(k),
+    field = el.type === 'checkbox' ? 'checked' : 'value'
+  el[field] = settings[k]
+  el.oninput = () => {
+    settings[k] = field === 'checked' ? el.checked : Number(el.value)
+    view.zoom = settings.zoom
+    view.sharp = settings.detail
+    if (k === 'detail') view.resize()
+    $('gain').textContent = settings.sense.toFixed(2)
+    save()
+    dirty = true
+  }
+}
+$('gain').textContent = settings.sense.toFixed(2)
+function frame(now) {
+  if (!loading && (running || dirty)) {
+    if (running) {
+      const elapsed = previousTime ? Math.min(0.15, (now - previousTime) / 1000) : 0
+      previousTime = now
+      remainder += elapsed * settings.scale
+      let steps = 0
+      while (remainder >= dt && steps < 54) {
+        s.tick()
+        steps++
+        remainder -= dt
+        if (s.testDone) {
+          remainder = 0
+          break
+        }
+      }
+    }
+    const m = view.draw(s)
+    hud(s, settings, m)
+    dirty = false
+    if (s.notice) {
+      notify(s.notice)
+      s.notice = null
+    }
+    if (running && s.testDone) openPanel('telemetry')
+    if (!ready) {
+      ready = true
+      root.dataset.ready = 'yes'
+    }
+  }
+  requestAnimationFrame(frame)
+}
+
+async function init() {
+  refreshKeys(settings.keys)
+  view = new View(canvas)
+  view.zoom = settings.zoom
+  view.sharp = settings.detail
+  view.resize()
+  await load(vehicle)
+  if (__ORBIT_TEST__) {
+    window.flightTest = {
+      get s() {
+        return s
+      },
+      get view() {
+        return view
+      },
+      get ready() {
+        return ready
+      },
+      get run() {
+        return running
+      },
+      get lock() {
+        return pointer
+      },
+      get settings() {
+        return settings
+      },
+      step(n) {
+        for (let i = 0; i < n; i++) s.tick()
+        dirty = true
+      },
+      stop,
+      load,
+    }
+  }
+  requestAnimationFrame(frame)
+}
+init().catch(fail)

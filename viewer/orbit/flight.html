@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AMBAC · 轨道试飞场</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08121f">
+<style>__STYLE__</style>
+</head>
+<body class="loading">
+<canvas id="scene" aria-label="交互式 AMBAC 轨道飞行场景"></canvas>
+<div id="falloff"></div>
+<canvas id="glass" aria-hidden="true"></canvas>
+<header>
+  <div class="brand">
+    <span class="brandicon">@icon(planet)</span>
+    <div><strong>AMBAC</strong><small>轨道试飞场</small></div>
+  </div>
+  <div class="craftBox">
+    <select id="vehicle" aria-label="选择机体" title="切换机体会重新出发"></select>@icon(chevron-down)
+  </div>
+  <div class="tools">
+    <button id="settings" title="设置与改键">@icon(adjustments-horizontal)<span>设置</span></button>
+    <button id="compare" title="同输入对照与记录">@icon(chart-line)<span>对照</span></button>
+    <button id="fullscreen" aria-label="切换全屏" title="切换全屏">@icon(maximize)</button>
+    <button id="pause" aria-label="暂停" title="暂停">@icon(player-pause)</button>
+  </div>
+</header>
+<section class="mission">
+ <div class="missionHeading"><span class="tinyStripe"></span><span id="task">穿越航环</span><b id="number">01 <i>/ 05</i></b></div>
+ <div class="route" id="route"></div>
+ <span class="sub" id="goal">沿标灯飞往 01 号环</span>
+</section>
+<aside id="modeBox">
+  <button id="switch" title="切换当前跟踪的机体"><span id="pilotName">AMBAC 协同</span> @icon(switch-horizontal)</button>
+  <span class="sub" id="modeLine">机体追随视线</span>
+</aside>
+<section class="speed block">
+  <div class="metricLabel">相对速度</div>
+  <div class="metric"><b id="speed">0.0</b> m/s</div>
+  <div class="sub" id="distance">距起点 0 m</div>
+  <canvas id="velocity"></canvas>
+</section>
+<section class="analysis block">
+ <div class="pair"><span>姿控总冲量</span><span><b id="impulse">0.0</b> kN·s</span></div>
+ <div class="pair"><span>转速</span><span><b id="rate">0.0</b> °/s</span></div>
+ <div class="pair"><span>轮系余量</span><span><b id="wheel">100</b> %</span></div>
+ <div class="pair"><span>姿态角差</span><span><b id="error">0.0</b> °</span></div>
+</section>
+<section class="status">
+ <span id="clock">1.0×</span>
+ <span id="watch"><kbd data-key="look"></kbd> 观察</span>
+ <span id="lock"><kbd data-key="hold"></kbd> 稳姿</span>
+ <span id="pin"><kbd data-key="park"></kbd> 定位</span>
+</section>
+<div id="prompt">
+ <span class="tag" id="resumeLabel">穿过五个航环，观察机体跟随视线转向</span>
+ <button id="play">@icon(player-play)<b id="startName">进入飞行</b><kbd>Enter</kbd></button>
+ <div class="promptActions"><button id="trial">30° 转姿测试</button><i></i><button id="binding">@icon(keyboard) 操作与改键</button></div>
+</div>
+<div id="hints">
+ <span><kbd data-key="forward"></kbd><kbd data-key="left"></kbd><kbd data-key="back"></kbd><kbd data-key="right"></kbd> 平移</span>
+ <span><kbd data-key="boost"></kbd> 加速</span>
+ <span><kbd data-key="up"></kbd><kbd data-key="down"></kbd> 升降</span>
+ <span><kbd data-key="rollLeft"></kbd><kbd data-key="rollRight"></kbd> 滚转</span>
+ <span><kbd>Esc</kbd> 释放鼠标</span>
+</div>
+<section id="mobile">
+ <div class="pad"><button data-step="forward">W</button><button data-step="left">A</button><button data-step="back">S</button><button data-step="right">D</button></div>
+ <div class="lifts"><button data-step="up">升</button><button data-step="down">降</button><button data-step="boost">加速</button></div>
+ <div class="tilts"><button data-step="rollLeft">Q</button><button data-step="look">观察</button><button data-step="rollRight">E</button></div>
+ <div class="stops"><button data-step="hold">稳姿</button><button data-step="park">定位</button></div>
+</section>
+<div id="notice" role="status"></div>
+<div id="loader"><span>@icon(planet)</span><b>AMBAC</b><small id="loadText">正在装配试飞机体…</small></div>
+<dialog id="console">
+ <div class="top">
+  <nav><button data-pane="controls">飞行设置</button><button data-pane="bindings">键位绑定</button><button data-pane="telemetry">同输入对照</button></nav>
+  <button id="close" title="关闭" aria-label="关闭">@icon(x)</button>
+ </div>
+ <div class="body">
+  <section id="controls">
+   <h2>飞行设置</h2>
+   <div class="row"><label for="roster">机体<span>更换机体会重新出发</span></label><select id="roster"></select></div>
+   <div class="row"><label for="scale">仿真速度<span>物理步长始终为 1/120 秒</span></label><select id="scale"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+   <div class="row"><label for="sense">鼠标灵敏度</label><input type="range" id="sense" min="0.25" max="2.75" step=".05"><output id="gain"></output></div>
+   <div class="row"><label for="invert">反转鼠标纵轴</label><input type="checkbox" id="invert"></div>
+   <div class="row"><label for="detail">高清与阴影<span>帧率较低时可以关闭</span></label><input type="checkbox" id="detail"></div>
+   <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".83" max="2.4" step=".01"></div>
+   <p>白色准星代表视线，青色机翼标记代表机头。移动鼠标改变视线，机体会追上。平移跟随机体当前朝向。松开推力后会继续漂移。</p>
+   <p>任务按质心从入环侧通过判定。标灯间距 25 米，环和空间站是无碰撞参照物。触屏可在空白处拖动视线。</p>
+  </section>
+  <section id="bindings" hidden>
+   <h2>键位绑定</h2>
+   <p id="hint">点选操作后按新键。允许鼠标左、中、右键。按 Esc 取消。重复键将交换，左右修饰键共用。</p>
+   <div id="keyList"></div>
+   <div class="foot"><button id="restore">@icon(rotate-2) 恢复默认</button><span id="saved" role="status"></span></div>
+   <p>稳姿锁定按下时的机体朝向，再按解除。定位会刹车并返回按下时的位置，再按或重新输入平移解除。独立观察不会改动机体目标。浏览器保留的组合键可另行改绑。</p>
+  </section>
+  <section id="telemetry" hidden>
+   <h2 id="comparisonTitle">同输入对照</h2>
+   <p id="summaryLine"></p>
+   <table>
+    <thead><tr><th>读数</th><th>AMBAC 协同</th><th>常规姿控</th></tr></thead>
+    <tbody id="comparisonBody"></tbody>
+   </table>
+   <p id="difference"></p>
+   <div class="foot"><button id="save">@icon(download) 导出记录</button><button id="repeatTest">@icon(focus-2) 重测 30°</button></div>
+   <details><summary>如何解读这次试飞</summary>
+    <p>两台机体由相同初态独立积分，接收同一世界姿态指令和同一本体平移输入。常规组保持关节不动，协同组另分配关节速度。都允许反作用轮和喷口。切换追踪时不会重置任何一组。</p>
+    <p>30° 测试从静止出发，目标轴为 (−1, 1, 1) / √3。仿真 18 秒内，角差与转速须分别不超过 0.5° 和 0.5°/s，并在末尾连续保持至少 0.5 秒。关节可停在新位置。手动接管后取消计时。</p>
+    <p>实时版按关节位置重算角动量，姿控从六向标定力偶开始，随肢体运动重新平衡喷口推力，受单口和总供给限制。蓝色尾流表示姿控喷口。平移采用独立的理想过质心推力。估算冲量按各喷口推力相加，未扣除正反喷流。未复核喷流遮挡、接触、功率或电机力矩。与论文双步长离线验收分开。</p>
+   </details>
+  </section>
+ </div>
+ <div class="bottom"><button id="home">@icon(rotate-2) 重新出发</button><button id="continue">继续飞行 @icon(player-play)</button></div>
+</dialog>
+__DATA__
+<script>__APP__</script>
+</body>
+</html>
