@@ -124,7 +124,10 @@ def draw_axe(palm, end):
         [*CLIP[:4], 210, 90, -60],  # same as the clip, without an Euler wrap
     ]
     return [
-        curve(TUBE, [66, 60, 110], [40, 36, 32, 40]),
+        # With the full launcher inertia, the previous 66-tick swing
+        # exceeded 488 kW at the shoulder. Keep the measured rack and
+        # grip poses, stretch the loaded lift and its acceleration ramps.
+        curve(TUBE, [75, 64, 110], [46, 38, 32, 40]),
         curve(reach, [104], [40, 40]),
         curve([*DRAW, end], [65, 22, 66, 49, 33, 68, 68], [38, 22, 22, 38, 32, 34, 62, 42]),
     ]
