@@ -1,0 +1,119 @@
+"""Check the optional wheel survey in a browser using only the public UI."""
+
+import argparse
+import re
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from scripts.documentary.render import camera
+
+from .check_browser import capture, snapshot, start
+
+
+def verify(page, dest, trials, path, mobile):
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on(
+        "request", lambda req: errors.append(req.url[:64]) if re.match("^https?://", req.url) else None
+    )
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.goto(path.resolve().as_uri())
+    start(page, False)
+    name = "phone" if mobile else "wide"
+    snapshot(page, dest / (name + "-home.png"))
+    for number, (vehicle, kind) in enumerate(trials):
+        if page.input_value("#vehicle") != vehicle:
+            page.select_option("#vehicle", vehicle)
+            page.wait_for_function(
+                "v => !document.body.classList.contains('loading') && document.querySelector('#roster').value === v",
+                arg=vehicle,
+                timeout=50000,
+            )
+        page.click("#bench")
+        page.wait_for_selector("#monitor", state="visible")
+        page.select_option("#change", kind)
+        page.fill("#randomSeed", "471")
+        if number == 0:
+            page.click("#benchSpeed")
+            snapshot(page, dest / (name + "-setup.png"))
+        page.click("#probe")
+        if number == 0:
+            page.click("#benchPause")
+            page.wait_for_function("document.querySelector('#benchPause').textContent==='继续'")
+            frozen = page.inner_text("#elapsed")
+            snapshot(page, dest / (name + "-probe.png"))
+            assert page.inner_text("#elapsed") == frozen
+            page.click("#benchPause")
+        if kind != "twin":
+            page.wait_for_selector("#paths button", timeout=60000)
+            if number == 0:
+                page.wait_for_timeout(750)
+                snapshot(page, dest / (name + "-test.png"))
+            locked = page.locator('#paths button[data-method="conventional"]')
+            if vehicle == "zaku":
+                assert locked.is_disabled() and "未执行" in locked.inner_text()
+            else:
+                locked.click()
+        page.wait_for_selector("#saveBench:enabled", timeout=75000)
+        page.evaluate("document.querySelector('#benchSheet').scrollTop=0")
+        snapshot(page, dest / (name + "-" + vehicle + "-" + kind + ".png"))
+        if kind != "twin":
+            page.click('#paths button[data-method="active"]')
+            page.wait_for_selector('#paths button[data-method="active"][aria-pressed="true"]')
+        log = capture(page, dest, name + "-" + vehicle + "-" + kind, button="#saveBench", trial=True)
+        assert log["request"]["kind"] == kind and log["vehicle"] == vehicle
+        if kind != "twin":
+            assert log["ticks"] == 2160 and log["estimate"]["choice"]["kind"] == kind
+            for key, r in log["branches"].items():
+                if (vehicle, key) == ("zaku", "conventional"):
+                    assert r["selected"] is None and r["measured"] is None
+                else:
+                    assert r["measured"]["on_time"]
+        else:
+            assert not log["branches"] and log["estimate"]["choice"] is None and log["ticks"] == 0
+        page.click("#reconfigure")
+        if mobile:
+            page.tap("#leaveBench")
+        else:
+            page.keyboard.press("Escape")
+        page.wait_for_selector("#play")
+        assert not errors, errors
+        print(name, vehicle, kind, log["selection"], flush=True)
+    page.close()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("html", type=Path)
+    p.add_argument("out", type=Path)
+    a = p.parse_args()
+    a.out.mkdir(exist_ok=True, parents=True)
+    with sync_playwright() as pw:
+        browser = camera(pw)
+        try:
+            for mobile, trials in [
+                (
+                    False,
+                    [
+                        ("ball", "left"),
+                        ("zeong", "right"),
+                        ("oggo", "left"),
+                        ("rx78", "supplyR"),
+                        ("zaku", "light"),
+                        ("zaku", "twin"),
+                    ],
+                ),
+                (True, [("ball", "supplyL")]),
+            ]:
+                viewport = dict(width=390, height=844) if mobile else dict(width=1440, height=900)
+                page = browser.new_page(
+                    viewport=viewport, has_touch=mobile, is_mobile=mobile, accept_downloads=True
+                )
+                verify(page, a.out, trials, a.html, mobile)
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

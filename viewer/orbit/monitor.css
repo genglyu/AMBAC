@@ -1,0 +1,350 @@
+.testing
+  > :is(header, .mission, #modeBox, .status, .block, #prompt, #notice, #hints, #glass, #mobile) {
+  display: none !important;
+}
+.testing #scene {
+  cursor: grab;
+  touch-action: none;
+}
+.testing #scene:active {
+  cursor: grabbing;
+}
+.tools #bench {
+  color: var(--blue);
+  border-color: #7beadb47;
+  background: #07374365;
+}
+#monitor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 14px;
+}
+#monitor button:not(:disabled),
+#benchSheet {
+  pointer-events: auto;
+}
+#monitor button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.monitorHead,
+#benchControl {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: absolute;
+  top: calc(30px + env(safe-area-inset-top));
+  left: var(--edge);
+  font-size: 14px;
+  text-shadow: 0 2px 5px #030e1b;
+}
+#benchControl {
+  top: auto;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+}
+#benchControl span {
+  color: #d3dae8;
+  font-size: 13px;
+}
+.monitorHead button,
+#benchControl button,
+#actions button,
+#nextSeed {
+  background: #091829b3;
+  border: 1px solid #c6eeff38;
+}
+#benchSheet {
+  position: absolute;
+  width: min(426px, 45vw);
+  max-height: calc(100% - 70px - env(safe-area-inset-bottom));
+  right: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid #8db5d440;
+  background: linear-gradient(136deg, #10263af5, #091421fc 68%);
+  padding: 27px 30px 20px;
+  border-radius: 14px;
+  box-shadow: 0 14px 45px #020b1661;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6b8aa8 transparent;
+}
+#benchSheet h2 {
+  color: #f6fbff;
+  font-weight: 650;
+  font-size: clamp(19px, 1.8vw, 24px);
+  line-height: 1.42;
+  margin: 10px 0 12px;
+}
+#benchSheet p {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #bdccdb;
+}
+#benchSheet form > p:last-child {
+  font-size: 12px;
+  color: #9aadc1;
+}
+.benchLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.08em;
+  font: 600 13px var(--digits);
+  color: var(--blue);
+}
+.benchLabel span {
+  width: 17px;
+  height: 2px;
+  background: currentColor;
+}
+.benchLabel i {
+  font-weight: 400;
+  color: #7d99af;
+}
+.benchLine,
+#experiment label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#experiment label {
+  min-height: 55px;
+  border-bottom: 1px solid #d6e2ef18;
+  font-size: 14px;
+  color: #c6d2e3;
+}
+#experiment input,
+#experiment select {
+  margin-left: auto;
+  color: #f2f7fa;
+  min-width: 0;
+  max-width: 70%;
+  padding: 7px 2px;
+  font-size: 14px;
+}
+#experiment input[type='number'] {
+  background: #0c192c;
+  border: 1px solid #a5cbec41;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: var(--digits);
+  width: 153px;
+}
+#experiment input[type='range'] {
+  accent-color: var(--blue);
+  width: 51%;
+}
+#experiment output {
+  font: 14px var(--digits);
+  min-width: 34px;
+  text-align: right;
+}
+#experiment #nextSeed {
+  min-height: 33px;
+  padding: 0 10px;
+}
+#experiment #probe {
+  margin-top: 22px;
+  background: var(--a);
+  font-size: 16px;
+  font-weight: 700;
+  color: #0e1928;
+  width: 100%;
+  min-height: 48px;
+}
+#monitor button:is(:hover, :focus-visible) {
+  background-color: #204058;
+}
+#experiment #probe:hover {
+  background: #ffd091;
+}
+#monitor .benchLine {
+  justify-content: space-between;
+  color: #c1ccda;
+  font-size: 13px;
+}
+.benchLine b {
+  font: 500 15px var(--digits);
+  color: var(--blue);
+}
+.benchMeter {
+  width: 100%;
+  height: 3px;
+  background: #b2dfff2b;
+  margin: 14px 0 16px;
+}
+.benchMeter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--blue);
+}
+#readings {
+  margin: 12px 0 18px;
+}
+#readings p {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+  color: #bbccdf;
+}
+#readings b {
+  font-size: 14px;
+  font-weight: 550;
+  color: #f2f9ff;
+  font-variant-numeric: tabular-nums;
+}
+#readings .invalid b,
+.decisionRow .invalid {
+  color: #ffb18c;
+}
+#benchSheet .decisionRow {
+  display: grid;
+  grid-template-columns: 1.28fr 0.78fr 1fr;
+  margin: 0;
+  text-align: right;
+  padding: 0 9px;
+  width: 100%;
+  min-height: 43px;
+  font-size: 13px;
+  color: #d7e6f3;
+  border-top: 1px solid #9ebfdb17;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+}
+.decisionRow > span:first-child {
+  text-align: left;
+}
+#benchSheet .decisionRow[aria-pressed='true'] {
+  background: #74eddf1c;
+  color: #85fbec;
+}
+#benchSheet .decisionRow.captions {
+  min-height: 31px;
+  align-items: center;
+  font-size: 12px;
+  color: #96aabd;
+}
+#benchSheet #actions {
+  display: flex;
+  margin: 18px 0;
+  gap: 14px;
+}
+#actions button {
+  flex-grow: 1;
+}
+#benchSheet details {
+  color: var(--muted);
+  font-size: 12px;
+}
+#benchSheet summary {
+  cursor: pointer;
+}
+@media (max-width: 920px) {
+  #benchSheet {
+    width: min(380px, 49vw);
+    padding: 18px;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #benchSheet {
+    transform: none;
+    top: 46%;
+    bottom: 0;
+    height: auto;
+    padding: 18px 20px calc(16px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    width: 100%;
+    border-radius: 14px 14px 0 0;
+  }
+  .monitorHead {
+    top: calc(9px + env(safe-area-inset-top));
+    gap: 11px;
+  }
+  .monitorHead button,
+  #benchControl button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  #benchControl {
+    gap: 8px;
+    bottom: auto;
+    top: calc(9px + env(safe-area-inset-top));
+    left: auto;
+    right: 12px;
+  }
+  #benchControl span {
+    display: none;
+  }
+  #experiment label {
+    min-height: 43px;
+  }
+  #benchSheet .benchLabel {
+    font-size: 11px;
+  }
+  #benchSheet h2 {
+    font-size: 18px;
+    margin: 5px 0 8px;
+  }
+  #benchSheet p {
+    line-height: 1.55;
+  }
+  #experiment #probe {
+    min-height: 42px;
+    margin-top: 14px;
+  }
+  #benchSheet #actions {
+    margin: 10px 0;
+  }
+  #readings {
+    margin: 7px 0 10px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #benchSheet {
+    width: min(380px, 51vw);
+    max-height: 94vh;
+    right: 10px;
+  }
+  .monitorHead {
+    top: 10px;
+  }
+  #benchControl {
+    bottom: 10px;
+  }
+  #experiment label {
+    min-height: 42px;
+  }
+}
+@media (max-width: 465px) {
+  .tools button {
+    padding: 0 6px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  #benchControl span {
+    display: none;
+  }
+}
+@media (max-width: 354px) {
+  .tools {
+    gap: 2px;
+  }
+  .tools button {
+    padding: 0 4px;
+  }
+  #benchShip {
+    display: none;
+  }
+  #benchSheet {
+    padding-inline: 12px;
+  }
+}

@@ -9,6 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url)),
 const [json, output, mode] = process.argv.slice(2)
 if (!json || !output) throw Error('Expected calibration JSON path and offline HTML path')
 const data = JSON.parse(await readFile(json, 'utf8'))
+const adviser = await readFile(join(root, 'results/conference/data/flight_prior.json'), 'utf8')
 const testing = mode === '--test'
 const at = (name) => readFile(join(here, name), 'utf8')
 const block = (id, text) =>
@@ -20,6 +21,7 @@ for (const src of Object.values(data.vehicles)) {
   const bytes = await readFile(file)
   blobs.push(block('mesh-' + src.name, bytes.toString('base64')))
 }
+blobs.unshift(block('reviewModel', adviser.replaceAll('<', '\\u003c')))
 blobs.unshift(block('models', JSON.stringify(data).replaceAll('<', '\\u003c')))
 const bundle = await build({
   entryPoints: [join(here, 'flight.js')],
@@ -40,9 +42,11 @@ for (const match of html.matchAll(/@icon\(([a-z0-9-]+)\)/g)) {
   html = html.replaceAll(match[0], () => svg.replace('<svg', '<svg aria-hidden="true"'))
 }
 const notices = await Promise.all(
-  ['three', '@tabler/icons'].map((name) => readFile(join(root, 'node_modules', name, 'LICENSE'), 'utf8')),
+  ['three', '@tabler/icons'].map((name) =>
+    readFile(join(root, 'node_modules', name, 'LICENSE'), 'utf8'),
+  ),
 )
-const style = await at('theme.css')
+const style = (await at('theme.css')) + '\n' + (await at('monitor.css'))
 html = html
   .replace('__STYLE__', () => style)
   .replace('__APP__', () => bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))

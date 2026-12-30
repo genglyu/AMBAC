@@ -2,6 +2,8 @@
 
 [离线小游戏](../results/conference/orbit.html)用工作区的五个 GLB、同一套骨架标定与自由漂浮多体模型，实时计算从视线转向到机身追随的过程。打开 HTML 即可操作，全部资源随文件提供，无需服务器。桌面推荐使用支持 WebGL 2 和指针锁定的浏览器。更换机体会重新出发。
 
+要检验质量未知的缺损和载荷，点顶部的「感知试飞」。自由驾驶会暂停并保留进度。机体通过四次反作用轮试探，用加速度与空间观测估计变化，推演并实际比较三种控制策略。可点击每一行查看相应机体，也可导出原始传感器和对照轨迹。见[试飞方法、独立测试及复现](orbit-survey.md)。
+
 ## 驾驶
 
 初次打开可点「飞行示范」。当前机体回到起点，按正常仿真速度依次加速、跟随视线、滚转、稳姿、穿过首环和定位。提示跟随你的改键。可随时点「接管」或输入飞行操作，接管会保留当前运动和已开启的稳姿、定位状态。示范结束后点击「接手飞行」或直接按方向键，若希望机体重新跟随视线，先解除稳姿。示范和手动飞行都可在「对照」里导出。
@@ -52,7 +54,7 @@ $$
 | 吉翁号 | 3.817 / 4.250 | 777.11 / 838.72 | 45.4 / 95.8 |
 | 食人魔机动舱 | 3.175 / 3.658 | 168.95 / 197.91 | 0.0 / 88.6 |
 
-这里允许保持新关节角和轮速。四台机体的协同解有一根轮轴到达容量上限，若要再转一次，可能需要额外卸载。网页中两组的控制都是连续反馈，数值不能当作轮速归零且关节复位的论文对照。网页不进行离线双步长验收，没有模拟喷流遮挡、碰撞、电机全动力学、燃料余量或质量流失。机体和关节状态已知，未接入损伤学习或实体控制。T 测试为单个方向，不能外推到所有操作或全部构型。
+这里允许保持新关节角和轮速。四台机体的协同解有一根轮轴到达容量上限，若要再转一次，可能需要额外卸载。网页中两组的控制都是连续反馈，数值不能当作轮速归零且关节复位的论文对照。网页不进行离线双步长验收，没有模拟喷流遮挡、碰撞、电机全动力学、燃料余量或质量流失。自由驾驶使用标称模型。感知试飞使用单独的、质量变化未知的仿真。两者都未接入实体控制。T 测试为单个方向，不能外推到所有操作或全部构型。
 
 [输入自检](../viewer/orbit/checks.mjs)和[成品验收](../viewer/orbit/check_browser.py)分别覆盖五机 60 组独立 MuJoCo 质心与角动量矩阵、六向平移、姿态和位置锁定、右键分离、相同输入重放、通过航环和每机 14,400 步连续操控。角动量矩阵最大元素绝对差小于 $2\times 10^{-8}$ kg·m²。浏览器另检验五机加载、指针锁定、操作与导出、改键后刷新、恢复默认，以及触屏模拟。仿真速度可调，页面卡顿时限步，不保证按墙钟实时。
 
@@ -64,10 +66,11 @@ $$
 mkdir -p .local-study/orbit
 .venv/bin/python -m viewer.orbit.calibration .local-study/orbit/models.json --fixtures
 node viewer/orbit/checks.mjs .local-study/orbit/models.json .local-study/orbit/results.json
+node viewer/orbit/check_survey.mjs .local-study/orbit/models.json
 node viewer/orbit/build.mjs .local-study/orbit/models.json results/conference/orbit.html
 .venv/bin/python -m viewer.orbit.check_browser results/conference/orbit.html .local-study/orbit/browser
 node viewer/orbit/verify_log.mjs .local-study/orbit/models.json .local-study/orbit/browser/{manual,drill,demo,handoff}.json
 node viewer/orbit/demonstration.mjs .local-study/orbit/models.json .local-study/orbit/demo.json results/conference/replay/play.json
 ```
 
-在“对照”中导出自己的 JSON 后，可把最后一行末尾的样例路径换为下载的记录。重放从记录里的初态选择和输入事件重新积分，并核对终态、20 Hz 轨迹、完成时刻与穿环事件。记满 12 分钟采样或 18 万条事件后标记截断，截断记录不能用于重放验收。
+在“对照”中导出自己的 JSON 后，可把 `verify_log.mjs` 命令中的四个样例替换为下载的记录。重放从记录里的初态选择和输入事件重新积分，并核对终态、20 Hz 轨迹、完成时刻与穿环事件。记满 12 分钟采样或 18 万条事件后标记截断，截断记录不能用于重放验收。

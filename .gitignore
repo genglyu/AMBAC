@@ -173,6 +173,9 @@ AMBAC-twin-core.zip
 !/results/conference/learning.csv
 !/results/conference/crossed.csv
 !/results/conference/screen.csv
+!/results/conference/data/survey/train/*.json.gz
+!/results/conference/data/survey/test/*.json.gz
+!/results/conference/survey.csv
 !/results/conference/data/budget/*.json.gz
 !/results/conference/budget.csv
 !/results/conference/data/fuel/*.json.gz

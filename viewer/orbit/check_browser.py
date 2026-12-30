@@ -28,13 +28,16 @@ def press(page, key):
     page.keyboard.press(key)
 
 
-def capture(page, dest, label):
+def capture(page, dest, label, *, button="#save", trial=False):
     with page.expect_download(timeout=10000) as info:
-        page.click("#save")
+        page.click(button)
     name = dest / (label + ".json")
     info.value.save_as(name)
     data = json.loads(name.read_text())
-    assert data["ticks"] > 0 and not data["truncated"]
+    if trial:
+        assert data["version"] == "ambac.orbit.survey.1" and data["probe_ticks"] == 576
+    else:
+        assert data["ticks"] > 0 and not data["truncated"]
     return data
 
 

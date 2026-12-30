@@ -249,6 +249,7 @@ for (const gate of gates) {
   assert(!crossing(gate, old, now)?.pass)
 }
 for (const d of Object.values(vehicles)) {
+  for (const axis of d.jets) assert.ok(axis.valves.every((v) => Number.isFinite(v) && v >= 0))
   maps(d)
   translation(d)
   controls(d)

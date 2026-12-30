@@ -47,9 +47,18 @@ def authority(a):
         M = result.x[-1]
         # Remove arbitrary cancelling thrust in a degenerate maximum-moment solution.
         second = linprog(caps, G, [0.98, 0.98], B, x * M * 0.998, bounds=(0, 0.98))
-        if not second.success or np.max(abs(B @ second.x - x * M * 0.998)) > 1e-4:
+        if not second.success:
             raise ArithmeticError("Force-balanced allocation failed")
-        jets = caps * second.x
+        # Remove signed roundoff at closed valves before the final wrench check.
+        levels = np.clip(second.x, 0, 0.98)
+        if (
+            not np.isfinite(levels).all()
+            or np.max(abs(levels - second.x)) > 1e-10
+            or np.max(G @ levels) > 0.98 + 1e-10
+            or np.max(abs(B @ levels - x * M * 0.998)) > 1e-4
+        ):
+            raise ArithmeticError("Valve settings lost the requested pure moment")
+        jets = caps * levels
         axes.append(dict(limit=M * 0.998, thrust=float(sum(jets)), valves=jets.tolist()))
     return axes
 

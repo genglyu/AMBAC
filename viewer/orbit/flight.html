@@ -20,6 +20,7 @@
     <select id="vehicle" aria-label="选择机体" title="切换机体会重新出发"></select>@icon(chevron-down)
   </div>
   <div class="tools">
+    <button id="bench" aria-label="感知试飞" title="感知试飞 · 未知构型和载荷">@icon(radar)<span>感知试飞</span></button>
     <button id="settings" title="设置与改键">@icon(adjustments-horizontal)<span>设置</span></button>
     <button id="compare" title="同输入对照与记录">@icon(chart-line)<span>对照</span></button>
     <button id="fullscreen" aria-label="切换全屏" title="切换全屏">@icon(maximize)</button>
@@ -79,6 +80,51 @@
  <div class="stops"><button data-step="hold">稳姿</button><button data-step="park">定位</button></div>
 </section>
 <div id="notice" role="status"></div>
+<section id="monitor" hidden>
+  <div class="monitorHead">
+    <button id="leaveBench">@icon(arrow-left) 试飞场</button>
+    <span id="benchShip"></span>
+  </div>
+  <div id="benchControl">
+    <button id="benchPause" hidden>暂停</button>
+    <button id="benchSpeed" title="切换播放速度">2×</button>
+    <span>拖动观察机体</span>
+  </div>
+  <aside id="benchSheet">
+    <div class="benchLabel"><span></span> AMBAC <i>/</i> 感知试飞</div>
+    <form id="experiment">
+      <h2>机体变了，还能转准吗？</h2>
+      <p>机体先用反作用轮做四组微小试探。解算器只看加速度计与姿态观测，推断质量变化和重心偏移。</p>
+      <label>隐藏条件<select id="change"></select></label>
+      <label>目标转轴<select id="direction"></select></label>
+      <label>转角<input type="range" id="angle" min="10" max="60" step="1" value="30"><output id="arc">30°</output></label>
+      <label>转姿时限<select id="allowance"><option value="6">6 秒</option><option value="10" selected>10 秒</option><option value="18">18 秒</option></select></label>
+      <label>随机种子<input type="number" min="0" step="1" max="4294967295" required id="randomSeed">
+       <button type="button" id="nextSeed" title="换一个种子" aria-label="换一个种子">@icon(refresh)</button></label>
+      <button type="submit" id="probe">开始试探 @icon(arrow-right)</button>
+      <p>从静止开始，试探另计 4.8 秒。更换机体请先返回试飞场。当前自由飞行的进度将保留。</p>
+    </form>
+    <section id="findings" hidden>
+      <h2 id="activity"></h2>
+      <div class="benchLine"><span id="commandLine"></span><b id="elapsed"></b></div>
+      <div class="benchMeter"><i id="benchProgress"></i></div>
+      <div id="readings"></div>
+      <div id="benchResults" hidden>
+        <div class="decisionRow captions"><span>追踪机体</span><span>达标 / s</span><span>冲量 / kN·s</span></div>
+        <div id="paths"></div>
+      </div>
+      <p id="interpretation"></p>
+      <div id="actions"><button id="reconfigure">@icon(adjustments-horizontal) 重设任务</button><button id="saveBench" disabled>@icon(download) 导出</button></div>
+      <details>
+        <summary>怎样判断结果</summary>
+        <p>前三组试探用于估计，第四组检验。无法解释读数时保持未知。试飞场只对铁球、吉翁号和食人魔机动舱模拟整臂缺失。双侧载荷是超出估计范围的测试。</p>
+        <p>每组分别推演直接跟随、6 秒和 12 秒平滑过渡，保留预计能按时转稳且喷口总冲量最小的候选。星号标出执行前的推荐。未校正质量组知道可用关节，仍用标称质量。该组可独立展示，只有在辨识模型上再通过一次推演，才有资格被推荐。</p>
+        <p>前两组缺少建议时自动复核可用的原方案。否则，用仿真练习得到的 24 棵小树判断复核收益。只有复核也能按时，且预计比当前推荐至少省约 0.5% 姿控冲量时，才改选原方案。</p>
+        <p>执行均观察到 18 秒，转入并持续保持角差 ≤ 0.5°、转速 ≤ 0.5°/s 至少 0.5 秒，记下进入时间。冲量合计所有姿控喷口。执行反馈采用理想的姿态、角速度和关节读数。允许新关节角和轮速，未检验电机功率、结构与碰撞。</p>
+      </details>
+    </section>
+  </aside>
+</section>
 <div id="loader"><span>@icon(planet)</span><b>AMBAC</b><small id="loadText">正在装配试飞机体…</small></div>
 <dialog id="console">
  <div class="top">

@@ -1,4 +1,5 @@
 import { View } from './view.js'
+import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
 import { Sortie, defaults, actions, normalize, keymap, label, assign, validKey } from './sortie.js'
 import { dt, clamp, rad } from './mechanics.js'
@@ -24,6 +25,7 @@ const settings = {
 }
 let vehicle = Object.hasOwn(data, old.vehicle) ? old.vehicle : 'rx78'
 let bindAction = null,
+  lab,
   view,
   s,
   loading = true,
@@ -296,6 +298,10 @@ function up(token) {
 }
 document.addEventListener('keydown', (e) => {
   if (loading || e.metaKey) return
+  if (lab.active) {
+    if (e.code === 'Escape') lab.exit()
+    return
+  }
   if (bindAction) {
     e.preventDefault()
     if (!e.repeat) remap(normalize(e.code))
@@ -332,7 +338,7 @@ document.addEventListener('pointerlockerror', fallback)
 document.addEventListener(
   'mousedown',
   (e) => {
-    if (loading) return
+    if (loading || lab.active) return
     const code = 'Mouse' + e.button
     if (bindAction) {
       e.preventDefault()
@@ -381,7 +387,7 @@ document.addEventListener('mousemove', (e) => {
 canvas.addEventListener(
   'wheel',
   (e) => {
-    if (loading || panel.open) return
+    if (loading || panel.open || lab.active) return
     e.preventDefault()
     settings.zoom = clamp(settings.zoom * Math.exp(e.deltaY * 0.0011), 0.83, 2.4)
     view.zoom = settings.zoom
@@ -445,6 +451,11 @@ canvas.addEventListener('webglcontextrestored', () => {
 })
 
 $('play').onclick = () => play()
+$('bench').onclick = () => {
+  if (loading || panel.open) return
+  stop()
+  lab.open(data[vehicle])
+}
 $('demo').onclick = demonstration
 $('takeoff').onclick = () => takeOver()
 $('pause').onclick = stop
@@ -517,6 +528,11 @@ for (const k of ['scale', 'sense', 'invert', 'zoom', 'detail']) {
 }
 $('gain').textContent = settings.sense.toFixed(2)
 function frame(now) {
+  if (!loading && lab.active) {
+    lab.draw(now)
+    requestAnimationFrame(frame)
+    return
+  }
   if (!loading && (running || dirty)) {
     if (running) {
       const elapsed = previousTime ? Math.min(0.15, (now - previousTime) / 1000) : 0
@@ -561,6 +577,9 @@ function frame(now) {
 async function init() {
   refreshKeys(settings.keys)
   view = new View(canvas)
+  lab = monitor(view, () => {
+    dirty = true
+  })
   view.zoom = settings.zoom
   view.sharp = settings.detail
   view.resize()
