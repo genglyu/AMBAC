@@ -90,7 +90,42 @@ export function monitor(view, redraw) {
       }
   $('direction').value = '-1,1,1'
   $('angle').oninput = () => text('arc', $('angle').value + '°')
-  $('nextSeed').onclick = newSeed
+  const seeds = JSON.parse($('pairedSeeds').textContent)
+  function updatePair() {
+    const index = $('direction').selectedIndex - 1
+    const valid = index >= 0
+    $('paired').disabled = !valid
+    const match =
+      valid &&
+      src &&
+      $('change').value === 'light' &&
+      +$('angle').value === 30 &&
+      +$('allowance').value === 18 &&
+      +$('randomSeed').value === seeds[src.name][index]
+    text(
+      'pairedContext',
+      valid
+        ? '方向 ' + String(index).padStart(2, '0') + (match ? '  ·  已载入' : '')
+        : '请选择一个固定轴',
+    )
+    $('pairedContext').classList.toggle('matched', Boolean(match))
+  }
+  function pairing(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= 26) return
+    $('direction').selectedIndex = index + 1
+    $('randomSeed').value = seeds[src.name][index]
+    $('angle').value = '30'
+    text('arc', '30°')
+    $('allowance').value = '18'
+    $('change').value = 'light'
+    updatePair()
+  }
+  $('paired').onclick = () => pairing($('direction').selectedIndex - 1)
+  $('nextSeed').onclick = () => {
+    newSeed()
+    updatePair()
+  }
+  $('experiment').addEventListener('input', updatePair)
   $('benchPause').onclick = () => {
     paused = !paused
     text('benchPause', paused ? '继续' : '暂停')
@@ -139,7 +174,7 @@ export function monitor(view, redraw) {
     redraw()
     $('bench').focus({ preventScroll: true })
   }
-  function open(model) {
+  function open(model, direction = null) {
     if (!page.hidden) return
     src = model
     zoom = view.zoom
@@ -152,6 +187,8 @@ export function monitor(view, redraw) {
       $('change').append(new Option(describe(k) + (k === 'twin' ? ' · 范围外' : ''), k))
     }
     newSeed()
+    pairing(direction)
+    updatePair()
     page.hidden = false
     document.body.classList.add('testing')
     reset()
@@ -422,6 +459,17 @@ export function monitor(view, redraw) {
     open,
     exit,
     draw,
+    suspend() {
+      drag = null
+      prev = credit = 0
+      if (scan && !scan.done) {
+        paused = true
+        text('benchPause', '继续')
+      }
+    },
+    redraw() {
+      needs = true
+    },
     get active() {
       return !page.hidden
     },

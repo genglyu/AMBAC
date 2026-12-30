@@ -4,6 +4,12 @@
 
 这一次，模拟器设定总质量约 22,089 kg。估计比设定少 2.34 kg。三个方案均按时，关节锁定耗 48.57 kN·s，校正后的协同控制耗 44.33 kN·s，沿用原参数耗 43.72 kN·s。小模型建议再检查原参数。控制器先在估计的机体上试算一次，才选择了第三个方案。将隐藏条件改成双侧载荷，检验超出模型范围时会不会贸然发出转姿指令。
 
+## 复现五机试验中的同一组观测
+
+打开[铁球第 08 方向](../results/conference/orbit.html#probe=ball-08)，点击「开始试探」。也可以选任一机体，进入「感知试飞」，挑选固定轴并点击「载入论文参数」。页面填入减重试验、30°、18 s 和相应的噪声种子，仍允许继续修改。固定轴共 26 个，依次枚举三个分量取 −1、0、1 的非零组合，编号从 00 开始。
+
+链接只指定机体与转轴。每次重新仿真四次试探，控制器接收 576 拍加速度和 12 帧光学姿态。正式复核用相同的观测另做规划、关节复位、动量轮停转和两秒无驱动滑行。网页的三组转姿允许保留关节角和轮速，不能把飞行结果与论文的复位结果逐项相减。
+
 ## 哪些信息进入控制器
 
 [仿真器](../viewer/orbit/survey.js)有标称机体和受扰机体两套参数。外观可显示空缺和载荷，估计器 `identify` 只接收标称标定及四包光学和加速度观测。指定隐藏条件和设定种子仅为了复现实验。转姿控制器收到带估计质量和惯量的副本。执行过程中姿态、角速度、关节角与速度、轮动量读数理想，控制器要据此自己重建总角动量。模拟器只接受动作，独立用实际质量分布、当下的力臂及轮动量积分。设定值在结束后才列于结果面板。
@@ -77,6 +83,14 @@ node viewer/orbit/check_survey.mjs "$out/models.json"
 node viewer/orbit/build.mjs "$out/models.json" "$out/orbit.html"
 .venv/bin/python -m viewer.orbit.check_monitor "$out/orbit.html" "$out/browser"
 node viewer/orbit/verify_log.mjs "$out/models.json" "$out"/browser/*.json
+```
+
+可另取同一标定生成五机 130 组观测，比较浏览器实际导出和正式输入。
+
+```sh
+node scripts/conference/revision/probes.mjs "$out/models.json" "$out/paired-inputs"
+.venv/bin/python -m viewer.orbit.check_paired results/conference/orbit.html "$out/paired" --sensors "$out/paired-inputs"
+node viewer/orbit/verify_log.mjs "$out/models.json" "$out/paired/paired.json"
 ```
 
 `verify_log.mjs` 从请求重建传感器、辨识排序、推演、动作选择及执行，核对整个试飞日志。可将末尾日志换成自己导出的文件。与同机同版的浮点结果按绝对 $10^{-7}$ 和相对 $10^{-9}$ 的和容差比较。其他平台若数学库或决策分支有差异，需要单独核对。

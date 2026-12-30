@@ -348,3 +348,28 @@
     padding-inline: 12px;
   }
 }
+
+#pairTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #a8bcd0;
+  font-size: 12px;
+  margin-top: 15px;
+}
+#paired {
+  padding: 6px 10px;
+  border: 1px solid #b7d4ed44;
+  background: #122d45;
+  font-size: 13px;
+  min-height: 34px;
+}
+#paired:disabled {
+  opacity: 0.5;
+}
+#pairedContext.matched {
+  color: var(--a);
+}
+#pairTools + #probe {
+  margin-top: 13px;
+}

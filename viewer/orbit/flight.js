@@ -1,3 +1,5 @@
+import { PMREMGenerator } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { View } from './view.js'
 import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
@@ -11,6 +13,12 @@ const panel = $('console'),
   canvas = $('scene')
 const stored = 'ambac.orbit.settings.1'
 const data = JSON.parse($('models').textContent).vehicles
+// The link supplies only a vehicle and an axis. No recorded answer is loaded.
+const source = /^#probe=([a-z0-9]+)-([0-9]{1,2})$/.exec(location.hash)
+const pair =
+  source && Object.hasOwn(data, source[1]) && +source[2] < 26
+    ? { key: source[1], direction: +source[2] }
+    : null
 let old = {}
 try {
   old = JSON.parse(localStorage.getItem(stored)) || {}
@@ -24,6 +32,7 @@ const settings = {
   detail: old.detail !== false,
 }
 let vehicle = Object.hasOwn(data, old.vehicle) ? old.vehicle : 'rx78'
+let restoring = false
 let bindAction = null,
   lab,
   view,
@@ -92,7 +101,7 @@ function fallback() {
   notify('浏览器未锁定指针，可按住左键拖动视线')
 }
 function play(lock = true) {
-  if (loading || running) return
+  if (restoring || loading || running) return
   if (panel.open) panel.close()
   bindAction = null
   root.classList.remove('busy')
@@ -173,7 +182,7 @@ function compactName(src) {
 for (const v of Object.values(data)) {
   for (const id of ['vehicle', 'roster']) $(id).append(new Option(compactName(v), v.name))
 }
-async function load(key) {
+async function load(key, remember = true) {
   if (!data[key]) return
   stop()
   loading = true
@@ -189,7 +198,7 @@ async function load(key) {
     $('vehicle').value = $('roster').value = key
     if (panel.open) setPane('controls')
     stop()
-    save()
+    if (remember) save()
     dirty = true
   } catch (e) {
     fail(e)
@@ -297,7 +306,7 @@ function up(token) {
   if (![...held.values()].includes(k)) s.release(k)
 }
 document.addEventListener('keydown', (e) => {
-  if (loading || e.metaKey) return
+  if (restoring || loading || e.metaKey) return
   if (lab.active) {
     if (e.code === 'Escape') lab.exit()
     return
@@ -443,11 +452,40 @@ window.addEventListener('resize', () => {
 })
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault()
+  restoring = true
   stop()
-  fail(Error('图形设备暂时不可用，恢复后请重新载入。'))
+  lab?.suspend()
+  if (panel.open) panel.close()
+  root.classList.add('recovering')
+  $('loadText').textContent = '飞行已暂停，正在等待图形设备恢复。'
 })
 canvas.addEventListener('webglcontextrestored', () => {
-  location.reload()
+  // Three rebuilds its context during this event. Regenerate the lighting map
+  // on the following frame without touching the solver state or pilot's log.
+  requestAnimationFrame(() => {
+    if (!view || view.gl.getContext().isContextLost()) return
+    try {
+      const room = new RoomEnvironment()
+      const env = new PMREMGenerator(view.gl)
+      try {
+        view.scene.environment?.dispose()
+        view.scene.environment = env.fromScene(room, 0.1, 0.1, 100, { size: 128 }).texture
+      } finally {
+        env.dispose()
+        room.dispose()
+      }
+      view.sun.shadow.map?.dispose()
+      view.sun.shadow.map = null
+      view.resize()
+      lab?.redraw()
+      dirty = true
+      restoring = false
+      root.classList.remove('recovering')
+      $('loadText').textContent = '正在装配试飞机体…'
+    } catch (e) {
+      fail(e)
+    }
+  })
 })
 
 $('play').onclick = () => play()
@@ -528,6 +566,10 @@ for (const k of ['scale', 'sense', 'invert', 'zoom', 'detail']) {
 }
 $('gain').textContent = settings.sense.toFixed(2)
 function frame(now) {
+  if (restoring) {
+    requestAnimationFrame(frame)
+    return
+  }
   if (!loading && lab.active) {
     lab.draw(now)
     requestAnimationFrame(frame)
@@ -569,6 +611,7 @@ function frame(now) {
     if (!ready) {
       ready = true
       root.dataset.ready = 'yes'
+      if (pair) lab.open(data[vehicle], pair.direction)
     }
   }
   requestAnimationFrame(frame)
@@ -583,7 +626,7 @@ async function init() {
   view.zoom = settings.zoom
   view.sharp = settings.detail
   view.resize()
-  await load(vehicle)
+  await load(pair?.key ?? vehicle, !pair)
   if (__ORBIT_TEST__) {
     window.flightTest = {
       get s() {

@@ -1,6 +1,6 @@
 # AMBAC 轨道试飞场
 
-[离线小游戏](../results/conference/orbit.html)用工作区的五个 GLB、同一套骨架标定与自由漂浮多体模型，实时计算从视线转向到机身追随的过程。打开 HTML 即可操作，全部资源随文件提供，无需服务器。桌面推荐使用支持 WebGL 2 和指针锁定的浏览器。更换机体会重新出发。
+[离线小游戏](../results/conference/orbit.html)用工作区的五个 GLB、同一套骨架标定与自由漂浮多体模型，实时计算从视线转向到机身追随的过程。打开 HTML 即可操作，全部资源随文件提供，无需服务器。桌面推荐使用支持 WebGL 2 和指针锁定的浏览器。更换机体会重新出发。若浏览器临时丢失 WebGL 上下文，试飞场会暂停。画面恢复后按「继续飞行」或试探窗口的「继续」，保留日志和机体状态。若系统关闭了整个页面，未导出的记录无法恢复。
 
 要检验质量未知的缺损和载荷，点顶部的「感知试飞」。自由驾驶会暂停并保留进度。机体通过四次反作用轮试探，用加速度与空间观测估计变化，推演并实际比较三种控制策略。可点击每一行查看相应机体，也可导出原始传感器和对照轨迹。见[试飞方法、独立测试及复现](orbit-survey.md)。
 
@@ -69,6 +69,8 @@ node viewer/orbit/checks.mjs .local-study/orbit/models.json .local-study/orbit/r
 node viewer/orbit/check_survey.mjs .local-study/orbit/models.json
 node viewer/orbit/build.mjs .local-study/orbit/models.json results/conference/orbit.html
 .venv/bin/python -m viewer.orbit.check_browser results/conference/orbit.html .local-study/orbit/browser
+.venv/bin/python -m viewer.orbit.check_restore results/conference/orbit.html .local-study/orbit/resumed
+node viewer/orbit/verify_log.mjs .local-study/orbit/models.json .local-study/orbit/resumed/*.json
 node viewer/orbit/verify_log.mjs .local-study/orbit/models.json .local-study/orbit/browser/{manual,drill,demo,handoff}.json
 node viewer/orbit/demonstration.mjs .local-study/orbit/models.json .local-study/orbit/demo.json results/conference/replay/play.json
 ```

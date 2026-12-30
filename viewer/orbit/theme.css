@@ -1018,3 +1018,8 @@ summary {
     display: none;
   }
 }
+
+.recovering #loader {
+  display: grid;
+  z-index: 90;
+}

@@ -101,8 +101,12 @@
       <label>转姿时限<select id="allowance"><option value="6">6 秒</option><option value="10" selected>10 秒</option><option value="18">18 秒</option></select></label>
       <label>随机种子<input type="number" min="0" step="1" max="4294967295" required id="randomSeed">
        <button type="button" id="nextSeed" title="换一个种子" aria-label="换一个种子">@icon(refresh)</button></label>
+      <div id="pairTools">
+        <button type="button" id="paired">载入论文参数</button>
+        <span id="pairedContext" role="status">沿用当前转轴</span>
+      </div>
       <button type="submit" id="probe">开始试探 @icon(arrow-right)</button>
-      <p>从静止开始，试探另计 4.8 秒。更换机体请先返回试飞场。当前自由飞行的进度将保留。</p>
+      <p>静止起步，试探另计 4.8 秒。载入后使用与论文相同的目标和传感器输入。网页允许轮速和关节角改变。退出后可继续驾驶。</p>
     </form>
     <section id="findings" hidden>
       <h2 id="activity"></h2>

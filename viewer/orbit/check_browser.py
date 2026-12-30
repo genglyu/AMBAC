@@ -50,7 +50,7 @@ def verify(page, dest, mobile=False):
         page.wait_for_selector("#takeoff", state="hidden")
         page.wait_for_selector("#mobile", state="visible")
         page.tap("[data-step='hold']")
-        assert page.locator("#lock").evaluate("el=>el.classList.contains('lit')")
+        page.wait_for_selector("#lock.lit", state="attached")
         page.tap("[data-step='park']")
         page.wait_for_selector("#pin.lit", state="attached")
         on_screen = page.evaluate(
@@ -88,7 +88,10 @@ def verify(page, dest, mobile=False):
     page.click("#settings")
     page.select_option("#scale", "3")
     page.click("#home")
-    page.wait_for_function("!!document.pointerLockElement")
+    # A stale pre-reset speed can meet the next threshold before any new tick.
+    page.wait_for_function(
+        "!!document.pointerLockElement && Number(document.querySelector('#speed').textContent)===0"
+    )
     page.keyboard.down("w")
     page.keyboard.down("Shift")
     page.wait_for_function("Number(document.querySelector('#speed').textContent)>4")

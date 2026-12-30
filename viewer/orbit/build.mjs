@@ -1,5 +1,6 @@
 // Bundle for file: URLs, with the supplied skins and dependency notices included.
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { build } from 'esbuild'
@@ -14,7 +15,18 @@ const testing = mode === '--test'
 const at = (name) => readFile(join(here, name), 'utf8')
 const block = (id, text) =>
   '<script id="' + id + '" type="application/octet-stream">' + text + '</script>'
-const blobs = []
+const probes = Object.fromEntries(
+  Object.keys(data.vehicles).map((name) => [
+    name,
+    Array.from({ length: 26 }, (_, i) =>
+      createHash('sha256')
+        .update(JSON.stringify([20311112, name, i]))
+        .digest()
+        .readUInt32BE(0),
+    ),
+  ]),
+)
+const blobs = [block('pairedSeeds', JSON.stringify(probes))]
 for (const src of Object.values(data.vehicles)) {
   delete src.fixtures
   const file = join(root, 'assets/test-MS-models', src.visual.member)
