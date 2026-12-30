@@ -47,3 +47,20 @@ cp results/conference/data/shapes.json results/conference/data/closed.json "$fol
 .venv/bin/python -m scripts.conference.path_bound --data "$folder"
 cmp "$folder/path_bound.json" results/conference/data/path_bound.json
 ```
+
+## 改走另一条路
+
+[双臂重新规划](../ambac/twin/control/repath.py)改用每个相位上最接近速度上限的关节来引导搜索。设 $v_i=q'_i/\dot q_{i,\max}$，在相位样点上最小化 $(10^{-3}+\sum_i v_i^p)^{2/p}$ 并加速度变化惩罚。这里优化的是与时长相关的平滑代价，最终时长由独立的时钟优化和前向验收决定。先在原控制点数下用 $p=8$，再最小二乘拟合至 84 个偏移量，改用 $p=20$。这是两台双臂机的事后改进试验，接收原来超时的全部 22 项。
+
+在质心坐标上逐连杆合成 $I,K$，对 $-I^{-1}K q'$ 自动微分。端姿导数用每个增量之后的旋转积沿链反传。L-BFGS-B 更新形状，增广拉格朗日项控制终姿偏差。候选由原生机械连接再积分、修正终点，126 个相位系数重定时，随后以两个步长在 MuJoCo 重放，验收条件同原纯肢体样条。
+
+[22 项原始及新解](../results/conference/data/repath.json)均通过，动作时间中位数从 26.40 秒降至 21.90 秒，逐项相对降幅的中位数为 24.63%。08 轴没有参加这次追加试验。8 条新按时解全部来自食人魔机动舱，原来的 108/130 因而增至 116/130。吉翁号 10 号方向用时从 47.96 秒减到 38.92 秒，仍然迟到。不能把未达到时限当成机体的物理极限，也不能把对晚到组反复调参的结果当成独立留出评估。
+
+```sh
+folder=$(mktemp -d)
+.venv/bin/python -m scripts.conference.repath "$folder"
+.venv/bin/python -m scripts.conference.repath "$folder" --verify
+.venv/bin/python -m pytest -q tests/test_repath.py
+```
+
+`--verify` 核对入库的控制参数与结果。新运行的每个文件都带输入摘要和原动作拍数。默认使用本机 C 编译器在独立临时目录中编译 CasADi 生成的表达式，可指定 `--interpreted` 直接求值。不同 CPU 或优化器的局部路线可能不同。
