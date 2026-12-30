@@ -57,7 +57,7 @@ def identifier(record):
     return f"{name}/{key}-{i:02}-{mode}"
 
 
-def program_checks(row, *, replay=False):
+def program_checks(row, *, replay=False, passive_ticks=None):
     """Check every duration and both resolutions against the physical command, even on export."""
     _, key, i, mode = code(row)
     cfg = row["settings"]
@@ -65,7 +65,9 @@ def program_checks(row, *, replay=False):
     program = Program.read(row["commands"])
     req, ch, c = case(key, i)
     program.validate(c.rig, mode)
-    ticks = valid_ticks(int(program.ticks.sum()))
+    ticks = valid_ticks(int(program.ticks.sum()) if passive_ticks is None else passive_ticks)
+    if passive_ticks is not None and (mode != "limbs" or not program.seconds <= ticks / HZ <= 90):
+        raise ValueError("Unexpected stretching of active valves or clock")
     impulse = float(np.sum(program.levels @ program.ticks) / HZ)
     if len(reads) != 2 or len(program.ticks) != cfg["blocks"]:
         raise ValueError("Incomplete command or verification")
@@ -99,7 +101,7 @@ def program_checks(row, *, replay=False):
     ):
         raise ValueError("Resolution dependence")
     if replay:
-        actual, z = verify(key, (req, ch, c), mode, program, **limits)
+        actual, z = verify(key, (req, ch, c), mode, program, passive_ticks=passive_ticks, **limits)
         for original, reproduced in zip(reads, actual, strict=True):
             if set(original) != set(reproduced) or not all(
                 np.isclose(original[k], v, rtol=1e-7, atol=1e-8) for k, v in reproduced.items()

@@ -50,7 +50,20 @@ def curve(q, v, a, b, dt, s):
     )
 
 
-def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, relaxed=False):
+def layout(
+    rig,
+    check,
+    thrust,
+    mode,
+    N,
+    *,
+    order=3,
+    debug=False,
+    power_kw=None,
+    relaxed=False,
+    seed=None,
+    ankle=False,
+):
     """Reuse the structure for different axes on the same model, without carrying state."""
     if mode not in ("limbs", "both", "jets") or not 4 <= N <= 40 or order not in (3, 4):
         raise ValueError("Unsupported actuation set or quadrature")
@@ -59,6 +72,7 @@ def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, 
 
     free = mode != "jets"
     powered = mode != "limbs"
+    epigraph = seed is not None and power_kw is not None
     ids = np.flatnonzero(rig.usable) if powered else np.array([], int)
     n, m = rig.m.nu, len(ids)
     stationary = powered and (not free or (not relaxed and (rig.bodies[ids] == 1).all()))
@@ -129,7 +143,14 @@ def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, 
         opti.subject_to(opti.bounded(-0.95, ca.vec(tau / ca.repmat(rig.effort, 1, N)), 0.95))
         if free and power_kw is not None:
             watts = tau * vs / (1000 * power_kw)
-            opti.subject_to(ca.sum1(0.5 * (watts + ca.sqrt(watts**2 + 1.0e-10))).T <= 0.92)
+            if epigraph:
+                positive = opti.variable(n, N)
+                opti.subject_to(ca.vec(positive - watts) >= 0)
+                opti.subject_to(ca.vec(positive) >= 0)
+                opti.subject_to(ca.sum1(positive).T <= 0.925)
+                costs += 1.0e-5 * ca.sum1(ca.sum2(positive))
+            else:
+                opti.subject_to(ca.sum1(0.5 * (watts + ca.sqrt(watts**2 + 1.0e-10))).T <= 0.92)
         if 0 < s < 1:
             if powered and not stationary:
                 opti.subject_to(opti.bounded(-translation, ca.vec(z[7:10, :]), translation))
@@ -148,6 +169,14 @@ def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, 
         opti.set_value(ub, np.repeat((hi - gap)[:, None], N, axis=1))
         for pos in positions:
             opti.subject_to(opti.bounded(ca.vec(lb), ca.vec(pos), ca.vec(ub)))
+            if ankle:
+                # A local inner region for the calf / foot pair, both sides.
+                # Outside it may also be safe. All final trajectories undergo a geometry audit.
+                for j in (12, 18):
+                    for sign in (-1, 1):
+                        expr = pos[j, :] + sign * pos[j + 1, :]
+                        limit = np.deg2rad(35)
+                        opti.subject_to(opti.bounded(-limit, expr.T, limit))
         walls = 4
         norm = opti.parameter(walls * n, N)
         offset = opti.parameter(walls, N)
@@ -166,7 +195,7 @@ def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, 
             "print_time": debug,
             "ipopt": {
                 "print_level": 5 if debug else 0,
-                "max_iter": 120,
+                "max_iter": 190 if epigraph else 120,
                 "acceptable_iter": 4,
                 "acceptable_dual_inf_tol": 0.001,
                 "acceptable_constr_viol_tol": 1e-8,
@@ -207,6 +236,22 @@ def layout(rig, check, thrust, mode, N, *, order=3, debug=False, power_kw=None, 
             opti.set_initial(
                 z[:4, :],
                 Rotation.from_rotvec(phi[:, None] * goal.as_rotvec()).as_quat(scalar_first=True).T,
+            )
+        if seed is not None and prev is None:
+            if nsteps is None:
+                opti.set_value(duration, seed.fractions())
+            seed.initialize(
+                opti,
+                Tguess,
+                rig,
+                ids,
+                q,
+                v,
+                a,
+                throttle if powered else None,
+                y + [x[:, 1:]],
+                np.r_[col, 1.0],
+                free,
             )
         if prev is not None:
             opti.set_initial(opti.x, prev)

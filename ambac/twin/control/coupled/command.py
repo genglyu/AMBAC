@@ -46,6 +46,8 @@ class Program:
 
     @classmethod
     def read(cls, values):
+        if not isinstance(values["ticks"], list) or not all(type(t) is int for t in values["ticks"]):
+            raise ValueError("Integer block lengths required")
         return cls(*(np.asarray(values[x]) for x in ("ticks", "accel_rad_s2", "valves_N")))
 
     def validate(self, rig, mode):
@@ -93,6 +95,26 @@ class Reference:
         self.series = np.repeat(program.levels.T, program.ticks, axis=0)
         self.cursor = 0
 
+    def stretch_unpowered(self, ticks):
+        """Uniformly dilate a pure joint motion, preserving its geometric path.
+
+        Internal acceleration knots may be between outer-loop ticks. There are
+        no valve transitions. The new cutoff must still be on the outer clock.
+        """
+        if (
+            type(ticks) is not int
+            or not self.program.ticks.sum() <= ticks <= 2250
+            or self.program.levels.any()
+            or self.cursor
+        ):
+            raise ValueError("Invalid passive time dilation")
+        scale = ticks / self.program.ticks.sum()
+        self.stamps = np.r_[0, np.cumsum(self.program.ticks)] * (PERIOD * scale)
+        _, V, _ = factors(self.program.ticks * PERIOD)
+        self.v = (V @ self.program.ddq.T) / scale
+        self.a = self.program.ddq.T / scale**2
+        self.series = np.zeros((ticks, self.series.shape[1]))
+
     def allocate(self, *_args, **_kwargs):
         # Scheduled on the physical controller clock. servo's desired
         # instantaneous wrench plays no part in this experiment.
@@ -110,12 +132,17 @@ class Reference:
         return Ref(z + self.origin, z, z, R, z, z, q, v, a)
 
 
-def forward(key, case, mode, program, res, *, power_kw=None, com_limit=0.0001):
+def forward(key, case, mode, program, res, *, power_kw=None, com_limit=0.0001, passive_ticks=None):
     req, ch, c = case
     r = c.rig
     program.validate(r, mode)
     motion = Reference(program, ch, req.target)
     T = program.seconds
+    if passive_ticks is not None:
+        if mode != "limbs":
+            raise ValueError("Dilation is only defined for a closed valve program")
+        motion.stretch_unpowered(passive_ticks)
+        T = round(passive_ticks * PERIOD, 8)
     z, s = flight(
         r,
         motion,

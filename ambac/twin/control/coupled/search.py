@@ -17,16 +17,20 @@ from .transcribe import layout
 MODES = ("limbs", "both", "jets")
 
 
-def box(key, r, N, *, wide=False):
+def box(key, r, N, *, wide=False, local=False):
     """Optional local neighborhoods of the starting pose. Never widen hard stops."""
     lo, hi = np.rad2deg(r.range)
     if key in ("rx78", "zaku") and not wide:
         lo[[1, 5]] = 16
         lo[[9, 15]] = 2
-    elif key == "zeong":
+        if local:
+            bound = 11 if key == "zaku" else 28
+            lo[[2, 6]] = -bound
+            hi[[2, 6]] = bound
+    elif key == "zeong" and not wide:
         lo = np.array([4, 18, 35] * 2)
         hi = np.array([57, 24, 57] * 2)
-    elif key == "oggo":
+    elif key == "oggo" and not wide:
         lo = np.array([-8.5, -8, -25] * 2)
         hi = np.array([8.5, 55, 78] * 2)
     elif key == "ball" and not wide:
@@ -44,17 +48,31 @@ def partition(seconds, blocks):
 class Search:
     """No warm starts across tasks. A previous solve can only seed its own corrections."""
 
-    def __init__(self, key, mode, blocks, *, power_kw=None, wide=False, relaxed=False):
+    def __init__(
+        self, key, mode, blocks, *, power_kw=None, wide=False, relaxed=False, local=False, seed=None
+    ):
+        if local and (key not in ("rx78", "zaku") or wide or mode == "jets"):
+            raise ValueError("Local joint regions apply to the two bipeds")
         self.key = key
         self.mode = mode
         self.blocks = N = blocks
         self.power_kw = power_kw
         self.wide = wide
         self.relaxed = relaxed
+        self.local = local
+        self.seed = seed
         self.case = req, ch, c = load_case(ASSETS, key, 0)
         self.r = r = c.rig
         self.solve, self.ids, self.rhs = layout(
-            r, ch, scenario(key)[2] * G0, mode, N, power_kw=power_kw, relaxed=relaxed
+            r,
+            ch,
+            scenario(key)[2] * G0,
+            mode,
+            N,
+            power_kw=power_kw,
+            relaxed=relaxed,
+            ankle=local and key == "rx78",
+            seed=seed,
         )
         self.zero_force = mode == "jets" or (not relaxed and bool(np.all(r.bodies[self.ids] == 1)))
 
@@ -69,10 +87,12 @@ class Search:
             if mode != "jets"
             else 4.0
         )
+        if self.seed is not None:
+            T = self.seed.guess(key, index, N, self.power_kw)
         walls = Walls(r, N)
         mask = np.ones((len(self.ids), N))
         ticks = prev = None
-        lo, hi = box(key, r, N, wide=self.wide)
+        lo, hi = box(key, r, N, wide=self.wide, local=self.local)
         attempts = []
         for j in range(budget):
             p, prev, info = self.solve(
