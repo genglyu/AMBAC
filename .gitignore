@@ -45,6 +45,7 @@ AMBAC-twin-core.zip
 !/results/twin/installed/*/*.urdf
 !/results/twin/installed/*/*.xml
 !/results/twin/installed/*/rig.json
+!/results/twin/installed/zaku/shoulder.json
 !/results/twin/zaku/rig.json
 !/results/twin/profiles/catalog.json
 !/results/twin/profiles/dimensions.csv

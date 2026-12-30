@@ -10,6 +10,7 @@ import json
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from . import shoulder, transfer
 from .mechanical import aggregate, box
 from .ms_model import FOLDER, SABER_KG
 from .ms_saber import PARTS
@@ -17,13 +18,6 @@ from .ms_saber import PARTS
 GEAR = FOLDER / "gear"
 CHOICES = {"rx78": ("rifle", "saber"), "zaku": ("launcher", "axe")}
 SHIELD_KG = 3000.0
-# X forward, Y left, Z up. Right-handed permutations of the hand frame
-# keep the six registered inertia boxes aligned with the clip's link.
-WAIST = {
-    "rifle": ([-2.65, 0.4, -0.65], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]),
-    "launcher": ([-3.8, -1.25, 4.35], [[0, 1, 0], [0, 0, -1], [-1, 0, 0]]),
-    "axe": ([-1.8, 2.35, 0.6], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]),
-}
 
 
 def solid(name, pieces, **mount):
@@ -39,11 +33,13 @@ def hilt(reg):
     grip = rack["length_m"] * rack["grip_fraction"]
     top = rack["end_m"] - grip
     bottom = rack["start_m"] - grip
-    # The grip is horizontal in palm coordinates. Roll about the post
-    # aligns the small switch on the right with its reflected counterpart.
+    # Roll fixes how the palm closes around the cylindrical grip. Both
+    # the local vertices and the rack use this basis, so the stowed
+    # surface is still the exact reflection of the original post.
     tangent = np.cross(axis, [1, 0, 0])
     tangent /= np.linalg.norm(tangent)
     frame = np.column_stack([axis, tangent, np.cross(axis, tangent)])
+    frame = frame @ Rotation.from_euler("x", transfer.HILT_ROLL, degrees=True).as_matrix()
     width = (top - bottom) / PARTS
     pieces = [
         box(SABER_KG / PARTS, [bottom + (i + 0.5) * width, 0, 0], [width] * 3) for i in range(PARTS)
@@ -65,21 +61,28 @@ def equipment(key):
     folder = GEAR / key
     reg = json.loads((folder / "registration.json").read_text())
     items = {}
+    post = hilt(reg) if key == "rx78" else None
+    racks, program = transfer.program(key, reg, post)
     for name in CHOICES[key]:
         if name == "saber":
-            items[name] = hilt(reg)
+            items[name] = post
             continue
         part = reg["items"][name]
-        grip = np.array(part["held_m"])
-        pieces = [dict(b, center=(b["center"] - grip).tolist()) for b in part["boxes"]]
-        seat, rotation = WAIST[name]
-        assert np.linalg.det(rotation) == 1
+        if name == "launcher":
+            pieces, props = shoulder.mount(reg)
+        else:
+            grip = np.array(part["held_m"])
+            pieces = [dict(b, center=(b["center"] - grip).tolist()) for b in part["boxes"]]
+            props = {k: part[k] for k in ("root", "origin", "scale", "axis", "held_m", "wrist_deg")}
+        seat, rotation = racks[name]
+        if not np.isclose(np.linalg.det(rotation), 1):
+            raise ValueError("Invalid weapon mount frame")
         items[name] = solid(
             name,
             pieces,
             rack_m=seat,
             rack_axis=rotation,
-            **{k: part[k] for k in ("root", "origin", "scale", "axis", "held_m", "wrist_deg")},
+            **props,
         )
     if key == "rx78":
         r = json.loads((folder / "shield.json").read_text())
@@ -95,8 +98,26 @@ def equipment(key):
     return dict(
         order=list(CHOICES[key]),
         items=items,
+        transfer=program,
+        wrist_bones=list(shoulder.HAND) if key == "zaku" else list(range(28, 33)),
         **{k: reg[k] for k in ("member", "sha256", "socket", "wrist", "elbow", "wrist_m", "anchor_m")},
     )
+
+
+def carry_launcher(plant, item, mass):
+    axis = np.asarray(item["held_axis"])
+    grip = np.asarray(item["held_m"])
+    shapes = []
+    for b in item["boxes"]:
+        rotated = box(b["mass"] * mass / item["mass"], (grip + axis @ b["center"]).tolist(), b["size"])
+        shapes.append(dict(rotated, rotation=item["held_axis"]))
+    plant.carry(shapes)
+    plant.pose[4:8] = item["arm_deg"]
+    plant.q[4:8] = np.deg2rad(plant.pose[4:8])
+    plant.data["reference_pose_deg"] = plant.pose.copy()
+    plant.data["shoulder_carry"] = {
+        k: item[k] for k in ("held_m", "held_axis", "wrist_rotation", "arm_deg")
+    }
 
 
 def mount(plant, held):
@@ -108,15 +129,20 @@ def mount(plant, held):
     for name in data["order"]:
         item = data["items"][name]
         carried = held == name
+        if carried and name == "launcher":
+            carry_launcher(plant, item, item["mass"])
+            continue
         link = "fore_r" if carried else "hull"
         rotation = np.eye(3) if carried else np.array(item["rack_axis"])
         offset = np.array(item["held_m" if carried else "rack_m"])
         boxes = []
         for b in item["boxes"]:
-            # Only the hilt uses a non-permutation rotation. Its component
-            # inertia proxies are cubes and their second moments isotropic.
-            size = b["size"] if name == "saber" else (abs(rotation) @ b["size"]).tolist()
-            boxes.append(box(b["mass"], (offset + rotation @ b["center"]).tolist(), size))
+            xyz = (offset + rotation @ b["center"]).tolist()
+            if np.allclose(rotation, rotation.round(), atol=1e-12, rtol=0):
+                component = box(b["mass"], xyz, (np.abs(rotation.round()) @ b["size"]).tolist())
+            else:
+                component = dict(box(b["mass"], xyz, b["size"]), rotation=item["rack_axis"])
+            boxes.append(component)
         first = len(plant.parts[link])
         if name == "rifle" and not carried:
             for b in boxes:

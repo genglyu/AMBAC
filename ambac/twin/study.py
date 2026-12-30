@@ -150,12 +150,18 @@ def annotate(rig, z, s, gates):
     if rig.steering is not None:
         s["gimbal"] = rig.steering.report(rig, z)
         steering = {j: z["gimbal"][:, i] for i, j in enumerate(rig.steering.ids)}
-    prototype = None
     if rig.data.get("installation"):
-        from .condition import template
+        from .condition import assemble
+        from .surfaces import available
 
-        prototype = template(rig.key)
-    check = audit(rig.key, z["qpos"][:, 7:], z["u"] > 0.0, steering=steering, prototype=prototype)
+        craft = assemble(rig.key)
+        if rig.names != [jet.name for jet in craft.plant.ports]:
+            raise ValueError("Mismatched installed actuator order")
+        s.update(urdf_sha256=craft.spec["urdf_sha256"], survey_sha256=craft.spec["survey_sha256"])
+        check = craft.audit(z["qpos"][:, 7:], z["u"] > 0.0, steering=steering)
+        check["mesh_checked"] = bool(available(craft.plant) and np.any(z["u"] > 0))
+    else:
+        check = audit(rig.key, z["qpos"][:, 7:], z["u"] > 0.0, steering=steering)
     s["geometry"] = check
     s["passed"] = check["passed"] and s["hold_pass"]
     s["net_m"] = float(norm(z["com"][-1] - z["com"][0]))

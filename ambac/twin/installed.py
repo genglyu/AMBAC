@@ -7,6 +7,7 @@ to the additional control sites on the historical rigs.
 """
 
 import argparse
+import json
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -15,7 +16,7 @@ from tempfile import TemporaryDirectory
 import mujoco as mj
 import numpy as np
 
-from . import OUT
+from . import OUT, ROOT
 from .build import compile_urdf, urdf
 from .ms_model import Surveyed
 from .ms_scan import DEFAULT
@@ -42,6 +43,61 @@ ALLOWED = {
 }
 SURVEY = "806179fca0c424d727a7f1b1298256535d7204b6cb6bb70f17c320fd0595324f"
 VERSION = "ambac.installation.2"
+
+
+def visual_binding(key, folder):
+    """Read only the user's measured skin, never an earlier flight solution."""
+    data = json.loads((ROOT / "results/film/replay" / (key + ".json")).read_bytes())
+    visual = {
+        k: data[k]
+        for k in (
+            "model",
+            "member",
+            "scale",
+            "origin",
+            "mounts",
+            "armour",
+            "joints",
+            "pose",
+            "pivots",
+            "cant",
+        )
+    }
+    visual["latest"] = {"marks": data["latest"]["marks"]}
+    blob = (folder / data["member"]).read_bytes()
+    if sha256(blob).hexdigest() != data["hash"]:
+        raise ValueError("Mismatch between skin and rig")
+    return visual, blob
+
+
+def vectoring(key, ports, hands):
+    """Publish only the axes and travel that the same MainDrive permits."""
+    from .ms_vector import BACKPACK, CHEST_MAX, RATE, SIDE_GAIN, SIDE_SLOPE, limit
+
+    table = {}
+    for p in ports:
+        if p.name in hands:
+            h = hands[p.name]
+            table[p.name] = dict(
+                drive="hand", cone=h["cone_deg"], speed=h["rate_deg_s"], spread=h["spread_deg"]
+            )
+        elif key in BACKPACK and p.group == "main":
+            table[p.name] = dict(
+                drive="bell",
+                cone=limit(key, p.name),
+                speed=RATE,
+                pitchMin=BACKPACK[key],
+                sideSlope=SIDE_SLOPE,
+                sideGain=SIDE_GAIN,
+            )
+        elif key == "zeong" and (p.group == "main" or p.name.startswith("chest_")):
+            cfg = dict(drive="skirt", cone=limit(key, p.name), speed=RATE)
+            if p.name.startswith("chest_"):
+                cfg.update(drive="pitch", pitchMax=CHEST_MAX)
+            table[p.name] = cfg
+        else:
+            table[p.name] = dict(drive="fixed")
+    return table
 
 
 def installed(key):
@@ -104,6 +160,7 @@ def installed(key):
         source_profile=p.profile,
         independent_N=feeds,
         hand_vectoring=limits,
+        vectoring=vectoring(key, enabled, limits),
         inhibited=exclusions,
         registration=p.registration,
         ports=[j.record() for j in p.ports],
@@ -124,6 +181,28 @@ def published(key):
         urdf(key, p.blocks, p.ports, check, table=p.joints)
         if not source.is_file() or source.read_bytes() != check.read_bytes():
             raise ValueError(f"Missing or changed surveyed URDF: {source}")
+    # Forces and supply groups do not fit in a URDF fixed joint. The released
+    # sidecar must carry exactly the inventory that generated this tree.
+    sidecar = source.with_name("rig.json")
+    if not sidecar.is_file():
+        raise ValueError(f"Missing surveyed rig: {sidecar}")
+    record = json.loads(sidecar.read_bytes())
+    for field in (
+        "key",
+        "installation",
+        "source_profile",
+        "budgets",
+        "glb_sha256",
+        "survey_sha256",
+        "inhibited",
+        "registration",
+        "ports",
+        "independent_N",
+        "hand_vectoring",
+        "vectoring",
+    ):
+        if record.get(field) != json.loads(json.dumps(p.data[field], allow_nan=False)):
+            raise ValueError(f"Changed surveyed rig {key}: {field}")
     p.xml = compile_urdf(source)
     p.model = mj.MjModel.from_xml_string(p.xml)
     p.data.update(

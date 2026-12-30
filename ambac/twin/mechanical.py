@@ -142,7 +142,11 @@ def aggregate(parts, table, budget):
         inertia = np.zeros((3, 3))
         for b in group:
             r = np.array(b["center"]) - c
-            cov = np.diag(np.square(b["size"]) / 12) + np.outer(r, r)
+            cov = np.diag(np.square(b["size"]) / 12)
+            if "rotation" in b:
+                axes = np.asarray(b["rotation"])
+                cov = axes @ cov @ axes.T
+            cov += np.outer(r, r)
             inertia += b["mass"] * (np.trace(cov) * np.eye(3) - cov)
         result[k] = dict(mass=m, com=c.tolist(), inertia=inertia.tolist(), boxes=group)
     for j in table:

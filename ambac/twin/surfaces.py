@@ -51,9 +51,14 @@ def attachments(source, key):
             pieces["socket"] = (right, index[~keep, ::-1])
         else:
             o = raw[name]
-            np.testing.assert_allclose(o.meta["held_m"], item["held_m"])
-            np.testing.assert_allclose(o.meta["axis"], item["axis"])
-            pieces[name] = (placed(o) - item["held_m"], o.faces)
+            if name == "launcher":
+                for i, point in item["landmarks"].items():
+                    np.testing.assert_allclose(o.vertices[int(i)], point, atol=1e-8)
+                pieces[name] = (o.vertices, o.faces)
+            else:
+                np.testing.assert_allclose(o.meta["held_m"], item["held_m"])
+                np.testing.assert_allclose(o.meta["axis"], item["axis"])
+                pieces[name] = (placed(o) - item["held_m"], o.faces)
     if key == "rx78":
         _, v, f = registered(source)
         pieces["shield"] = (v, f)
@@ -78,6 +83,13 @@ class SurfaceGate:
             if m.get("independent"):
                 streams.rect[m["name"]] = Aperture(m, np.subtract(m["center_m"], m["local_m"]))
         v, f, labels, lookup = mesh(source, p.name)
+        if "shoulder_carry" in p.data:
+            arm = equipment(p.name)
+            item = arm["items"]["launcher"]
+            pivot = p.pivots["elbow_r"] + np.asarray(arm["wrist_m"])
+            mask = np.isin(labels, item["wrist_bones"])
+            v = v.copy()
+            v[mask] = pivot + (v[mask] - pivot) @ np.asarray(item["wrist_rotation"]).T
         if craft.absent:
             selection = dict(lookup)
             for cap in p.scan.get("armour", {}).values():
@@ -105,7 +117,10 @@ class SurfaceGate:
                         continue
                     link, offset = "hull", np.zeros(3)
                 elif held == name or (craft.right_hand and craft.right_hand["item"] == name):
-                    link, offset = "fore_r", spec["items"][name]["held_m"]
+                    item = spec["items"][name]
+                    link, offset = "fore_r", item["held_m"]
+                    if "held_axis" in item:
+                        xyz = xyz @ np.asarray(item["held_axis"]).T
                 elif held:
                     item = spec["items"][name]
                     link, offset = "hull", item["rack_m"]

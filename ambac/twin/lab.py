@@ -52,6 +52,7 @@ def inputs(parameters, folder):
 
     args = parser().parse_args([])
     args.output = folder
+    args.reference_layout = flag("reference_layout")
     layout = option("layout", "rx78", ("rx78", "zaku", "kit"))
     args.vehicle = "zaku" if layout == "kit" else layout
     args.variant = "kit" if layout == "kit" else "native"

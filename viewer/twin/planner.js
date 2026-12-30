@@ -30,7 +30,7 @@ function orientation(id, mode, initial) {
 const angles = (id) => Array.from($(id).querySelectorAll('input'), (x) => x.valueAsNumber);
 function state() {
   const mode = value('kind');
-  const data = { mode, layout: value('craft') };
+  const data = { mode, layout: value('craft'), reference_layout: checked('referenceLayout') };
   if (mode !== 'pure') {
     Object.assign(data, {
       length: numeric('metres'),
@@ -42,7 +42,7 @@ function state() {
     });
     for (const k of ['bearing', 'climb', 'side', 'wave']) data[k] = numeric(k);
     if (checked('keepFace')) data.face = angles('fixedAngles');
-    if (checked('useGimbal')) {
+    if (data.reference_layout && checked('useGimbal')) {
       data.gimbal = steerInputs.map(numeric);
       if (checked('optVector') && (data.gimbal[0] || data.gimbal[1])) data.optimize_vector = true;
     } else data.fixed_nozzles = true;
@@ -62,6 +62,7 @@ function state() {
 
 export function command(data) {
   const parts = ['python', '-m', 'ambac.twin', '--vehicle', data.layout === 'kit' ? 'zaku' : data.layout];
+  if (data.reference_layout) parts.push('--reference-layout');
   if (data.layout === 'kit') parts.push('--variant', 'kit');
   if (data.mode === 'pure') parts.push('--pure');
   else {
@@ -104,6 +105,14 @@ function refresh() {
   show('slowerTransfer', !pure);
   $('weightedInputs').classList.toggle('triple', !pure);
   show('fixedAngles', checked('keepFace'));
+  const legacy = checked('referenceLayout');
+  show('surveyLayout', !legacy);
+  show('gimbalConfig', legacy);
+  const kit = $('craft').querySelector('[value="kit"]');
+  kit.hidden = kit.disabled = !legacy;
+  if (!legacy && value('craft') === 'kit') $('craft').value = 'zaku';
+  show('shoulderOption', legacy || value('craft') === 'rx78');
+  if (!legacy && value('craft') !== 'rx78') $('cutSide').checked = false;
   show('gimbalInputs', checked('useGimbal'));
   show('optVectorLabel', checked('useGimbal'));
   next.forEach((_, i) => show('extra' + (i + 1), i < +value('extraTurns')));
@@ -133,6 +142,7 @@ function chooseAngles() {
   orientation('endAngles', mode, mode === 'goal' ? [17, -21, 33] : [3, -11, 19]);
 }
 function applyParameters(p) {
+  $('referenceLayout').checked = !!p.reference_layout;
   $('kind').value = p.mode || 'transfer';
   if (p.mode !== 'pure') {
     $('metres').value = p.length ?? 60;
@@ -191,6 +201,7 @@ export function attachPlanner(getMeta, insert, pause) {
         lastTrial = m.id;
       }
       $('craft').value = layout(m);
+      if (!m.trial) $('referenceLayout').checked = false;
     }
     refresh();
     dialog.showModal();

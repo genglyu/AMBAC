@@ -15,7 +15,9 @@ from scipy.spatial.transform import Rotation
 from . import OUT, ROOT, VEHICLES
 from .asset import Source
 from .common import G0, ISP
+from .installed import VERSION, published, visual_binding
 from .mechanical import load
+from .ms_inputs import UNPACKED
 from .rig import appearance, joints, native, retarget
 from .strategy import DIR
 from .study import FLIGHTS
@@ -35,6 +37,15 @@ def encoded(a):
 
 def frames(path):
     d = read(path.with_suffix(".json"))
+    if d.get("installation") not in (None, "reference-layout"):
+        p = published(d["key"])
+        if (
+            d["installation"] != VERSION
+            or d.get("urdf_sha256") != p.data["urdf_sha256"]
+            or d.get("survey_sha256") != p.data["survey_sha256"]
+            or d["ports"] != [j.name for j in p.ports]
+        ):
+            raise ValueError("Incompatible surveyed flight recording")
     step = 0.01 if d["transfer_s"] == 0 and d["total_s"] < 2 else 0.04
     stride = round(step / d["step_s"])
     with np.load(path) as f:
@@ -172,13 +183,35 @@ def export_glb(key):
 def data(files=None):
     paths = list(files) if files is not None else sorted(FLIGHTS.glob("*.npz"))
     cases = {f.stem: frames(f) for f in paths}
-    keys = sorted({c["meta"]["key"] for c in cases.values()})
+    installed = {c["meta"]["key"] for c in cases.values() if c["meta"].get("installation") == VERSION}
+    keys = sorted({c["meta"]["key"] for c in cases.values() if c["meta"].get("installation") != VERSION})
     shells = {}
+    # The local planner can add surveyed trials to a page containing the
+    # historical experiments. Keep two independent trees and two skin caches.
+    if files is None and UNPACKED.is_dir():
+        installed.update(VEHICLES)
+    for key in sorted(installed):
+        p = published(key)
+        visual, blob = visual_binding(key, UNPACKED)
+        if visual["member"] != p.scan["member"] or any(
+            j["name"] != b.name or not np.allclose(j["origin"], b.origin) or j["axis"] != b.axis
+            for j, b in zip(visual["joints"], p.joints, strict=True)
+        ):
+            raise ValueError("Incompatible surveyed joint frames")
+        shells[VERSION + "/" + key] = dict(plant=p.data, appearance=visual, bin=encoded(blob))
     for key in keys:
         physical = load(key)
         surface = appearance(key)
         assert [j["name"] for j in physical["joints"]] == [j["name"] for j in surface["joints"]]
         assert [p["name"] for p in physical["ports"]] == [p["name"] for p in surface["ports"]]
+        for c in cases.values():
+            d = c["meta"]
+            if (
+                d["key"] == key
+                and d.get("installation") != VERSION
+                and d["ports"] != [p["name"] for p in physical["ports"]]
+            ):
+                raise ValueError("Incompatible reference flight recording")
         shells[key] = dict(plant=physical, appearance=surface, bin=encoded(model(key).read_bytes()))
     studies = {}
     for name in ("latency", "training", "slew_training", "slew_test", "transfer_test"):

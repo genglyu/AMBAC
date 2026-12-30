@@ -2301,6 +2301,103 @@
       "spread_deg": 27.0
     }
   },
+  "vectoring": {
+    "front_l": {
+      "drive": "skirt",
+      "cone": 3.9,
+      "speed": 30.0
+    },
+    "front_r": {
+      "drive": "skirt",
+      "cone": 3.9,
+      "speed": 30.0
+    },
+    "aft_0": {
+      "drive": "skirt",
+      "cone": 8.0,
+      "speed": 30.0
+    },
+    "aft_1": {
+      "drive": "skirt",
+      "cone": 8.0,
+      "speed": 30.0
+    },
+    "aft_2": {
+      "drive": "skirt",
+      "cone": 8.0,
+      "speed": 30.0
+    },
+    "aft_3": {
+      "drive": "skirt",
+      "cone": 8.0,
+      "speed": 30.0
+    },
+    "aft_4": {
+      "drive": "skirt",
+      "cone": 8.0,
+      "speed": 30.0
+    },
+    "chest_r": {
+      "drive": "pitch",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMax": -12.5
+    },
+    "chest_l": {
+      "drive": "pitch",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMax": -12.5
+    },
+    "hand_1_l": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_2_l": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_3_l": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_4_l": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_1_r": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_2_r": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_3_r": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    },
+    "hand_4_r": {
+      "drive": "hand",
+      "cone": 32.0,
+      "speed": 45.0,
+      "spread": 27.0
+    }
+  },
   "inhibited": {
     "back_l": "stowed",
     "back_r": "stowed"

@@ -1,6 +1,7 @@
 """Bare simulation requests, measured sites, actual valve geometry and equipment."""
 
 # ruff: noqa: E402
+import json
 from hashlib import sha256
 from xml.etree import ElementTree as ET
 
@@ -11,7 +12,8 @@ import pytest
 for dep in ("highspy", "fcl", "clarabel"):
     pytest.importorskip(dep, reason="Install requirements-twin.txt")
 
-from ambac.twin import installed
+from ambac.twin import installed, shoulder
+from ambac.twin.common import fk
 from ambac.twin.condition import assemble
 from ambac.twin.control.adaptive.body import calibrated
 from ambac.twin.control.retained import load_bank
@@ -22,7 +24,7 @@ from ambac.twin.ms_inputs import UNPACKED
 from ambac.twin.ms_module import CAP
 from ambac.twin.ms_reel import Experiment
 from ambac.twin.ms_vector import MainDrive
-from ambac.twin.outfit import CHOICES
+from ambac.twin.outfit import CHOICES, equipment
 
 COUNTS = dict(rx78=10, zaku=4, ball=10, zeong=17, oggo=6)
 mesh_only = pytest.mark.skipif(not UNPACKED.exists(), reason="Requires the local measured GLBs")
@@ -83,6 +85,19 @@ def test_changed_urdf_is_rejected_before_planning(tmp_path, monkeypatch):
     path.write_text(original.read_text().replace("sole1_l", "shoulder_aft_l"))
     monkeypatch.setattr(installed, "FOLDER", tmp_path)
     with pytest.raises(ValueError, match="changed surveyed"):
+        installed.published(key)
+
+
+def test_changed_supply_is_rejected_even_with_original_urdf(tmp_path, monkeypatch):
+    key = "zeong"
+    folder = tmp_path / key
+    folder.mkdir()
+    (folder / "zeong.urdf").write_bytes((FOLDER / key / "zeong.urdf").read_bytes())
+    rig = json.loads((FOLDER / key / "rig.json").read_bytes())
+    rig["ports"][0]["limit"] += 1
+    (folder / "rig.json").write_text(json.dumps(rig))
+    monkeypatch.setattr(installed, "FOLDER", tmp_path)
+    with pytest.raises(ValueError, match="Changed surveyed rig zeong: ports"):
         installed.published(key)
 
 
@@ -192,3 +207,107 @@ def test_waist_exception_is_specific_to_the_rifle_and_bells():
             assert not shadow[r.main].any()
             assert shadow[r.names.index("shoulder_fore_l")] == plate
             assert r.mass == pytest.approx(61750 + 3000 * int(plate))
+
+
+@pytest.mark.parametrize(
+    "state,mass",
+    [
+        ({"loadout": "launcher"}, 77500),
+        ({"right_hand": {"item": "launcher", "mass_kg": 1500}}, 76000),
+    ],
+)
+def test_shoulder_carry_has_forward_bore_and_top_magazine_in_mujoco(state, mass):
+    c = assemble("zaku", physical=True, **state)
+    item = equipment("zaku")["items"]["launcher"]
+    r = c.vehicle()
+    r.at(c.q)
+    assert r.mass == pytest.approx(mass)
+    assert not r.d.ncon
+    assert len(r.names) == 4
+    p, rot = fk(c.plant.joints, c.q)["fore_r"]
+    grip = p + rot @ item["held_m"]
+    axes = rot @ item["held_axis"]
+    np.testing.assert_allclose(axes, np.eye(3), atol=1e-12)
+    xyz = {name: axes @ item["landmarks"][str(i)] for name, i in item["markers"].items()}
+    assert xyz["muzzle"][0] > 8 and xyz["rear"][0] < -6
+    assert xyz["magazine"][0] < -3 and xyz["magazine"][2] > 4
+    assert len(item["boxes"]) == 6
+    for i, box in enumerate(item["boxes"], 1):
+        geom = r.d.geom(f"collision_fore_r_{i}")
+        np.testing.assert_allclose(geom.xpos, grip + axes @ box["center"], atol=1e-9)
+        np.testing.assert_allclose(geom.xmat.reshape(3, 3), axes, atol=1e-10)
+
+
+@mesh_only
+def test_original_launcher_surface_clears_the_shoulder_guard():
+    from ambac.twin.clearance import obj
+    from ambac.twin.ms_aperture import gap, transform
+    from ambac.twin.ms_trim_mesh import mesh
+    from ambac.twin.surfaces import attachments
+
+    original = shoulder.measure(UNPACKED)
+    item = equipment("zaku")["items"]["launcher"]
+    assert original["landmarks"] == item["landmarks"]
+    assert original["boxes"] == item["boxes"]
+    c = assemble("zaku", loadout="launcher", physical=True)
+    pose = fk(c.plant.joints, c.q)
+    v, f, labels, _ = mesh(UNPACKED, "zaku")
+    guard = obj(v - c.plant.pivots["shoulder_r"], f[(labels[f] == 43).all(axis=1)])
+    transform(guard, *pose["upper_r"])
+    gun = obj(*attachments(UNPACKED, "zaku")["launcher"])
+    x, a = pose["fore_r"]
+    transform(gun, x + a @ item["held_m"], a @ item["held_axis"])
+    assert 0.03 < gap(guard, gun) < 0.05
+
+
+@pytest.mark.parametrize("key", ("rx78", "zaku"))
+def test_exchange_is_continuous_and_both_racks_are_reachable(key):
+    from scipy.spatial.transform import Rotation
+
+    p = installed.published(key)
+    kit = equipment(key)
+    program = kit["transfer"]
+    a, b, c = program["phases"]
+    assert program["hz"] == 120
+    assert program["ticks"] == a["ticks"] + b["ticks"] + c["ticks"]
+    for leg in (a, b, c):
+        t = np.array(leg["samples"]) / program["hz"]
+        q, v = (np.asarray(leg[field]) for field in ("angles", "rates"))
+        assert t[0] == 0 and np.all(np.diff(t) > 0)
+        np.testing.assert_allclose(v[[0, -1]], 0, atol=1e-12)
+        np.testing.assert_allclose(
+            np.diff(q, axis=0), np.diff(t)[:, None] * (v[:-1] + v[1:]) / 2, atol=1e-12
+        )
+        for j, joint in enumerate(p.joints[4:8]):
+            assert np.abs(v[:, j]).max() <= joint.speed
+            assert joint.range[0] <= min(q[:, j]) <= max(q[:, j]) <= joint.range[1]
+    for item_name, leg, dock, reach in [(kit["order"][0], a, -1, 0), (kit["order"][1], c, 0, -1)]:
+        item = kit["items"][item_name]
+        q = leg["angles"][dock]
+        r = Rotation.from_euler("ZYX", q[4:])
+        fore, axis = fk(p.joints[4:8], np.array(q[:4]))["fore_r"]
+        wrist = np.asarray(kit["wrist_m"])
+        hand = fore + axis @ wrist
+        other = b["angles"][reach]
+        np.testing.assert_allclose(other[:4], q[:4], atol=1e-12)
+        grip = Rotation.from_euler("ZYX", other[4:])
+        np.testing.assert_allclose(
+            hand + grip.apply(kit["anchor_m"] - wrist), item["rack_m"], atol=1e-8, rtol=0
+        )
+        np.testing.assert_allclose(r.as_matrix(), item["rack_axis"], atol=1e-10, rtol=0)
+        if item_name == "launcher":
+            r = r * Rotation.from_euler("y", -90, degrees=True)
+        assert (r.inv() * grip).magnitude() < 1e-9
+
+
+@pytest.mark.parametrize("field", ["ports", "survey_sha256", "urdf_sha256", "installation"])
+def test_replay_rejects_incompatible_calibration_before_loading_frames(tmp_path, field):
+    from ambac.twin.export import frames
+
+    p = installed.published("zaku")
+    d = {k: p.data[k] for k in ["key", "installation", "survey_sha256", "urdf_sha256"]}
+    d["ports"] = [jet.name for jet in p.ports]
+    d[field] = d[field][::-1]
+    (tmp_path / "sample.json").write_text(json.dumps(d))
+    with pytest.raises(ValueError, match="Incompatible surveyed"):
+        frames(tmp_path / "sample.npz")

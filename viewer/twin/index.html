@@ -107,6 +107,10 @@
    <button class="icon" id="quitTrial" aria-label="关闭">[[x]]</button>
  </div>
  <form id="flightForm">
+  <div class="checks">
+   <label><input id="referenceLayout" type="checkbox">仅复算历史构型（包含早期假设喷口）</label>
+  </div>
+  <p id="surveyLayout">使用共用 URDF 和随关节运动的固定轴。两轴偏转与装备试飞见五机轨道试飞场。</p>
   <div class="planRow">
    <label>试飞类型<select id="kind"><option value="transfer">连续变向</option><option value="arrival">飞行后关喷口转向</option><option value="pure">纯 AMBAC 转向</option></select></label>
    <label>推进布局<select id="craft"><option value="rx78">RX-78-02</option><option value="zaku">红扎古 II</option><option value="kit">扎古 · 足底改装</option></select></label>
@@ -119,7 +123,7 @@
    </div>
    <div class="checks">
     <label><input id="keepFace" type="checkbox">保持面向</label>
-    <label><input id="cutSide" type="checkbox">关闭肩侧喷口</label>
+    <label id="shoulderOption"><input id="cutSide" type="checkbox">关闭肩部喷口</label>
    </div>
    <div class="planRow triple" id="fixedAngles" hidden></div>
    <details id="gimbalConfig">

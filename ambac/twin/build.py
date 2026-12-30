@@ -72,7 +72,10 @@ def urdf(key, blocks, ports, path, *, table=None, meshes=None, attachments=None)
         for i, box in enumerate(block["boxes"]):
             for typ in ["visual", "collision"]:
                 c = element(link, typ, name=f"{typ}_{name}_{i}")
-                element(c, "origin", xyz=num(box["center"]), rpy="0 0 0")
+                rpy = "0 0 0"
+                if "rotation" in box:
+                    rpy = num(Rotation.from_matrix(box["rotation"]).as_euler("xyz"))
+                element(c, "origin", xyz=num(box["center"]), rpy=rpy)
                 element(element(c, "geometry"), "box", size=num(box["size"]))
     for j in tree:
         joint = element(root, "joint", name=j.name, type="revolute")
@@ -138,7 +141,7 @@ def compile_urdf(path):
             fullinertia=" ".join(I.get(k) for k in attrs),
         )
         for c in src.findall("collision"):
-            element(
+            geom = element(
                 b,
                 "geom",
                 type="box",
@@ -147,6 +150,9 @@ def compile_urdf(path):
                 size=num(np.fromstring(c.find("geometry/box").get("size"), sep=" ") * 0.5),
                 rgba="0.18 0.65 0.65 .45",
             )
+            rpy = np.fromstring(c.find("origin").get("rpy", "0 0 0"), sep=" ")
+            if rpy.any():
+                geom.set("quat", num(Rotation.from_euler("xyz", rpy).as_quat(scalar_first=True)))
         return b
 
     element(add("hull", world, "0 0 0"), "freejoint", name="base")

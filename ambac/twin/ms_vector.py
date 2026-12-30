@@ -45,6 +45,7 @@ TORSO = ("chest_l", "chest_r", "back_l", "back_r")
 REAR_HINGE = 48.0
 TRIM = 12.0
 CHEST = 15.0
+CHEST_MAX = -12.5
 
 
 def turn_z(n, v):
@@ -201,7 +202,7 @@ class MainDrive:
             margin = y[..., 0] - np.tan(BACKPACK[self.key] * D2R)
             return (margin >= -1e-9) & (abs(y[..., 1]) <= SIDE_SLOPE + SIDE_GAIN * margin + 1e-9)
         ok = np.ones(y.shape[:-1], bool)
-        ok[..., self.front] = y[..., self.front, 0] <= -12.5 * D2R + 1e-9
+        ok[..., self.front] = y[..., self.front, 0] <= CHEST_MAX * D2R + 1e-9
         ok[..., self.aft] = self.deploy & (y[..., self.aft, 0] >= (REAR_HINGE - TRIM) * D2R - 1e-9)
         return ok
 
@@ -213,7 +214,7 @@ class MainDrive:
             cap = np.tan(half * D2R)
             if i in self.pitch:
                 if i in self.front:
-                    lo, hi = -CHEST, -12.5
+                    lo, hi = -CHEST, CHEST_MAX
                 elif self.deploy:
                     lo, hi = REAR_HINGE - TRIM, REAR_HINGE + TRIM
                 else:

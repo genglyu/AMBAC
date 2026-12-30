@@ -1110,6 +1110,26 @@
   "source_profile": "oggo_ms_rcs",
   "independent_N": {},
   "hand_vectoring": {},
+  "vectoring": {
+    "pod_l": {
+      "drive": "fixed"
+    },
+    "pod_r": {
+      "drive": "fixed"
+    },
+    "barrel_top_l": {
+      "drive": "fixed"
+    },
+    "barrel_aft_r": {
+      "drive": "fixed"
+    },
+    "barrel_fore_r": {
+      "drive": "fixed"
+    },
+    "barrel_top_r": {
+      "drive": "fixed"
+    }
+  },
   "extent_datum_m": [
     11.204150506250391,
     7.6774009439312,

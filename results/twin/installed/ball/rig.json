@@ -1289,6 +1289,38 @@
   "source_profile": "ball_ms_crown",
   "independent_N": {},
   "hand_vectoring": {},
+  "vectoring": {
+    "back_l": {
+      "drive": "fixed"
+    },
+    "back_r": {
+      "drive": "fixed"
+    },
+    "lower_0": {
+      "drive": "fixed"
+    },
+    "crown_fore": {
+      "drive": "fixed"
+    },
+    "rcs_aux_14": {
+      "drive": "fixed"
+    },
+    "rcs_aux_16": {
+      "drive": "fixed"
+    },
+    "crown_l": {
+      "drive": "fixed"
+    },
+    "rcs_aux_18": {
+      "drive": "fixed"
+    },
+    "rcs_aux_20": {
+      "drive": "fixed"
+    },
+    "crown_r": {
+      "drive": "fixed"
+    }
+  },
   "extent_datum_m": [
     21.900017058109903,
     7.287500051749431,

@@ -43,6 +43,7 @@ export const labels = {
 export const layouts = { rx78: 'RX-78-02', zaku: '红扎古 II', kit: '扎古 · 足底改装' };
 export const layout = (m) => (m.variant === 'kit' ? 'kit' : m.key);
 export const title = (m) =>
+  (m.installation && m.installation !== 'reference-layout' ? '测绘 · ' : '') +
   (m.transfer_s ? m.distance_m.toFixed(0) + ' m · ' : '') +
   (labels[m.experiment] || '自定义实验') +
   (m.id?.startsWith('trial_') ? ' ' + m.id.slice(-5) : '');
@@ -230,7 +231,8 @@ function authorityTable(rows) {
   );
 }
 export function compare(bundle, meta, select) {
-  const cases = Object.values(bundle.cases).map((x) => x.meta);
+  const version = (x) => x.installation || 'reference-layout';
+  const cases = Object.values(bundle.cases).map((x) => x.meta).filter((x) => version(x) === version(meta));
   open(
     '实验对照',
     '<p>总用时包括推进后的 3 秒修正和所选终端动作。所有结果再断控 2 秒检查漂移，检查时间单列。耗剂按 220 秒比冲换算，关节正功逐轴累计。</p>' +
@@ -412,7 +414,25 @@ export function explain(bundle, m) {
         fmt(b.latency.transfer.search_ms.median, 1) +
         ' ms。两者都不含回放积分与几何审查。</p>'
       : '';
+  if (m.installation && m.installation !== 'reference-layout') {
+    const p = bundle.rigs[m.installation + '/' + m.key].plant;
+    open(
+      '测绘构型与验收',
+      '<p>模型、固定作用线和安装点均取自本次计算所用的测绘构型。机体质量 ' +
+        fmt(p.mass_kg / 1000, 2) + ' t，安装 ' + p.ports.length +
+        ' 个喷口。当前双机回放使用随关节运动的固定轴，偏转试验见五机试飞场。</p>' +
+        '<table>' + p.ports.map((jet,i) => row(jet.name, jet.link+'　'+fmt(m.caps[i]/1000,2)+' kN')).join('') +
+        '</table><p>显示本次可用上限。喷流长度示意开度。外观使用工作区提供的模型。</p>' +
+        stops + trial + '<h3>断控与几何检查</h3><table>' +
+        row('最大姿态误差', m.hold_error_deg.toExponential(3) + '°') +
+        row('最大角速率', m.hold_rate_deg_s.toExponential(3) + '°/s') +
+        row('几何检查', m.geometry.passed ? '采样通过' : '需复核') +
+        row('原始表面喷流检查', m.geometry.mesh_checked ? '已执行' : '未执行') + '</table>',
+    );
+    return;
+  }
   const credits = Object.values(bundle.rigs)
+    .filter((x) => !x.plant.installation)
     .map((x) => {
       const [title, person, url] = x.appearance.author;
       return '<a href="' + url + '" target="_blank" rel="noreferrer">' + title + '</a> · ' + person;

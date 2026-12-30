@@ -177,7 +177,8 @@ def audit(
             collision = fcl.CollisionObject(fcl.Box(*box["size"]))
             if box.get("ignore_backpack") and key == "rx78" and link == "hull":
                 waist_rifle.add(id(collision))
-            box_data.append((link, p, A, radius, collision))
+            basis = A @ box["rotation"] if "rotation" in box else A
+            box_data.append((link, p, basis, radius, collision))
     for link, (p, A, size) in (extra or {}).items():
         collision = fcl.CollisionObject(fcl.Box(*size))
         box_data.append((link, p, A, np.linalg.norm(size) * 0.5, collision))

@@ -147,7 +147,16 @@ async function select(id, t = 0) {
   play(false);
   $('#loading').hidden = false;
   try {
-    const rig = await stage.load(rec.meta.key);
+    const installed = rec.meta.installation && rec.meta.installation !== 'reference-layout';
+    const tree = installed ? rec.meta.installation + '/' + rec.meta.key : rec.meta.key;
+    const plant = bundle.rigs[tree]?.plant;
+    if (!plant || plant.ports.length !== rec.meta.ports.length ||
+        plant.ports.some((p, i) => p.name !== rec.meta.ports[i]) ||
+        (installed && (plant.urdf_sha256 !== rec.meta.urdf_sha256 ||
+          plant.survey_sha256 !== rec.meta.survey_sha256))) {
+      throw Error('回放构型与实装测绘不符，请使用同版模型重新导出');
+    }
+    const rig = await stage.load(tree);
     if (n !== opening) return;
     meta = rec.meta;
     samples = unpack(rec);
@@ -162,7 +171,7 @@ async function select(id, t = 0) {
     if (!all('#tasks option').some((x) => x.value === id)) $('#tasks').add(new Option(title(meta), id));
     $('#tasks').value = id;
     $('#sceneTitle').textContent = title(meta);
-    $('#sceneInfo').textContent = subtitle(meta);
+    $('#sceneInfo').textContent = (installed ? '实装测绘 · ' + meta.ports.length + ' 口　' : '历史构型　') + subtitle(meta);
     $('#seek').max = total;
     $('#end').textContent = ' / ' + total.toFixed(2) + ' s';
     set('#rigs', 'rig', k);
@@ -171,8 +180,10 @@ async function select(id, t = 0) {
     pick.replaceChildren();
     meta.ports.forEach((p, i) => {
       if (p.startsWith('rcs_') || !meta.caps[i] || meta.transfer_s === 0) return;
-      const [g, side] = p.split('_');
+      const [g, slot, end] = p.split('_');
+      const side = end || slot;
       const name = g
+        .replace('shoulder', slot === 'fore' ? '肩前' : '肩后')
         .replace('main', '背推')
         .replace('sole', '足底 ')
         .replace('calf', '小腿 ')
@@ -187,7 +198,7 @@ async function select(id, t = 0) {
     if (previous && previous.experiment === meta.experiment)
       [stage.az, stage.alt, stage.zoom] = previousView;
     stage.resize();
-    plots = new Plots(samples, bundle.rigs[meta.key].plant, meta);
+    plots = new Plots(samples, plant, meta);
     $('#rate').value = meta.total_s < 2 ? '.25' : meta.total_s > 70 ? '4' : '1';
     seek(t);
     render();

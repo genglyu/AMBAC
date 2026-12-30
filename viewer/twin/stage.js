@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { bind, transforms, handFrames } from './ms/model.js';
 
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const sim = (a, i = 0) => v(a[i + 1], a[i + 2], a[i]);
@@ -47,7 +48,7 @@ function plume(color) {
   return new T.Mesh(G, m);
 }
 class Jet {
-  constructor(group, point, physical) {
+  constructor(group, point, physical, surveyed = false) {
     this.group = group;
     const m = group === 'main',
       u = group === 'rcs';
@@ -57,7 +58,7 @@ class Jet {
     this.neutral = point.quaternion.clone();
     this.holder = new T.Group();
     point.add(this.holder);
-    if (physical || !['main', 'calf'].includes(group)) {
+    if (physical || (!surveyed && !['main', 'calf'].includes(group))) {
       const ring = new T.Mesh(base, material);
       ring.scale.setScalar(this.radius * 1.09);
       this.holder.add(ring);
@@ -68,7 +69,7 @@ class Jet {
     }
     this.beam = new T.Group();
     this.holder.add(this.beam);
-    if (!u) {
+    if (!u && !surveyed) {
       this.length = m ? 0.34 : 0.13;
       this.tip = new T.Group();
       const r = 0.82 * this.radius;
@@ -124,7 +125,7 @@ class Jet {
     this.glow.material.opacity = 0.33 + 0.61 * a;
   }
 }
-function mechanical(plant) {
+function mechanical(plant, framesOnly = false) {
   const root = new T.Group(),
     tree = { hull: new T.Group() };
   tree.hull.name = 'hull';
@@ -136,9 +137,9 @@ function mechanical(plant) {
     group.name = j.link;
     group.position.copy(sim(j.origin));
     tree[j.parent].add(group);
-    if (!j.link.includes('bearing')) group.add(new T.Mesh(bearing, hingeM));
+    if (!framesOnly && !j.link.includes('bearing')) group.add(new T.Mesh(bearing, hingeM));
   }
-  for (const [k, link] of Object.entries(plant.links)) {
+  for (const [k, link] of Object.entries(framesOnly ? {} : plant.links)) {
     for (const b of link.boxes) {
       const box = new T.BoxGeometry(...sim(b.size).toArray());
       const face = new T.Mesh(
@@ -166,6 +167,10 @@ function mechanical(plant) {
     const n = new T.Group();
     n.name = 'jet_' + j.name;
     n.position.copy(sim(j.pos));
+    if (framesOnly) {
+      const mark = plant.registration.find((m) => m.name === j.name);
+      n.position.addScaledVector(sim(j.axis), mark.exit_extension_m || 0);
+    }
     n.quaternion.setFromUnitVectors(v(0, 0, 1), norm(sim(j.axis)));
     tree[j.link].add(n);
   }
@@ -181,7 +186,9 @@ class Rig {
       phy ? 0 : data.rig_offset_rad[i],
       phy ? null : data.inward_soft_limit_rad?.[p.name],
     ]);
-    this.jets = data.ports.map((p) => new Jet(p.group, object.getObjectByName('jet_' + p.name), phy));
+    this.jets = data.ports.map(
+      (p) => new Jet(p.group, object.getObjectByName('jet_' + p.name), phy, !!data.installation),
+    );
     this.obj.traverse((o) => {
       if (o.isSkinnedMesh) o.frustumCulled = false;
       if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = data.key === 'rx78' ? 0.2 : 0.48;
@@ -202,6 +209,27 @@ class Rig {
       this.jets[i].set(frame[42 + i], caps[i], plumes);
     }
   }
+}
+
+async function surveyedRig(data) {
+  // X forward, Y left, Z up. The two-craft replay displays YZX.
+  const { plant, appearance } = data;
+  const skin = await bind(plant.key, appearance, { read: async () => binary(data.bin).buffer });
+  const body = new T.Group();
+  body.matrixAutoUpdate = false;
+  body.matrix.makeBasis(v(0, 0, 1), v(1, 0, 0), v(0, 1, 0));
+  const rig = new Rig(mechanical(plant, true), { ...plant, rig_offset_rad: plant.joints.map(() => 0) }, false);
+  rig.hull.add(body);
+  body.add(skin.group);
+  const draw = rig.draw.bind(rig);
+  rig.draw = (frame, caps, plumes, gimbal) => {
+    if (gimbal) throw Error('该双机试验只记录测绘固定轴');
+    draw(frame, caps, plumes);
+    body.updateWorldMatrix(true, true);
+    const pose = transforms(appearance, frame.slice(7, 7 + plant.joints.length));
+    skin.rebind(pose, 0, handFrames(appearance, pose, 'mounted'));
+  };
+  return rig;
 }
 
 function background(scene) {
@@ -450,9 +478,11 @@ export class Stage {
     if (!this.rigs[key]) {
       const data = this.models[key];
       this.rigs[key] = (async () => {
-        const result = await new GLTFLoader().parseAsync(binary(data.bin).buffer, '');
+        const paint = data.plant.installation
+          ? await surveyedRig(data)
+          : new Rig((await new GLTFLoader().parseAsync(binary(data.bin).buffer, '')).scene, data.appearance, false);
         const m = {
-          paint: new Rig(result.scene, data.appearance, false),
+          paint,
           blocks: new Rig(mechanical(data.plant), data.plant, true),
         };
         for (const shape of Object.values(m)) {

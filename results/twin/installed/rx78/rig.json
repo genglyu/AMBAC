@@ -1984,6 +1984,48 @@
   "source_profile": "rx78_ms_grille",
   "independent_N": {},
   "hand_vectoring": {},
+  "vectoring": {
+    "main_l": {
+      "drive": "bell",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMin": 13.0,
+      "sideSlope": 0.03492076949174773,
+      "sideGain": 2.0
+    },
+    "sole1_l": {
+      "drive": "fixed"
+    },
+    "sole2_l": {
+      "drive": "fixed"
+    },
+    "main_r": {
+      "drive": "bell",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMin": 13.0,
+      "sideSlope": 0.03492076949174773,
+      "sideGain": 2.0
+    },
+    "sole1_r": {
+      "drive": "fixed"
+    },
+    "sole2_r": {
+      "drive": "fixed"
+    },
+    "shoulder_fore_l": {
+      "drive": "fixed"
+    },
+    "shoulder_aft_l": {
+      "drive": "fixed"
+    },
+    "shoulder_fore_r": {
+      "drive": "fixed"
+    },
+    "shoulder_aft_r": {
+      "drive": "fixed"
+    }
+  },
   "inhibited": {},
   "extent_datum_m": [
     5.827000063697774,

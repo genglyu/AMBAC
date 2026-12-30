@@ -1503,6 +1503,30 @@
   "source_profile": "zaku_ms_outer",
   "independent_N": {},
   "hand_vectoring": {},
+  "vectoring": {
+    "main_l": {
+      "drive": "bell",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMin": 12.0,
+      "sideSlope": 0.03492076949174773,
+      "sideGain": 2.0
+    },
+    "sole1_l": {
+      "drive": "fixed"
+    },
+    "main_r": {
+      "drive": "bell",
+      "cone": 15.0,
+      "speed": 30.0,
+      "pitchMin": 12.0,
+      "sideSlope": 0.03492076949174773,
+      "sideGain": 2.0
+    },
+    "sole1_r": {
+      "drive": "fixed"
+    }
+  },
   "inhibited": {},
   "extent_datum_m": [
     5.379997123890831,

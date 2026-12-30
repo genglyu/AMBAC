@@ -103,8 +103,13 @@ def loaded_plant(name, hand=None, left_shield_kg=None, loadout=None):
     gear = reg["items"][item]
     if not gear["rigid"] or not mass:
         raise ValueError("The right hand needs a rigid item and a positive mass")
-    ratio = mass / reg["load_kg"]
-    plant.carry([dict(b, mass=b["mass"] * ratio) for b in gear["boxes"]])
+    if name == "zaku" and item == "launcher":
+        from .outfit import carry_launcher, equipment
+
+        carry_launcher(plant, equipment(key)["items"][item], mass)
+    else:
+        ratio = mass / reg["load_kg"]
+        plant.carry([dict(b, mass=b["mass"] * ratio) for b in gear["boxes"]])
     plant.data["right_hand"] = dict(item=item, mass_kg=mass)
     return plant
 
