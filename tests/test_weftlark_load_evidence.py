@@ -72,6 +72,7 @@ def extended(weak):
     ],
 )
 @pytest.mark.parametrize("step", [0.005, 0.0025])
+@pytest.mark.usefixtures("archived_inertias")
 def test_low_precision_gets_one_bounded_passive_extension(
     seed, count, number, parameter, ticks, step, tmp_path
 ):
@@ -151,6 +152,7 @@ def test_even_passive_observation_needs_current_authority(weak, supervision):
     assert summary["writes"] == summary["acknowledgements"] == 7
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_contradictory_force_does_not_buy_an_extra_observation():
     c = condition(20270726, 32, 1635218434)
     with pytest.raises(InsufficientEvidence, match="Force outside") as stopped:
@@ -160,6 +162,7 @@ def test_contradictory_force_does_not_buy_an_extra_observation():
 
 
 @pytest.mark.parametrize("missing", [False, True])
+@pytest.mark.usefixtures("archived_inertias")
 def test_acceleration_on_a_new_interval_can_confirm_speed_dependence(missing, tmp_path):
     c = condition(20270706, 32, 1915615643, missing=missing)
     trial = simulate(c)

@@ -77,8 +77,13 @@ def solve_contact(req):
     if req.strategy != "parallel":
         raise ValueError("Use parallel feedback with physical contacts")
     timeout = max(req.control_ms / 1000.0, req.bounds.get("time_s", 45.0))
-    a = predict(req.export(), timeout=timeout)
-    b = predict(req.export(), resolution=2, cut_at=a.report["cutoff_s"], timeout=timeout)
+    try:
+        a = predict(req.export(), timeout=timeout)
+        b = predict(req.export(), resolution=2, cut_at=a.report["cutoff_s"], timeout=timeout)
+    except NoSolution as exc:
+        if not exc.trials:
+            exc.trials.append(dict(name="feedback-allow", passed=False, reason=str(exc)))
+        raise
 
     chosen = feedback_metrics(req, a)
     report = dict(

@@ -563,7 +563,8 @@ def test_follow_up_cli_and_live_match(tmp_path):
     assert a == b
     s = run(a)
     assert s["passed"] and len(s["coasts"]) == 2
-    assert s["total_s"] == pytest.approx(6.28)
+    assert s["total_s"] == pytest.approx(6.24)
+    assert s["installation"] == "ambac.installation.2"
     assert s["turn"]["follow"][0]["method"] == "local_sqp"
     with pytest.raises(ValueError):
         inputs(dict(msg, follow=[[0.0, 0.0, 0.0]] * 4), tmp_path)
@@ -634,7 +635,7 @@ def test_vectored_replay_uses_real_mounts_and_slew_limits(layout):
 
 def test_vector_replay_backtracks_only_after_an_obstruction(tmp_path):
     args = parser().parse_args(
-        "--vehicle zaku --length 48 --side .32 --turns 1 --gimbal 35 35 180 180".split()
+        "--reference-layout --vehicle zaku --length 48 --side .32 --turns 1 --gimbal 35 35 180 180".split()
         + ["--output", str(tmp_path)]
     )
     r = run(args)

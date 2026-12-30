@@ -132,8 +132,15 @@ class SelectedRoute:
         if self.journal is not None:
             raise ControlError("A route cannot be delegated twice")
         request = contract(self.args, source, trial, forecast, self.targets, path)
-        self.xml = (OUT / source.key / (source.key + ".xml")).read_bytes()
-        rig = Vehicle(source.key, source.variant, source.blocked)
+        if source.data.get("installation"):
+            from ..condition import assemble
+
+            vehicle = assemble(source.key)
+            self.xml = vehicle.plant.xml.encode()
+            rig = vehicle.vehicle(source.variant, blocked=source.blocked)
+        else:
+            self.xml = (OUT / source.key / (source.key + ".xml")).read_bytes()
+            rig = Vehicle(source.key, source.variant, source.blocked)
         rig.steering = source.steering
         runtime = FlightSession(
             rig,

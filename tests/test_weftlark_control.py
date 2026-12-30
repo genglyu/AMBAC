@@ -19,13 +19,15 @@ from ambac.twin.control.sensing import Inputs
 from ambac.twin.controller import NoSolution, plan, solve
 from ambac.twin.feedback_flight import InnerLoop, predict, rollout
 
-SPIN = {"state": {"vehicle": "ball", "omega_body_deg_s": [0.1, 0, 0]}}
+# Archived protocol fixtures explicitly require the original, fully
+# actuated Ball and its rcs_aux_10. It is absent on the installed model.
+SPIN = {"state": {"vehicle": "ball_nominal", "omega_body_deg_s": [0.1, 0, 0]}}
 DRIFT = {
-    "state": {"vehicle": "ball", "velocity_m_s": [0.06, -0.04, 0.02]},
+    "state": {"vehicle": "ball_nominal", "velocity_m_s": [0.06, -0.04, 0.02]},
     "goal": {"velocity_m_s": [0.05, -0.04, 0.02]},
 }
 JET = {
-    "state": {"vehicle": "ball"},
+    "state": {"vehicle": "ball_nominal"},
     "goal": {"relative_rotvec_deg": [2, -1, 1]},
     "options": {"mode": "rcs", "search": "fast"},
 }
@@ -141,7 +143,7 @@ def test_feedback_ignores_disabled_valves_and_respects_cruise():
 
 
 def test_braking_prefix_shares_port_map_with_restricted_powered_stroke():
-    state = dict(vehicle="ball", joints={"pitch_l": dict(rate_deg_s=1.0)})
+    state = dict(vehicle="ball_nominal", joints={"pitch_l": dict(rate_deg_s=1.0)})
     solution = solve(dict(JET, state=state))
     j = solution.execution
     selected = solution.report["chosen"]

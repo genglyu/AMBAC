@@ -27,6 +27,11 @@ def parser():
     )
     ap.add_argument("--vehicle", choices=VEHICLES, default="rx78")
     ap.add_argument(
+        "--reference-layout",
+        action="store_true",
+        help="Reproduce the early two-body experiment with its hypothetical RCS clusters",
+    )
+    ap.add_argument(
         "--variant",
         choices=["native", "kit", "main", "leg", "rcs"],
         default="native",
@@ -214,13 +219,31 @@ def run(args, *, supervision=None):
         raise ValueError("Choose --stance deploy to return to ready before turning")
     if args.output.resolve() in {OUT.resolve(), (OUT / "flights").resolve()}:
         raise ValueError("Choose a separate output directory to preserve the reference study")
-    blocked = ("rcs_side_l", "rcs_side_r") if args.shoulder_off else ()
-    rig = Vehicle(args.vehicle, args.variant, blocked)
+    if args.reference_layout:
+        blocked = ("rcs_side_l", "rcs_side_r") if args.shoulder_off else ()
+        rig = Vehicle(args.vehicle, args.variant, blocked)
+    else:
+        from .condition import assemble
+
+        if args.variant == "kit" or args.gimbal or args.optimize_vector:
+            raise ValueError(
+                "Study-only settings require --reference-layout. Use twin.feedback for surveyed vectoring."
+            )
+        vehicle = assemble(args.vehicle)
+        blocked = [
+            p.name for p in vehicle.plant.ports if args.shoulder_off and p.name.startswith("shoulder_")
+        ]
+        rig = vehicle.vehicle(args.variant, blocked=blocked)
     loss = Loss(*args.weights) if args.weights else PREFERENCES[args.preference]
     timed, meta = (None, dict(planner="pure")) if args.pure else route(rig, args, loss)
     goal = None
     limits = None
-    if timed is not None and not args.fixed_nozzles and (rig.usable & ~rig.aux).any():
+    if (
+        args.reference_layout
+        and timed is not None
+        and not args.fixed_nozzles
+        and (rig.usable & ~rig.aux).any()
+    ):
         proposed = Limits(*args.gimbal) if args.gimbal else Limits()
         if (proposed.main_deg and (rig.main & rig.usable).any()) or (
             proposed.leg_deg and (rig.leg & rig.usable).any()
@@ -236,6 +259,7 @@ def run(args, *, supervision=None):
             goal = R * Rotation.from_rotvec(args.turn_vector, degrees=True)
     meta.update(
         experiment="custom",
+        installation=rig.data.get("installation", "reference-layout"),
         weights=asdict(loss),
         reset=args.reset,
         goal_zyx=args.goal,

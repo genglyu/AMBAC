@@ -60,6 +60,15 @@ class Geometry:
                 self.pairs.append((i, j, a, b))
         self.boxes = [fcl.CollisionObject(fcl.Box(*(2 * s))) for s in m.geom_size]
         self.radius = np.linalg.norm(m.geom_size, axis=1)
+        # The one requested rendering/flight exception applies to the
+        # stowed rifle only. It remains a collidable mass for every pose.
+        rack = r.data.get("stowed", {})
+        self.waist = []
+        if rack.get("ignore_plume") and rack["item"] == "rifle" and r.key == "rx78":
+            self.waist = [
+                m.geom(f"collision_hull_{i}").id
+                for i in range(rack["first"], rack["first"] + rack["count"])
+            ]
         self.nozzle = np.array([p.get("radius_m", RADII[p["group"]]) for p in r.ports])
         self.basis = frames([p["axis"] for p in r.ports])
         self.frusta = {a: funnel(a, 5.0, solid=True) for a in set(self.nozzle)}
@@ -67,6 +76,12 @@ class Geometry:
         self.request = fcl.CollisionRequest(num_max_contacts=1, enable_contact=False)
         self.slope = np.tan(5 * D2R)
         self.circumference = 1 / np.cos(np.pi / 16)
+        self.surfaces = None
+        if r.data.get("installation"):
+            from .surfaces import SurfaceGate, available
+
+            if available(craft.plant):
+                self.surfaces = SurfaceGate(craft, r)
 
     def update(self, q):
         self.data.qpos[7:] = q
@@ -109,6 +124,12 @@ class Geometry:
             R + (self.nozzle[idx, None] + np.maximum(0, height + R) * self.slope) * self.circumference
         )
         near = (height + R >= 0.032) & (height - R <= 34) & (lateral <= width**2)
+        if self.waist:
+            near[np.ix_(r.main[idx], self.waist)] = False
+        if self.surfaces and r.data["hand_vectoring"]:
+            # The coarse forearm box closes the louvres. Intersect their
+            # actual oblique volumes with all the measured triangles below.
+            near[np.isin(np.array(r.names)[idx], list(r.data["hand_vectoring"]))] = False
         p, b = np.nonzero(near)
         rotation = d.xmat[r.bodies].reshape(-1, 3, 3) @ self.basis
         if r.swivel:
@@ -131,6 +152,8 @@ class Geometry:
                 blocked[i] = True
         if self.collar is not None:
             self.collar.apply(d, which, blocked)
+        if self.surfaces and np.any(which & ~blocked):
+            blocked |= self.surfaces.shadow(d, which & ~blocked)
         return blocked
 
     def release(self, d, touches):
@@ -328,7 +351,7 @@ class Feedback:
         A = r.M[3:, 3:] - r.M[3:, :3] @ np.linalg.solve(r.M[:3, :3], r.M[:3, 3:])
         if not permitted.any():
             if np.linalg.norm(v) > 1.0e-5:
-                raise NoSolution("A change of COM velocity requires an external impulse")
+                raise NoSolution("Changing linear momentum (COM velocity) requires an external impulse")
             locked_rate = omega + np.linalg.solve(A[:3, :3], A[:3, 3:] @ dq)
             if np.linalg.norm(locked_rate) > 0.001 * D2R:
                 raise NoSolution("Residual angular momentum requires an external torque")
@@ -629,6 +652,15 @@ def command(job):
     u = ctl.step(x.q, x.dq, x.R, x.w, req.velocity)
     return dict(
         vehicle=req.craft.name,
+        **(
+            dict(
+                installation=r.data["installation"],
+                urdf_sha256=r.data["urdf_sha256"],
+                mesh_checked=ctl.geometry.surfaces is not None,
+            )
+            if "installation" in r.data
+            else {}
+        ),
         period_s=ctl.period,
         solve_ms=u.ms,
         posture_search=ctl.stance_report,

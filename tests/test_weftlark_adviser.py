@@ -184,7 +184,7 @@ def test_untrained_goal_and_later_revisions_require_full_forecasts():
         sample("replan"),
         sample("replan.scene"),
         noise=sample("noisy"),
-        seed=1482,
+        seed=1797,
         adviser=model("generate"),
     )
     assert trial.report["adviser"]["skipped"] == "outside_practice"

@@ -47,7 +47,7 @@ def test_workers_have_to_start_first():
 
 @pytest.mark.parametrize("mode", ["review", "cold"])
 def test_all_batches_match_serial_simulation_and_reconstruction(pool, mode, tmp_path):
-    case = strong_push() if mode == "review" else cases(20261230, 6, 16)["holdout"][32]
+    case = strong_push() | {"seed": 1797} if mode == "review" else cases(20261230, 6, 16)["holdout"][32]
     pair = visit(case | dict(mode=mode), tmp_path, ["after", "before"], None, pool, [])
     results = summarize([pair])
     assert pair["after"]["run"] != pair["before"]["run"]

@@ -42,6 +42,9 @@ AMBAC-twin-core.zip
 !/results/**/
 !/results/**/*.md
 !/results/twin/rx78/rig.json
+!/results/twin/installed/*/*.urdf
+!/results/twin/installed/*/*.xml
+!/results/twin/installed/*/rig.json
 !/results/twin/zaku/rig.json
 !/results/twin/profiles/catalog.json
 !/results/twin/profiles/dimensions.csv

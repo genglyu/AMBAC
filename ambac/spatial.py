@@ -49,8 +49,11 @@ def model(dt=0.004, cap=100_000.0):
 
 def pod_names(m):
     """An MJCF may place RCS clusters separately from the default tool sites."""
-    custom = tuple(m.site(i).name for i in range(m.nsite) if m.site(i).name.startswith("rcs_"))
-    return custom or PODS
+    sites = tuple(m.site(i).name for i in range(m.nsite))
+    custom = tuple(name for name in sites if name.startswith("rcs_"))
+    # A shape-only calculation needs no pods. A surveyed vehicle without
+    # dedicated RCS must not inherit hypothetical wrist/ankle clusters.
+    return custom or (PODS if set(PODS).issubset(sites) else ())
 
 
 def rotation(q):
@@ -130,7 +133,7 @@ class Connection:
         self.m = model() if m is None else m
         self.d = mj.MjData(self.m)
         self.mass = self.m.body_mass.sum()
-        self.sites = np.array([self.m.site(tag).id for tag in pod_names(self.m)])
+        self.sites = np.array([self.m.site(tag).id for tag in pod_names(self.m)], dtype=int)
         self.bodies = self.m.site_bodyid[self.sites]
         self.initial = self.matrices(np.zeros((1, self.m.nu)))[0, :, :3]
 

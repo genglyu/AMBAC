@@ -246,6 +246,7 @@ def test_large_loss_falls_back_beyond_first_order_ranking():
     assert result.report["weftlark"]["outcome"] == "success"
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_close_scores_keep_an_energy_comparison():
     from scripts.study.adaptive_control import cases
 

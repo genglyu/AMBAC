@@ -101,11 +101,15 @@ def test_body_internal_momentum_and_restart(key):
     assert np.allclose(y.H, x.H)
 
 
+# These historical input cases have fixed inertial, valve or impact values.
+# Pin the original plant explicitly instead of adding those valves to the new rig.
 def test_knee_carries_momentum_even_when_body_is_at_rest():
     h = []
     for sign in (-1, 1):
         job = dict(
-            state=dict(vehicle="rx78", joints=dict(knee_l=dict(angle_deg=42, rate_deg_s=20 * sign))),
+            state=dict(
+                vehicle="rx78_nominal", joints=dict(knee_l=dict(angle_deg=42, rate_deg_s=20 * sign))
+            ),
             options=dict(mode="ambac"),
         )
         f = Feedback(job)
@@ -122,7 +126,7 @@ def test_knee_carries_momentum_even_when_body_is_at_rest():
 
 
 def test_zero_total_momentum_allows_nonzero_spin_and_no_propellant(tmp_path):
-    c = assemble("rx78", joints=dict(knee_l=dict(angle_deg=42, rate_deg_s=20)))
+    c = assemble("rx78_nominal", joints=dict(knee_l=dict(angle_deg=42, rate_deg_s=20)))
     w = np.asarray(c.info(c.vehicle(), c.q)["rate_map"]) @ c.dq
     velocity = [3, -1, 0.2]
     job = dict(
@@ -163,7 +167,7 @@ def test_zero_total_momentum_allows_nonzero_spin_and_no_propellant(tmp_path):
 
 def test_zero_move_and_budget_rejections():
     j = dict(
-        state=dict(vehicle="ball", limbs={"left_arm": "locked", "right_arm": "locked"}),
+        state=dict(vehicle="ball_nominal", limbs={"left_arm": "locked", "right_arm": "locked"}),
         options=dict(search="fast"),
     )
     s = solve(j)
@@ -250,7 +254,7 @@ def test_latching_and_detachment_conserve_momentum_without_resetting_speed():
 
 def test_symmetric_valves_dont_fire_after_shutdown_and_disabled_jet_carries_over(tmp_path):
     job = dict(
-        state=dict(vehicle="ball", velocity_m_s=[0.06, -0.04, 0.02]),
+        state=dict(vehicle="ball_nominal", velocity_m_s=[0.06, -0.04, 0.02]),
         goal=dict(velocity_m_s=[0.05, -0.04, 0.02]),
     )
     result = rollout(job, disable={0.08: ["rcs_aux_10"]})
@@ -313,7 +317,7 @@ def test_unpowered_impact_transmits_motion_without_external_impulse():
 
 
 def test_solve_contact_uses_real_state_and_two_resolutions():
-    job = approach("zaku", "arm", 12)
+    job = approach("zaku_nominal", "arm", 12)
     result = solve(job)
     m = result.report
     assert m["chosen"]["name"] == "feedback-allow"
@@ -355,17 +359,18 @@ def test_disconnected_midstroke_is_a_continuous_transition():
         omega_body_deg_s=[-10, 6, -2],
         velocity_m_s=[1.2, 3.0, -4.0],
     )
-    changed = event(state, dict(passive=["elbow_l"], ports=dict(rcs_cap_r=0.5)))
+    changed = event(state, dict(passive=["elbow_l"], ports=dict(shoulder_aft_r=0.5)))
     assert changed["disconnected_joints"] == ["elbow_l"]
     axis = changed["state"]["joints"]["elbow_l"]
     assert axis["state"] == "passive" and axis["rate_deg_s"] == pytest.approx(21)
     assert np.allclose(changed["base_velocity_change"], 0, atol=1e-10)
     assert np.allclose(changed["before_H_Nms"], changed["after_H_about_own_com_Nms"])
     assert changed["after_energy_J"] == pytest.approx(changed["before_energy_J"])
-    assert changed["state"]["ports"]["rcs_cap_r"] == 0.5
+    assert changed["state"]["ports"]["shoulder_aft_r"] == 0.5
     with pytest.raises(ValueError):
         event(
-            changed["state"], dict(passive=["elbow_r"], missing=["left_leg"], ports=dict(rcs_cap_r=0.9))
+            changed["state"],
+            dict(passive=["elbow_r"], missing=["left_leg"], ports=dict(shoulder_aft_r=0.9)),
         )
 
 
@@ -400,7 +405,7 @@ def test_frictionless_normal_only_model_roundtrips():
 
 
 def test_joint_reaction_is_observed_even_on_opposite_arm():
-    x = compare(approach("rx78", "arm", 28))
+    x = compare(approach("rx78_nominal", "arm", 28))
     channels = x.series
     links = x.report["transfer"]["links"]
     ids = {v["joint"]: i for i, v in enumerate(links)}
@@ -456,11 +461,11 @@ def test_template_and_step_are_sensor_driven():
 
     job = request_template("ball")
     job["state"]["joints"]["elbow_l"].update(state="passive", rate_deg_s=2, effort_scale=0)
-    job["state"]["ports"]["rcs_aux_10"] = 0
+    job["state"]["ports"]["rcs_aux_14"] = 0
     cmd = command(job)
     assert cmd["self_contact"] == "allow"
     assert cmd["momentum"]["total_norm_Nms"] > 1
     assert cmd["joints"]["elbow_l"]["passive"]
     assert cmd["joints"]["elbow_l"]["torque_Nm"] == 0
-    assert cmd["ports"]["rcs_aux_10"]["thrust_N"] == 0
+    assert cmd["ports"]["rcs_aux_14"]["thrust_N"] == 0
     json.dumps(cmd, allow_nan=False)

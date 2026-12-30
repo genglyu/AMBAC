@@ -14,6 +14,9 @@ from .ms_model import OUTER_PROFILES, SHOULDER_PROFILES, WIRE_PROFILES
 from .vector import Limits, clips
 
 SUPPORTED = {
+    "rx78",
+    "zaku",
+    "zeong",
     *WIRE_PROFILES,
     *SHOULDER_PROFILES,
     *OUTER_PROFILES,
@@ -60,7 +63,8 @@ def validate(craft, value, deploy=False):
         raise ValueError("Main vectoring requires a surveyed RX-78, MS-06 or MSN-02")
     if deploy and craft.name not in WIRE_PROFILES:
         raise ValueError("Only zeong_ms_wire has the two deployable rear housings")
-    ports = [j for j in craft.plant.ports if j.group == "main" or j.name in TORSO]
+    hands = craft.spec.get("hand_vectoring", {})
+    ports = [j for j in craft.plant.ports if j.group == "main" or j.name in TORSO or j.name in hands]
     axes = checked(value, [j.name for j in ports], "nozzle_axes")
     measured = {}
     for j in ports:
@@ -68,7 +72,10 @@ def validate(craft, value, deploy=False):
         half = limit(craft.plant.name, j.name, deploy)
         if n.shape != (3,) or n.dtype.kind not in "fiu" or not np.isfinite(n).all():
             raise ValueError(f"{j.name} needs three finite numbers")
-        if j.name in TORSO:
+        if j.name in hands:
+            half = hands[j.name]["cone_deg"]
+            angle = np.arccos(np.clip(n @ j.axis, -1.0, 1.0)) / D2R
+        elif j.name in TORSO:
             angle = (np.arctan2(n[0], n[2]) - np.arctan2(j.axis[0], j.axis[2])) / D2R
             if abs(n[1]) > 1e-10 or angle < -TRIM - 1e-7 and j.name.startswith("back"):
                 raise ValueError(f"{j.name} only allows pitch")
@@ -107,7 +114,8 @@ class MainDrive:
 
     def __init__(self, rig, axes, deploy=False):
         self.deploy = deploy
-        self.moving = rig.main | np.isin(rig.names, TORSO)
+        hands = rig.data.get("hand_vectoring", {})
+        self.moving = rig.main | np.isin(rig.names, (*TORSO, *hands))
         self.ids = I = np.flatnonzero(self.moving)
         self.key = rig.key
         self.rig = rig
@@ -115,16 +123,26 @@ class MainDrive:
         poses = {v["name"]: v for v in rig.data["registration"]}
         self.half = np.array([limit(rig.key, k, deploy) for k in self.names])
         self.pitch = np.flatnonzero(np.isin(self.names, TORSO))
+        self.hand = np.flatnonzero(np.isin(self.names, list(hands)))
         self.aft = np.flatnonzero(np.isin(self.names, ("back_l", "back_r")))
         self.front = np.flatnonzero(np.isin(self.names, ("chest_l", "chest_r")))
         self.initial = np.array([axes[k] for k in self.names])
         self.rest = np.array([rig.ports[i]["pos"] for i in I])
         self.offset = np.array([poses[k]["center_m"] for k in self.names])
-        self.pivot = np.array([poses[k]["pivot_m"] for k in self.names])
+        self.pivot = np.array([poses[k].get("pivot_m", poses[k]["center_m"]) for k in self.names])
         self.offset -= self.pivot
         self.zero = np.array([np.arctan2(poses[k]["axis"][0], poses[k]["axis"][2]) for k in self.names])
-        self.start = self.end = self.coordinates(self.initial)
         self.rate = np.full(len(I), RATE * D2R)
+        if len(self.hand):
+            h = self.hand
+            self.half[h] = [hands[self.names[i]]["cone_deg"] for i in h]
+            self.rate[h] = np.array([hands[self.names[i]]["rate_deg_s"] for i in h]) * D2R
+            # Measured hand normals point approximately down the forearm.
+            # Use the local axis of each individual aperture as its zero.
+            z = unit(np.array([poses[self.names[i]]["axis"] for i in h]))
+            x = unit(np.cross(z, np.array([0.0, 1.0, 0.0])))
+            self.frame = np.stack([x, np.cross(z, x), z], axis=1)
+        self.start = self.end = self.coordinates(self.initial)
         self.fan()
         rig.steering = self
         rig.swivel = self
@@ -146,6 +164,9 @@ class MainDrive:
         return result
 
     def coordinates(self, n):
+        if len(self.hand):
+            n = n.copy()
+            n[..., self.hand, :] = np.einsum("ijk,...ik->...ij", self.frame, n[..., self.hand, :])
         y = to_slope(n)
         k = self.pitch
         if len(k):
@@ -156,6 +177,8 @@ class MainDrive:
 
     def directions(self, y):
         n = from_slope(y)
+        if len(self.hand):
+            n[..., self.hand, :] = np.einsum("ijk,...ij->...ik", self.frame, n[..., self.hand, :])
         k = self.pitch
         if len(k):
             angle = self.zero[k] + y[..., k, 0]
@@ -216,6 +239,14 @@ class MainDrive:
             # inboard during a combined turn can graze the low neutral ray.
             home.append([np.tan(13.0 * D2R), 0.0] if self.key == "zaku" else middle)
         self.home = np.array(home)
+        if len(self.hand):
+            # Bias each unpowered louvre outward before lighting it. The
+            # firing decision must still pass the actual moving shell check.
+            h = self.hand
+            radius = self.rig.data["hand_vectoring"]
+            spread = [radius[self.names[i]]["spread_deg"] for i in h]
+            radial = np.einsum("ijk,ik->ij", self.frame[:, :2], self.rest[h])
+            self.home[h] = -unit(radial) * np.tan(np.array(spread)[:, None] * D2R)
         self.fan_axes = F = self.directions(np.stack(cols, axis=1)).transpose(1, 0, 2)
         self.fan_sites = self.sites(F.transpose(1, 0, 2)).transpose(1, 0, 2)
         self.static = np.flatnonzero(~self.moving)
@@ -237,8 +268,15 @@ class MainDrive:
             allowed = allowed.copy()
             allowed[self.ids[self.aft]] = False
         if np.any(allowed[self.ids]) and np.max(abs(demand)) > 1e-6:
-            n = np.vstack([x.n[self.static], self.fan_axes.reshape(-1, 3)])
-            pos = np.vstack([x.r[self.static], self.fan_sites.reshape(-1, 3)])
+            axes, sites = self.fan_axes, self.fan_sites
+            if len(self.hand):
+                h = self.hand
+                axes, sites = axes.copy(), sites.copy()
+                frames = r.d.xmat[r.bodies[self.ids[h]]].reshape(-1, 3, 3)
+                axes[h] = axes[h] @ frames.transpose(0, 2, 1)
+                sites[h] = x.r[self.ids[h], None]
+            n = np.vstack([x.n[self.static], axes.reshape(-1, 3)])
+            pos = np.vstack([x.r[self.static], sites.reshape(-1, 3)])
             wrench = np.hstack((n, np.cross(pos - x.c, n)))
             A = np.column_stack((np.vstack([wrench.T, self.constraints]), self.slack, -self.slack))
             rhs = 0.001 * demand
@@ -249,6 +287,7 @@ class MainDrive:
             levels = np.maximum(0.0, y[len(self.static) : -12]).reshape(self.fan_axes.shape[:2])
             v = np.einsum("ij,ijk->ik", levels, self.fan_axes)
             active = v[:, 2] > 1.0e-6
+            active[self.hand] = np.linalg.norm(v[self.hand], axis=1) > 1.0e-6
             solution = self.coordinates(np.where(active[:, None], v, self.initial))
             target[active] = solution[active]
         self.end = self.start + clips(target - self.start, self.rate * dt)
@@ -264,10 +303,13 @@ class MainDrive:
         n = z["gimbal"]
         beta = degrees(n)
         coord = self.coordinates(n)
+        if len(self.hand):
+            beta[:, self.hand] = np.arctan(np.linalg.norm(coord[:, self.hand], axis=2)) / D2R
         beta[:, self.pitch] = abs(coord[:, self.pitch, 0]) / D2R
         rate = np.linalg.norm(np.diff(coord, axis=0), axis=2) / np.diff(z["t"])[:, None] / D2R
         powered = z["u"][:, self.ids] > 1e-7
-        if np.max(beta - self.half) > 1e-6 or rate.max(initial=0.0) > RATE + 1e-6:
+        limits = self.rate / D2R
+        if np.max(beta - self.half) > 1e-6 or np.any(rate > limits + 1e-6):
             raise ArithmeticError("Gimbal exceeded its envelope")
         mask = powered.copy()
         mask[1:] |= powered[:-1]
@@ -279,7 +321,7 @@ class MainDrive:
             half_deg=self.half.tolist(),
             pitch_only_indices=self.pitch.tolist(),
             rear_deployment=self.deploy,
-            rate_limit_deg_s=RATE,
+            rate_limit_deg_s=limits.tolist() if len(self.hand) else RATE,
             angle_deg=beta.max(0).tolist(),
             powered_angle_deg=np.where(powered, beta, 0.0).max(0).tolist(),
             rate_bound_deg_s=rate.max(0, initial=0.0).tolist(),

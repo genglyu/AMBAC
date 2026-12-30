@@ -13,14 +13,14 @@ for dep in ("highspy", "fcl", "clarabel"):
 
 from ambac.twin import lab
 from ambac.twin.__main__ import parser, run
+from ambac.twin.condition import assemble
 from ambac.twin.control import gate
 from ambac.twin.control.platform import Supervision
 from ambac.twin.control.route import assess_route
-from ambac.twin.effort import Vehicle
 
 PURE = "--vehicle zaku --pure --goal 13 -8 3"
 FOLLOW = "--pure --goal 17 -21 33 --next-goal 28 -12 28 --optimize-turn"
-RETRY = "--vehicle zaku --length 48 --side .32 --turns 1 --gimbal 35 35 180 180"
+RETRY = "--reference-layout --vehicle zaku --length 48 --side .32 --turns 1 --gimbal 35 35 180 180"
 
 
 def params(flags, path):
@@ -92,7 +92,7 @@ def test_bad_intermediate_stop_cannot_be_repaired_by_a_good_final_stop(follow, s
     start = request["goal"]["holds"][0]["start_s"]
     index = round((start + 1) / report["step_s"])
     z[signal][index, 3] = 0.01
-    result = assess_route(z, report, request, Vehicle("rx78"))
+    result = assess_route(z, report, request, assemble("rx78").vehicle("native"))
     assert reason in result.failed
     assert result.metrics["hold_2.target_error_deg"] < 0.001
 

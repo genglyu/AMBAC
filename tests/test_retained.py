@@ -91,6 +91,7 @@ def test_prediction_clock_and_equal_sensor_inputs():
             evaluate.same_input([*complete, complete[0] | {k: 2}])
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_centered_correction_and_unloaded_fallback():
     bank = load_bank("local")
     assert len(bank.history) == 240 and len(bank.entries) == 96
@@ -108,6 +109,7 @@ def test_centered_correction_and_unloaded_fallback():
         short.propose(x, learner.weights)
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_delta_not_changed_by_common_cost():
     x = np.array(load_bank("local").entries[-1]["key"])
     scores = [dict(action=k.name, cost=i, outcome="success") for i, k in enumerate(repertoire(True))]
@@ -119,6 +121,7 @@ def test_delta_not_changed_by_common_cost():
     assert short.residual(x, scores) is None
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_tampering_and_regime_mismatch():
     d = load_bank("local").export()
     orig = deepcopy(d)
@@ -188,6 +191,7 @@ def test_large_bank_does_not_copy_commands_or_change_unrelated_entries():
         Bank.read(bad)
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_same_short_adviser_without_access_to_hidden_conditions():
     bank = load_bank("local")
     jobs = [tasks.design()["sphere", "local", i]["request"] for i in range(5)]

@@ -1,0 +1,68 @@
+<mujoco model="oggo">
+  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" />
+  <option gravity="0 0 0" integrator="RK4" timestep="0.01">
+    <flag contact="disable" />
+  </option>
+  <statistic extent="22" />
+  <worldbody>
+    <body name="hull" pos="0 0 0">
+      <inertial pos="-0.094763159913973 0 0.09481482462069" mass="46367.16" fullinertia="257504.44142101 73676.218311255 285397.71952491 0 -6164.5587675902 0" />
+      <geom type="box" name="collision_hull_0" pos="0.04 0 -0.2" size="1.3 2.88 0.785" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_1" pos="0.22 0 1.71" size="1.3 0.55 0.885" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_2" pos="-2.34 0 -1.04" size="1.17 0.5 0.845" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_3" pos="1.77 0 0.08" size="1.05 0.58 0.835" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_4" pos="-0.55 3.42 0" size="2 0.4 0.81" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_5" pos="-0.55 -3.42 0" size="2 0.4 0.81" rgba="0.18 0.65 0.65 .45" />
+      <geom type="box" name="collision_hull_6" pos="0.3 0 0.875" size="1.04 2.88 0.29" rgba="0.18 0.65 0.65 .45" />
+      <freejoint name="base" />
+      <body name="drum_l" pos="0 3.4236166477723 -1.5353950961865">
+        <inertial pos="-0.0077300613496933 -0.31901840490798 0.07361963190184" mass="2826.42" fullinertia="552.58705715644 1238.8601935215 1523.8333286902 6.9700417177914 -1.6084711656442 41.820250306748" />
+        <geom type="box" name="collision_drum_l_0" pos="-0.02 0 0" size="1.56 0.415 0.41" rgba="0.18 0.65 0.65 .45" />
+        <geom type="box" name="collision_drum_l_1" pos="0 -0.52 0.12" size="0.615 0.55 0.33" rgba="0.18 0.65 0.65 .45" />
+        <joint name="drum_pitch_l" type="hinge" axis="0 -1 0" range="-3.1415926535898 3.1415926535898" limited="true" />
+        <body name="upper_l" pos="1.6492414012879 -0.0013399470104081 -0.047484631806916">
+          <inertial pos="1.6997397156437e-08 0 -0.96898344971086" mass="1502.8" fullinertia="585.0732407429 599.3498407429 82.002786666667 0 0 0" />
+          <geom type="box" name="collision_upper_l_0" pos="1.6997397156437e-08 0 -0.96898344971086" size="0.31 0.26 1.0489834497108" rgba="0.18 0.65 0.65 .45" />
+          <joint name="spread_l" type="hinge" axis="0 0 1" range="-0.34906585039887 1.2566370614359" limited="true" />
+          <body name="fore_l" pos="3.3994794312875e-08 0 -1.9379668994217">
+            <inertial pos="2.1054583559618 0 -0.341" mass="1387.2" fullinertia="501.4182368 4812.0877150768 4438.0514302768 0 -593.87599450405 0" />
+            <geom type="box" name="collision_fore_l_0" pos="0.85 0 -0.62" size="1.4 0.38 1.06" rgba="0.18 0.65 0.65 .45" />
+            <geom type="box" name="collision_fore_l_1" pos="3.6399074576928 0 0" size="2.405 0.36 0.31" rgba="0.18 0.65 0.65 .45" />
+            <joint name="elbow_l" type="hinge" axis="0 1 0" range="-0.87266462599716 2.2340214425527" limited="true" />
+          </body>
+        </body>
+      </body>
+      <body name="drum_r" pos="0 -3.4237842961589 -1.5353950961865">
+        <inertial pos="-0.0077300613496933 0.31901840490798 0.07361963190184" mass="2826.42" fullinertia="552.58705715644 1238.8601935215 1523.8333286902 -6.9700417177914 -1.6084711656442 -41.820250306748" />
+        <geom type="box" name="collision_drum_r_0" pos="-0.02 0 0" size="1.56 0.415 0.41" rgba="0.18 0.65 0.65 .45" />
+        <geom type="box" name="collision_drum_r_1" pos="0 0.52 0.12" size="0.615 0.55 0.33" rgba="0.18 0.65 0.65 .45" />
+        <joint name="drum_pitch_r" type="hinge" axis="0 -1 0" range="-3.1415926535898 3.1415926535898" limited="true" />
+        <body name="upper_r" pos="1.6492438812935 0.0015103233931866 -0.047484631806916">
+          <inertial pos="1.4974962381231e-09 0 -0.96898151921824" mass="1502.8" fullinertia="585.07121190985 599.34781190985 82.002786666667 0 0 0" />
+          <geom type="box" name="collision_upper_r_0" pos="1.4974962381231e-09 0 -0.96898151921824" size="0.31 0.26 1.0489815192182" rgba="0.18 0.65 0.65 .45" />
+          <joint name="spread_r" type="hinge" axis="0 0 -1" range="-0.34906585039887 1.2566370614359" limited="true" />
+          <body name="fore_r" pos="2.9949924762462e-09 0 -1.9379630384365">
+            <inertial pos="2.1054579798828 0 -0.341" mass="1387.2" fullinertia="501.4182368 4812.086114043 4438.049829243 0 -593.87581660548 0" />
+            <geom type="box" name="collision_fore_r_0" pos="0.85 0 -0.62" size="1.4 0.38 1.06" rgba="0.18 0.65 0.65 .45" />
+            <geom type="box" name="collision_fore_r_1" pos="3.6399066219619 0 0" size="2.405 0.36 0.31" rgba="0.18 0.65 0.65 .45" />
+            <joint name="elbow_r" type="hinge" axis="0 1 0" range="-0.87266462599716 2.2340214425527" limited="true" />
+          </body>
+        </body>
+      </body>
+      <site name="pod_l" pos="-2.8130172657825 3.4212971855902 6.5756007906948e-07" zaxis="1 0 -3.6082248300318e-15" size=".065" rgba="1 .5 .12 1" />
+      <site name="pod_r" pos="-2.8130172657825 -3.4212970596085 5.9795519501857e-07" zaxis="1 0 -3.6082248300318e-15" size=".065" rgba="1 .5 .12 1" />
+      <site name="barrel_top_l" pos="-0.035262569184578 3.9397049687571 0.78365930736328" zaxis="-3.7748870695964e-08 -0.86602615522581 -0.49999869846311" size=".065" rgba="1 .5 .12 1" />
+      <site name="barrel_aft_r" pos="-0.71393090981725 -3.9397049868812 -0.39182792125225" zaxis="0.43301184604343 0.86602607935616 0.24999914212065" size=".065" rgba="1 .5 .12 1" />
+      <site name="barrel_fore_r" pos="0.64340543296431 -3.9397049519335 -0.39182825708453" zaxis="-0.43301200026865 0.86602587059401 0.24999959817013" size=".065" rgba="1 .5 .12 1" />
+      <site name="barrel_top_r" pos="-0.035262569184569 -3.939704969436 0.78365942663596" zaxis="-3.7748935033388e-08 0.86602564788358 -0.49999957720764" size=".065" rgba="1 .5 .12 1" />
+    </body>
+  </worldbody>
+  <actuator>
+    <motor joint="drum_pitch_l" name="drum_pitch_l" ctrllimited="true" ctrlrange="-1180000.0 1180000.0" />
+    <motor joint="spread_l" name="spread_l" ctrllimited="true" ctrlrange="-270000.0 270000.0" />
+    <motor joint="elbow_l" name="elbow_l" ctrllimited="true" ctrlrange="-180000.0 180000.0" />
+    <motor joint="drum_pitch_r" name="drum_pitch_r" ctrllimited="true" ctrlrange="-1180000.0 1180000.0" />
+    <motor joint="spread_r" name="spread_r" ctrllimited="true" ctrlrange="-270000.0 270000.0" />
+    <motor joint="elbow_r" name="elbow_r" ctrllimited="true" ctrlrange="-180000.0 180000.0" />
+  </actuator>
+</mujoco>

@@ -24,6 +24,7 @@ from .common import D2R, articulated
 from .design import NAMES, Design
 from .effort import Vehicle
 from .envelope import safe_limits
+from .installed import LAYOUT, published
 from .ms_model import FOLDER as MS_FOLDER
 from .ms_model import PLATE_PROFILES, calibrated_design
 from .ms_model import SURVEYED as MS_PROFILES
@@ -34,7 +35,12 @@ PROFILES = {
     for mode in modes
 }
 STATES = ("active", "locked", "missing", "passive")
-AVAILABLE = {**PROFILES, **MS_PROFILES}
+AVAILABLE = {
+    **PROFILES,
+    **MS_PROFILES,
+    **{key + "_nominal": (key, "nominal") for key in LAYOUT},
+    **{key: (key, "installed") for key in LAYOUT},
+}
 
 
 def number(x, name, lo=-np.inf, hi=np.inf):
@@ -58,18 +64,34 @@ def checked(obj, choices, label):
 def template(name):
     if not isinstance(name, str) or name not in AVAILABLE:
         raise ValueError("Unknown profile")
+    if name in LAYOUT:
+        return published(name)
     with TemporaryDirectory() as dest:
         return calibrated_design(*AVAILABLE[name]).compile(Path(dest))
 
 
-def loaded_plant(name, hand=None, left_shield_kg=None):
+def loaded_plant(name, hand=None, left_shield_kg=None, loadout=None):
     """Assemble both forearm loads before compiling either topology."""
-    if name not in ("rx78_ms_grille", "zaku_ms_outer", *PLATE_PROFILES):
+    if name not in ("rx78", "zaku", "rx78_ms_grille", "zaku_ms_outer", *PLATE_PROFILES):
         raise ValueError("No registered hand solids for this profile")
-    key, mode = MS_PROFILES[name]
-    plant = calibrated_design(key, mode)
+    key, mode = AVAILABLE[name]
+    plant = published(key) if name in LAYOUT else calibrated_design(key, mode)
+    if loadout is not None:
+        from .outfit import mount
+
+        if name not in LAYOUT or hand is not None:
+            raise ValueError("A loadout occupies the right hand on an installed rig")
+        mount(plant, loadout)
     if left_shield_kg is not None:
-        plant.attach_shield(number(left_shield_kg, "left_shield_kg", 0.0))
+        mass = number(left_shield_kg, "left_shield_kg", 0.0)
+        if name == "rx78":
+            if not mass:
+                raise ValueError("Expected positive attached shield mass")
+            plate = json.loads((MS_FOLDER / "gear/rx78/shield.json").read_text())
+            plant._add_load("fore_l", [dict(mass=mass, center=plate["center_m"], size=plate["size_m"])])
+            plant.data["left_shield_kg"] = mass
+        else:
+            plant.attach_shield(mass)
     if hand is None:
         return plant
     checked(hand, ("item", "mass_kg"), "right_hand")
@@ -87,8 +109,8 @@ def loaded_plant(name, hand=None, left_shield_kg=None):
     return plant
 
 
-def carrying(name, hand, left_shield_kg=None):
-    plant = loaded_plant(name, hand, left_shield_kg)
+def carrying(name, hand, left_shield_kg=None, loadout=None):
+    plant = loaded_plant(name, hand, left_shield_kg, loadout)
     with TemporaryDirectory() as dest:
         return plant.compile(Path(dest))
 
@@ -161,9 +183,31 @@ class Craft:
         return full
 
     def audit(self, q, enabled, **geometry):
-        return audit(self.plant.name, self.expand(q), enabled, prototype=self.plant, **geometry)
+        pose = self.expand(q)
+        hits = {}
+        if self.name in LAYOUT and (enabled is None or np.any(enabled)):
+            from .surfaces import SurfaceGate, available
 
-    def vehicle(self, variant="rcs", *, q=None, scan=None, blocked=()):
+            if available(self.plant):
+                pose = pose.reshape(-1, len(self.plant.joints))
+                ports = self.plant.ports
+                active = np.broadcast_to(True if enabled is None else enabled, (len(pose), len(ports)))
+                hits = SurfaceGate(self).replay(
+                    pose, active, geometry.get("steering"), geometry.get("sites")
+                )
+                # The simplified forearm mass proxy contains no through-hole.
+                # The full rectangular-stream check above covers these ports.
+                enabled = active & [p.name not in self.spec["hand_vectoring"] for p in ports]
+        result = audit(self.plant.name, pose, enabled, prototype=self.plant, **geometry)
+        if hits:
+            result["passed"] = False
+            result["plume"].update(hits)
+        return result
+
+    def vehicle(self, variant=None, *, q=None, scan=None, blocked=()):
+        if variant is None:
+            variant = "native" if self.name in LAYOUT else "rcs"
+
         def make(off):
             r = Vehicle(
                 self.plant.name,
@@ -175,6 +219,11 @@ class Craft:
             )
             r.passive = self.passive
             r.contact_law = self.contact_law
+            # The four independently capped valves on each hand cannot
+            # borrow from the hull's RCS feed (or from the other forearm).
+            hands = self.spec.get("hand_vectoring")
+            if hands:
+                r.aux &= ~np.isin(r.names, list(hands))
             return r
 
         off = set(blocked)
@@ -197,6 +246,7 @@ class Craft:
         A = -np.linalg.solve(B[:, :3], B[:, 3:])
         return dict(
             key=self.name,
+            **({"loadout": self.spec["loadout"]} if "loadout" in self.spec else {}),
             missing=sorted(self.absent),
             locked=sorted(self.latched),
             mass_kg=float(rig.mass),
@@ -226,6 +276,8 @@ class Craft:
         for j, pos, vel in zip(self.table, q, dq, strict=True):
             snapshot[j.name].update(angle_deg=float(pos / D2R), rate_deg_s=float(vel / D2R))
         state = dict(vehicle=self.name, joints=snapshot, ports=self.fractions.copy())
+        if "loadout" in self.spec:
+            state["loadout"] = self.spec["loadout"]
         if self.right_hand:
             state["right_hand"] = self.right_hand.copy()
         if self.left_shield_kg:
@@ -241,6 +293,7 @@ def assemble(
     ports=None,
     right_hand=None,
     left_shield_kg=None,
+    loadout=None,
     physical=False,
     emergency=False,
     contact_law=None,
@@ -249,8 +302,8 @@ def assemble(
         raise ValueError("contact_law requires physical self-contact")
     source = (
         template(name)
-        if right_hand is None and left_shield_kg is None
-        else carrying(name, right_hand, left_shield_kg)
+        if right_hand is None and left_shield_kg is None and loadout is None
+        else carrying(name, right_hand, left_shield_kg, loadout)
     )
     p = copy(source)
     roots = limb_roots(source)
@@ -350,7 +403,7 @@ def assemble(
             motor.set("ctrlrange", num([-eff, eff]))
             table.append(replace(j, effort=eff, speed=j.speed * speed))
             mask.append(i)
-    if right_hand is not None and "fore_r" in absent:
+    if (right_hand is not None or loadout is not None) and "fore_r" in absent:
         raise ValueError("A missing forearm cannot hold equipment")
     if left_shield_kg is not None and "fore_l" in absent:
         raise ValueError("A missing forearm cannot hold a shield")

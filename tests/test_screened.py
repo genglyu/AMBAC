@@ -53,6 +53,7 @@ def test_exclude_large_residual_neighbours():
     assert screened.shortlist(mixed, state, False)[0][0] == "practice"
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_path_must_be_bound_to_retrieved_goal():
     job = tasks.design()["nearby", "large", 45]["request"]
     bank = load_bank("large")

@@ -1,0 +1,427 @@
+<?xml version="1.0"?>
+<robot name="ball">
+  <mujoco>
+    <compiler strippath="false" discardvisual="true" fusestatic="false" balanceinertia="false" />
+  </mujoco>
+  <link name="hull">
+    <inertial>
+      <mass value="23249.8" />
+      <origin xyz="0.1094095433079 0 0.12584058002385" rpy="0 0 0" />
+      <inertia ixx="208673.28196757" ixy="0" ixz="-15323.955524564" iyy="235286.72968059" iyz="0" izz="202427.96355172" />
+    </inertial>
+    <visual name="visual_hull_0">
+      <origin xyz="0 0 -0.385" rpy="0 0 0" />
+      <geometry>
+        <box size="6.85 7.04 6.27" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_0">
+      <origin xyz="0 0 -0.385" rpy="0 0 0" />
+      <geometry>
+        <box size="6.85 7.04 6.27" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_1">
+      <origin xyz="0 0 4.23" rpy="0 0 0" />
+      <geometry>
+        <box size="2.38 2.77 2.04" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_1">
+      <origin xyz="0 0 4.23" rpy="0 0 0" />
+      <geometry>
+        <box size="2.38 2.77 2.04" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_2">
+      <origin xyz="4.07 0 6.15" rpy="0 0 0" />
+      <geometry>
+        <box size="20.25 1.54 1.83" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_2">
+      <origin xyz="4.07 0 6.15" rpy="0 0 0" />
+      <geometry>
+        <box size="20.25 1.54 1.83" />
+      </geometry>
+    </collision>
+    <visual name="visual_hull_3">
+      <origin xyz="0 0 3.135" rpy="0 0 0" />
+      <geometry>
+        <box size="4.5 4.5 0.77" />
+      </geometry>
+    </visual>
+    <collision name="collision_hull_3">
+      <origin xyz="0 0 3.135" rpy="0 0 0" />
+      <geometry>
+        <box size="4.5 4.5 0.77" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_l">
+    <inertial>
+      <mass value="393.75" />
+      <origin xyz="2.8957793154997 0 -0.1692482791705" rpy="0 0 0" />
+      <inertia ixx="280.12859164198" ixy="0" ixz="10.738847800897" iyy="1463.5467093314" iyz="0" izz="1274.1695520644" />
+    </inertial>
+    <visual name="visual_upper_l_0">
+      <origin xyz="2.8736095006489 0 0.19821349297365" rpy="0 0 0" />
+      <geometry>
+        <box size="6.1672190012978 1.24 1.41" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_0">
+      <origin xyz="2.8736095006489 0 0.19821349297365" rpy="0 0 0" />
+      <geometry>
+        <box size="6.1672190012978 1.24 1.41" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_l_1">
+      <origin xyz="2.97 0 -1.399446385914" rpy="0 0 0" />
+      <geometry>
+        <box size="5.95 0.93 0.93" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_1">
+      <origin xyz="2.97 0 -1.399446385914" rpy="0 0 0" />
+      <geometry>
+        <box size="5.95 0.93 0.93" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_l_2">
+      <origin xyz="0.67407160518062 -9.6075751643276e-07 -1.4231083256572" rpy="0 0 0" />
+      <geometry>
+        <box size="1.8964013897726 1.1165338711002 0.69650618580572" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_2">
+      <origin xyz="0.67407160518062 -9.6075751643276e-07 -1.4231083256572" rpy="0 0 0" />
+      <geometry>
+        <box size="1.8964013897726 1.1165338711002 0.69650618580572" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_l_3">
+      <origin xyz="1.5538863403699 -8.4154823998261e-07 -1.4066524283559" rpy="0 0 0" />
+      <geometry>
+        <box size="0.95443563258565 1.442393143278 0.91558802656096" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_3">
+      <origin xyz="1.5538863403699 -8.4154823998261e-07 -1.4066524283559" rpy="0 0 0" />
+      <geometry>
+        <box size="0.95443563258565 1.442393143278 0.91558802656096" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_l_4">
+      <origin xyz="1.2259852084243 -3.6471113445957e-07 -0.16146037134607" rpy="0 0 0" />
+      <geometry>
+        <box size="0.83787642217086 1.4504907910023 1.7734120422729" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_l_4">
+      <origin xyz="1.2259852084243 -3.6471113445957e-07 -0.16146037134607" rpy="0 0 0" />
+      <geometry>
+        <box size="0.83787642217086 1.4504907910023 1.7734120422729" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="fore_l">
+    <inertial>
+      <mass value="481.25" />
+      <origin xyz="4.7109330213829 0 -0.19423342033594" rpy="0 0 0" />
+      <inertia ixx="344.64075031089" ixy="0" ixz="42.130561206101" iyy="2003.925360181" iyz="0" izz="1778.0375265368" />
+    </inertial>
+    <visual name="visual_fore_l_0">
+      <origin xyz="2.6827130368769 0 -0.11869820131641" rpy="0 0 0" />
+      <geometry>
+        <box size="5.3654260737537 1.07 1.15" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_l_0">
+      <origin xyz="2.6827130368769 0 -0.11869820131641" rpy="0 0 0" />
+      <geometry>
+        <box size="5.3654260737537 1.07 1.15" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_l_1">
+      <origin xyz="5.3654260737537 0 -0.23739640263282" rpy="0 0 0" />
+      <geometry>
+        <box size="1.41 1.44 2.93" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_l_1">
+      <origin xyz="5.3654260737537 0 -0.23739640263282" rpy="0 0 0" />
+      <geometry>
+        <box size="1.41 1.44 2.93" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_l_2">
+      <origin xyz="6.3954260737537 0 0.75260359736718" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_l_2">
+      <origin xyz="6.3954260737537 0 0.75260359736718" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_l_3">
+      <origin xyz="6.3954260737537 0 -1.2273964026328" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_l_3">
+      <origin xyz="6.3954260737537 0 -1.2273964026328" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_r">
+    <inertial>
+      <mass value="393.75" />
+      <origin xyz="2.8957793154997 0 -0.1692482791705" rpy="0 0 0" />
+      <inertia ixx="280.12859164198" ixy="0" ixz="10.738847800897" iyy="1463.5467093314" iyz="0" izz="1274.1695520644" />
+    </inertial>
+    <visual name="visual_upper_r_0">
+      <origin xyz="2.8736095006489 0 0.19821349297365" rpy="0 0 0" />
+      <geometry>
+        <box size="6.1672190012978 1.24 1.41" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_0">
+      <origin xyz="2.8736095006489 0 0.19821349297365" rpy="0 0 0" />
+      <geometry>
+        <box size="6.1672190012978 1.24 1.41" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_r_1">
+      <origin xyz="2.97 0 -1.399446385914" rpy="0 0 0" />
+      <geometry>
+        <box size="5.95 0.93 0.93" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_1">
+      <origin xyz="2.97 0 -1.399446385914" rpy="0 0 0" />
+      <geometry>
+        <box size="5.95 0.93 0.93" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_r_2">
+      <origin xyz="0.67407160518061 4.8392041107626e-07 -1.4231082920792" rpy="0 0 0" />
+      <geometry>
+        <box size="1.8964013897725 1.1165348247744 0.69650588023115" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_2">
+      <origin xyz="0.67407160518061 4.8392041107626e-07 -1.4231082920792" rpy="0 0 0" />
+      <geometry>
+        <box size="1.8964013897725 1.1165348247744 0.69650588023115" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_r_3">
+      <origin xyz="1.5538863403699 3.6471113440406e-07 -1.4066524193218" rpy="0 0 0" />
+      <geometry>
+        <box size="0.95443563258562 1.4423921896038 0.91558787132217" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_3">
+      <origin xyz="1.5538863403699 3.6471113440406e-07 -1.4066524193218" rpy="0 0 0" />
+      <geometry>
+        <box size="0.95443563258562 1.4423921896038 0.91558787132217" />
+      </geometry>
+    </collision>
+    <visual name="visual_upper_r_4">
+      <origin xyz="1.2259852084243 3.6471113445957e-07 -0.16146021835334" rpy="0 0 0" />
+      <geometry>
+        <box size="0.83787642217086 1.4504907910023 1.7734117362874" />
+      </geometry>
+    </visual>
+    <collision name="collision_upper_r_4">
+      <origin xyz="1.2259852084243 3.6471113445957e-07 -0.16146021835334" rpy="0 0 0" />
+      <geometry>
+        <box size="0.83787642217086 1.4504907910023 1.7734117362874" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="fore_r">
+    <inertial>
+      <mass value="481.25" />
+      <origin xyz="4.6861537939116 1.8906205328568e-07 -0.19640156032996" rpy="0 0 0" />
+      <inertia ixx="344.67597459824" ixy="-4.0814017218166e-05" ixz="42.39844286928" iyy="1988.5104672441" iyz="1.5443049645495e-06" izz="1762.5874093125" />
+    </inertial>
+    <visual name="visual_fore_r_0">
+      <origin xyz="2.6675701756444 1.1553792145236e-07 -0.1200231757572" rpy="0 0 0" />
+      <geometry>
+        <box size="5.3351403512888 1.07 1.15" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_0">
+      <origin xyz="2.6675701756444 1.1553792145236e-07 -0.1200231757572" rpy="0 0 0" />
+      <geometry>
+        <box size="5.3351403512888 1.07 1.15" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_1">
+      <origin xyz="5.3351403512888 2.3107584290472e-07 -0.2400463515144" rpy="0 0 0" />
+      <geometry>
+        <box size="1.41 1.44 2.93" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_1">
+      <origin xyz="5.3351403512888 2.3107584290472e-07 -0.2400463515144" rpy="0 0 0" />
+      <geometry>
+        <box size="1.41 1.44 2.93" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_2">
+      <origin xyz="6.3651403512888 2.3107584290472e-07 0.7499536484856" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_2">
+      <origin xyz="6.3651403512888 2.3107584290472e-07 0.7499536484856" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </collision>
+    <visual name="visual_fore_r_3">
+      <origin xyz="6.3651403512888 2.3107584290472e-07 -1.2300463515144" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </visual>
+    <collision name="collision_fore_r_3">
+      <origin xyz="6.3651403512888 2.3107584290472e-07 -1.2300463515144" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 1.12 0.67" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="pitch_bearing_l">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <link name="pitch_bearing_r">
+    <inertial>
+      <mass value="0.1" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+  <joint name="pitch_l" type="revolute">
+    <parent link="hull" />
+    <child link="pitch_bearing_l" />
+    <origin xyz="2.6023719830584 2.9185049950847 -3.8718894924735" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.221730476396" upper="2.0071286397935" effort="62000.0" velocity="1.2217304763960306" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="spread_l" type="revolute">
+    <parent link="pitch_bearing_l" />
+    <child link="upper_l" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.17453292519943" upper="1.5707963267949" effort="62000.0" velocity="1.2217304763960306" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="elbow_l" type="revolute">
+    <parent link="upper_l" />
+    <child link="fore_l" />
+    <origin xyz="5.7472190012978 0 0.3964269859473" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.221730476396" upper="1.3613568165556" effort="40300.0" velocity="1.4660765716752369" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="pitch_r" type="revolute">
+    <parent link="hull" />
+    <child link="pitch_bearing_r" />
+    <origin xyz="2.6023719830584 -2.9185049950847 -3.8718894924735" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.221730476396" upper="2.0071286397935" effort="62000.0" velocity="1.2217304763960306" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="spread_r" type="revolute">
+    <parent link="pitch_bearing_r" />
+    <child link="upper_r" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-0.17453292519943" upper="1.5707963267949" effort="62000.0" velocity="1.2217304763960306" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <joint name="elbow_r" type="revolute">
+    <parent link="upper_r" />
+    <child link="fore_r" />
+    <origin xyz="5.7472190012978 0 0.3964269859473" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.221730476396" upper="1.3613568165556" effort="40300.0" velocity="1.4660765716752369" />
+    <dynamics damping="0" friction="0" />
+  </joint>
+  <link name="jet_back_l" />
+  <joint name="mount_back_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_back_l" />
+    <origin xyz="-4.4213489215719 1.7486217371467 -3.0644848856903" rpy="0 0.52359872230505 0" />
+  </joint>
+  <link name="jet_back_r" />
+  <joint name="mount_back_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_back_r" />
+    <origin xyz="-4.4213489215719 -1.7486217371467 -3.0644848856903" rpy="0 0.52359872230505 0" />
+  </joint>
+  <link name="jet_lower_0" />
+  <joint name="mount_lower_0" type="fixed">
+    <parent link="hull" />
+    <child link="jet_lower_0" />
+    <origin xyz="1.4096191257508e-07 -2.7755571984462e-17 -5.4390442796772" rpy="0 0 0" />
+  </joint>
+  <link name="jet_crown_fore" />
+  <joint name="mount_crown_fore" type="fixed">
+    <parent link="hull" />
+    <child link="jet_crown_fore" />
+    <origin xyz="2.3306350020511 2.7755571984462e-17 3.1571752054884" rpy="0 1.570796251297 3.1415926535898" />
+  </joint>
+  <link name="jet_rcs_aux_14" />
+  <joint name="mount_rcs_aux_14" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_aux_14" />
+    <origin xyz="-3.6282438081232e-08 4.6217097889293 -2.7594442480401" rpy="0 1.5707963267949 -1.5707963267949" />
+  </joint>
+  <link name="jet_rcs_aux_16" />
+  <joint name="mount_rcs_aux_16" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_aux_16" />
+    <origin xyz="5.3945523651634e-08 4.6217097889293 -1.7922439069706" rpy="0 1.5707963267949 -1.5707963267949" />
+  </joint>
+  <link name="jet_crown_l" />
+  <joint name="mount_crown_l" type="fixed">
+    <parent link="hull" />
+    <child link="jet_crown_l" />
+    <origin xyz="1.2959274268036e-07 2.330635051272 3.1571754410511" rpy="0 1.5707963267949 -1.5707963267949" />
+  </joint>
+  <link name="jet_rcs_aux_18" />
+  <joint name="mount_rcs_aux_18" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_aux_18" />
+    <origin xyz="-3.6282407883169e-08 -4.6217097889293 -2.7594439500167" rpy="0 1.5707963267949 1.5707963267949" />
+  </joint>
+  <link name="jet_rcs_aux_20" />
+  <joint name="mount_rcs_aux_20" type="fixed">
+    <parent link="hull" />
+    <child link="jet_rcs_aux_20" />
+    <origin xyz="8.8358315317751e-08 -4.6217097889293 -1.7922437678934" rpy="0 1.5707963267949 1.5707963267949" />
+  </joint>
+  <link name="jet_crown_r" />
+  <joint name="mount_crown_r" type="fixed">
+    <parent link="hull" />
+    <child link="jet_crown_r" />
+    <origin xyz="1.2959274268036e-07 -2.330635051272 3.1571754410511" rpy="0 1.5707963267949 1.5707963267949" />
+  </joint>
+</robot>

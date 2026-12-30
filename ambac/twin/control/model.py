@@ -8,6 +8,7 @@ from scipy.spatial.transform import Rotation
 
 from ..common import D2R
 from ..condition import Craft, assemble, checked, number
+from ..installed import LAYOUT
 from ..ms_model import REVISIONS
 
 BODY = (
@@ -21,6 +22,7 @@ BODY = (
     "limbs",
     "ports",
     "right_hand",
+    "loadout",
     "left_shield_kg",
     "nozzle_axes",
     "rear_deploy",
@@ -149,7 +151,9 @@ class Request:
             ),
             "options",
         )
-        revised = isinstance(state.get("vehicle"), str) and state["vehicle"] in REVISIONS
+        revised = isinstance(state.get("vehicle"), str) and (
+            state["vehicle"] in REVISIONS or state["vehicle"] in LAYOUT
+        )
         physical = (
             online
             or revised
@@ -178,6 +182,8 @@ class Request:
             raise ValueError("Torque saturation is available only for a physical emergency recovery")
         if "right_hand" in state and not isinstance(state["right_hand"], dict):
             raise ValueError("right_hand must specify an item and its mass")
+        if "loadout" in state and not isinstance(state["loadout"], str):
+            raise ValueError("loadout must specify the carried weapon")
         if "left_shield_kg" in state and state["left_shield_kg"] is None:
             raise ValueError("Omit left_shield_kg after releasing the shield")
         c = assemble(
@@ -187,7 +193,7 @@ class Request:
             contact_law=o.get("contact_law"),
             **{
                 k: state[k]
-                for k in ("joints", "limbs", "ports", "right_hand", "left_shield_kg")
+                for k in ("joints", "limbs", "ports", "right_hand", "left_shield_kg", "loadout")
                 if k in state
             },
         )
@@ -232,6 +238,7 @@ class Request:
         default = (
             "main"
             if "nozzle_axes" in state
+            or c.name in ("rx78", "zaku", "zeong")
             or c.name.startswith(("zeong_ms_wire", "rx78_ms_grille", "zaku_ms_outer"))
             else "off"
         )
@@ -326,7 +333,8 @@ class Request:
                     {"vectoring": "deploy" if self.rear_deploy else "main"}
                     if self.nozzle_axes is not None
                     else {"vectoring": "off"}
-                    if self.craft.name.startswith(("zeong_ms_wire", "rx78_ms_grille", "zaku_ms_outer"))
+                    if self.craft.name in ("rx78", "zaku", "zeong")
+                    or self.craft.name.startswith(("zeong_ms_wire", "rx78_ms_grille", "zaku_ms_outer"))
                     else {}
                 ),
                 **({"plume": self.plume} if self.plume_used is not None else {}),

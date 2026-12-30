@@ -31,6 +31,7 @@ def stationary():
     return adapt(example("force"), example("rest.scene"), noise=example("noisy"), seed=1482)
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_rigid_offset_and_joint_travel_separate_inertias():
     case = list(crossed(20270101, 8))[140]
     result = run(case)

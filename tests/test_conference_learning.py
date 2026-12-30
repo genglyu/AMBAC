@@ -19,6 +19,7 @@ def film(name):
     return read(OUT / "replay" / f"{name}.json")
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_independent_experiment_reports():
     v = summary.report(False)
     a, b = v["local"], v["large"]
@@ -56,6 +57,7 @@ def test_independent_cells_and_new_goals():
     assert len({tuple(crossed.schedule(t)) for t in batch}) == 6
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_contact_replication_keeps_all_effects():
     r = replication.report("crossed")
     assert (r["n"], r["runs"], r["paired_observations"]) == (240, 1440, 240)
@@ -77,6 +79,7 @@ def test_contact_replication_keeps_all_effects():
     assert p["work_kJ"]["ratio"] > 1 > p["travel_rad"]["ratio"]
 
 
+@pytest.mark.usefixtures("archived_inertias")
 def test_reject_substitution_of_sensor_data_plan_or_execution():
     doc = archive.unpack(summary.LEARNING / "crossed.json.gz")
     bank = load_bank("local")
@@ -114,6 +117,7 @@ def test_duration_fields_have_a_physical_meaning():
 
 
 @pytest.mark.parametrize("index", [89, 233])
+@pytest.mark.usefixtures("archived_inertias")
 def test_video_scores_come_from_the_retained_controller(index):
     z = film(f"response-learning-{index}-transfer")
     d = z["decision"]

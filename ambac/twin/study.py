@@ -133,7 +133,7 @@ def jets(rig, z):
     dt = z["t"][1]
     u = z["u"]
     overlap = (u[:, rig.leg].sum(1) > 1000) & (u[:, rig.main].sum(1) > 1000)
-    shoulder = np.array([n.startswith("rcs_side_") for n in rig.names])
+    shoulder = np.array([n.startswith(("rcs_side_", "shoulder_")) for n in rig.names])
     return dict(
         active_arc_deg=delta,
         leg_arc_deg=max(delta.values(), default=0.0),
@@ -150,7 +150,12 @@ def annotate(rig, z, s, gates):
     if rig.steering is not None:
         s["gimbal"] = rig.steering.report(rig, z)
         steering = {j: z["gimbal"][:, i] for i, j in enumerate(rig.steering.ids)}
-    check = audit(rig.key, z["qpos"][:, 7:], z["u"] > 0.0, steering=steering)
+    prototype = None
+    if rig.data.get("installation"):
+        from .condition import template
+
+        prototype = template(rig.key)
+    check = audit(rig.key, z["qpos"][:, 7:], z["u"] > 0.0, steering=steering, prototype=prototype)
     s["geometry"] = check
     s["passed"] = check["passed"] and s["hold_pass"]
     s["net_m"] = float(norm(z["com"][-1] - z["com"][0]))

@@ -2,6 +2,8 @@
 
 ## 面向未知构型与载荷的自主学习型 AMBAC 姿态控制
 
+**当前仿真构型**　[五机共用 URDF 与喷口清单](docs/installation.md)由已有测绘生成。高达、扎古、铁球、吉翁号、食人魔机动舱分别安装 10、4、10、17、6 个喷口。关节和装备会进一步限制点火。下列论文、视频和历史对照表采用各自记录的实验构型，不能直接用于判定当前五机的机动能力。
+
 [中文会议论文 · 48 页](results/conference/AMBAC.pdf) · [技术附录 · 16 页](results/conference/supplement.pdf) · [视频与章节](docs/movies.md) · [离线试飞场说明](docs/orbit.md) · [研究交接](docs/conference.md)
 
 机体在失去肢体、质量变化或推拉陌生物体时，先由观测辨识身体与负载，在模型中试算，再复核实际响应。见[练习、推拉与单臂转姿](docs/adaptive-learning.md)、[小模型与感知试飞](docs/orbit-survey.md)。

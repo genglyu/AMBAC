@@ -167,6 +167,7 @@ def audit(
         True if enabled is None else np.asarray(enabled, bool), (len(q), len(ports))
     )
     box_data = []
+    waist_rifle = set()
     parts = prototype.parts if prototype is not None else mechanical.boxes()
     for link, boxes in parts.items():
         origin, A = tree[link]
@@ -174,6 +175,8 @@ def audit(
             p = origin + A @ box["center"]
             radius = np.linalg.norm(box["size"]) * 0.5
             collision = fcl.CollisionObject(fcl.Box(*box["size"]))
+            if box.get("ignore_backpack") and key == "rx78" and link == "hull":
+                waist_rifle.add(id(collision))
             box_data.append((link, p, A, radius, collision))
     for link, (p, A, size) in (extra or {}).items():
         collision = fcl.CollisionObject(fcl.Box(*size))
@@ -234,6 +237,8 @@ def audit(
         U = A @ (frames(steering[j]) if steering is not None and j in steering else axes[j])
         u = U[:, :, 2]
         for link, x, B, r, b in box_data:
+            if p.group == "main" and id(b) in waist_rifle:
+                continue
             # A necessary condition for a point in the cone is that the
             # circumscribed sphere of this box intersects the enlarged cone.
             d = c - x

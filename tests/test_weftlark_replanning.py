@@ -25,8 +25,10 @@ def example(key):
 
 
 def push(**options):
+    # Regression stimulus for a second review on the installed vehicle.
+    # The paper's seed 1482 no longer requests one with the GLB inertias.
     return adapt(
-        example("replan"), example("replan.scene"), noise=example("noisy"), seed=1482, **options
+        example("replan"), example("replan.scene"), noise=example("noisy"), seed=1797, **options
     )
 
 
@@ -95,7 +97,10 @@ def test_goal_correction_needs_a_second_forecast_and_post_advice_exposure(step):
     assert report["weftlark"]["writes"] == report["weftlark"]["acknowledgements"] == 47
 
 
-def test_more_than_one_quarter_revision_reallocates_without_reusing_old_approval(cable, cable_case):
+@pytest.mark.usefixtures("archived_inertias")
+def test_more_than_one_quarter_revision_reallocates_without_reusing_old_approval(cable_case):
+    c = cable_case
+    cable = adapt(c["job"], c["scene"], seed=c["seed"], noise=c["noise"])
     report = cable.report
     reviews = report["load_reviews"]
     initial = report["estimate"]

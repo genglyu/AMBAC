@@ -101,7 +101,7 @@ def test_rigs_rebuild_and_apply_metered_wrenches(name):
     if mode == "ms_ports":
         # Same kinodynamics at the same shape. The mass and coupling blocks
         # cannot change silently when just the main outlets are exchanged.
-        legacy = assemble(key, physical=True).vehicle("native")
+        legacy = assemble(key + "_nominal", physical=True).vehicle("native")
         legacy.at(c.q)
         np.testing.assert_allclose(r.M, legacy.M, atol=1e-7)
     if p.full:
