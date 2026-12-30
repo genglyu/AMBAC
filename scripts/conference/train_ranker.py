@@ -17,6 +17,7 @@ from scripts.conference.media import OUT, pack, read
 DATA = OUT / "data"
 LABELS = DATA / "ranking/practice.json.gz"
 MODEL = DATA / "orderer.json"
+DUE = DATA / "deadline.json"
 SEED = 20280510
 NTRAIN = 480
 STEPS = 440
@@ -80,8 +81,8 @@ def matrix(study):
     return np.stack(inputs), np.asarray(labels)
 
 
-def objective(x, y, w):
-    """Bernoulli log loss plus seconds/90 regression on passing rollouts only."""
+def objective(x, y, w, *, deadline=False):
+    """Feasibility and conditional timing. Both variants share the same features and examples."""
     h = np.tanh(x @ w["W"] + w["b"])
     z = h @ w["V"] + w["c"]
     p = expit(z)
@@ -89,10 +90,17 @@ def objective(x, y, w):
     n = len(ok)
     positive = max(1, ok.sum())
     loss = (np.logaddexp(0, z[:, 0]) - ok * z[:, 0]).mean()
-    loss += TIME_LOSS * np.sum(ok * (p[:, 1] - y[:, 1]) ** 2) / positive
+
     g = p - y
     g[:, 0] /= n
-    g[:, 1] *= (2 * TIME_LOSS / positive) * ok * p[:, 1] * (1 - p[:, 1])
+    if deadline:
+        # No duration label on an infeasible branch. Train P(T <= 18 | feasible).
+        on_time = y[:, 1] * 90 <= 18 + 1e-8
+        loss += TIME_LOSS * np.sum(ok * (np.logaddexp(0, z[:, 1]) - on_time * z[:, 1])) / positive
+        g[:, 1] = TIME_LOSS / positive * ok * (p[:, 1] - on_time)
+    else:
+        loss += TIME_LOSS * np.sum(ok * (p[:, 1] - y[:, 1]) ** 2) / positive
+        g[:, 1] *= (2 * TIME_LOSS / positive) * ok * p[:, 1] * (1 - p[:, 1])
     dh = (g @ w["V"].T) * (1 - h * h)
     grad = dict(W=x.T @ dh, b=dh.sum(0), V=h.T @ g, c=g.sum(0))
     for k in ("W", "V"):
@@ -101,7 +109,7 @@ def objective(x, y, w):
     return float(loss), grad
 
 
-def fit(a, y):
+def fit(a, y, *, deadline=False):
     x = a[:NTRAIN].reshape(-1, ranker.INPUTS)
     y = y[:NTRAIN].reshape(-1, 2)
     mean = x.mean(0)
@@ -117,7 +125,7 @@ def fit(a, y):
     v = {k: np.zeros_like(u) for k, u in w.items()}
     losses = []
     for i in range(1, STEPS + 1):
-        loss, gradient = objective(x, y, w)
+        loss, gradient = objective(x, y, w, deadline=deadline)
         if i == 1 or i % 20 == 0:
             losses.append([i, loss])
         for key, g in gradient.items():
@@ -127,11 +135,11 @@ def fit(a, y):
     return dict(**w, mean=mean, scale=scale), losses
 
 
-def held_out(w, a, y):
+def held_out(w, a, y, *, deadline=False):
     x = a[NTRAIN:]
     z = y[NTRAIN:]
     p = ranker.evaluate(w, x.reshape(-1, ranker.INPUTS))
-    q = ranker.priority(p).reshape(len(x), -1)
+    q = ranker.priority(p, deadline=deadline).reshape(len(x), -1)
 
     def count(order):
         good = np.take_along_axis(z[:, :, 0], order, axis=1).astype(bool)
@@ -157,9 +165,9 @@ def held_out(w, a, y):
     )
 
 
-def make(record):
+def make(record, *, deadline=False):
     a, y = matrix(record)
-    params, losses = fit(a, y)
+    params, losses = fit(a, y, deadline=deadline)
     context = dict(
         data=digest(record),
         seed=SEED,
@@ -172,9 +180,12 @@ def make(record):
         time_weight=ranker.TIME_WEIGHT,
         inputs={p.name: file_digest(p) for p in [Path(__file__), Path(ranker.__file__)]},
     )
+    if deadline:
+        del context["time_weight"]
+        context.update(deadline_s=18, bonus=ranker.DEADLINE_BONUS)
     weights = {k: p.tolist() for k, p in params.items()}
     model = dict(
-        schema=ranker.SCHEMA,
+        schema=ranker.DEADLINE_SCHEMA if deadline else ranker.SCHEMA,
         training=digest(context),
         practice=prior_training.book().practice,
         weights=weights,
@@ -185,20 +196,26 @@ def make(record):
         normalization=2 * ranker.INPUTS,
         model=digest(model),
         losses=losses,
-        held_out=held_out(params, a, y),
+        held_out=held_out(params, a, y, deadline=deadline),
     )
     return model, stats
 
 
-def archive(src, out):
-    record = read(src)
-    model, stats = make(record)
+def archive(src, out, *, deadline=False):
+    record = json.loads(gzip.decompress(src.read_bytes())) if src.suffix == ".gz" else read(src)
+    model, stats = make(record, deadline=deadline)
     blob = gzip.compress(json.dumps(record, separators=(",", ":"), allow_nan=False).encode(), mtime=0)
     p = out / "ranking/practice.json.gz"
     p.parent.mkdir(exist_ok=True, parents=True)
-    p.write_bytes(blob)
-    pack(out / "orderer.json", model)
-    pack(out / "training_orderer.json", stats | dict(sha256=sha256(blob).hexdigest()))
+    if p.exists():
+        if json.loads(gzip.decompress(p.read_bytes())) != record:
+            raise ValueError("Another practice population is already present")
+        blob = p.read_bytes()
+    else:
+        p.write_bytes(blob)
+    model_name = "deadline" if deadline else "orderer"
+    pack(out / (model_name + ".json"), model)
+    pack(out / ("training_" + model_name + ".json"), stats | dict(sha256=sha256(blob).hexdigest()))
     print(stats["held_out"])
 
 
@@ -206,8 +223,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("study", type=Path)
     p.add_argument("--output", type=Path, default=DATA)
+    p.add_argument("--deadline", action="store_true")
     args = p.parse_args()
-    archive(args.study, args.output)
+    archive(args.study, args.output, deadline=args.deadline)
 
 
 if __name__ == "__main__":

@@ -54,15 +54,15 @@ def context(suite, peers):
     return header | dict(suite=suite, selection=SEED, method_order=ORDER_SEED)
 
 
-def pair(args, header, make_tasks, adviser):
+def pair(args, header, make_tasks, adviser, *, variants=2):
     path = args.destination / args.suite
     path.mkdir(exist_ok=True, parents=True)
     jobs = [(path, args.peer, digest(header), t) for t in make_tasks(args.suite)]
-    if len(jobs) % 2:
+    if len(jobs) % variants:
         raise ValueError("Unpaired trial")
     with ProcessPoolExecutor(args.workers) as pool:
-        # Keep two variants of the same task on one worker, back to back.
-        rows = list(pool.map(partial(recovery.evaluate, adviser=adviser), jobs, chunksize=2))
+        # Keep the variants of the same task on one worker, back to back.
+        rows = list(pool.map(partial(recovery.evaluate, adviser=adviser), jobs, chunksize=variants))
     print(Counter((r["mode"], r["outcome"]) for r in rows))
     write(path / "study.json", dict(**header, results=rows))
 

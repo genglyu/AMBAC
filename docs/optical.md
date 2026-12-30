@@ -234,3 +234,35 @@ python -m pytest -q tests/test_conference_servo.py
 ```
 
 逐条对应原始传感器文件需要同一批次的 `$run/interior` 和 `results/conference/data/sampling` 记录。若重新生成整组数据，应在独立检出中将新一批的汇总与压缩记录同时写到默认数据目录，再从该批次回放。
+
+## 直接预测能否按时完成
+
+保留五个起点、首个通过即停止的规则、失败和未知判据。把训练目标中的用时回归替换为可行条件下 18 秒内关断的二分类，按 `p·(1+5z)` 降序。这里 `p` 是通过概率，`z` 是按时的条件概率。24 个特征、650 个参数、原 480 个训练任务与 120 个验证任务保持不变。验证集按时 26 项，最近轴为 22 项。新权重只用于排序，不直接产生指令。
+
+[独立结果](../results/conference/data/deadline_test.json) · [三种顺序和两档步长的逐场读数](../results/conference/data/deadline_test/timing.json.gz) · [冻结权重](../results/conference/data/deadline.json) · [训练记录](../results/conference/data/training_deadline.json)
+
+冻结权重后抽取新任务。铁球、吉翁号、食人魔机动舱各 200 项，均为单臂、带观测噪声，含隐藏缺损和带载。任务种子 20280714，同一任务三种顺序的执行先后由种子 20280715 决定。5 与 2.5 ms 各一次，共 3,600 场，任一档未通过都不计成功。两档均在 18 秒内通过才算按时，每个任务计一票。中断后把未完成的同任务、同步长三联组整体移出，再按原顺序重做。保留完整三联组的缓存，逐条核对输入摘要、原观测、记录、排序与动作选择。
+
+| 顺序 | 按时 / 600 | 通过 / 600 | 失败 | 未知 | 共同通过组的起点尝试数 | 推演数 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 先试最近轴 | 116 | 508 | 0 | 92 | 696 | 846 |
+| 兼顾平均用时 | 106 | 506 | 2 | 92 | 626 | 686 |
+| 直接预测按时 | 134 | 508 | 1 | 91 | 603 | 689 |
+
+按时排序相比最近轴新增 23 项、丢失 5 项，净增加 3.00 个百分点。在机型和隐藏条件组成的九层内按任务配对重采样 20,000 次，种子 20280716，百分位 95% 区间为 [1.33, 4.67] 个百分点。双侧精确 McNemar 检验 p = 0.000912。全部按时变化来自铁球。最终通过多一项、少一项，净差的区间为 [−0.50, 0.50] 个百分点。不得按 3,600 次独立试验计算区间。
+
+第 123 项从未知变为 13.40 秒通过。第 318 项原来 16.68 秒通过，换序后 13.56 秒关断，姿态误差合格，但关节漂移 0.001054° 超限，两档都失败。第 479 项把微小质量损失定位到右上臂。两种网络均按原有适用域检查返回 `outside_training_family`，沿用原序。汇总程序最初假设每次都有预测分数，现已单独核对这种回退，未更改控制或原始记录。
+
+最后两列只统计三组共同通过的 506 项，取 5 ms 步长。末帧到建议的主机时间中位数依次为 2.181、2.238、2.259 秒，P95 为 13.864、9.318、8.159 秒。调度、重试及其他任务负载也会影响这些读数。默认顺序保持不变。
+
+```sh
+python -m scripts.conference.train_ranker results/conference/data/ranking/practice.json.gz \
+  --deadline --output "$run/deadline-model"
+python -m scripts.conference.deadline "$run/deadline-review" --suite timing --workers 10 \
+  --peer "$WEFTLARK_REPLAY" --peer "$WF_PIN/build/comparison/weftlark-replay" \
+  --peer "$WF_PIN/examples/python_peer.py"
+python -m scripts.conference.deadline_summary "$run/deadline-review" --output "$run/deadline-summary"
+python -m pytest -q tests/test_conference_deadline.py tests/test_conference_ranking.py
+```
+
+本机独立记录在 `.local-study/weftlark/fig76/review/`。复算训练读取入库的练习标签，闭环实验读取冻结权重。保留织翎 Rust、C++ 与 Python 接收器摘要和每场写入、推演与观测检查。

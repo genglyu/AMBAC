@@ -63,26 +63,31 @@ def test_inconsistent_acceptance_is_not_training_data():
         train_ranker.matrix(row)
 
 
-def test_objective_gradient_including_infeasible_and_timing():
+@pytest.mark.parametrize("deadline", [False, True])
+def test_objective_gradient_including_infeasible_and_timing(deadline):
+    def objective(x, y, w):
+        return train_ranker.objective(x, y, w, deadline=deadline)
+
     rng = np.random.default_rng(42)
     x = rng.normal(size=(31, 24))
     y = np.column_stack((rng.integers(2, size=len(x)), rng.random(len(x))))
     w = {k: rng.normal(size=s) * 0.1 for k, s in ranker.SHAPES.items() if k not in ("mean", "scale")}
-    _, g = train_ranker.objective(x, y, w)
+    _, g = objective(x, y, w)
     for k, a in w.items():
         v = rng.normal(size=a.shape)
         eps = 1e-6
-        plus = train_ranker.objective(x, y, w | {k: a + eps * v})[0]
-        minus = train_ranker.objective(x, y, w | {k: a - eps * v})[0]
+        plus = objective(x, y, w | {k: a + eps * v})[0]
+        minus = objective(x, y, w | {k: a - eps * v})[0]
         assert np.sum(v * g[k]) == pytest.approx((plus - minus) / (2 * eps), abs=1e-8)
     fake = y.copy()
     fake[fake[:, 0] == 0, 1] = 500
-    assert train_ranker.objective(x, fake, w)[0] == train_ranker.objective(x, y, w)[0]
+    assert objective(x, fake, w)[0] == objective(x, y, w)[0]
 
 
 @pytest.mark.parametrize("invalid", ["size", "nonfinite", "scale", "practice"])
-def test_invalid_model_does_not_change_order(tmp_path, invalid):
-    model = read(train_ranker.MODEL)
+@pytest.mark.parametrize("path", [train_ranker.MODEL, train_ranker.DUE])
+def test_invalid_model_does_not_change_order(tmp_path, invalid, path):
+    model = read(path)
     src = tmp_path / "fault.json"
     if invalid == "size":
         model["weights"]["V"].pop()

@@ -20,10 +20,14 @@ SUITES = ("order",)
 def tasks(suite):
     if suite != "order":
         raise ValueError("Unknown ordering study")
-    rng = np.random.default_rng(SEED)
-    perm = np.random.default_rng(ORDER_SEED)
+    yield from population(suite, SEED, ORDER_SEED, 240, ("shared", "learned"))
+
+
+def population(suite, seed, order_seed, count, modes):
+    rng = np.random.default_rng(seed)
+    perm = np.random.default_rng(order_seed)
     noise = read(optical.NOISE)
-    for i in range(240):
+    for i in range(count):
         key = ("ball", "zeong", "oggo")[i % 3]
         group = ("left_arm", "right_arm", "left_arm", "right_arm", "loaded")[(i // 3) % 5]
         u = rng.normal(size=3)
@@ -42,7 +46,7 @@ def tasks(suite):
             )
         seed = int(rng.integers(2**30))
         for step in (5000, 2500):
-            for mode in perm.permutation(["shared", "learned"]).tolist():
+            for mode in perm.permutation(modes).tolist():
                 yield dict(
                     suite=suite,
                     case=i,

@@ -13,6 +13,8 @@ from ..packet import frozen
 from .path import DIRECTIONS, phase_clock
 
 SCHEMA = "ambac.ordering/1"
+DEADLINE_SCHEMA = "ambac.ordering.18s/1"
+DEADLINE_BONUS = 5.0
 VEHICLES = ("ball_ms_crown", "zeong_ms_wire", "oggo_ms_rcs")
 WIDTH = 24
 INPUTS = 24
@@ -68,7 +70,9 @@ def evaluate(weights, rows):
     return expit(h @ weights["V"] + weights["c"])
 
 
-def priority(y):
+def priority(y, *, deadline=False):
+    if deadline:
+        return y[:, 0] * (1 + DEADLINE_BONUS * y[:, 1])
     return y[:, 0] * (1 - TIME_WEIGHT * y[:, 1])
 
 
@@ -76,13 +80,18 @@ def priority(y):
 class Ranker:
     identity: str
     parameters: tuple
+    deadline: bool = False
 
     @classmethod
     def read(cls, path, practice):
         data = json.loads(Path(path).read_text())
         if not isinstance(data, dict) or set(data) != {"schema", "weights", "practice", "training"}:
             raise ValueError("Unrecognized ranker")
-        if data["schema"] != SCHEMA or not practice or data["practice"] != practice:
+        if (
+            data["schema"] not in (SCHEMA, DEADLINE_SCHEMA)
+            or not practice
+            or data["practice"] != practice
+        ):
             raise ValueError("Ranker and periodic library disagree")
         if not isinstance(data["training"], str) or len(data["training"]) != 64:
             raise ValueError("Missing training reference")
@@ -102,7 +111,7 @@ class Ranker:
             if key == "scale" and np.min(a) < 1e-4:
                 raise ValueError("Ranking scale is too small")
             arrays.append(frozen(a, shape))
-        return cls(digest(data), tuple(arrays))
+        return cls(digest(data), tuple(arrays), data["schema"] == DEADLINE_SCHEMA)
 
     def order(self, strokes, estimate, turn, candidates):
         name = estimate.body.craft.name
@@ -120,7 +129,7 @@ class Ranker:
         )
         y = evaluate(dict(zip(SHAPES, self.parameters, strict=True)), features_in)
         # Quantize only the ranking key, reducing sensitivity to last-bit differences.
-        scores = np.round(priority(y), 8)
+        scores = np.round(priority(y, deadline=self.deadline), 8)
         order = np.argsort(-scores, kind="stable")
         return [candidates[i] for i in order], dict(
             inputs=digest(features_in.tolist()), directions=candidates, scores=scores.tolist()
