@@ -1,6 +1,9 @@
 import { plate } from './lab.js'
 import { sky, g, jpeg, filled, captions, phase } from './cinema/ink.js'
 import * as opening from './cinema/opening.js'
+import * as economy from './cinema/economy.js'
+import * as memory from './cinema/memory.js'
+import { play } from './cinema/sortie.js'
 import * as cycles from './cinema/cycles.js'
 import * as solve from './cinema/solve.js'
 import * as races from './cinema/races.js'
@@ -17,6 +20,9 @@ import * as training from './cinema/training.js'
 window.plate = plate
 const catalogue = {
   ...opening,
+  ...economy,
+  ...memory,
+  play,
   ...cycles,
   ...solve,
   ...races,
@@ -38,7 +44,8 @@ window.shots = Object.keys(catalogue)
 window.shot = async ({ cut: c, frame, quality = 0.966, subs = true }) => {
   const render = catalogue[c.id]
   if (!render) throw Error('Unknown scene ' + c.id)
-  if (!Number.isInteger(frame) || frame < 0 || frame >= c.frames) throw Error('Invalid frame ' + frame)
+  if (!Number.isInteger(frame) || frame < 0 || frame >= c.frames)
+    throw Error('Invalid frame ' + frame)
   const t = frame / 30
   sky()
   g.save()

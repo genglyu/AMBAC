@@ -1,8 +1,18 @@
 # AMBAC 空间与低重力机动实验
 
-[会议论文与视频结构讨论稿](docs/AMBAC-structure.md) · [五机同目标转姿对照图](docs/fleet-turn.svg)
+## 面向未知构型与载荷的自主学习型 AMBAC 姿态控制
 
-[五机转姿图谱](results/conference/atlas.html) · [逐方向读数](results/conference/atlas.csv)　下载 HTML 后可离线调节时限、切换策略并查看各方向的耗剂和正功。限时 4 秒，130 项任务中纯肢体覆盖 73 项，固定增益协同覆盖 33 项，仅喷口覆盖 44 项，逐项择快共 116 项。放宽到 5.80 秒，择快覆盖这 130 项。时间只计算动作，不含求解与另验的 2 秒滑行。缩时与统一 18 秒两组数据分列，未找到可行解的格子保留原因。
+[中文会议论文 · 48 页](results/conference/AMBAC.pdf) · [技术附录 · 16 页](results/conference/supplement.pdf) · [视频与章节](docs/movies.md) · [离线试飞场说明](docs/orbit.md) · [研究交接](docs/conference.md)
+
+机体在失去肢体、质量变化或推拉陌生物体时，先由观测辨识身体与负载，在模型中试算，再复核实际响应。见[练习、推拉与单臂转姿](docs/adaptive-learning.md)、[小模型与感知试飞](docs/orbit-survey.md)。
+
+五机各 26 方向的 30° 仿真，固定 18 秒并要求关节及轮速复位。[协同组](docs/economy.md)比锁定关节的喷口与反作用轮基准少用 72.54% 总冲量，同时限制电机正功及峰值功率后少用 45.30%。[另一组缩时试验](docs/turns.md)允许关节末姿改变，四秒内纯肢体、仅喷口、允许联合分别通过 77、82、129 项。均未验证实体机体。
+
+本机在 `results/conference/` 下直接打开 `orbit.html`、`AMBAC.mp4` 或 `AMBAC-short.mp4`。大型成品与原始记录留在本机。仓库提供论文、代码、字幕与精简数据。
+
+[早期结构讨论稿](docs/AMBAC-structure.md) · [原五机同目标转姿对照图](docs/fleet-turn.svg)
+
+[五机转姿图谱与早期基线](results/conference/atlas.html) · [逐方向读数](results/conference/atlas.csv)　下载 HTML 后可离线调节时限、切换策略并查看各方向的耗剂和正功。限时 4 秒，130 项任务中纯肢体覆盖 73 项，固定增益协同覆盖 33 项，仅喷口覆盖 44 项，逐项择快共 116 项。放宽到 5.80 秒，择快覆盖这 130 项。时间只计算动作，不含求解与另验的 2 秒滑行。缩时与统一 18 秒两组数据分列，未找到可行解的格子保留原因。
 
 ## 织翎控制系统
 

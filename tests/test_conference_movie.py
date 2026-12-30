@@ -11,13 +11,13 @@ from scripts.conference.media import OUT, read
 
 @pytest.mark.parametrize(
     "brief,names,frames,chapters,captions",
-    [(False, 48, 35955, 11, 327), (True, 13, 9644, 6, 93)],
+    [(False, 48, 35810, 11, 334), (True, 21, 15970, 9, 148)],
 )
 def test_delivered_edit(brief, names, frames, chapters, captions):
     layout = screening.check(brief, read(screening.EDITS))
     assert len(set(layout["order"])) == len(layout["order"]) == names
     assert layout["order"][-1] == ("finale" if brief else "close")
-    assert {"coast", "duel", "newturn", "joint", "best"} <= set(layout["order"])
+    assert {"coast", "costs", "blind", "regress", "joint", "best", "selection"} <= set(layout["order"])
     assert len(layout["chapters"]) == chapters
     assert len(layout["subtitles"]) == captions
     assert layout["frames"] == frames and layout["fps"] == 30

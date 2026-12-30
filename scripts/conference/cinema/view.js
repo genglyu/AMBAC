@@ -1,4 +1,16 @@
-import { T, V, Qi, file, render, pose, rigs, points, optics, sampleAt, interpolate } from '../lab.js'
+import {
+  T,
+  V,
+  Qi,
+  file,
+  render,
+  pose,
+  rigs,
+  points,
+  optics,
+  sampleAt,
+  interpolate,
+} from '../lab.js'
 import {
   g,
   save,
@@ -42,11 +54,18 @@ export function axes(lens, a, x, y, s = 46, labels = true) {
     .map((v, i) => {
       const b = V(v).applyQuaternion(a.hull.quaternion).applyQuaternion(transform)
       const r = V(v).applyQuaternion(transform)
-      return { end: [b.x, -b.y], old: [r.x, -r.y], depth: b.z, c: [fire, sea, blue][i], label: 'xyz'[i] }
+      return {
+        end: [b.x, -b.y],
+        old: [r.x, -r.y],
+        depth: b.z,
+        c: [fire, sea, blue][i],
+        label: 'xyz'[i],
+      }
     })
     .sort((a, b) => a.depth - b.depth)
   circ(x, y, s + 18, color(black, 0.57))
-  for (let r of arrows) line(x, y, x + s * r.old[0], y + s * r.old[1], color(grey, 0.75), 1.5, [4, 4])
+  for (let r of arrows)
+    line(x, y, x + s * r.old[0], y + s * r.old[1], color(grey, 0.75), 1.5, [4, 4])
   for (let r of arrows) {
     const [u, v] = r.end
     beam(x, y, x + s * u, y + s * v, r.c, 3, s * 0.2)
@@ -56,7 +75,15 @@ export function axes(lens, a, x, y, s = 46, labels = true) {
   circ(x, y, 4, white)
 }
 export function plane(lens, opts = {}) {
-  let { r = 12, z = -9, center = [0, 0, 0], step = 0, c = '#7ebacb', alpha = 1, polar = true } = opts
+  let {
+    r = 12,
+    z = -9,
+    center = [0, 0, 0],
+    step = 0,
+    c = '#7ebacb',
+    alpha = 1,
+    polar = true,
+  } = opts
   save(alpha)
   const project = (x, y) => lens.project([x + center[0], y + center[1], z + center[2]])
   if (step > 0)
@@ -67,12 +94,18 @@ export function plane(lens, opts = {}) {
         [-u, t, u, t],
         [t, -u, t, u],
       ])
-        path([project(...seg), project(...seg.slice(2))], color(c, j ? 0.17 : 0.51), j ? 1.25 : 1.75)
+        path(
+          [project(...seg), project(...seg.slice(2))],
+          color(c, j ? 0.17 : 0.51),
+          j ? 1.25 : 1.75,
+        )
     }
   if (polar) {
     for (let f of [0.5, 1])
       path(
-        ticks(145, (i) => project(f * r * Math.cos((i * tau) / 144), f * r * Math.sin((i * tau) / 144))),
+        ticks(145, (i) =>
+          project(f * r * Math.cos((i * tau) / 144), f * r * Math.sin((i * tau) / 144)),
+        ),
         color(c, f === 1 ? 0.59 : 0.31),
         1.6,
       )
@@ -164,7 +197,14 @@ export function rail(lens, a, opts = {}) {
   back()
 }
 export function trail(lens, z, t, series, c = sea, opts = {}) {
-  const { start = z.t[0], stop = z.t.at(-1), ahead = false, prior = Infinity, width = 4, dash = [] } = opts
+  const {
+    start = z.t[0],
+    stop = z.t.at(-1),
+    ahead = false,
+    prior = Infinity,
+    width = 4,
+    dash = [],
+  } = opts
   const left = Math.max(start, t - prior),
     right = ahead ? stop : Math.min(t, stop)
   if (right <= left) return
@@ -191,7 +231,9 @@ export function reticle(x, y, c = sea, r = 13) {
 export function hullBearing(lens, a, scale, c = sea, opts = {}) {
   const { along = [1, 0, 0], point = a.origin, offset = [0, 0] } = opts
   const [x, y] = lens.project(point)
-  const end = lens.project(V(along).applyQuaternion(a.hull.quaternion).multiplyScalar(scale).add(V(point)))
+  const end = lens.project(
+    V(along).applyQuaternion(a.hull.quaternion).multiplyScalar(scale).add(V(point)),
+  )
   beam(x + offset[0], y + offset[1], end[0] + offset[0], end[1] + offset[1], c, 5, 18)
   reticle(x + offset[0], y + offset[1], white, 9)
 }
@@ -263,7 +305,20 @@ export async function fitted(s, opts, duration, n = 10, fill = 0.83) {
     span = rigs[s.key]?.size || 26,
     ortho = true,
   } = opts
-  const tag = JSON.stringify([w, h, axis, target, s.key, s.which, s.mode, duration, fill, n])
+  const tag = JSON.stringify([
+    w,
+    h,
+    axis,
+    target,
+    s.key,
+    s.which,
+    s.mode,
+    s.mechanics,
+    s.armMask,
+    duration,
+    fill,
+    n,
+  ])
   if (!fits.has(tag)) {
     const lens = await calibrate({
       ...s,

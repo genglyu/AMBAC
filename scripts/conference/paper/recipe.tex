@@ -1,0 +1,172 @@
+\section{怎样重建一条纯肢体路径}\label{sec:s:recipe}
+
+\trf{s:settings}给出开发轴 08 的登记参数。给定初始机身系方向 $(-1,1,1)/\sqrt{3}$，从零动量开始转 $30\dg$。五次样条的 $m$ 个等长结点跨对应 $m$ 行偏移，前置三行零，后置两行末行副本。闭合动作把最后一行偏移固定为零。因此在每个有 $n$ 个关节的构型上，自由与闭合搜索的形状变量数分别是 $mn$ 和 $(m-1)n$，两处的 $m$ 取各自的列值。
+
+\begin{table}[tb]
+\caption{样条求解器起点。两组 $m$ 和随机种子分别用于自由末姿与复位，$\eta$ 为初始惯量权重，$d$ 为自由末姿的时钟系数数目，$\beta$ 为力矩、速率上限乘数。}
+\label{tab:s:settings}\centering\smalldata
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+ & $m$ & 种子 & $m_{\rm loop}$ & 种子 & $\eta$ & $d$ & $\beta$ \\
+\midrule
+高达 & 2 & 0 & 5 & 2 & 2 & 20 & 0.965\\
+扎古 & 2 & 0 & 5 & 2 & 2 & 20 & 0.965\\
+铁球 & 10 & 1 & 18 & 1 & 3 & 20 & 0.965\\
+吉翁号 & 42 & 1 & 78 & 3 & 0.28 & 63 & 0.950\\
+食人魔机动舱 & 36 & 1 & 54 & 1 & 0.28 & 54 & 0.950\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{形状优化的停止与拒绝条件}
+
+短路径的粗网格有 $6m$ 个相位区间。两台双足机的初始搜索盒从限位向内收 $3\%$，其余三台收 $1.8\%$。短路径把碰撞间隙的平方损失依次乘以 $80,1200,24000$，每一级沿用上一级的解。SLSQP 每级至多 95 步，停止容差 $10^{-6}$。角差小于 $10^{-5}\units{rad}$ 时尝试终点修正。只要修正后满足要求，就不必完成后面的级次。
+
+两台长路径机型用 $4m$ 个粗区间，平滑项系数 $\lambda$ 从 $1.6\times10^{-5}$ 改到 $5\times10^{-7}$，再到 $3\times10^{-8}$。食人魔机动舱每级最多 135 步。吉翁号另加 $\lambda=4\times10^{-9}$ 的一级，每级最多 175 步。吉翁号单臂距离场代价的四个权重为 $0.003,0.04,0.15,0.15$，前两级用 $8m$ 个区间，后两级用 $18m$ 个。每侧三轴相对于初角另限在
+$[-13,105]\dg$、$[-23,4.8]\dg$、$[-40,20]\dg$。
+
+两类搜索都在 $100m$ 个区间上复算终姿，用\er{s:transport}的导数做最小范数修正，至多检查八次。接受形状需要角差低于 $10^{-10}\units{rad}$，归一化行程余量大于 $1.05\%$，几何间隙大于阈值。该阈值对短路径、吉翁号和食人魔机动舱分别取 $12,6,9\units{mm}$。这是生成候选的规则。正式验收还要复核实际的运动、碰撞和自由滑行。换目标方向时允许另选初值，精确复现应读取逐项记录的参数和控制点。
+
+\subsection{离散时钟的归一化}
+
+令 $x=\dot s^2=Bz$，$B$ 是 $d$ 个三次样条基函数组成的行向量。长路径采用 $d=\max(18,\operatorname{round}(1.5m))$，短路径采用 20。把力矩的正负两侧和速率的平方限制叠为 $Cz\le\mathbf1$，其中 $C$ 用 $10d$ 个区间的端点构造。选择
+\begin{equation}\label{eq:s:scale}
+ a=\left(\max_i(C\mathbf1)_i\right)^{-1},\qquad z=a y .
+\end{equation}
+从 $y_i=0.9$ 出发，限制 $0.035\le y_i\le28$。起始只保留 $(aC\mathbf1)_i>0.90$ 的行，用 $18d$ 个区间的梯形积分最小化 $100\int_0^1(By)^{-1/2}\dd s$。常数 $\sqrt{a}$ 与 100 不改变极小点。每轮 SLSQP 最多 120 步，容差 $5\times10^{-8}$。随后检查 $aCy$，将超过 $1.00001$ 的行补入。最多进行 24 轮。
+
+另取 $30d$ 个区间得到 $C_f$，将 $z$ 除以 $\max(1,\max_i(C_fz)_i)$。这只会放慢动作。在记录文件中，为适配通用时钟，存的是 $35^2z$。从记录计算物理秒数前必须还原 $z$。若按 $k$ 倍拉长总时间，保持路径和归一化时间曲线，速度、力矩和正功率按 $k^{-1},k^{-2},k^{-3}$ 缩小。这一结论用到了自由漂浮和零动量。带喷口时同样的伸缩会影响外力矩，带重力支撑时还要承担静载，不能直接照用。
+
+\section{怎样判断原路还有没有提速空间}\label{sec:s:lower}
+
+\subsection{允许在同族内改变相速}
+
+每一结点跨再等分为 32 段。在长度为 $h=b-a$ 的子区间，三次曲线 $x$ 有四个 Bernstein 控制值
+\begin{equation}\label{eq:s:bezier}
+ p_j=\left(x(a),x(a)+\tfrac h3x'(a),x(b)-\tfrac h3x'(b),x(b)\right).
+\end{equation}
+四个基函数都非负、和为一，区间平均值都为 $1/4$。记子区间数为 $N$，$f(x)=x^{-1/2}$。在每段先对积分、再对基函数的凸组合分别应用 Jensen 不等式，有
+\begin{equation}\label{eq:s:squeeze}
+\begin{aligned}
+ L(z)&=\frac1N\sum_j f\left(\frac14\sum_k p_{jk}\right),\\
+ L(z)&\le T(z)\le U(z)=\frac1{4N}\sum_{jk} f(p_{jk}).
+\end{aligned}
+\end{equation}
+右端只对控制值全为正的候选使用。$L$ 对 $z$ 为凸函数。取 $g=\nabla L(z_0)$ 和任意满足 $\lambda\ge0,\ C_f\trans\lambda+g\ge0$ 的乘子。由支撑超平面及 $z\ge0$ 得到
+\begin{equation}\label{eq:s:dual}
+ T(z)\ge L(z_0)-g\trans z_0-\mathbf1\trans\lambda .
+\end{equation}
+检查保存的稀疏乘子便可复核这个不等式。放宽了优化器的系数盒约束，所以仍是下界。离散时钟的约束只在登记网格上施加。我们对 130 条自由末姿路径计算 $U(z_0)$ 与下界之比减一，中位数约 $0.239\%$，最大值小于 $1.057\%$。加入 40 毫秒的整拍约束后，有 75 条在这个时钟族中已经无法再省一拍。
+
+\subsection{允许任意单调的相速}
+
+用速率上限归一化 $q'$，记第 $i$ 个分量为 $v_i$。用力矩上限归一化后，一轴需满足 $|a_i x+l_i\ddot s|\le1$。乘以另一轴的 $l_j$，交换下标后相减，再用三角不等式消去 $\ddot s$，得
+\begin{equation}\label{eq:s:path}
+\frac{\dd t}{\dd s}\ge\max\left\{
+ \max_i|v_i|,\
+ \max_{i<j}\sqrt{\frac{|a_i l_j-a_j l_i|}{|l_i|+|l_j|}},\
+ \max_{l_i=0}\sqrt{|a_i|}
+\right\}.
+\end{equation}
+忽略分母为零的配对，空集项取零。这次不再使用内部留量 $\beta$。即使每个位置都能独立挑选加速度，原 22 条晚到路径的积分估计仍大于 $18.90\units s$。以每跨 80 和 160 段分别作 Simpson 求积，两次结果最大差小于 $0.1\units{ms}$。积分式本身是必要条件，求积差只用于观察收敛。
+
+\subsection{只要求依序经过附近的姿势}
+
+在每跨八等分处用有理数 de Boor 递推重建角度。以 $\varepsilon=1$ 微度包住角度取整误差，$\bar v_i$ 为向上取整至微度每秒的速率上限。用图的一条边连接任意两个有序索引。对任意 $a<b$，若访问每个姿势时每轴均可相差 $\delta$，两次访问之间仍至少需要
+\begin{equation}\label{eq:s:way}
+ d_{ab}=\max_i\frac{[\,|q_i(b)-q_i(a)|-2(\delta+\varepsilon)\,]_+}{\bar v_i}.
+\end{equation}
+将每条边向下取整至纳秒，再按 $D_b=\max_{a<b}(D_a+d_{ab})$ 求最长路径，$D_0=0$。这是从必须访问的点中选择足以给出最强证据的子序列，实际运动可在各点间折返。以连续关节坐标记角度，禁止在计算行程时跳换旋转分支。
+
+\begin{table}[tb]
+\centering\smalldata
+\caption{保持有序途经姿势时，单凭速率上限即可排除 18 秒的路径数。各列对同一组 22 条晚到动作计算。末行向下截断。}
+\label{tab:s:way}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+容许偏差 & $0\dg$ & $0.5\dg$ & $1\dg$ & $2\dg$ & $5\dg$\\
+\midrule
+可排除条数 & 22 & 22 & 22 & 21 & 16\\
+最小下界 / s & 18.894 & 18.614 & 18.385 & 17.986 & 16.606\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\trf{s:way}解释了为何另寻路线有价值。若放弃这些途经姿势，只保留终姿约束，三种下界都不再排除短动作。
+
+\section{锁形喷口的界与联合解算器的细节}\label{sec:s:jets}
+
+\subsection{用有限个方向包住任意力矩}
+
+把登记初姿可用的喷口方向按列排成 $F$。每列对系统质心取矩构成 $K$。指令 $u$ 满足 $0\le u\le u_{\max}$ 及供给不等式 $Au\le b$。当强制合力为零时再加 $Fu=0$。取单位向量 $n$，任意 $\lambda\ge0$ 及不受符号限制的 $\eta$，有
+\begin{equation}\label{eq:s:support}
+\begin{aligned}
+ n\trans Ku
+ &=(K\trans n-A\trans\lambda-F\trans\eta)\trans u
+    +\lambda\trans Au+\eta\trans Fu\\
+ &\le\lambda\trans b+u_{\max}\trans[K\trans n-A\trans\lambda-F\trans\eta]_+ .
+\end{aligned}
+\end{equation}
+放宽平移约束时只用 $\eta=0$。线性规划用于寻找紧的乘子，计算上界时把所得非负乘子截到可行域，重新代入右式。这样保留的是一个上界，无需假设每个采样方向都找到了真正极值。
+
+从二十面体球面细分得到 162 个方向 $n_j$。其凸包包含以原点为心、半径 $\rho\simeq0.982247$ 的球。对任意非零力矩 $\tau$，$\rho\tau/\vnorm\tau$ 为这些方向的凸组合，两边与 $\tau$ 点乘即有 $\rho\vnorm\tau\le\max_j n_j\trans\tau$。将\er{s:support}右端的最大值乘 $1+10^{-8}$ 后除以 $\rho$，记为 $M$。计算使用双精度和数值留量，未作区间算术证明。
+
+\begin{table*}[t]
+\centering\smalldata
+\caption{固定关节时的转姿限制。惯量单位为 $\mathrm{t\,m^2}$，各 $M$ 的单位为 $\mathrm{kN\,m}$。计算使用未舍入值，两个时间下界向下截至毫秒。最后一列为两轮搜索后选出的开发轴通过例。}
+\label{tab:s:moment}
+\begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{质心主惯量} & \multicolumn{2}{c}{放宽平移} & \multicolumn{2}{c}{每段合力为零} & 轴 08\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+机体 & $I_-$ & $I_+$ & $M$ & 下界 / s & $M$ & 下界 / s & 仅喷口 / s\\
+\midrule
+高达 & 290.94 & 1298.37 & 861.92 & 0.840 & 277.37 & 1.481 & 3.48\\
+扎古 & 417.47 & 1635.70 & 775.62 & 1.061 & 259.71 & 1.834 & 6.68\\
+铁球 & 237.63 & 440.68 & 526.55 & 0.972 & 69.52 & 2.675 & 4.36\\
+吉翁号 & 4667.44 & 7449.41 & 3659.17 & 1.634 & 1489.42 & 2.561 & 3.36\\
+食人魔机动舱 & 197.49 & 499.14 & 829.26 & 0.706 & 139.68 & 1.720 & 2.80\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\confhead{从力矩到时间}
+锁形时机身与内部各段共用角速度，$\vnorm\spin\le\vnorm H/I_-$。从初末端分别积分外力矩，末速容差为 $\epsilon_\omega$，对惯性系中的角动量有
+\begin{equation}\label{eq:s:tent}
+ \vnorm{H(t)}\le\min\{Mt,M(T-t)+I_+\epsilon_\omega\}.
+\end{equation}
+姿态的测地距离不大于路径的总角程。将上式按中点分段，前一半取第一项，后一半取第二项，甚至将末端容差宽放到整段，仍有
+\begin{equation}\label{eq:s:necessary}
+ I_-\theta_{\rm req}\le M T^2/4+I_+\epsilon_\omega T .
+\end{equation}
+取 $\theta_{\rm req}=29.999\dg$、$\epsilon_\omega=0.001\dgs$，换算成弧度后求正根，得到\trf{s:moment}。各列允许无限快开关，未扣除维持关节角所占的电机能力。若实际轨迹只限制平移偏差而不要求合力逐时为零，应该使用放宽平移的一列。关节活动时躯干角速度还含相对运动项，不能用该表排除更快的纯肢体或联合解。
+
+\subsection{从连续变量到逐拍命令}
+
+每个任务划为 $N$ 段，初始段长占比 $r_j$ 之和为一。首轮取铁球 15 段，其余 10 段。总时长的搜索区间是 $[0.24,50]\units s$。若一段时长为 $h$，首末角加速度为 $a_0,a_1$，则段内任意时刻 $0\le t\le h$ 的参考为
+\begin{equation}\label{eq:s:cubic}
+\begin{aligned}
+ v(t)&=v_0+a_0t+(a_1-a_0)t^2/(2h),\\
+ q(t)&=q_0+v_0t+a_0t^2/2+(a_1-a_0)t^3/(6h).
+\end{aligned}
+\end{equation}
+这里 $q_0,v_0$ 表示本段起点。令 $y$ 包含机身四元数、角速度、质心位置和速度，以 $\dot y=f(y,q,v,a,u)$ 表示正文动力学。取三点 Gauss--Legendre 节点 $c_l$，映射到 $[0,1]$，令 $\ell_l$ 为相应的 Lagrange 基。用内点导数 $f_l$ 在段内插值，
+\begin{equation}\label{eq:s:collocate}
+ Y_i=y_0+h\sum_l\left(\int_0^{c_i}\ell_l(\xi)\dd\xi\right)f_l,
+\end{equation}
+段末更新用上限 1。四元数在节点选择标量部至少 $0.6$ 的分支，末节点匹配目标向量部。这个范围适用于本次 30 度的局部转姿，未覆盖任意翻滚。质心可动时，标准搜索在受限节点处对各坐标保留 $45\units{\mu m}$ 的偏差范围，最后在前向记录中用三维距离复核 $0.1\units{mm}$。
+
+\confhead{目标项}
+记 $d_i$ 为第 $i$ 轴额定速率，$s_{kj}$ 是喷口 $k$ 在第 $j$ 段的开度，$B$ 是共用供给标度，$m$ 是可用喷口数。在没有总功率上限时，除了时间 $T$，还加入以下小项，缺少某类执行器时省去对应项，
+\begin{equation}\label{eq:s:regular}
+\begin{aligned}
+ C_a &= \frac{10^{-5}T^2}{nN}\sum_{ij}\left(\frac{a_{i,j+1}-a_{ij}}{d_i}\right)^2,\\
+ C_u &= \frac{10^{-3}}{B}\sum_j r_j\sum_k u_{kj}
+ +\frac{4\times10^{-4}}{mN}\sum_{kj}(s_{k,j+1}-s_{kj})^2.
+\end{aligned}
+\end{equation}
+差分只取有相邻项的下标。式中 $r_j$ 为时间占比，因此 $C_u$ 首项正比于平均标量推力。等效耗剂按实际指令的总冲量除以 $g_0 I_{\rm sp}$ 计算，另在同拍候选中优先取耗剂低者。正则项可能影响落入哪个局部解，也可能牺牲少量时间。
+
+\confhead{内部留量与复算}
+配点处力矩和关节速率绝对值分别限制到额定值的 $95\%$，段间速度上限取 $95.3\%$。喷口、共用供给与总推力均留 $2.5\%$。通常设置 IPOPT 每次最多 120 步。带初值的受限功率试验在配点处以分别覆盖零与各关节有符号功率的变量约束正功率之和，增加到 190 步。外层每项最多九次。连续时间结果向上取到整拍，按累计拍数均分并取整后作差，每段至少一拍。变更段长、屏蔽被遮挡的阀门或增加局部避碰约束后都要重算。只有双步长实测命令一致并通过完整验收的记录才进入时间表。
+
+第二轮在高达、扎古各自约束肩部局部偏转不超过 $28\dg,11\dg$。高达还要求每侧踝部两个偏角绝对值之和不超过 $35\dg$。双足机的纯肢体与联合候选各用 10 段，锁形喷口分别用 11 和 12 段。铁球改用 18 段，另两台双臂机用 15 段。双臂机另用已验收的首轮锁形动作作初值，恢复首轮的分段与活动范围再解锁关节。这些调整受到先前失败记录的启发，两轮时间并非相同计算预算下的盲测。

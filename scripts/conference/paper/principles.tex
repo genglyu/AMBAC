@@ -1,0 +1,86 @@
+\section{机身为什么能转}\label{sec:mechanics}
+
+\subsection{把平移从转动中分开}
+设 $\env$ 为惯性系，$\body$ 为固连在机身上的右手系，$+x$ 向前，$+y$ 向左，$+z$ 向上。$R\in\Lie$ 把本体系向量映到惯性系。记 $\sk{a}b=a\times b$，角速度 $\spin$ 用本体系表示，故 $\dot R=R\sk{\spin}$。$q\in\Real^n$ 只含内部关节角，构型 $(c,R,q)$ 的第一个变量是整机质心 $c$，通常与机身坐标原点不同。所有计算使用米、千克、秒和弧度，图表中的角度换成度。
+
+第 $i$ 个刚体质量为 $m_i$，总质量 $m_{\Sigma}=\sum_i m_i$。用 $r_i(q)$ 表示从整机质心指向该刚体质心的本体系向量，$J_i=\partial r_i/\partial q$。由 $\sum_i m_i r_i=0$，有
+\begin{equation}\label{eq:com}
+ \begin{aligned}
+ x_i &= c+Rr_i,\qquad
+ \dot x_i = \dot c+R\bigl(\spin\times r_i+J_i\dot q\bigr),\\
+ P &=\sum_i m_i\dot x_i=m_{\Sigma}\dot c,\qquad \dot P=\sum_a F_a .
+ \end{aligned}
+\end{equation}
+$F_a$ 为外力。关节反力成对抵消。即使驾驶舱在画面中明显侧移，整个系统在真空中仍可保持直线匀速运动。若要同时改变航向和航迹，需要分别检查姿态与质心速度。
+
+\subsection{从动量守恒得到机械连接}
+令 $I_i(q)$ 为刚体绕自身质心的转动惯量，已转到本体系，$G_i\dot q$ 为它相对机身的角速度。将各段自转角动量与绕整机质心的轨道角动量相加，
+\begin{equation}\label{eq:angular}
+\begin{aligned}
+ R\trans H_c
+ &= \sum_i \bigl[I_i(\spin+G_i\dot q)\\[-1mm]
+ &\hspace{3.2em}{}+m_i\,r_i\times(\spin\times r_i+J_i\dot q)\bigr]\\
+ &= \mathcal I(q)\spin+\mathcal K(q)\dot q,\\
+ \mathcal I&=\sum_i\bigl(I_i-m_i\sk{r_i}^2\bigr),\\
+ \mathcal K&=\sum_i\bigl(I_iG_i+m_i\sk{r_i}J_i\bigr).
+\end{aligned}
+\end{equation}
+这里 $H_c$ 始终用惯性系表示。$\mathcal I$ 是在当前姿势锁死各关节后整机绕质心的惯量。$\mathcal K$ 的第 $j$ 列给出机身固定、其余关节不动时，关节 $j$ 的单位角速度产生的角动量。把转动写在整机质心上，能够同时计入机身对肢体的平移反作用。
+
+\widefig{inertia}{从几何到耦合强度。六个内部关节中，两肩反向摆动，双髋对称外展，髋部俯仰保持为零。图中两条曲线分别固定肩角。腿部外展把质量移离偏航轴，提高惯量，同样的摆臂速度引起的机身角速度随之减小。圆点标出肩角为零时的两个截面。}{左图示意躯干、手臂和腿的质量。中图对照髋部外展时偏航惯量上升，右图对照相同条件下机身对肩部运动的响应下降。}
+
+外部合力矩满足 $\dot H_c=\sum_a(p_a-c)\times F_a+\sum_a L_a$，其中 $p_a$ 是作用点，$L_a$ 是外加力偶。若初态 $H_c=0$ 且外力矩始终为零，则
+\begin{equation}\label{eq:connection}
+ \spin=A(q)\dot q,\qquad A(q)=-\mathcal I(q)^{-1}\mathcal K(q).
+\end{equation}
+本文把含负号的映射 $A$ 称为机械连接。数值上通过分解质量矩阵相应的块解线性方程，无须显式求逆。若初始 $H_c$ 非零，右端还要加 $\mathcal I^{-1}R\trans H_c$。于是出现一个重要限制。除非向外交换角动量或让部分内部部件持续转动，否则有初始自旋的机体无法让机身和关节同时静止。
+
+对 $H_c=0$ 的运动引入单调相位 $s\in[0,1]$，以撇号表示对 $s$ 求导。将\er{connection}代入 $\dot R$ 后消去 $\dot s$，
+\begin{equation}\label{eq:phase}
+ R'(s)=R(s)\sk{A(q(s))q'(s)} .
+\end{equation}
+理想情况下换一个播放速度不改变终姿。实际能否加速，取决于力矩、关节速率和功率。同一路径反向遍历给出逆旋转，去而原路返回会抵消。在三维里，有限旋转一般不可交换，不能简单地对三个欧拉角分别累加。
+
+\subsection{能手算的例子}\label{sec:example}
+
+先取一个总质量 $60\units{t}$ 的对称模型（\fr{inertia}）。记左肩角为 $\beta$，右肩为 $-\beta$。左右腿以相同幅度 $\gamma$ 向外展开。质心始终在竖直轴上，横滚和俯仰的动量互相抵消，机身只会绕 $z$ 轴偏航。每臂质量 $m_a=6000\units{kg}$，肩部到中轴距离 $d_a=3.6\units m$，上臂整体质心距肩 $\ell_a=3.35\units m$。双臂质心在水平面上的坐标分别为 $(-\ell_a\sin\beta,d_a)$ 及其相反数。左右臂对 $z$ 轴动量的贡献同号，双腿在外展时没有相对偏航动量。于是
+\begin{equation}\label{eq:scalar}
+ \begin{aligned}
+ 0&=I_z(\beta,\gamma)\dot\psi+C\cos\beta\,\dot\beta,\\
+ \dd\psi &= b(\beta,\gamma)\dd\beta,
+ \quad b=-C\cos\beta/I_z,\quad C=2m_a d_a\ell_a .
+ \end{aligned}
+\end{equation}
+将各段的主惯量、平行轴项和位置分别代入，得到下列可直接求值的表达式。各项均用 $\mathrm{kg\,m^2}$。
+\begin{equation}\label{eq:inertia}
+\begin{aligned}
+ I_z &=110000+2I_a+2I_\ell,\\
+ I_a &=6000(3.6^2+3.35^2\sin^2\beta)\\
+     &\quad+1800+19200\sin^2\beta,\\
+ I_\ell&=9000(1.28+4.8\sin\gamma)^2\\
+     &\quad+8100+68400\sin^2\gamma .
+\end{aligned}
+\end{equation}
+
+\widefig{cycle}{一次循环为何留下偏航。上排来自同一惯性相机。下排左图的横向虚线代表夹腿时原路回摆，实线围出面积。右图中原路回摆的瞬时偏航也可以很大，最终归零。将髋部动作加回后，按标出的次序得到 $+15\dg$，反向遍历得到 $-15\dg$。}{七张机体快照和两张同步曲线。左图展示手臂角和外展角的闭合路径，右图展示三种机身偏航历史。}
+
+\confhead{单程与往返}
+双腿不动，肩角从零摆到 $-50\dg$ 后停住。\er{scalar}沿区间积分得到 $18.3496\dg$ 偏航。若随后沿原路回摆，净角度为零。要让所有关节复位后仍留下净转角，可以在回程改变双腿的间距。此时前后两段在相同肩角下对应不同的 $I_z$。
+
+引入 $u=2\pi t/T$。为排除冲击，采用两端速度、加速度均为零的路径
+\begin{equation}\label{eq:loop}
+\begin{aligned}
+ \beta(u)&=-\frac{4B}{3\sqrt 3}\sin u\,(1-\cos u),\\
+ \gamma(u)&=\frac{G}{4}(1-\cos u)^2 .
+\end{aligned}
+\end{equation}
+取外展峰值 $G=35\dg$，令 $B$ 为肩角峰值，解一维方程 $\oint b\,\dd\beta=15\dg$ 得 $B=53.88193\dg$。在 $(\beta,\gamma)$ 平面上按逆时针取正向，格林公式给出
+\begin{equation}\label{eq:curvature}
+ \Delta\psi = \oint b\,\dd\beta
+ = \iint_{\Sigma} -\frac{C\cos\beta}{I_z^2}
+             \frac{\partial I_z}{\partial\gamma}\,\dd\beta\,\dd\gamma .
+\end{equation}
+$\Sigma$ 按路径方向取带符号面积。外展增大时 $I_z$ 增大，所经区域的被积函数为负。\fr{cycle}的路径按顺时针围绕该区域，故净偏航为正。沿反方向遍历，相同形状和相同时长给出相反角度。式中只出现路径，时间通过可用驱动力限制我们多快走完它。这个面积公式只用于当前标量问题，五机试验用\er{phase}的有序旋转乘积。
+
+\confhead{两种计算互相校验}
+取 $T=9.24\units{s}$，分别只摆臂、只外展、合并以及反向遍历。前向积分的双肩角历史在只摆臂与合并两例之间相差小于 $3\times10^{-17}\units{rad}$，四例净转角依次为 $0\dg,0\dg,+15\dg,-15\dg$。合并前后，变化来自回程中的惯量。将\er{scalar}用 32,768 段梯形求积，另在 MuJoCo~\cite{MuJoCo} 中用 3,200 和 6,400 步求动力学响应。四个闭合动作与一个 $4\units{s}$ 单程动作的十次终姿读数同公式的最大偏差为 $3.21\times10^{-8}$ 度以内。这一节只比较运动终点。以下五机试验另需通过撤力后的滑行检查。

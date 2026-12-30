@@ -1,0 +1,152 @@
+\section{从分段动量到机身角速度}\label{sec:s:reduction}
+
+\subsection{用两种方法构造同一个矩阵}
+考虑关节 $j$ 的单位角速度。轴上一点为 $o_j$，单位轴为 $a_j$，第 $i$ 段刚体质心在机身系中的位置为 $p_i$。若该段位于关节下游，置
+\begin{equation}\label{eq:s:columns}
+ \hat J_{ij}=a_j\times(p_i-o_j),\qquad G_{ij}=a_j.
+\end{equation}
+其余列置零。由 $\bar r=\sum_i m_ip_i/m_\Sigma$ 得到 $r_i=p_i-\bar r$ 和 $J_{ij}=\hat J_{ij}-\sum_k m_k\hat J_{kj}/m_\Sigma$。绕全机质心求和时，$\sum_i m_i r_i=0$ 消去 $J_{ij}$ 中的共同平移。设刚体自转项和绕质心项分别为
+\begin{equation}\label{eq:s:pair}
+\begin{aligned}
+ S&=\sum_i I_i[\,\mathbf 1_3\ \ G_i\,],\\
+ L&=\sum_i m_i\sk{r_i}[\,{-\sk{p_i}}\ \ \hat J_i\,].
+\end{aligned}
+\end{equation}
+第一组三列对应机身角速度，余列按关节排列。$S+L=[\,\mathcal I\ \mathcal K\,]$，其中 $-\sk{p_i}\spin=\spin\times p_i$。将 $p_i$ 写成 $r_i+\bar r$ 即可验证前三列等于绕全机质心的惯量。这个做法只读每段质心的运动雅可比、质量、主轴方向和主惯量。
+
+另一种实现直接消去机身原点的平移速度。设 $M$ 依次按平移 $t$、机身转动 $r$ 和关节 $j$ 分块。给定质心速度为零，即 $P=M_{tt}v_b+M_{tr}\spin+M_{tj}\dot q=0$。此时绕机身原点与绕质心的角动量相同。只需消去 $v_b$，
+\begin{equation}\label{eq:s:schur}
+ [\,\mathcal I\ \mathcal K\,]=[\,M_{rr}\ M_{rj}\,]
+ -M_{rt}M_{tt}^{-1}[\,M_{tr}\ M_{tj}\,].
+\end{equation}
+恒质量的自由基座有 $M_{tt}=m_\Sigma\mathbf 1_3$。在两种实现中都取单位初始姿态以消除坐标系转换的歧义。若 $R$ 非单位，原点速度若用世界系表达，机身角速度则仍按机身系表达，必须照此组织相应矩阵的列。
+
+\confhead{检验}
+沿五机十条样条各取包含起止点的 17 个等相位构型。在 170 个构型中，\er{s:pair}与\er{s:schur}的矩阵差的 Frobenius 范数除以后者范数，最大为 $3.14\times10^{-16}$ 以内。两者共用同一套模型和运动学参数。这个试验可以发现坐标、符号与平移消元错误，不能验证登记质量本身。
+
+\widefig{coupling}{把矩阵中的一列追溯到机体。左侧标出铁球的三个关节位置及其镜像。肩部各有俯仰、外展两轴。中间是\er{s:pair}中左肩俯仰一列的两部分，单位为角动量除以单位角速率。右侧为 $A=-\mathcal I^{-1}\mathcal K$，保留三位小数。蓝绿色数值为正，棕色为负。}{左臂和右臂各有两个肩轴和一个肘轴。肩俯仰列在机身俯仰方向同号，在横滚方向异号。外展列的最大响应出现在偏航方向。}
+
+\subsection{铁球的一个数字例子}
+
+以\fr{coupling}中第 1 列为例，初姿时 $\mathcal I$ 与 $\mathcal K$ 的这一列以 $10^3\units{kg\,m^2}$ 为单位约为
+\begin{equation}\label{eq:s:ball}
+\begin{aligned}
+ \mathcal I&=\begin{bmatrix}
+ 250.457&-0.035&45.116\\
+ -0.035&440.682&-0.003\\
+ 45.116&-0.003&396.274
+ \end{bmatrix},\\
+ \mathcal K_{:1}&=(18.017,-70.588,0.090)\trans .
+\end{aligned}
+\end{equation}
+令其余内关节速度为零。求解 $\mathcal I A_{:1}=-\mathcal K_{:1}$ 后得到
+\begin{equation}\label{eq:s:example}
+ A_{:1}\simeq(-0.07338,0.16017,0.00813)\trans .
+\end{equation}
+因此若左肩俯仰速率为 $10\dgs$，零总角动量时机身约以 $(-0.734,1.602,0.081)\dgs$ 转动。小的偏航响应与 $\mathcal I_{xz}$ 耦合有关，单独以三个对角元素做除法会给出错误方向。
+
+左右肩俯仰同速时，横滚和偏航大致相消。反向时，俯仰大致相消。左右附属部件质量不完全相同，不能把这些小项强制归零。$A$ 只表示一个姿势下的瞬时关系。若持续摆臂而保持这一个矩阵不变，就会丢失靠改变形状完成转姿的机制。
+
+\subsection{从动能看初始解为什么要加权}
+
+把完整基座写成六维块 $b$。在零线动量、零角动量下，
+\begin{equation}\label{eq:s:H}
+\begin{aligned}
+ \nu_b&=-M_{bb}^{-1}M_{bj}\dot q,\\
+ 2T_{\rm kin}&=\nu\trans M\nu=\dot q\trans H(q)\dot q,\\
+ H(q)&=M_{jj}-M_{jb}M_{bb}^{-1}M_{bj}.
+\end{aligned}
+\end{equation}
+$M$ 正定时，非零 $\dot q$ 给出正动能，故 $H$ 也正定。给定机身角速度 $\spin_d$，希望以最小动能得到它。在 $A$ 行满秩时，令 $\mu$ 为三维乘子，驻点关系 $H\dot q=A\trans\mu$ 与 $A\dot q=\spin_d$ 给出
+\begin{equation}\label{eq:s:cost}
+\begin{aligned}
+ C&=AH^{-1}A\trans,\qquad \mu=C^{-1}\spin_d,\\
+ \dot q_* &=H^{-1}A\trans\mu,\\
+ T_{\rm kin}^{\min}&=\tfrac12\spin_d\trans C^{-1}\spin_d .
+\end{aligned}
+\end{equation}
+这个最小值对应瞬时关节速度，没有计入先加速到这些速度的时间与损失。把 $H$ 换成带行程归一化的权重 $W_0$，将小角目标代替 $\spin_d$，便得到规划初值 $K_0\alpha$。实现取 $W_0=H(q_0)/(2\times10^5)+\diag(c_j^{-2})$，其中 $c_j$ 为单程偏移的参考幅度，各量数值按 SI 制。矩阵条件数过大时用广义逆。即使广义逆能给出返回值，仍需检查目标向量在可达列空间外的分量。
+
+\confhead{径向可达量与投影}
+设关节速度以额定速度归一化，令 $V=A\diag(v_j^{\max})$。若归一化的关节速度向量二范数不超过 1，要求机身速率严格沿单位向量 $d$，则最大值为
+\begin{equation}\label{eq:s:ellipsoid}
+ r(d)=\bigl[d\trans(VV\trans)^{-1}d\bigr]^{-1/2}.
+\end{equation}
+这是令 $\dot q$ 满足方向等式后求最小范数的直接结果。只求沿 $d$ 的最大投影则得到 $\vnorm{V\trans d}$，允许有侧向分量。二者即使在二维椭圆上也不同。归一化二范数的单位球内接于逐关节限速的盒中，所以主文的椭球是局部比较尺度。它不能充当整段轨迹的速度极限。
+
+\section{旋转、积分与导数的独立复算}\label{sec:s:integration}
+
+\subsection{为什么要依次相乘}
+机身角速度写在不断变化的本体系中。设相位速度为 $w(s)=A(q(s))q'(s)$，令 $a,b$ 为相邻的两个小转动向量，展开两个矩阵指数到二阶可得
+\begin{equation}\label{eq:s:bch}
+ \Log\!\left(\Exp\sk a\Exp\sk b\right)^\vee
+ =a+b+\tfrac12 a\times b+O((\vnorm a+\vnorm b)^3).
+\end{equation}
+若先做 $a$ 后做 $b$，姿态按右乘更新。交换次序会使叉积变号。把区间内的 $w(s)$ 近似成端点之间的线性函数，二阶有序积分为
+\begin{equation}\label{eq:s:bracket}
+ \frac12\int_0^h\!\!\int_0^v w(u)\times w(v)\,\dd u\,\dd v
+ =\frac{h^2}{12}w(0)\times w(h).
+\end{equation}
+各段采用 Simpson 求积时，将右侧交叉项加到该段旋转向量上，就得到主文使用的增量。若 $w$ 始终沿同一根轴，所有叉积消失，此时一维角度积分已经足够。
+
+\widefig{convergence}{同一组十条关节路径，不改变几何或时序。左图横纵轴均为对数坐标，各点取十条路径的最大终姿差。橙色线把所有局部角增量相加后只做一次指数映射。蓝色线逐段右乘，绿色线另在每段加入叉积修正。右图列出只做一次指数映射的逐机误差。}{增加采样密度可使两种按顺序相乘的方法分别以近似二阶和四阶收敛。直接求和法在四度以上趋于稳定。}
+
+\subsection{把完整质量矩阵接到四元数微分方程}
+我们选每台机体在开发方向的末姿自由解与关节复位解。每条路径均保留原始控制点与 $q_0$。参考程序只在指定关节角上读取完整质量矩阵，直接解六维线性方程
+\begin{equation}\label{eq:s:dop}
+ M_{bb}\begin{bmatrix}v_b/\dot s\\w\end{bmatrix}=-M_{bj}q',
+ \qquad
+ \begin{bmatrix}u_0'\\u'\end{bmatrix}
+ =\tfrac12\begin{bmatrix}-u\trans w\\ u_0w+u\times w\end{bmatrix}.
+\end{equation}
+右侧四元数为标量在前的 Hamilton 约定，初值 $(1,0,0,0)$。在每一段样条内，用 DOP853 自适应积分，最大步长等于该段长度的四分之一。到下一个节点重新启动，避免用一个高阶局部近似跨越多项式分段。相对容差先取 $2\times10^{-11}$，再取 $2\times10^{-13}$，绝对容差取相应数值的 $0.02$ 倍。两次结果在十条路径中的最大角差为 $6.04\times10^{-9}$ 度以内。以较严的一次为数值参照。
+
+\trf{s:integrate}给出\fr{convergence}的部分数据。每个样条区间分成 $N$ 个小区间，按相邻两个小区间合成一组端点和中点样本，故旋转步宽 $h=2/(mN)$。在 $N=100$ 时，逐段修正的最大积分差约 $2.46\times10^{-7}$ 度。与目标本身比较，参照解最大差为 $2.49\times10^{-7}$ 度以内。主文 $10^{-10}\units{rad}$ 是形状求解器在自己离散网格上的收敛判据。无驱动滑行要在物理积分器中另作验收。
+
+\begin{table}[tbp]
+\caption{最大终姿差，单位为度。各列均对同一组五机十条路径取最大值。}\label{tab:s:integrate}
+\centering\smalldata
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+$N$ & 直接相加 & 按时序相乘 & 加入叉积修正\\
+\midrule
+4 & 4.259 & $1.848\times10^{-1}$ & $7.429\times10^{-2}$\\
+8 & 4.244 & $4.938\times10^{-2}$ & $5.741\times10^{-3}$\\
+16 & 4.243 & $1.259\times10^{-2}$ & $3.712\times10^{-4}$\\
+32 & 4.243 & $3.163\times10^{-3}$ & $2.339\times10^{-5}$\\
+64 & 4.243 & $7.919\times10^{-4}$ & $1.465\times10^{-6}$\\
+100 & 4.243 & $3.244\times10^{-4}$ & $2.459\times10^{-7}$\\
+128 & 4.243 & $1.980\times10^{-4}$ & $9.163\times10^{-8}$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{残差导数如何被传到目标坐标系}
+令 $\theta=\vnorm a$，$A_\times=\sk a$。对指数映射采用右扰动约定
+\begin{equation}\label{eq:s:jr}
+\begin{aligned}
+ \Exp\sk{a+\delta a}
+ &\simeq\Exp\sk a\,\Exp\sk{J_r(a)\delta a},\\
+ J_r(a)&=\mathbf 1_3-\frac{1-\cos\theta}{\theta^2}A_\times
+              +\frac{\theta-\sin\theta}{\theta^3}A_\times^2 .
+\end{aligned}
+\end{equation}
+当 $\theta$ 很小时，两个标量系数分别趋近 $1/2$ 与 $1/6$。对第 $i$ 段的积分增量 $d_i$ 求变分，有
+\begin{equation}\label{eq:s:dd}
+\begin{aligned}
+ \delta d_i={}&\tfrac h6(\delta w_0+4\delta w_m+\delta w_1)\\
+ &+\tfrac{h^2}{12}(\sk{w_0}\delta w_1-\sk{w_1}\delta w_0).
+\end{aligned}
+\end{equation}
+对于 $U_i=\Exp\sk{d_i}$，$U_{>i}$ 表示该段之后的全部旋转的有序乘积。扰动要出现在最终姿态的右边，利用 $Q\trans\sk v Q=\sk{Q\trans v}$，把中间插入的扰动通过 $U_{>i}$ 移到末端，得到
+\begin{equation}\label{eq:s:transport}
+ \delta e=J_r(e)^{-1}\sum_i U_{>i}\trans J_r(d_i)\delta d_i .
+\end{equation}
+最外面的 $J_r(e)^{-1}$ 来自 $R_\star\trans R_N=\Exp\sk e$。误差接近零时这一项趋近单位阵，若只在已收敛点比较导数，容易漏掉这个因子。
+
+\confhead{方向导数试验}
+将全部控制点偏移缩为所选解的 $72\%$，使十个残差范数处于 $0.136$ 至 $0.381\units{rad}$ 附近。每条路径在独立变量上抽取 16 个标准正态向量并归一化。复位路径剔除固定末行。种子从 20280720 起按机型顺序递增，每机先自由再复位。把解析链式计算的 $J_e d$ 与残差中心差分
+\begin{equation}\label{eq:s:diff}
+ \frac{e(X+\epsilon d)-e(X-\epsilon d)}{2\epsilon}
+\end{equation}
+比较。$\epsilon=10^{-4},10^{-5}\units{rad}$ 两组中，160 个方向上差向量的最大二范数均小于 $1.95\times10^{-7}$。机械连接自身的偏导仍由 $2\times10^{-6}\units{rad}$ 单边扰动近似。试验涵盖形状到终姿的导数，没有覆盖碰撞特征切换、硬限位饱和或对数映射跨过半周的情形。

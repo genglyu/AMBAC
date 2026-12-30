@@ -1,0 +1,31 @@
+\documentclass[acmtog,nonacm,screen,balance=false]{acmart}
+\input{style}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thesection}{S\arabic{section}}
+\newcommand{\manual}[2]{\href{https://manual.bandai-hobby.net/pdf/#1.pdf\#page=#2}{#1，第#2页}}
+\newcommand{\catalog}{\href{https://www.gundamunofficial.com/mslibrary/universalcentury.html}{机体资料汇编}}
+\title[AMBAC 技术补充材料]{\textbf{面向未知构型与载荷的自主学习型 AMBAC 姿态控制}}
+\subtitle{技术补充材料　从惯量构造到学习、执行与复核}
+\author{匿名作者}
+\renewcommand{\shortauthors}{AMBAC 多体动力学研究}
+\begin{document}
+\begin{abstract}
+本册按重建实验的顺序组织。先列出五台机体的尺寸、质量、关节限值和初始条件，再用铁球说明如何计算每一列角速度响应。以五机十条路径为例，我们用逐刚体动量和完整质量矩阵交叉检查机械连接，用四元数微分方程核对转动群积分，并以扰动试验检验终姿导数。随后给出形状和时间的搜索参数、传感器输入、经验更新、轮系建模与等时验收流程。感知试飞另用四次反作用轮试探估计质量变化。最后分开报告十二轴复位、喷流平移能力、有线双手回收与地面跳跃，便于区分不同系统边界、出力等级与成功条件。
+\end{abstract}
+\keywords{惯量张量，旋转群，机械连接，姿态控制，轨迹优化，数值验证}
+\begin{teaserfigure}
+\figbody{rulers}{五机同一比例的正交侧视图。初始姿势与纯肢体转姿一致，各机朝向画面右方，质心在同一水平线上。上排条形表示定为 \texttt{hull} 的刚体占全机质量的比例，下排是\er{s:ratio}定义的平行轴项比值。姿态、炮管、足尖与天线都会影响投影轮廓，图中轮廓高度与标定所用尺寸不必相等。}{五机下方各有两根百分比条。铁球的机身质量占比最高，吉翁号的平行轴项占比最低，两台双足机的平行轴项占比都超过八成。}
+\end{teaserfigure}
+\maketitle
+\input{register}
+\input{derivation}
+\input{recipe}
+\input{replication}
+\input{interactive}
+\input{field}
+\input{boundary}
+\input{ground}
+\input{replicate}
+\end{document}

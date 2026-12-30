@@ -1,0 +1,74 @@
+% Shared settings for the Chinese long-form paper and its supplement.
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}[BoldFont=Noto Serif CJK SC Bold]
+\setCJKsansfont{Noto Sans CJK SC}[BoldFont=Noto Sans CJK SC Bold]
+\setCJKmonofont{Noto Sans Mono CJK SC}
+\xeCJKsetup{PunctStyle=quanjiao,CheckSingle=true}
+\usepackage{mathtools}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage{balance}
+\definecolor{deep}{HTML}{134950}
+\definecolor{linkblue}{HTML}{235D84}
+\hypersetup{colorlinks=true,urlcolor=linkblue,linkcolor=deep,citecolor=deep,
+ pdfauthor={匿名作者},pdfsubject={自由漂浮多体系统的姿态控制与仿真}}
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+\setcopyright{none}
+\authorsaddresses{}
+\captionsetup[figure]{name={图}}
+\captionsetup[table]{name={表}}
+\citestyle{acmauthoryear}
+\setlist{nosep,leftmargin=1.65em,topsep=2pt}
+\AtBeginDocument{%
+  \hypersetup{urlcolor=linkblue,linkcolor=deep,citecolor=deep}%
+  \renewcommand{\abstractname}{摘要}%
+  \renewcommand{\refname}{参考文献}%
+  \renewcommand{\keywordsname}{关键词}%
+  \renewcommand{\figurename}{图}%
+  \renewcommand{\tablename}{表}%
+  \captionsetup{labelsep=quad,labelfont=bf,justification=justified}%
+}
+\graphicspath{{figures/}}
+\newcommand{\fr}[1]{图~\ref{fig:#1}}
+\newcommand{\trf}[1]{表~\ref{tab:#1}}
+\newcommand{\sr}[1]{第~\ref{sec:#1}~节}
+\newcommand{\er}[1]{式~\eqref{eq:#1}}
+\newcommand{\figbody}[3]{%
+  \centering
+  \includegraphics[width=\linewidth]{#1.pdf}
+  \caption{#2}\label{fig:#1}
+  \Description{#3}}
+\newcommand{\widefig}[3]{\begin{figure*}[t]\figbody{#1}{#2}{#3}\end{figure*}}
+\newcommand{\singlefig}[3]{\begin{figure}[tbp]\figbody{#1}{#2}{#3}\end{figure}}
+\newcommand{\units}[1]{\,\mathrm{#1}}
+\newcommand{\dg}{^{\circ}}
+\newcommand{\dgs}{^{\circ}\!/\mathrm{s}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\vnorm}[1]{\lVert #1\rVert}
+\newcommand{\Real}{\mathbb R}
+\newcommand{\Lie}{\mathrm{SO}(3)}
+\newcommand{\spin}{\boldsymbol\omega}
+\newcommand{\body}{\mathcal B}
+\newcommand{\env}{\mathcal W}
+\newcommand{\act}{\boldsymbol\tau}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\sk}[1]{[#1]_\times}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Log}{\operatorname{Log}}
+\newcommand{\Exp}{\operatorname{Exp}}
+\newcommand{\EE}{\mathcal E}
+\newcommand{\Reals}{\mathbb{R}}
+\newcommand{\emphtext}[1]{\textsf{\textbf{#1}}}
+\newcommand{\confhead}[1]{\par\addvspace{\smallskipamount}\noindent\emphtext{#1}\quad}
+\newcommand{\repo}[1]{\path{#1}}
+\newcommand{\filelink}[2]{\href{https://github.com/genglyu/AMBAC/blob/main/#1}{#2}}
+\newcommand{\mfilename}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\twoline}[2]{\shortstack[l]{#1\\#2}}
+\newcommand{\smalldata}{\small\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.16}}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+
+\newcommand{\spreadfig}[3]{\begin{figure*}[p]\figbody{#1}{#2}{#3}\end{figure*}}

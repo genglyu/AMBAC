@@ -4,6 +4,7 @@ import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { vehicle } from './mobile.js'
 import { coupling } from './line.js'
+import { missingArm } from '../../viewer/twin/ms/absence.js'
 import { webgl, machine, rigid, file, V, Qi, interpolate, sampleAt } from '../documentary/studio.js'
 
 export const W = 1920,
@@ -44,7 +45,8 @@ export const rigs = {
 }
 export async function actor(key) {
   const p = await machine(key)
-  if (!p.data.latest.film.rated) Object.assign(p.data.latest.film, await file('new/' + key + '.json'))
+  if (!p.data.latest.film.rated)
+    Object.assign(p.data.latest.film, await file('new/' + key + '.json'))
   return p
 }
 export async function prepare(keys) {
@@ -69,10 +71,25 @@ export async function pose(s) {
     p.data.latest.film.closed ||= await file('new/closed-' + key + '.json')
   if (mode === 'study' && /^repeat[36]$/.test(which))
     p.data.latest.film[which] ||= await file('new/repeat-' + key + '-' + which.at(-1) + '.json')
+  if (mode === 'study' && (which === 'budget' || which === 'rotors'))
+    p.data.latest.film[which] ||= await file('new/' + which + '-' + key + '.json')
+  if (mode === 'study' && which.startsWith('fuel-'))
+    p.data.latest.film[which] ||= (await file('new/fuel-' + key + '.json'))[which.slice(5)]
   if (mode === 'study' && which.startsWith('observed-'))
     p.data.latest.film[which] ||= await file('new/' + which + '.json')
-  if (mode === 'study' && p.data.latest.film[which]?.absent?.length && !s.mechanics)
-    throw Error('Detached links require the inertial body view')
+  const removed = mode === 'study' ? p.data.latest.film[which]?.absent : null
+  let omit = null
+  if (removed?.length && !s.mechanics) {
+    omit = ['l', 'r'].find(
+      (side) =>
+        removed.length === 2 &&
+        removed.includes('upper_' + side) &&
+        removed.includes('fore_' + side),
+    )
+    if (!s.armMask || !omit || !['ball', 'zeong'].includes(key))
+      throw Error('Unsupported skin for detached links')
+  }
+  missingArm(p.skin.group, p.data, omit)
   const a = p.pose(mode, which, time, s)
   if (s.mechanics) {
     const absent = a.z?.absent || []
@@ -107,7 +124,14 @@ export function optics({
   ortho = false,
 } = {}) {
   const cam = ortho
-    ? new T.OrthographicCamera(((-w / h) * span) / 2, ((w / h) * span) / 2, span / 2, -span / 2, 0.02, 5000)
+    ? new T.OrthographicCamera(
+        ((-w / h) * span) / 2,
+        ((w / h) * span) / 2,
+        span / 2,
+        -span / 2,
+        0.02,
+        5000,
+      )
     : new T.PerspectiveCamera(fov, w / h, 0.08, 9000)
   const center = V(target)
   const dir = V(axis).normalize().applyAxisAngle(up, turn)
@@ -167,7 +191,14 @@ export function render(a, lens, opts = {}) {
   }
   if (shadow) {
     const r = span * 0.72
-    Object.assign(sun.shadow.camera, { left: -r, right: r, bottom: -r, top: r, near: 0.02, far: span * 5 })
+    Object.assign(sun.shadow.camera, {
+      left: -r,
+      right: r,
+      bottom: -r,
+      top: r,
+      near: 0.02,
+      far: span * 5,
+    })
     sun.shadow.camera.updateProjectionMatrix()
   }
   scene.add(a.object)

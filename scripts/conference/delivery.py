@@ -13,7 +13,7 @@ from scripts.conference import edition, film, voice
 from scripts.conference.media import OUT, WORK, pack, read
 from scripts.conference.voice import FPS, SR, N
 
-TITLE = "AMBAC 能让机体转身，为什么还要喷口？"
+TITLE = "面向未知构型与载荷的自主学习型 AMBAC 姿态控制"
 FF = ["ffmpeg", "-y", "-hide_banner", "-nostdin", "-nostats"]
 PAN = "pan=stereo|c0=c0|c1=c0"
 LEVEL = "loudnorm=I=-16:LRA=11:TP=-1.7"

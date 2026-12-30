@@ -1,0 +1,38 @@
+\documentclass[acmtog,nonacm,screen,balance=false]{acmart}
+\input{style}
+\title[自主学习型 AMBAC 姿态控制]{\textbf{面向未知构型与载荷的自主学习型 AMBAC 姿态控制}}
+\subtitle{基于试探与动力学推演的动作更新及五种构型的推进剂效率对照}
+\author{匿名作者}
+\renewcommand{\shortauthors}{AMBAC 多体动力学研究}
+\begin{document}
+\begin{abstract}
+在已有姿控喷口和反作用轮的自由漂浮机器人上，调动肢体可以减少部分机动所需的喷口冲量。机体损伤或牵引未知物体时，原先的关节路径可能失效。我们提出一种以主动质量平衡自动控制（AMBAC）为基础的自主学习控制系统。机体以短时试探、加速度和空间观测重建身体及载荷模型。控制器在独立副本上推演候选，用新观测修正执行，并从通过两种步长复核的练习中学习代价差与周期路径。在 400 项新短动作仿真中，按标称机体分配通过 149 项，按辨识模型执行的三种方法都通过 400 项。160 项推拉中，学习后与六路推演首选一致的任务由 122 增至 131，实际正功增加 $2.97\%$。另在 240 项单臂新转角上分离检索次序和路径迁移的作用。五种已知构型各做 26 个方向的 $30\dg$ 转姿。同为 18 秒且关节复位、轮速归零时，协同控制比锁定关节的喷口与反作用轮基准减少总冲量 $72.54\%$。加上逐项正功与峰值功率上限后，仍有 119 项节省冲量，合计降幅 $45.30\%$。另在允许改变关节末姿的试验中，联合控制在 66 项中比两种单用方法都快。研究限于多体仿真与离线回放。
+\end{abstract}
+\keywords{自主学习，主动质量平衡自动控制，自由漂浮多体系统，轨迹优化，系统辨识，物理角色动画}
+\begin{teaserfigure}
+\figbody{learning_open}{从响应到动作。左图为缺左臂后推物的机体与简化负载。中图显示机体根据新观测修正物体质量估计，场景真值只用于评分。右图在已知构型下单独比较反作用轮、喷口与肢体的分工。两种任务的时间、力和终态判据各自独立。}{左臂缺失的简化高达用右臂接触物体。中心曲线标出估计随观测修正的过程。右边展示吉翁号的三项转角分量。}
+\end{teaserfigure}
+\maketitle
+\input{introduction}
+\input{principles}
+\input{framework}
+\input{solver}
+\input{adaptation}
+\input{loads}
+\input{retention}
+\input{ordering}
+\input{efficiency}
+\input{comparison}
+\input{coupled}
+\input{external}
+\input{support}
+\input{discussion}
+% Activate balancing at the first reference in a left column.
+\makeatletter
+\newcommand{\balancefinalrefs}{\if@firstcolumn\balance\global\let\balancefinalrefs\relax\fi}
+\pretocmd{\bibitem}{\balancefinalrefs}{}{\errmessage{Bibliography hook failed}}
+\makeatother
+\setlength{\bibsep}{1.8pt plus 0.2pt minus 0.15pt}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{works}
+\end{document}

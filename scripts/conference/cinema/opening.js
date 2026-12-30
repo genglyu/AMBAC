@@ -39,7 +39,11 @@ export async function duel(c, t) {
       accent = i ? fire : sea
     const span = o ? 23 : lerp(i ? 11 : 10, i ? 26.5 : 24.6, start)
     const axis = o ? [0.56, -1, 0.29] : i ? [1, -0.56, 0.27] : [1, -0.78, 0.24]
-    const target = o ? [0, 0, -1.5] : i ? [0, 0, lerp(4.9, 1.5, start)] : [0, 0, lerp(4.88, -1.48, start)]
+    const target = o
+      ? [0, 0, -1.5]
+      : i
+        ? [0, 0, lerp(4.9, 1.5, start)]
+        : [0, 0, lerp(4.88, -1.48, start)]
     let { a } = await draw(
       { key, time: dt, which: 'dry' },
       {
@@ -164,14 +168,15 @@ export async function title(c, t) {
     )
     let x = 91
     save(phase(t, 12.23, 13.5))
-    tag('自由漂浮多体系统的姿态控制', x + 7, 264, sea)
+    tag('多体动力学研究     /     数值仿真', x + 7, 246, sea)
     num('AMBAC', x - 3, 411, 211, white, 'left', 750)
     back()
     save(phase(t, 15.4, 16.56))
-    txt('能让机体转身，', x + 7, 574, 75, white, 700)
+    txt('面向未知构型与载荷的', x + 7, 556, 68, white, 700)
     back()
     save(phase(t, 18.1, 19.44))
-    txt('为什么还要喷口？', x + 7, 681, 75, sea, 700)
+    txt('自主学习型姿态控制', x + 7, 653, 68, sea, 700)
+    txt('织翎   /   观测、推演与控制', x + 10, 778, 32, pale, 500)
     back()
     mono(format(angle, 1) + '°', 1833, 893, 36, sea, 'right', 700)
     txt('滑行转身   /   原速回放', 1833, 944, 26, pale, 500, 'right')

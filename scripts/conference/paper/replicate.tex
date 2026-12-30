@@ -1,0 +1,88 @@
+\section{复现索引与计时检查}\label{sec:s:repeat}
+
+\subsection{从哪一份记录开始}
+
+以项目 AMBAC 的仓库根目录为相对路径起点。数值实验、机体模型与论文分别放在 \repo{ambac/}、\repo{results/} 和 \repo{scripts/conference/} 下。可先从 \repo{results/conference/} 中的离线图谱选择机体与方向。图谱不访问网络。该目录下的 \repo{publication.json} 给出正文、补充材料、图号、页码和数据摘要。
+
+\begin{table*}[t]
+\caption{独立任务的抽样种子。种子作为整数使用。每个有限任务集合内，所有对照方法使用相同的机体、目标、测量种子与物理初态。改变步长或方法执行顺序不会增加独立任务数。}
+\label{tab:s:seed}\centering\smalldata
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+任务 & 数据或程序 & 任务数 & 抽样及次序 \\
+\midrule
+小角度生成器训练与选模 & \mfilename{adaptive_teacher.py} & 2500、500 & 20271002、20271003，拟合 20271004\\
+小角度生成器初测 & \mfilename{new.csv} & 500 & 场景 20271006，顺序 20271005\\
+小角度生成器复验 & \mfilename{replication.csv} & 1000 & 场景 20271012，顺序 20271013\\
+推拉，径向运动 & \mfilename{moving.csv} & 480 & 20271016\\
+推拉，静止及横向运动 & \mfilename{moving.csv} & 240 & 20271018\\
+推拉，弱阻尼 & \mfilename{moving.csv} & 240 & 20271020\\
+五机构型与光学复验 & \mfilename{optical.json} & 120 & 20271231\\
+单臂途中修正 & \mfilename{optical.json} & 240 & 20280110\\
+多起点恢复 & \mfilename{recovery.json} & 240 & 场景 20280403，顺序 20280404\\
+单臂带载的区间检查 & \mfilename{sampling.json} & 240 & 场景 20280412，顺序 20280413\\
+相同观测内复用推演 & \mfilename{rollouts.json} & 90 & 子样本 20280502，顺序 20280503\\
+起点排序训练与选模 & \mfilename{practice.json.gz} & 480、120 & 场景 20280509，拟合 20280510\\
+用时排序独立评估 & \mfilename{ranking.json} & 240 & 场景 20280619，顺序 20280620\\
+按时排序独立评估 & \mfilename{deadline_test.json} & 600 & 场景 20280714，顺序 20280715\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\confhead{几何与建模}
+\repo{ambac/twin/design_data.py}、\repo{ambac/twin/ms_comparison.py} 与 \repo{docs/AMBAC-structure.md} 记录机型参数、推力假设和外观标定来源。原模型文件位于 \repo{assets/test-MS-models/}，部分原始归档由环境变量 \mfilename{AMBAC_MS_ARCHIVE} 指定。运动数据对外用秒、米、度及标量在前的单位四元数。动力学计算使用弧度。阅读逐项数组时仍须先查该记录的轴序、坐标系和单位。
+
+\confhead{自由转姿的五机表}
+\repo{selection.csv} 中每个机体有 26 个轴，方向用 $(x,y,z)$ 三列表示。取非零三元组并归一化，字典序从 00 开始，反向轴编号之和为 25。每项先列三种动作，再列允许选择的结果，故 $5\times26\times4=520$ 格中有 130 格重用了另外三列的轨迹。字段 \mfilename{permission} 表示所查类别，\mfilename{used} 表示实际动作。筛选时不能把四列当作四批独立任务。
+
+新版 519 个可用时长介于 $0.44$ 至 $38.92\units s$ 之间，缺失的是食人魔机动舱 09 轴的实际同时使用解。\repo{atlas.csv} 单列原样条、预设协同增益与锁形喷口的比较。三类各有缩时和 18 秒等时两种记录，共 780 格。730 个正时长介于 $0.56$ 至 $47.96\units s$ 之间。14 项预设协同不通过，两个时钟均空缺。22 项纯肢体缩时解已超时，等时列也空缺。缺失不赋零，统计按时数时仍计入任务分母。
+
+\confhead{如何追溯一格}
+以铁球 08 轴为例。筛选 \mfilename{vehicle=ball}、\mfilename{axis=8}，按 \mfilename{source} 对照 \repo{data/direct.json} 或 \repo{data/renewed.json}。先确认机体、方向、喷口权限、质心范围、分段和功率设置，再取通过项的 \mfilename{commands.ticks}。令每段拍数为 $k_i$，喷口指令为 $u_i$，则
+\begin{equation}\label{eq:s:clock}
+ T=0.04\sum_i k_i,\qquad J_\Sigma=0.04\sum_i k_i\,\mathbf1\trans u_i .
+\end{equation}
+当 $k_i$ 为正整数时，动作不可能在初始采样瞬间完成。铁球的纯肢体、同时使用和锁形喷口记录分别为 97、57 和 109 拍。两份 \mfilename{readings} 中 \mfilename{time_s} 必须与上式一致，含滑行的记录点数应为 $1+(T+2)/\Delta t$。功率试验均匀放慢的轨迹另存 \mfilename{passive_ticks} 覆盖原时钟。样条试验则单独对相位速度积分后向上取整。
+
+\confhead{原路移除与另行规划}
+\repo{turn_split.csv} 记录同时使用的 129 个动作和开发轴的十个单用对照。用 \mfilename{source} 检查两步长下的原始程序。先复算其角速度分解，再分别将阀门推力或关节参考加速度置零，其他命令不改。控制前后均为零关节速率参考，因此第二种干预要求驱动中保持初始关节角，撤力后自由演化。新轨迹可能失去平动或角动量平衡。对已经超出滑行误差的动作，只把读数用作失败诊断。若提前中断，角差保留空值。关阀后符合滑行要求的动作还需通过原始的几何与负载检查。
+
+\repo{supply.csv} 与 \repo{power_transfer.csv} 按机型、方向和功率上限配对。后者改变半功率任务的规划初值。前者 312 次、后者 156 次候选生成，分别通过 309 次与 153 次。两表的同拍关阀检查只适用于已通过的同时使用解。时间比较不以控制序列里是否出现过非零推力代替移除试验。
+
+\confhead{五种容易混读的时间}
+一条曲线的首帧时刻为零。附加捕获或等待时间在无需补偿时也可为零。搜索日志中的 \mfilename{attempts} 保存试探时长，即使试探失败也可能有值。主机经过时间 \mfilename{host_s} 包含求解和检查，受并发负载影响。只有通过前向执行并完成相应任务复核时，才能把关断时刻记为已验证动作时间。滑行用来检验运动效果，在主比较中另计两秒。影片时间码只定位镜头。
+
+\subsection{观测如何传到控制器}
+
+\confhead{输入分离}
+\repo{examples/weftlark/} 下的请求与私有场景分开。仿真环境建立真实构型和接触，控制侧仅接收任务、标称模型、发出的试探力矩与传感器读数。未知损失的质量、物体质量和阻力、实际惯量、接触力都不会作为在线学习特征。一个试验可分别保留观测、冻结估计、分支推演、指令、回执和独立验收。推演模型不能给平台发指令。
+
+在 30 度光学转姿组，六个 40 毫秒的试探段覆盖 $0.24\units s$。每 5 毫秒采样一次，含初态共 49 帧。前 41 帧与前五次切换用于辨识，最后一次切换和末八帧检查一致性。估计当前姿态后，关节加速度、惯量与末端雅可比随姿势更新。若没有可信观测或候选，保留未知。对于可动的推拉对象，另允许延长试探以识别相对运动和阻尼。单次加速度不足以唯一判别质量、刚度和外力。
+
+\confhead{执行边界}
+数值闭环中的织翎接收器检查当前任务、代次、资源、观测和有效期。控制器先提出候选，平台核对力矩、速率和已获委托范围，唯一写入端提交，再记录仿真回执。程序在一次决策内可复用相同起点的相同推演。新观测到达后需重新推演。调参、模型拟合和推演不会延长前一拍的许可。
+
+主比较中 130 个择优动作的逐拍执行摘要见 \repo{data/delegated.json}。其中单列四个额外的中断试验。执行时逐拍校验每次写入、上拍回执与数据来源，并核对细步长复算中每个数组的类型、形状和内容。该组和五机光学实验使用织翎框架 \mfilename{5f66cee}，其协议子模块为 \mfilename{a01d966}。早期适配器与历史记录的版本对应关系见 \repo{docs/weftlark.md}。模拟时钟在推演时暂停。真实运行时若计算超出有效期，就不能假设仍能使用该控制。正文另报主机耗时。本文没有用实时线程、实物传感器或实体执行器验证这些时限。
+
+\confhead{样本与模型}
+\trf{s:seed}给出主要对照的抽样来源。小角度模型与复验表位于 \repo{models/ambac-adviser/}。三种单臂机体的练习记录在 \repo{data/ranking/}，权重与标准化常量分别见 \repo{data/orderer.json} 和 \repo{data/deadline.json}。分布外推拉、执行偏差及拒绝的定义见 \repo{docs/adviser.md} 与 \repo{docs/optical.md}。训练时允许使用仿真器生成标签，评估时只能使用当拍可得的输入。
+
+按时排序评估中每个新任务有三种顺序和两个步长，共 $600\times3\times2=3600$ 次仿真。任务仅在两档都通过时计入通过数，两档又都在时限内才算按时。计算区间时按三台机体与三种隐藏条件分成九层，保持同一任务的三种方法配对，用种子 20280716 在层内有放回地抽取任务，重复 20,000 次。小角度生成器复验的总代价比例则只在共同通过的任务上配对重采样，种子 20271011，重复 10,000 次。两者都没有通过把积分步数当成独立样本来缩窄区间。
+
+\confhead{辨别重复观测与重复推演}
+复核一次控制决策时，先沿时间戳找到冻结的传感器帧，再核对由它生成的状态、推演候选和实际写入。对同一候选重复积分、用不同步长复测或用三种接收器重放，均不增加传感器帧数。若观测到达得太迟，即使离线重演能恢复完整轨迹，也不能将迟到前的判断改写为已知。
+
+\newpage
+\subsection{从数值复算到图和影片}
+
+本次生成环境包括 Python 3.14.4、NumPy 2.5.5、SciPy 1.18.1、MuJoCo 4.2.0 和 CasADi 3.8.2。数值库限单线程，独立任务可分进程并发。不同求解器和编译器可能找到不同的局部解。复核既有结论时，宜先用已归档控制系数前向积分，再比较重新运行搜索的解。完整逐步轨迹、开发缓存和本地语音模型留在研究工作区。随文保留参数、读数、重点镜头的抽样状态以及适用的压缩逐场结果。
+
+\begin{enumerate}
+\item \repo{docs/spline.md}、\repo{docs/closure.md} 与 \repo{docs/bounds.md} 给出样条、复位循环、下界和重新规划的命令。数值交叉验证数据见 \repo{data/crosscheck.json}。
+\item \repo{docs/coupled.md} 列出配点、逐拍指令、关阀试验和受限功率组的生成与核验方式。移除试验和逐拍执行见 \repo{docs/turns.md} 与 \repo{docs/delegated.md}。
+\item \repo{docs/adaptive.md} 与 \repo{docs/locomotion.md} 对应隐含条件辨识和地面反馈。历史十二轴、定向平移与跳跃分表在 \repo{results/film/}，有线回收在 \repo{results/twin/profiles/ms/turn/}。
+\item \repo{docs/adaptive-learning.md} 给出短动作与单臂路径学习、分层复测和筛选的复现入口。\repo{docs/economy.md} 给出等时、反向迁移与正功上限的试验条件。\repo{docs/orbit.md} 与 \repo{docs/orbit-survey.md} 列出试飞和输入复核方法。
+\item \repo{scripts/conference/} 中的 \mfilename{plates.py} 按物理记录设置相机并取帧，\mfilename{art/} 生成曲线和插图，\mfilename{publication.py} 生成并核验两册文稿。影片用每秒 30 帧的独立播放时钟，时长、字幕和章节见 \repo{docs/movies.md}。
+\end{enumerate}
+
+同一段连续运动可以有不同的观察窗口。地面支撑正在建立时，检查对象是接触顺序和场地反力。自由转姿已关断时，则要检查角动量、末速及关节漂移。区分这些观察窗口之后，才能解释图中每一个时间和每一次通过。

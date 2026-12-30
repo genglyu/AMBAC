@@ -15,7 +15,7 @@ def program(brief, edits):
     if not brief:
         return edits["feature"], edition.LABELS
     take = {row["id"]: row for row in edits["feature"] + edits["short"]}
-    return [take[tag] for tag in edition.BRIEF], edition.LABELS[:5] + [edition.LABELS[-1]]
+    return [take[tag] for tag in edition.BRIEF], edition.SHORT_LABELS
 
 
 def validate(record, cuts, layout):

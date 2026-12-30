@@ -1,0 +1,52 @@
+\section{带经验更新的 AMBAC 控制系统}\label{sec:framework}
+
+\subsection{三个动作通道与两类任务}
+
+将三轴反作用轮的转子连同锁定时的惯量计入 $\mathcal I$，把相对旋转的动量单列。设第 $i$ 个转子的本体轴为 $u_i$，绕轴惯量为 $J_i$，相对轮速为 $\Omega_i$，定义 $\mathbf h_w=\sum_i u_iJ_i\Omega_i$。喷口 $a$ 在本体系的安装点相对质心为 $\ell_a(q)$，单位推力方向为 $d_a(q)$，推力大小为 $f_a\ge0$。于是
+\begin{equation}\label{eq:three}
+\begin{aligned}
+ H_b&=R\trans H_c,\qquad
+ \spin=\mathcal I^{-1}\bigl(H_b-\mathbf h_w-\mathcal K\dot q\bigr),\\
+ \dot H_b&=-\spin\times H_b+
+ \sum_a \ell_a\times d_a f_a+M_{\rm ext}.
+\end{aligned}
+\end{equation}
+$M_{\rm ext}$ 表示其他外力矩。没有外力矩时，关节和轮系都能改变机身角速度。轮系可以在原地持续自转，关节能借改变构型调节惯性耦合。若控制时长固定，二者均受可达速度和驱动力矩限制。减小所需外力矩有机会节省喷口冲量。具体能节省多少还取决于喷口位置、推力方向、遮挡以及多个喷口抵消合力的代价。
+
+\confhead{给定任务}
+令 $\mathcal T=(R_\star,T_{\max},\mathcal U,\mathcal B,\mathcal A)$，依次表示目标姿态、时限、可用执行器、预算和验收条件。推拉时再给出接触力大小，方向与负载类型由观测确定。自由转姿要检验关断后的角差、角速率、关节漂移及质心运动。推拉时目标是持续传递冲量并控制朝向，要求在有载阶段检查。地面动作还需要定义支撑条件和下一个技能能够接受的交接状态。
+
+\confhead{两种试验不能合并排名}
+第一类以未知条件下完成任务为主。执行器是关节，姿态变化由\er{three}中的形状运动和可能存在的接触力矩引起。第二类在已知模型上定量比较执行器。等时试验以总喷口标量冲量为主要代价，强制恢复关节角和轮速。缩时试验不装轮系，允许关节换姿，以能通过滑行检查的最早关断时刻为目标。一次性转身和需要立即再次使用同一控制资源的转身，不能共用一个效率排名。
+
+\subsection{机体怎样更新一个解}\label{sec:system}
+
+\confhead{区分一次适应和跨次学习}
+记当前可用的测量历史为 $y_{0:k}$，已下发控制为 $u_{0:k-1}$，第 $e$ 次任务开始前的经验为 $D_e$。令 $\hat x_k$ 是当前状态估计，$\hat\theta_k$ 是质量分布、有效关节与物体模型。控制过程可写为
+\begin{equation}\label{eq:learnloop}
+\begin{aligned}
+ (\hat x_k,\hat\theta_k)&=\mathcal E(y_{0:k},u_{0:k-1}),\\
+ \mathcal C_k&=\Pi(\mathcal T,\hat x_k,\hat\theta_k,D_e),\\
+ \hat z_j&=\mathcal F(\hat x_k,\hat\theta_k,\pi_j),
+                  \quad \pi_j\in\mathcal C_k,\\
+ j^\star&\in \arg\min_{j:\,\hat z_j\ {\rm passes}}\widehat C(\hat z_j).
+\end{aligned}
+\end{equation}
+$\Pi$ 提出一个有次序的候选集合，$\mathcal F$ 是在估计模型上运行的独立前向推演。式中的最小值只在\emphtext{本轮实际试过}的合格分支上取。若首轮没有通过者，按既定预算扩展到其他分支。预算耗尽仍无合格解时，控制端报告未知。每次推演只向执行端返回策略与检查结果。策略在新的观测上重新计算当前控制，不能直接把推演副本的状态赋给机体。
+
+\confhead{织翎分工}
+任务层定义目标与可用资源，局部层完成试探、逐拍反馈和必要的求助。写入端独立检查委托、有效期、命令序号及执行器约束。运行结束后，物理评估器根据独立轨迹回答是否满足 $\mathcal A$。收到回执只说明命令已进入本次仿真。推演中的观测不能用来代替执行证据。图示及中断对照见\fr{delegates}。
+
+\confhead{经验进入下一次请求的条件}
+在练习任务中，分别以两种积分步长从同一初态执行，得评估 $b_1,b_2$。独立回放从原始读数重建决定与命令，用 $r_1,r_2$ 记录是否一致。令 $\chi$ 表示该样本是否具有当前学习器所需的全部字段。以 $s_e$ 为当前可复用的策略信息，
+\begin{equation}\label{eq:admission}
+ D_{e+1}=
+ \begin{cases}
+ D_e\cup\{s_e\},& b_1=b_2=\mathrm{pass},\ r_1r_2\chi=1,\\
+ D_e,&\text{其余情况}.
+ \end{cases}
+\end{equation}
+两步长是对同一任务的数值敏感性检查，只计一个样本。失败或缺证的任务仍保留在履历和分母中。更新后的候选可用于下一次仿真，不能继承写入许可。复测冻结 $D_e$，以免后一组获得更多练习。这里的自主学习是有条件地更新自己的建议模型和动作起点，尚不涉及自行修改控制软件、验收阈值或释放平台约束。
+
+\confhead{方法与证据的对应}
+\sr{solver}与\sr{jets}给出生成候选和独立复算的物理基础。\sr{adaptation}至\sr{ordering}检验旧动作失效后如何重建、修正与积累经验。\sr{fuel}至\sr{joint}在五机构型上分开检验省剂和缩时。\sr{external}与\sr{support}再改变外力和接触条件。

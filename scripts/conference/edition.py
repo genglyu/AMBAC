@@ -3,20 +3,21 @@
 from scripts.conference.media import WORK, read
 from scripts.conference.voice import FPS, SHEET, prepare, speech
 
-BRIEF = "duel title pivot loop planning coast original newturn quick assisted joint best finale".split()
+BRIEF = "title problem pivot loop coast assisted joint best fair ledger saving costs survey mind blind regress crossmatch library trap selection finale".split()
 LABELS = [
-    "十八秒，谁能转完",
+    "已有喷口和动量轮，肢体能做什么",
     "角动量与关节回程",
     "解算器与停稳判据",
     "五种机体的转姿速度",
-    "喷口协同与动作代价",
-    "方向、配重与加速能力",
-    "织翎、传感器与未知缺损",
-    "推拉负载与学习策略",
-    "消旋、抛盾与高速机动",
-    "低重力、跑跳与装备反馈",
-    "设计条件与喷口的作用",
+    "同等时限下的推进剂与机械功",
+    "织翎如何估计缺损和载荷",
+    "从练习中学会选择动作",
+    "单臂转姿与未练过的方向",
+    "外力矩与高速机动",
+    "低重力、跑跳和装备指向",
+    "构型设计与学习的边界",
 ]
+SHORT_LABELS = LABELS[:8] + ["协同转姿与自主学习"]
 
 
 def select(brief=False):
@@ -25,7 +26,7 @@ def select(brief=False):
         return cuts, LABELS
     variants = read(WORK / "brief.json")
     index = {r["id"]: r for r in cuts + variants}
-    return [index[k] for k in BRIEF], LABELS[:5] + [LABELS[-1]]
+    return [index[k] for k in BRIEF], SHORT_LABELS
 
 
 def sequence(cuts, labels):
