@@ -11,7 +11,7 @@ from .adaptive.neighbour import SinglePassBook
 from .adaptive.ranker import VEHICLES
 from .learning.bank import Bank
 
-DATA = ROOT / "results/conference/data"
+DATA = ROOT / "results/learning"
 
 
 @lru_cache(maxsize=1)
@@ -23,7 +23,9 @@ def repertoire():
 
 def load_bank(source):
     if source in ("local", "large"):
-        path = DATA / "learning" / f"bank-{source}.json.gz"
+        path = DATA / f"bank-{source}.json.gz"
+        if not path.is_file():
+            raise ValueError("Model calibration changed. No verified bank for the installed fleet.")
     else:
         path = Path(source)
     if path.suffix == ".gz":

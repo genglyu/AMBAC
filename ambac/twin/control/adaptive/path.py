@@ -14,12 +14,13 @@ from scipy.interpolate import CubicSpline
 
 from ....spatial import Arc, Connection
 from ...authority import DIRECTIONS
+from ...fleet import catalogue_digest
 from ...pace import T0, basis
 from ..gate import digest
 from ..packet import frozen
 from ..spline import SETTINGS
 from ..spline_clock import MAX_KNOTS, clamped
-from .body import PERIOD, STEP
+from .body import PERIOD, STEP, calibrated
 from .deform import TrimClearance, correct
 from .identify import InsufficientEvidence
 from .policy import Feedback, Strategy, attitude, inertial_projection
@@ -163,10 +164,12 @@ def feedback(body, state, goal, choice, *, force):
 
 def read_strokes(path):
     """Validate the compressed, symmetric-end layout without allocating an arbitrary spline."""
-    from .body import calibrated
-
     src = json.loads(Path(path).read_text())
-    if not isinstance(src, dict) or set(src) != {"context", "strokes"}:
+    if (
+        not isinstance(src, dict)
+        or set(src) != {"catalogue_sha256", "context", "strokes"}
+        or src["catalogue_sha256"] != catalogue_digest()
+    ):
         raise ValueError("Invalid practice library")
     rows = src["strokes"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= 2 * len(DIRECTIONS) * len(SETTINGS):
@@ -271,7 +274,8 @@ class PathBook:
         raw = json.loads(Path(source).read_text())
         if (
             not isinstance(raw, dict)
-            or set(raw) != {"sources", "trajectories"}
+            or set(raw) != {"catalogue_sha256", "sources", "trajectories"}
+            or raw["catalogue_sha256"] != catalogue_digest()
             or type(deform) is not bool
         ):
             raise ValueError("Invalid shape book")
@@ -280,10 +284,9 @@ class PathBook:
             raise ValueError("Shape entries must be a mapping")
         entries = []
         for name in sorted(SETTINGS):
-            key = name.split("_")[0]
-            n = 20 if key in ("rx78", "zaku") else 6
+            n = len(calibrated(name).names)
             for i in range(len(DIRECTIONS)):
-                label = f"{key}-{i:02d}"
+                label = f"{name}-{i:02d}"
                 item = candidates.get(label)
                 if not isinstance(item, dict) or set(item) != {
                     "index",
@@ -294,7 +297,9 @@ class PathBook:
                 offsets = np.asarray(item["offsets_rad"], float)
                 clock = np.asarray(item["clock_coefficients"], float)
                 if (
-                    offsets.ndim != 2
+                    type(item["index"]) is not int
+                    or item["index"] < 0
+                    or offsets.ndim != 2
                     or offsets.shape[1] != n
                     or not 1 <= len(offsets) <= MAX_KNOTS
                     or clock.ndim != 1

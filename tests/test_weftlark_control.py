@@ -19,17 +19,23 @@ from ambac.twin.control.sensing import Inputs
 from ambac.twin.controller import NoSolution, plan, solve
 from ambac.twin.feedback_flight import InnerLoop, predict, rollout
 
-# Archived protocol fixtures explicitly require the original, fully
-# actuated Ball and its rcs_aux_10. It is absent on the installed model.
-SPIN = {"state": {"vehicle": "ball_nominal", "omega_body_deg_s": [0.1, 0, 0]}}
+# Select attainable forces on the registered ports. The RX-78 request
+# follows the direction of its torque-balanced +Z support point.
+PULSE = {
+    "state": {"vehicle": "zeong"},
+    "goal": {"velocity_m_s": [0.0, 0.0, 0.002]},
+    "options": {"mode": "rcs", "vectoring": "off", "bounds": {"time_s": 12}},
+}
+SPIN = {"state": {"vehicle": "ball", "omega_body_deg_s": [0.1, 0, 0]}}
 DRIFT = {
-    "state": {"vehicle": "ball_nominal", "velocity_m_s": [0.06, -0.04, 0.02]},
-    "goal": {"velocity_m_s": [0.05, -0.04, 0.02]},
+    "state": {"vehicle": "zeong", "velocity_m_s": [0.05, -0.04, 0.02]},
+    "goal": {"velocity_m_s": [0.05, -0.04, 0.022]},
+    "options": PULSE["options"],
 }
 JET = {
-    "state": {"vehicle": "ball_nominal"},
-    "goal": {"relative_rotvec_deg": [2, -1, 1]},
-    "options": {"mode": "rcs", "search": "fast"},
+    "state": {"vehicle": "rx78"},
+    "goal": {"velocity_m_s": [0.0023624438195625707, -2.889625908472366e-09, 0.009716936718915188]},
+    "options": {"mode": "rcs", "vectoring": "off", "self_contact": "avoid", "search": "fast"},
 }
 
 
@@ -67,7 +73,7 @@ def test_one_real_gate_per_selected_trajectory(jet):
     assert j.summary == r["weftlark"]
     assert j.summary["world"] == "simulation" and j.summary["physical_outcome"] == "unknown"
     assert (j.summary["phase"], j.summary["outcome"]) == ("closed", "success")
-    assert j.summary["acknowledgements"] == j.summary["writes"] == 30
+    assert j.summary["acknowledgements"] == j.summary["writes"] == 130
     assert len(events(j, "configure")) == len(events(j, "delegate")) == 1
     obs, proposals, commits, acks = (events(j, k) for k in ("observe", "propose", "commit", "ack"))
     dt = r["chosen"]["step_s"]
@@ -98,16 +104,16 @@ def test_one_real_gate_per_selected_trajectory(jet):
 
 
 def test_slew_only_grants_hinges():
-    job = json.loads((ROOT / "results/twin/profiles/ms/examples/slew.json").read_text())
+    job = json.loads((ROOT / "examples/weftlark/turn_spline.json").read_text())
     s = solve(job)
     j = s.execution
     config = events(j, "configure")[0]["packet"]["event"]
     upper = events(j, "delegate")[0]["packet"]["event"]["upper"]
     assert config["v"] == "0.2" and config["profile"] == "ambac.body.v2"
-    assert len(config["inputs"]) == 85 and len(config["axes"]) == 51
+    assert len(config["inputs"]) == 64 and len(config["axes"]) == 36
     assert upper[1:4] == [0, 0, 0]
     assert not any(upper[i] for i, a in enumerate(config["axes"]) if a["name"].startswith("valve."))
-    assert j.summary["writes"] == 32 and j.summary["outcome"] == "success"
+    assert j.summary["writes"] == 20 and j.summary["outcome"] == "success"
     assert not s.trajectory["u"].any()
     assert s.trajectory["tau"].any()
     assert all(not any(p["data"]["levels_N"]) for p in events(j, "propose"))
@@ -124,27 +130,44 @@ def test_slew_only_grants_hinges():
 
 
 def test_feedback_ignores_disabled_valves_and_respects_cruise():
-    r = rollout(DRIFT, disable={0.08: ["rcs_aux_10"]})
+    r = rollout(DRIFT, disable={0.08: ["chest_r"]})
     j = r.execution
-    k = r.report["port_names"].index("rcs_aux_10")
+    k = r.report["port_names"].index("chest_r")
     config = j.events[0]["packet"]["event"]
     names = [field["name"] for field in config["inputs"]]
     for row in events(j, "observe"):
         late = int(row["packet"]["event"]["sampled_ns"]) >= 80_000_000
-        assert ("rcs_aux_10" in row["data"]["disabled"]) == late
+        assert ("chest_r" in row["data"]["disabled"]) == late
         values = dict(zip(names, row["packet"]["event"]["values"], strict=True))
-        assert values["enabled.rcs_aux_10"] == int(not late)
+        assert values["enabled.chest_r"] == int(not late)
         for axis, speed in zip("xyz", row["data"]["velocity_m_s"], strict=True):
             assert values["velocity." + axis] == round(1e6 * speed)
     assert not r.series["u"][8:, k].any()
-    assert r.report["next_state"]["ports"]["rcs_aux_10"] == 0
+    assert r.report["next_state"]["ports"]["chest_r"] == 0
     assert j.summary["assessment"]["metrics"]["hold_speed_m_s"] < 1e-5
     assert np.linalg.norm(r.series["velocity"][-1]) > 0.05
 
 
 def test_braking_prefix_shares_port_map_with_restricted_powered_stroke():
-    state = dict(vehicle="ball_nominal", joints={"pitch_l": dict(rate_deg_s=1.0)})
-    solution = solve(dict(JET, state=state))
+    # Brake 1 deg/s over two ticks into the registered -8 degree ready
+    # angle. Initial spin balances shoulder momentum, with the capture
+    # integrator's residual removed. The goal follows the reachable
+    # torque-balanced force at that final attitude in world axes.
+    state = dict(
+        vehicle="rx78",
+        joints={"shoulder_pitch_l": dict(rate_deg_s=1.0, angle_deg=-8.04)},
+        omega_body_deg_s=[-0.008641370420937353, -0.011172756351399603, 0.12968435609944245],
+    )
+    goal = dict(
+        attitude_wxyz=[
+            0.9999999989634081,
+            -3.0196817043977347e-6,
+            -3.8991550341490185e-6,
+            4.526435738132447e-5,
+        ],
+        velocity_m_s=[0.0023623680318712536, 2.6966000643728893e-7, 0.00971695514084923],
+    )
+    solution = solve(dict(JET, state=state, goal=goal))
     j = solution.execution
     selected = solution.report["chosen"]
     assert selected["blocked"] and selected["capture_s"] > 0
@@ -153,6 +176,7 @@ def test_braking_prefix_shares_port_map_with_restricted_powered_stroke():
     assert not any("valve." + k in names for k in selected["blocked"])
     proposals = events(j, "propose")
     prefix = round(selected["capture_s"] / 0.04)
+    assert prefix == 2
     assert all(len(p["packet"]["event"]["values"]) == len(names) for p in proposals)
     assert all(not any(p["data"]["levels_N"]) for p in proposals[:prefix])
     assert any(any(p["data"]["levels_N"]) for p in proposals[prefix:])
@@ -185,7 +209,7 @@ def test_independent_input_and_output_dimensions(jet):
 def test_no_downgrade_or_retry_after_protocol_mismatch(monkeypatch):
     monkeypatch.setattr(gate, "PROTOCOL", "0.1")
     with pytest.raises(gate.ControlError, match="unsupported_version") as denied:
-        rollout(SPIN)
+        rollout(PULSE)
     j = denied.value.execution
     assert len(j.events) == 1 and j.summary["writes"] == 0
 
@@ -202,7 +226,7 @@ def test_sensor_overflow_is_not_a_clipped_measurement():
 
 def test_swivels_are_bound_to_granted_endpoint_and_next_observation():
     job = dict(
-        state=dict(vehicle="rx78_ms_grille_roll", omega_body_deg_s=[0.1, 0.0, 0.0]),
+        state=dict(vehicle="rx78", omega_body_deg_s=[0.1, 0.0, 0.0]),
         options=dict(self_contact="allow"),
     )
     policy = Supervision(barrier=lambda seq: "veto" if seq == 3 else None)
@@ -238,7 +262,7 @@ def test_second_proposal_cannot_reach_motors_after_barrier(monkeypatch, barrier,
     monkeypatch.setattr(InnerLoop, "advance", count_steps)
     policy = Supervision(barrier=lambda seq: barrier if seq == 2 else None)
     with pytest.raises(gate.ControlError, match=cause) as exc:
-        rollout(SPIN, supervision=policy)
+        rollout(PULSE, supervision=policy)
     j = exc.value.execution
     assert len(events(j, "propose")) == 2
     assert j.summary["writes"] == j.summary["acknowledgements"] == 1
@@ -249,7 +273,7 @@ def test_second_proposal_cannot_reach_motors_after_barrier(monkeypatch, barrier,
 
 def test_missing_state_freezes_writes_until_later_measurement():
     policy = Supervision(sample_available=lambda tick: tick != 1, advisor=lambda _: "reobserve")
-    s = rollout(SPIN, supervision=policy)
+    s = rollout(PULSE, supervision=policy)
     j = s.execution
     assert j.summary["help_requests"] == 1 and j.summary["outcome"] == "success"
     assert not s.series["u"][4:8].any() and not s.series["tau"][4:8].any()
@@ -264,7 +288,7 @@ def test_missing_state_freezes_writes_until_later_measurement():
 def test_unanswered_help_expires_and_interrupted_reference_needs_new_plan():
     policy = Supervision(sample_available=lambda tick: tick != 1)
     with pytest.raises(gate.ControlError, match="help_expired") as exc:
-        rollout(SPIN, supervision=policy)
+        rollout(PULSE, supervision=policy)
     j = exc.value.execution
     assert j.summary["writes"] == 1 and not events(j, "resume")
     assert j.events[-1]["packet"]["event"]["at_ns"] == "160000000"
@@ -320,7 +344,7 @@ def test_unconfirmed_write_is_isolated_without_retry(monkeypatch, fault):
 
     monkeypatch.setattr(gate, "receiver", faulty)
     with pytest.raises(gate.ControlError) as exc:
-        rollout(SPIN)
+        rollout(PULSE)
     j = exc.value.execution
     assert len(events(j, "commit")) == 1 and j.summary["uncertain"]
     assert not events(j, "ack") and not events(j, "verify") and not events(j, "veto")
@@ -354,7 +378,7 @@ def test_payload_is_a_frozen_snapshot(monkeypatch):
 
     monkeypatch.setattr(Motion, "feedback", staticmethod(inspect))
     with pytest.raises(gate.ControlError, match="vetoed"):
-        rollout(SPIN, supervision=Supervision(barrier=lambda seq: "veto"))
+        rollout(PULSE, supervision=Supervision(barrier=lambda seq: "veto"))
     assert len(frozen) == 1 and frozen[0].levels.max() < 1e9
     with pytest.raises(ValueError):
         frozen[0].levels.setflags(write=True)
@@ -379,7 +403,7 @@ def test_replay_checks_payloads_and_linked_files(jet, tmp_path):
 
 
 def test_emergency_clock_retains_twenty_milliseconds():
-    s = rollout(dict(SPIN, options=dict(emergency=True, control_ms=20)))
+    s = rollout(dict(PULSE, options=dict(PULSE["options"], emergency=True, control_ms=20)))
     j = s.execution
     assert j.manifest["tick_ns"] == 20_000_000
     assert len(events(j, "ack")) == s.report["ticks"]
@@ -398,7 +422,7 @@ def test_zero_budget_and_initial_equilibrium_allow_only_observation():
 def test_invalid_fault_schedule_never_opens_receiver(monkeypatch):
     monkeypatch.setenv("WEFTLARK_REPLAY", "/missing")
     with pytest.raises(ValueError, match="control tick"):
-        rollout(SPIN, disable={0.012: ["rcs_aux_10"]})
+        rollout(PULSE, disable={0.012: ["chest_r"]})
 
 
 def test_no_reuse_of_an_assessment_after_measurements_change(jet, tmp_path):

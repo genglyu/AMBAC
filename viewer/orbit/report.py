@@ -181,7 +181,7 @@ def provenance(folder):
     for name, digest in built["source"].items():
         assert sha(HERE / name) == digest, name
     counts = {}
-    for g in ("browser", "strategy", "monitor", "paired", "restore"):
+    for g in ("browser", "strategy", "monitor", "paired", "restore", "mobile"):
         passed = (folder / "logs" / ("replay-" + g + ".log")).read_text().count("matched")
         assert passed == len(list((folder / g).glob("*.json"))) > 0
         counts[g] = passed
@@ -363,7 +363,7 @@ def summarize(folder):
             survey[key]["shoulder_m"] = {r["phase"]: r["shoulder"] for r in rows if r["shoulder"]}
     turns, details = compile_turns(folder, fleet)
     return dict(
-        version="ambac.orbit.3",
+        version="ambac.orbit.4",
         build=provenance(folder),
         controls=controls(folder),
         paired_commands=paired_commands(folder),

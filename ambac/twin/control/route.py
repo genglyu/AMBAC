@@ -4,9 +4,8 @@ import hashlib
 
 import numpy as np
 
-from .. import OUT
 from ..build import write
-from ..effort import Vehicle
+from ..fleet import save_reference
 from ..flight import HOLD, flight
 from .evidence import LIMITS, Findings, coast_readings, readings
 from .gate import ControlError, series_digest
@@ -132,15 +131,18 @@ class SelectedRoute:
         if self.journal is not None:
             raise ControlError("A route cannot be delegated twice")
         request = contract(self.args, source, trial, forecast, self.targets, path)
-        if source.data.get("installation"):
-            from ..condition import assemble
+        from ..condition import assemble
+        from ..installed import VERSION
 
-            vehicle = assemble(source.key)
-            self.xml = vehicle.plant.xml.encode()
-            rig = vehicle.vehicle(source.variant, blocked=source.blocked)
-        else:
-            self.xml = (OUT / source.key / (source.key + ".xml")).read_bytes()
-            rig = Vehicle(source.key, source.variant, source.blocked)
+        vehicle = assemble(source.key)
+        if (
+            source.data.get("installation") != VERSION
+            or source.data.get("urdf_sha256") != vehicle.spec["urdf_sha256"]
+            or source.data.get("survey_sha256") != vehicle.spec["survey_sha256"]
+        ):
+            raise ControlError("Route source differs from the installed vehicle")
+        self.xml = vehicle.plant.xml.encode()
+        rig = vehicle.vehicle(source.variant, blocked=source.blocked)
         rig.steering = source.steering
         runtime = FlightSession(
             rig,
@@ -177,6 +179,6 @@ class SelectedRoute:
             return z, report
 
     def save(self, folder):
+        save_reference(folder, self.journal.manifest["request"], self.xml)
         write(folder / "request.json", self.journal.manifest["request"])
-        (folder / "plant.xml").write_bytes(self.xml)
-        self.journal.save(folder, artifacts=("custom.json", "custom.npz", "request.json", "plant.xml"))
+        self.journal.save(folder, artifacts=("custom.json", "custom.npz", "request.json", "model.json"))

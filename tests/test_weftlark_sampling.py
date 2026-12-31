@@ -9,13 +9,13 @@ from ambac.twin.control.adaptive.path import PathBook
 from ambac.twin.control.adaptive.preview import interior_gap
 from ambac.twin.controller import adapt
 from scripts.conference import sampling
-from scripts.conference.optical import BOOK
+from scripts.conference.optical import STROKES
 
 
-def test_interval_switch_is_explicit_and_binds_the_candidate():
+def test_interval_switch_is_explicit_and_binds_the_candidate(shape_files):
     with pytest.raises(ValueError):
-        PathBook.read(BOOK, interleave=True)
-    book = sampling.guide("interior")
+        PathBook.read(shape_files[0], interleave=True)
+    book = PathBook.read(shape_files[0], anticipate=True, interleave=True)
     assert book.record()["interleave"] and "interleave" not in replace(book, interleave=False).record()
 
 
@@ -41,6 +41,9 @@ def test_interior_paths_use_both_derivatives_and_seconds(monkeypatch):
     assert gap == pytest.approx(0.001) and at == pytest.approx(0.02)
 
 
+@pytest.mark.skipif(
+    not STROKES.is_file(), reason="Requires the original pre-installation practice records"
+)
 def test_missed_cargo_intersection_causes_veto_without_extra_ticks():
     t = next(r for r in sampling.tasks("cargo") if r["case"] == 27 and r["step_us"] == 5000)
     u = adapt(

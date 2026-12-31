@@ -13,7 +13,7 @@ from scripts.documentary.render import camera
 from .check_browser import start
 from .qualify import FLEET, sha
 
-CASES = ("manual", "chord", "grid", "off_axis")
+CASES = ("manual", "chord", "grid", "off_axis", "sweep", "release")
 RUN = """
 ([mode, axis]) => {
   const s = flightTest.s
@@ -29,6 +29,12 @@ RUN = """
     const t = performance.now()
     if (!trial) {
       if(mode==='manual' && i===0) s.gaze(-0.42, 0.25)
+      if(mode==='sweep' && i<102 && i%2===0) s.gaze(-85*Math.PI/(180*51),0)
+      if(mode==='release'){
+        if(i===0) for(const p of s.flights)p.velocity.set(3,2,-1)
+        if(i===0)s.press('rollRight')
+        if(i===380)s.release('rollRight')
+      }
       if(mode==='chord'){
         if(i===0) for(const key of ['boost','forward','left','up']) s.press(key)
         if(i===180) s.press('rollRight')
@@ -111,7 +117,7 @@ def measure(browser, file, repeats, axis, live):
         for sample in range(repeats + 1):
             for case in CASES:
                 row = page.evaluate(RUN, [case, axis])
-                assert row["pilots"] == (2 if case in CASES[:2] else 4)
+                assert row["pilots"] == (4 if case in ("grid", "off_axis") else 2)
                 results.append(dict(vehicle=key, iteration=sample, **row))
         for rep in range(live):
             outcome = page.evaluate(LIVE, axis)
@@ -142,12 +148,31 @@ def measure(browser, file, repeats, axis, live):
     )
 
 
+def compact(raw, output):
+    """Retain both clocks and overrun denominators without embedding the preview."""
+    data = json.loads(raw.read_bytes())
+    head = {k: v for k, v in data.items() if k not in ("results", "live_frames")}
+    frame_counts = [
+        dict(vehicle=x["vehicle"], ticks=x["ticks"], wall_ms=x["wall_ms"], frames=len(x["events"]))
+        for x in data["live_frames"]
+    ]
+    for mode in CASES:
+        group = [r for r in data["results"] if r["mode"] == mode and r["iteration"] > 0]
+        assert len(group) == len(FLEET) * data["repeats"]
+        ticks = [t for r in group for t in r["tick_ms"]]
+        assert len(ticks) == len(group) * 720 and stats(ticks) == data["summary"][mode]
+        head["summary"][mode]["pilots"] = group[0]["pilots"]
+    head.update(raw_sha256=sha(raw), live_frames=frame_counts)
+    output.write_text(json.dumps(head, indent=2, allow_nan=False) + "\n")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("preview", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--repeats", type=int, default=3)
     cli.add_argument("--live", type=int, default=1)
+    cli.add_argument("--summary", type=Path)
     args = cli.parse_args()
     assert args.repeats > 0 and not args.out.exists()
     with sync_playwright() as pw:
@@ -157,6 +182,8 @@ def main():
         finally:
             browser.close()
     args.out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    if args.summary:
+        compact(args.out, args.summary)
     print(json.dumps(data["summary"], indent=1))
 
 

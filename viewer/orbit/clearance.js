@@ -85,15 +85,17 @@ function build(shell) {
 // n·(x - lip) <= c. The 32 mm cut is relative to the physical flange.
 // Rectangular streams use the oblique bound of ms_aperture.Aperture.
 // The seven skirt lips remain fixed as their exhaust direction changes.
-function planes(port, mass = false) {
+function planes(port, mass, result) {
   const n = port.f,
-    base = mass ? n : port.flange,
-    result = []
+    base = mass ? n : port.flange
   const at = mass ? port.seat : port.at
-  const add = (a, c) => result.push([a, c + a.dot(at)])
-  add(base, -0.032)
+  let j = 0
+  const add = (a, c) => {
+    result[j++][1] = c + a.dot(at)
+  }
+  add(result[j][0].copy(base), -0.032)
   if (port.half && !mass) {
-    add(base.clone().negate(), 34)
+    add(result[j][0].copy(base).negate(), 34)
     const cosine = base.dot(n)
     const beta = Math.acos(Math.min(1, cosine))
     const slope = Math.tan(beta + Math.PI / 36) - Math.tan(beta)
@@ -101,13 +103,13 @@ function planes(port, mass = false) {
     const y = V().crossVectors(base, x)
     for (const [i, a] of [x, y].entries()) {
       for (const sign of [1, -1]) {
-        const d = a.clone().multiplyScalar(sign)
+        const d = result[j][0].copy(a).multiplyScalar(sign)
         d.addScaledVector(base, slope - d.dot(n) / cosine)
         add(d, port.half[i])
       }
     }
   } else {
-    add(n.clone().negate(), 34)
+    add(result[j][0].copy(n).negate(), 34)
     // Tangent faces of the circumscribed 32-sided cone from clearance.funnel.
     const a = n.toArray().map(Math.abs)
     const x = V()
@@ -116,7 +118,10 @@ function planes(port, mass = false) {
       .normalize()
     const y = V().crossVectors(n, x)
     for (const [u, v] of mass ? proxy : circle)
-      add(x.clone().multiplyScalar(u).addScaledVector(y, v).addScaledVector(n, tan5), port.radius)
+      add(
+        result[j][0].copy(x).multiplyScalar(u).addScaledVector(y, v).addScaledVector(n, tan5),
+        port.radius,
+      )
   }
   return result
 }
@@ -256,7 +261,16 @@ export class Clearance {
     const tangent = port.half && !mass ? port.tangentNow : null
     let v = cache.get(port)
     if (!v) {
-      v = { at: V(), base: V(), f: V(), tangent: V() }
+      // A given port has fixed cross-sections for its skin and mass
+      // tests. Each cache owns its normals, including the moving lip.
+      const length = 2 + (mass ? proxy.length : port.half ? 4 : circle.length)
+      v = {
+        at: V(),
+        base: V(),
+        f: V(),
+        tangent: V(),
+        sides: Array.from({ length }, () => [V(), 0]),
+      }
       cache.set(port, v)
     } else if (
       v.at.equals(at) &&
@@ -269,8 +283,7 @@ export class Clearance {
     v.f.copy(port.f)
     v.base.copy(base)
     if (tangent) v.tangent.copy(tangent)
-    v.sides = planes(port, mass)
-    return v.sides
+    return planes(port, mass, v.sides)
   }
   meshHit(shape, local, sides) {
     // Same separating planes and roundoff allowance as hits(). As soon

@@ -20,14 +20,13 @@ from .authority import DIRECTIONS
 from .common import D2R, G0
 from .controller import Shape, powered_candidate, separated_candidate
 from .design_data import DATA, ORDER
+from .fleet import ASSETS as ASSETS
 from .flight import PERIOD, flight
 from .mobility import sphere, statistics
 from .ms_ambac import initial, solve
 from .ms_authority import Station
-from .ms_trim import FLIGHT
 
 DEFAULT = Path("results/film/fleet")
-ASSETS = Path("assets/test-MS-models")
 TARGET = Rotation.from_rotvec(DIRECTIONS[8] * np.pi / 6)
 DEADLINE = 18.0
 
@@ -165,7 +164,7 @@ def dry_candidate(name, *, target=TARGET):
 
 def load_case(path, name, gain, *, target=TARGET):
     k, _, _, scale = scenario(name)
-    machine = k + FLIGHT[k][0]
+    machine = k
     req, _, ch, inv = initial(machine)
     req = replace(req, target=target)
     if gain is None:

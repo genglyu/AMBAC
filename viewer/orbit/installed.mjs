@@ -1,7 +1,7 @@
 // Run against the installed calibration with MuJoCo --fixtures. Never shipped.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { verify } from './fleet.mjs'
 import { Quaternion, Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { Attitude, logarithm, sine, increment } from './rotation.js'
@@ -48,10 +48,13 @@ function roundtrip(s) {
 }
 
 function calibrated(src) {
-  const path = new URL('../../results/twin/installed/' + src.name + '/', import.meta.url)
-  const rig = file(new URL('rig.json', path))
-  const bytes = readFileSync(new URL(src.name + '.urdf', path))
-  const hash = createHash('sha256').update(bytes).digest('hex')
+  const { rig, hash } = verify(src)
+  if (src.equipment) {
+    assert.throws(() => verify({ ...src, equipment: undefined }), /装备清单不匹配/)
+    const gear = structuredClone(src.equipment)
+    gear.items[gear.order[0]].mass++
+    assert.throws(() => verify({ ...src, equipment: gear }), /装备质量不匹配/)
+  }
   const check = (ports) => checkInstallation({ ...src, ports }, rig, hash)
   check(src.ports)
   assert.throws(() => check([...src.ports, src.ports[0]]))
@@ -81,6 +84,24 @@ function calibrated(src) {
   near(src.motors.combined_W, 0.8 * src.motors.generator_W)
   near(src.motors.joint_W, 0.5 * src.motors.generator_W)
   assert.throws(() => checkInstallation({ ...src, wheel: 1 }, rig, hash))
+  for (const change of [
+    (copy) => copy.mass++,
+    (copy) => copy.bodyMass[0]++,
+    (copy) => (copy.offset[0][0] += 0.01),
+    (copy) => copy.tensor[0][1][1]++,
+    (copy) => (copy.parent[1] = -1),
+    (copy) => copy.visual.joints[0].axis[1]++,
+    (copy) => copy.shell.boxes[0][0].center[0]++,
+    (copy) => copy.motors.inertia_kg_m2[0]++,
+    (copy) => copy.motors.urdf_velocity[0]++,
+    (copy) => copy.motors.urdf_effort_Nm[0]++,
+    (copy) => (copy.bounds[1][0] = 10),
+    (copy) => copy.maxRate[0]++,
+  ]) {
+    const copy = structuredClone(src)
+    change(copy)
+    assert.throws(() => checkInstallation(copy, rig, hash), /共用测绘构型不匹配/)
+  }
   for (const ref of src.fixtures.concat(src.equipped ?? [])) {
     const c = new Equipped(src, !!ref.item)
     if (ref.item) {

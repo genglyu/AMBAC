@@ -11,21 +11,21 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .asset import Source
-from .build import compile_urdf, urdf, write
+from .build import write
 from .common import D2R, fk
 from .contact import enable
 from .counterstroke import Manipulation
 from .effort import Vehicle
 from .flight import flight
+from .installed import published
 from .mechanical import box
 from .ms_aperture import gap, hits, load_mesh, skins, transform
 from .ms_inputs import models_at
-from .ms_model import FOLDER, Surveyed, measurements
+from .ms_model import FOLDER, measurements
 from .ms_scan import FILES, ROT
 from .ms_separation import shell
 from .state_study import write_rows
@@ -176,15 +176,11 @@ def proxies(obj, mass=MASS):
 
 
 def setup(key, folder, boxes):
-    p = Surveyed(key, "ms_grille" if key == "rx78" else "ms_outer")
+    p = published(key)
     if boxes:
         p.carry(boxes)
-    path = folder / (key + ".urdf")
-    urdf(p.name, p.blocks, p.ports, path, table=p.joints)
-    p.xml = compile_urdf(path)
-    p.model = mj.MjModel.from_xml_string(p.xml)
-    enable(SimpleNamespace(plant=p, q=p.q, name=p.profile))
-    path.with_suffix(".xml").write_text(p.xml)
+        p.compile()
+    enable(SimpleNamespace(plant=p, q=p.q, name=p.name))
     return p, Vehicle(p.name, model=p.model, description=p.data, table=p.joints)
 
 

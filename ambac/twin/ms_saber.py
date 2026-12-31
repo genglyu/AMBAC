@@ -13,13 +13,14 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
+from . import fleet
 from .build import write
 from .common import D2R, Joint, fk
 from .mechanical import box
 from .ms_inputs import UNPACKED, models_at
-from .ms_model import FOLDER, GRIP_PROFILE, SABER_KG, measurements
+from .ms_model import GRIP_PROFILE, SABER_KG, measurements
 
-REG = FOLDER / "gear/rx78/rack.json"
+REG = fleet.path("rx78", "rack")
 SEAT = 0.70
 SLIDE = 0.20
 WRIST = "palm_l"

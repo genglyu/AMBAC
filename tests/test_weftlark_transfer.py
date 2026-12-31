@@ -31,9 +31,19 @@ def stationary():
     return adapt(example("force"), example("rest.scene"), noise=example("noisy"), seed=1482)
 
 
-@pytest.mark.usefixtures("archived_inertias")
-def test_rigid_offset_and_joint_travel_separate_inertias():
+def test_contradictory_optical_displacement_stays_unknown():
     case = list(crossed(20270101, 8))[140]
+    with pytest.raises(InsufficientEvidence, match="optical displacement") as stopped:
+        run(case)
+    assert stopped.value.execution.summary["outcome"] == "unknown"
+
+
+@pytest.mark.parametrize("index", [98, 101])
+def test_rigid_offset_and_joint_travel_separate_inertias(index):
+    # Same attachment, once with each arm condition. Scale sensor noise
+    # until the initial mass estimate is wrong by at least one fifth.
+    case = list(crossed(20270101, 8))[index]
+    case["noise"] = {k: 2.5 * v for k, v in case["noise"].items()}
     result = run(case)
     e = result.report["estimate"]
     truth = case["scene"]["attachment"]["mass_kg"]
@@ -44,9 +54,18 @@ def test_rigid_offset_and_joint_travel_separate_inertias():
     assert result.report["weftlark"]["assessment"]["metrics"]["joint_drift_deg"] < 0.001
     assert recheck(result.observations, result.feedback) == []
     modified = deepcopy(result.observations)
-    modified["frames"][-1]["angle_rad"][0] += 0.02
+    modified["frames"][-1]["angle_rad"][-1] += 0.02
     with pytest.raises(InsufficientEvidence, match="optical displacement"):
         reconstruct(modified)
+
+
+def test_accurate_attachment_fit_is_not_physical_success():
+    case = list(crossed(20270101, 8))[101]
+    case["noise"] = {k: 4 * v for k, v in case["noise"].items()}
+    r = run(case).report
+    assert abs(r["estimate"]["payload_kg"] / case["scene"]["attachment"]["mass_kg"] - 1) < 0.005
+    assert r["weftlark"]["assessment"]["metrics"]["joint_drift_deg"] > 0.001
+    assert r["weftlark"]["outcome"] == "failure"
 
 
 def test_new_probe_direction_uses_two_past_intervals_and_preserves_impulse(stationary):

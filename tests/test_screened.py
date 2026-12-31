@@ -9,6 +9,7 @@ import pytest
 from ambac.twin.control import screened
 from ambac.twin.control.adaptive.path import Motion
 from ambac.twin.control.gate import digest
+from ambac.twin.control.retained import DATA as BANK_DATA
 from ambac.twin.control.retained import load_bank, proposer, repertoire
 from scripts.conference.learning import screen, tasks
 
@@ -53,7 +54,10 @@ def test_exclude_large_residual_neighbours():
     assert screened.shortlist(mixed, state, False)[0][0] == "practice"
 
 
-@pytest.mark.usefixtures("archived_inertias")
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-local.json.gz").is_file(),
+    reason="Requires the original paired practice archive",
+)
 def test_path_must_be_bound_to_retrieved_goal():
     job = tasks.design()["nearby", "large", 45]["request"]
     bank = load_bank("large")
@@ -76,6 +80,10 @@ def test_path_must_be_bound_to_retrieved_goal():
         proposer(load_bank("local"), case["request"], screen=True)
 
 
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-large.json.gz").is_file(),
+    reason="Requires the original large practice archive",
+)
 def test_screen_uses_no_private_label():
     item = tasks.design()["nearby", "large", 30]
     bank = load_bank("large")

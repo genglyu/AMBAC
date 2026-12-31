@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/adaptive.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 缺损和未知物体下的 AMBAC
 
 [小模型提议与配对验证](adviser.md)复用本页的试探、辨识、独立推演和验收。可选参数 `--adviser` 只改变首次建议的生成方式。

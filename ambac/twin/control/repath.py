@@ -19,7 +19,6 @@ from scipy.spatial.transform import Rotation
 from ...steering import hat, right_jacobian
 from ..authority import DIRECTIONS
 from ..ms_ambac import initial
-from ..ms_trim import FLIGHT
 from .spline import SETTINGS, Search
 from .spline_clock import grid
 
@@ -114,7 +113,7 @@ def kernel(key, native=True):
     """Only compile local, generated code in a fresh private temporary directory."""
     if key not in ("oggo", "zeong"):
         raise ValueError("No registered dynamics")
-    _, r, _, _ = initial(key + FLIGHT[key][0])
+    _, r, _, _ = initial(key)
     fun = reaction(r.m)
     cc = shutil.which("cc") if native else None
     if not cc:
@@ -169,7 +168,7 @@ class Repath(Search):
             raise ValueError("Only the two registered arm systems")
         if shape.ndim != 2 or shape.shape[1] != 6 or not np.isfinite(shape).all():
             raise ValueError("Need finite two-arm offsets")
-        name = k + FLIGHT[k][0]
+        name = k
         _, r, _, inv = initial(name)
         target = Rotation.from_rotvec(DIRECTIONS[axis] * np.pi / 6)
         recipe = replace(SETTINGS[name], knots=len(shape))

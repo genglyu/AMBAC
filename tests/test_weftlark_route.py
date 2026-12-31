@@ -3,7 +3,6 @@
 # ruff: noqa: E402
 import gzip
 import json
-from contextlib import contextmanager
 
 import numpy as np
 import pytest
@@ -97,35 +96,16 @@ def test_bad_intermediate_stop_cannot_be_repaired_by_a_good_final_stop(follow, s
     assert result.metrics["hold_2.target_error_deg"] < 0.001
 
 
-def test_obstructed_nozzle_replans_before_any_delegation(monkeypatch, tmp_path):
-    original = gate.receiver
-    attempts = []
+@pytest.mark.parametrize("flags", [RETRY, "--vehicle zaku --gimbal 35 35 180 180", "--reference-layout"])
+def test_unregistered_layout_rejected_before_any_delegation(monkeypatch, tmp_path, flags):
+    def unexpected(*args, **kwargs):
+        pytest.fail("unregistered nozzle configuration reached receiver")
 
-    @contextmanager
-    def count(program, run_id):
-        attempts.append(run_id)
-        with original(program, run_id) as exchange:
-            yield exchange
-
-    monkeypatch.setattr(gate, "receiver", count)
-    report = run(params(RETRY, tmp_path))
-    assert report["gimbal"]["retries"] and report["passed"]
-    assert attempts == [report["weftlark"]["run"]]
-    config = next(records(tmp_path, "configure"))["packet"]["event"]
-    assert len(config["axes"]) > 32
-    with np.load(tmp_path / "custom.npz") as trace:
-        measured = trace["gimbal"]
-    for row in records(tmp_path, "propose"):
-        e = row["packet"]["event"]
-        k = round(int(e["at_ns"]) * 1e-9 / report["step_s"])
-        trace = np.asarray(row["data"]["directions_xyz"])
-        np.testing.assert_array_equal(trace[::2], measured[k : k + len(trace[::2])])
-        endpoints = [
-            v
-            for a, v in zip(config["axes"], e["values"], strict=True)
-            if a["name"].startswith("gimbal.")
-        ]
-        np.testing.assert_array_equal(endpoints, np.rint(trace[-1].ravel() * 1e6))
+    monkeypatch.setattr(gate, "receiver", unexpected)
+    with pytest.raises(SystemExit) as error:
+        params(flags, tmp_path)
+    assert error.value.code == 2
+    assert not list(tmp_path.iterdir())
 
 
 def test_route_veto_never_restarts_or_exports_a_forecast_as_execution(tmp_path):

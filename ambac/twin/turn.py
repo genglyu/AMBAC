@@ -87,7 +87,9 @@ class Turn:
     def __init__(
         self, rig, goal, *, start=None, reset=False, inv=None, cycle=None, turn_loss=None, follow=()
     ):
-        inv = Inverse(rig, learned=not reset) if inv is None else inv
+        # The retired residual network was fitted on different inertias.
+        # Start with the installed mass matrix and solve the actual task.
+        inv = Inverse(rig, learned=False) if inv is None else inv
         self.goal = goal
         self.start = R = Rotation.identity() if start is None else start
         rv = (R.inv() * goal).as_rotvec()
@@ -105,7 +107,7 @@ class Turn:
         self.info = {}
         finish = None
         if np.linalg.norm(tail) > 1.0e-10:
-            x, m = inv.solve(tail)
+            x, m = inv.solve(tail, method="learned" if inv.net is not None else "sqp")
             self.info["inverse"] = m
             finish = Stroke(rig, inv.conn, x, Rotation.from_rotvec(tail))
         if turn_loss is not None:

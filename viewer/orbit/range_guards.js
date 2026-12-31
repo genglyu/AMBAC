@@ -4,7 +4,11 @@
 // running servo, including the stopping reserve when moving toward a load.
 import { rad, clamp } from './mechanics.js'
 
-const rifle = [
+// The axe head hangs across the right thigh in the relaxed pose.
+// Raise the forearm before tucking the knee or spreading the feet.
+export const axeCarry = [26, 42, 0, 65].map((x) => x * rad)
+
+const rightHand = [
   [
     [
       [5, 1],
@@ -73,6 +77,15 @@ export function guard(c, lo, hi) {
   if (c.hand === 'saber' && !c.transferring) {
     lower(4, -14)
     lower(5, 15)
+    // The hilt can hit an abducted knee. Keep the same clearance
+    // between the arm and thigh as when the rifle is in the hand.
+    upper(15, 30)
+    upper(17, 80)
+    planes.push(...rightHand)
+    // The stowed rifle crosses the waist. The left shin reaches it
+    // during a wide tuck and the right shin during hip extension.
+    upper(9, 36)
+    lower(14, -23)
   }
   if (c.hand === 'rifle' && !c.transferring) {
     lower(4, -12)
@@ -81,7 +94,7 @@ export function guard(c, lo, hi) {
     upper(7, 63)
     upper(15, 30)
     upper(17, 80)
-    planes.push(...rifle)
+    planes.push(...rightHand)
   }
   return planes
 }

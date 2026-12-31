@@ -419,6 +419,9 @@ for (const code of ['rest', 'moving', 'spinning']) {
     s.release('forward')
     assert(p.velocity.length() > 0)
   } else if (code === 'spinning') {
+    // Explicit unassisted coast. The speed-sensitive release mode is
+    // checked separately, including its real angular braking impulse.
+    s.setRelease(0)
     s.press('rollRight')
     ticks(s, 6)
     s.release('rollRight')

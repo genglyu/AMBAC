@@ -1,19 +1,19 @@
-"""Registered MS-series geometry on the existing parametric dynamics.
+"""Reconstruct measured openings only for registration and occlusion audits.
 
-ms_ports changes only the major outlet lines and their moving mounts.
-ms additionally updates pivots and simple mass/collision proxies. The
-original models and their recorded experiments are left intact.
+The flight controller and simulations load the accepted subset through installed.published.
 """
 
 import json
 from dataclasses import replace
 from functools import lru_cache
+from io import StringIO
 
 import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .build import compile_urdf, urdf, write
+from . import fleet
+from .build import compile_urdf, urdf
 from .common import Jet, articulated, unit
 from .design import FOLDER as OLD
 from .design import Design
@@ -44,7 +44,7 @@ CROWN_PROFILES = {"ball_ms_crown": ("ball", "ms_crown")}
 ROLL_PROFILE = "rx78_ms_grille_roll"
 REACH_PROFILE = "rx78_ms_grille_reach"
 SABER_PROFILE = "rx78_ms_grille_saber"
-SABER_KG = 250.0
+SABER_KG = fleet.LOADOUTS["rx78"]["mass_overrides_kg"]["saber"]
 RACK_PROFILE = "rx78_ms_grille_rack"
 GRIP_PROFILE = "rx78_ms_grille_grip"
 PLATE_PROFILES = (ROLL_PROFILE, REACH_PROFILE, SABER_PROFILE, RACK_PROFILE, GRIP_PROFILE)
@@ -67,14 +67,20 @@ def vector(v):
     return np.asarray(v, dtype=float)
 
 
-def calibrated_design(key, mode):
-    return Surveyed(key, mode) if (key, mode) in SURVEYED.values() else Design(key, mode)
+def calibrated_design(key, mode="installed"):
+    from .installed import published
+
+    if mode != "installed":
+        raise ValueError("Only the installed configuration is a flight model")
+    return published(key)
 
 
 class Surveyed(Design):
-    def __init__(self, key, mode="ms"):
-        if (key, mode) not in SURVEYED.values():
-            raise ValueError((key, mode))
+    """Survey fixture. Candidate apertures, including inhibited ones, have no flight authority."""
+
+    def __init__(self, key, mode):
+        if mode != fleet.read(key, "physics")["profile"]:
+            raise ValueError("No matching survey for the installed vehicle")
         super().__init__(key)
         self.mode = mode
         self.profile = f"{key}_{mode}"
@@ -113,7 +119,7 @@ class Surveyed(Design):
             self.parts["hull"][0]["mass"] -= SLEEVE
             # The adapter stays with the forearm, including its mass already
             # in the forearm budget. The 20 mm latch stroke has no dynamics.
-            self.plate = json.loads((FOLDER / "gear/rx78/shield.json").read_text())
+            self.plate = fleet.read("rx78", "shield")
             if self.profile in (RACK_PROFILE, GRIP_PROFILE):
                 from .ms_saber import install
 
@@ -121,7 +127,7 @@ class Surveyed(Design):
             if self.profile == SABER_PROFILE:
                 # The arm bracket leaves the hand available. Carry the hilt
                 # from the first state, on the measured opposite palm socket.
-                reg = json.loads((FOLDER / "gear/rx78/registration.json").read_text())
+                reg = fleet.read("rx78", "weapons")
                 shaft = reg["items"]["hilt"]
                 offset = vector(self.plate["palm_m"]) - shaft["held_m"]
                 boxes = [
@@ -804,20 +810,9 @@ class Surveyed(Design):
                 j.limit = 0.0
         self.data.update(replaced_sites=covered, inhibited={"crown_aft": "overhead assembly at rest"})
 
-    def compile(self, directory=None):
-        dest = directory or self.base
-        dest.mkdir(exist_ok=True, parents=True)
-        path = dest / (self.name + ".urdf")
-        urdf(self.name, self.blocks, self.ports, path, table=self.joints)
-        self.xml = compile_urdf(path)
-        if "left_shield_kg" in self.data:
-            plate = len(self.parts["fore_l"]) - 1
-            self.xml = self.xml.replace(f'name="collision_fore_l_{plate}"', 'name="shield"')
-        path.with_suffix(".xml").write_text(self.xml)
+    def _occlusion_fixture(self):
+        """Build reference-pose transforms for the independent aperture audit."""
+        text = urdf(self.name, self.blocks, self.ports, None, table=self.joints)
+        self.xml = compile_urdf(StringIO(text))
         self.model = mj.MjModel.from_xml_string(self.xml)
-        self.data.update(
-            extent_datum_m=self.extents(self.q * 0).tolist(),
-            extent_ready_m=self.extents(self.q).tolist(),
-        )
-        write(dest / "rig.json", self.data)
         return self

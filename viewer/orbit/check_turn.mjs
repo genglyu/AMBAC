@@ -156,6 +156,7 @@ for (const axis of axes) {
     pending_ticks: pending,
     onset_s: onset,
     initial: p.selections[0]?.choice ?? null,
+    initial_source: p.selections[0]?.motion_source ?? null,
     selections: p.selections.length,
     priced: p.selections.reduce((n, z) => n + z.candidates.length, 0),
     positive_J: p.power.positiveJ,

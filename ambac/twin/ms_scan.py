@@ -17,9 +17,10 @@ import numpy as np
 from .asset import Source
 from .build import write
 from .design_data import DATA, ORDER
+from .fleet import SURVEY_FILE
 from .ms_inputs import TREE_ID, WEAPONS_TREE, fingerprint, models_at
 
-DEFAULT = Path(__file__).with_name("ms_points.json")
+DEFAULT = SURVEY_FILE
 FILES = dict(rx78="RX-78-2", zaku="MS-06", ball="RB-79", zeong="MSN-02", oggo="MP-02A")
 # All supplied containers have identical calibration inputs. Keep the first
 # digest as the dataset identity on previously published rigs. Check the

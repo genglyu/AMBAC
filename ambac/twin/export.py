@@ -12,15 +12,12 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from . import OUT, ROOT, VEHICLES
+from . import ROOT, fleet
 from .asset import Source
 from .common import G0, ISP
 from .installed import VERSION, published, visual_binding
-from .mechanical import load
 from .ms_inputs import UNPACKED
-from .rig import appearance, joints, native, retarget
-from .strategy import DIR
-from .study import FLIGHTS
+from .rig import appearance, native
 
 
 def read(path):
@@ -28,7 +25,7 @@ def read(path):
 
 
 def model(key):
-    return OUT / key / ("preview.glb" if key == "zaku" else "rigged.glb")
+    return fleet.path(key, "appearance")
 
 
 def encoded(a):
@@ -37,15 +34,14 @@ def encoded(a):
 
 def frames(path):
     d = read(path.with_suffix(".json"))
-    if d.get("installation") not in (None, "reference-layout"):
-        p = published(d["key"])
-        if (
-            d["installation"] != VERSION
-            or d.get("urdf_sha256") != p.data["urdf_sha256"]
-            or d.get("survey_sha256") != p.data["survey_sha256"]
-            or d["ports"] != [j.name for j in p.ports]
-        ):
-            raise ValueError("Incompatible surveyed flight recording")
+    p = published(d["key"])
+    if (
+        d.get("installation") != VERSION
+        or d.get("urdf_sha256") != p.data["urdf_sha256"]
+        or d.get("survey_sha256") != p.data["survey_sha256"]
+        or d.get("ports") != [j.name for j in p.ports]
+    ):
+        raise ValueError("Incompatible surveyed flight recording")
     step = 0.01 if d["transfer_s"] == 0 and d["total_s"] < 2 else 0.04
     stride = round(step / d["step_s"])
     with np.load(path) as f:
@@ -147,50 +143,12 @@ def nozzle_tracks(key, tracks, g, axes):
         tracks["jet_" + ports[idx]["name"], "rotation"] = (Rotation.from_quat(delta) * base).as_quat()
 
 
-def flight_clips(key):
-    """Use time-stamped orientation and translation from the rollout."""
-    clips = [
-        "range",
-        "vector",
-        "short",
-        "arrival",
-        "pure",
-        "weave",
-        "omni_deploy",
-        "mixed_fast",
-        "mixed_eco",
-        "sequence",
-    ]
-    if key == "rx78":
-        clips.extend(["flip", "flip_eco"])
-    for kind in clips:
-        name = key + "_" + kind
-        with np.load(FLIGHTS / (name + ".npz")) as f:
-            t = f["t"]
-            every = round((0.01 if kind == "pure" else 0.04) / t[1])
-            pose = f["qpos"][::every]
-            tracks = motion_tracks(pose, retarget(key, pose[:, 7:]), joints(key))
-            if "gimbal" in f:
-                g = read(FLIGHTS / (name + ".json"))["gimbal"]
-                nozzle_tracks(key, tracks, g, f["gimbal"][::every])
-            yield name, t[::every], tracks
-
-
-def export_glb(key):
-    add_animations(model(key), OUT / key / "flight.glb", flight_clips(key))
-
-
-def data(files=None):
-    paths = list(files) if files is not None else sorted(FLIGHTS.glob("*.npz"))
-    cases = {f.stem: frames(f) for f in paths}
-    installed = {c["meta"]["key"] for c in cases.values() if c["meta"].get("installation") == VERSION}
-    keys = sorted({c["meta"]["key"] for c in cases.values() if c["meta"].get("installation") != VERSION})
+def data(files):
+    cases = {f.stem: frames(f) for f in files}
+    if not cases:
+        raise ValueError("Specify installed flight recordings")
     shells = {}
-    # The local planner can add surveyed trials to a page containing the
-    # historical experiments. Keep two independent trees and two skin caches.
-    if files is None and UNPACKED.is_dir():
-        installed.update(VEHICLES)
-    for key in sorted(installed):
+    for key in sorted({c["meta"]["key"] for c in cases.values()}):
         p = published(key)
         visual, blob = visual_binding(key, UNPACKED)
         if visual["member"] != p.scan["member"] or any(
@@ -199,42 +157,10 @@ def data(files=None):
         ):
             raise ValueError("Incompatible surveyed joint frames")
         shells[VERSION + "/" + key] = dict(plant=p.data, appearance=visual, bin=encoded(blob))
-    for key in keys:
-        physical = load(key)
-        surface = appearance(key)
-        assert [j["name"] for j in physical["joints"]] == [j["name"] for j in surface["joints"]]
-        assert [p["name"] for p in physical["ports"]] == [p["name"] for p in surface["ports"]]
-        for c in cases.values():
-            d = c["meta"]
-            if (
-                d["key"] == key
-                and d.get("installation") != VERSION
-                and d["ports"] != [p["name"] for p in physical["ports"]]
-            ):
-                raise ValueError("Incompatible reference flight recording")
-        shells[key] = dict(plant=physical, appearance=surface, bin=encoded(model(key).read_bytes()))
-    studies = {}
-    for name in ("latency", "training", "slew_training", "slew_test", "transfer_test"):
-        file = DIR / (name + ".json")
-        if file.is_file():
-            studies[name] = read(file)
-    if files is None and (OUT / "authority.json").exists():
-        studies["authority"] = [
-            dict(
-                key=r["key"],
-                variant=r["variant"],
-                pose=r["pose"],
-                blocked=bool(r["blocked"]),
-                radius=r["radius_kN"],
-                axes=[x["kN"] for x in r["rays"] if np.count_nonzero(x["direction"]) == 1],
-            )
-            for r in read(OUT / "authority.json")["trials"]
-            if r["pose"] in ("omni", "ready")
-        ]
-    return dict(rigs=shells, cases=cases, studies=studies)
+    return dict(rigs=shells, cases=cases, studies={})
 
 
-def html(path=OUT / "index.html", files=None):
+def html(path, files):
     with tempfile.TemporaryDirectory(prefix="ambac-replay-") as t:
         pack = Path(t) / "bundle.json"
         pack.write_text(
@@ -249,10 +175,7 @@ def html(path=OUT / "index.html", files=None):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("--only", choices=["html", "glb"])
+    a.add_argument("files", type=Path, nargs="+", help="Registered NPZ rollouts with matching JSON")
+    a.add_argument("--output", type=Path, required=True)
     opts = a.parse_args()
-    if opts.only != "html":
-        for k in VEHICLES:
-            export_glb(k)
-    if opts.only != "glb":
-        html()
+    html(opts.output, opts.files)

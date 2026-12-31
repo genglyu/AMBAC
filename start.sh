@@ -1,15 +1,12 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")"
-export OPENBLAS_NUM_THREADS=1
-if [ "${1:-}" = "--twin" ]; then
-  shift
-  if [ -x .venv/bin/python ]; then
-    exec .venv/bin/python -m ambac.twin.lab --open "$@"
-  fi
-  exec python3 -m ambac.twin.lab --open "$@"
-fi
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python=python3
 if [ -x .venv/bin/python ]; then
-  exec .venv/bin/python -m ambac serve --open "$@"
+  python=.venv/bin/python
 fi
-exec python3 -m ambac serve --open "$@"
+if [ "$#" = 0 ]; then
+  set -- --open
+fi
+exec "$python" -m ambac serve "$@"

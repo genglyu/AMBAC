@@ -63,7 +63,7 @@ export class Predictor {
   trace(...args) {
     return run(this.integrate(...args))
   }
-  *integrate(flow, steps, target, full = false) {
+  *integrate(flow, steps, target, full = false, record = null, start = null) {
     const { points, forces } = flow
     const { c, e, power, src } = this
     const n = points.length,
@@ -73,12 +73,12 @@ export class Predictor {
       e.position(c, flow.servo, 10)
       e.position(c, flow.servo, 10)
     } else for (const b of e.ports) if (b.servo.lengthSq() > 0) b.slew({ x: 0, y: 0 }, 10)
-    const q = points[0].slice(),
-      R = Q(),
-      H = V(),
+    const q = (start?.q ?? points[0]).slice(),
+      R = start ? start.R.clone() : Q(),
+      H = start ? start.H.clone() : V(),
       X = V(),
-      D = V(),
-      w = V()
+      D = start ? start.D.clone() : V(),
+      w = start ? start.w.clone() : V()
     const A = V(),
       M = V(),
       F = V(),
@@ -97,7 +97,9 @@ export class Predictor {
       peakX = 0,
       peakV = 0
     const checkpoints = []
-    for (let i = 0; i < n; i++) {
+    for (let i = start?.i ?? 0; i < n; i++) {
+      if (record)
+        record.push({ i, q: q.slice(), R: R.clone(), H: H.clone(), D: D.clone(), w: w.clone() })
       const u = forces[i],
         a = rates[i].map((x, j) => (rates[i + 1][j] - x) * n * n)
       const burn = u.some((x) => x > 0)
@@ -127,7 +129,9 @@ export class Predictor {
           pose[j] = q[j] + 0.5 * h * dq[j] + 0.125 * h * h * a[j]
         }
         if (full) {
-          c.pose(q, dq)
+          // The previous substep already updated c at this exact q.
+          // Equipment stays latched throughout a predictor trajectory.
+          if (i === 0 && k === 0) c.pose(q, dq)
           e.geometry(c)
           power.setLimits(src, c)
           for (const [l, b] of e.ports.entries()) {
@@ -150,16 +154,23 @@ export class Predictor {
             seconds,
             cubeRoot(Math.max(total / src.motors.combined_W, high / src.motors.joint_W)),
           )
+          if (burn) {
+            // Keep power in reserve if an aperture is closed after the
+            // solve. Only the commanded torque contributes to work above.
+            const off = power.inverse.solve(c, w, dq, a, [])
+            const end = dq.map((x, j) => x + h * a[j])
+            seconds = Math.max(seconds, cubeRoot(power.evaluate(dq, end, off)))
+          }
         }
         c.pose(pose, speed)
         const mid = increment(R.clone(), w, h / 2)
         if (burn) {
-          e.geometry(c)
           F.setScalar(0)
           M.setScalar(0)
           for (let l = 0; l < u.length; l++)
             if (u[l] > 0) {
               const b = e.ports[l]
+              b.geometry(c)
               M.addScaledVector(b.arm, c.mass * u[l])
               F.addScaledVector(b.f, u[l])
               if (full && e.clearance.blocker(b, c)) denied.add(i * u.length + l)
@@ -184,8 +195,18 @@ export class Predictor {
           q[j] += speed[j] * h
           dq[j] += h * a[j]
         }
-        c.pose(q, dq)
-        w.copy(c.spinFromMomentum(A.copy(H).applyQuaternion(R.clone().invert()), dq))
+        // During an unpowered preview, with zero total momentum, the
+        // next midpoint rate depends only on its own shape. The terminal
+        // rate and all full-resolution checks remain independently sampled.
+        const last = k === steps - 1
+        if (
+          full ||
+          H.lengthSq() !== 0 ||
+          (last && (i === n - 1 || forces[i + 1].some((x) => x > 0)))
+        ) {
+          c.pose(q, dq)
+          w.copy(c.spinFromMomentum(A.copy(H).applyQuaternion(R.clone().invert()), dq))
+        }
         if (full) {
           // A corrected rate curve can leave a previously clear path.
           // Test the reconstructed limb frames again at actuator rate.
@@ -229,17 +250,20 @@ export class Predictor {
   coordinates(flow) {
     const { points, forces } = flow
     const columns = []
-    for (const v of points.slice(1))
+    for (let i = flow.fixed || 1; i < points.length; i++) {
+      const v = points[i]
       for (let j = 0; j < v.length; j++) {
         if (this.hi[j] - this.lo[j] > 1e-7)
-          columns.push({ v, j, low: this.lo[j], high: this.hi[j], scale: 1 })
+          columns.push({ v, j, low: this.lo[j], high: this.hi[j], scale: 1, begin: i - 1 })
       }
-    for (const v of forces)
+    }
+    for (const [i, v] of forces.entries())
       for (let j = 0; j < v.length; j++)
         if (v[j] > 0)
           columns.push({
             v,
             j,
+            begin: i,
             low: 0,
             high: v[j] * 1.2,
             scale: Math.min(0.9, Math.max(0.008, v[j] * 0.45)),
@@ -249,7 +273,11 @@ export class Predictor {
   *columns(flow, target, slopes) {
     const columns = this.coordinates(flow)
     const reuse = slopes && slopes.length === columns.length
-    const ref = reuse ? null : this.trace(flow, 3, target)
+    // A finite difference of knot i first changes the rate on segment
+    // i-1. A valve perturbation first changes segment i. Share the exact
+    // unperturbed prefix within this Jacobian only, never for acceptance.
+    const prefix = []
+    const ref = reuse ? null : this.trace(flow, 3, target, false, prefix)
     const eps = 1e-5
     let j1 = 0
     for (const c of columns) {
@@ -262,7 +290,9 @@ export class Predictor {
       else {
         const value = v[j]
         v[j] = value + eps * scale
-        c.d = sub(this.trace(flow, 3, target), ref).map((a) => a / eps)
+        c.d = sub(this.trace(flow, 3, target, false, null, prefix[c.begin]), ref).map(
+          (a) => a / eps,
+        )
         v[j] = value
       }
       j1++
@@ -286,7 +316,7 @@ export class Predictor {
       const c = cols[k]
       c.v[c.j] = jac[k].v[0] * c.scale
     }
-    for (const q of flow.points) project(this.c, q, this.lo, this.hi)
+    for (const q of flow.points.slice(flow.fixed || 0)) project(this.c, q, this.lo, this.hi)
   }
   // Close most of a nearby change of aim on the cheap grid. Only
   // differences are taken there, retaining the fine-grid residual.

@@ -1,21 +1,13 @@
-"""Build mechanical GLB skins, URDFs and corresponding free-base MuJoCo models."""
+"""Validate the registered fleet and compile its URDF descriptions to MuJoCo in memory."""
 
-import argparse
-import hashlib
 import json
 from xml.etree import ElementTree as ET
 
-import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from . import OUT, SOURCE, VEHICLES, mechanical
-from .asset import NAMES
-from .binder import split
-from .common import AUX_TOTAL_N, G0, ISP, LEG_N, MAIN_N, articulated
-from .ports import array
-from .rig import ATTRIBUTION, SCALE, anchors, compression, joints, offset
-from .skin import reduced, write_obj, write_skin
+from . import mechanical
+from .rig import anchors, joints
 
 element = ET.SubElement
 
@@ -29,7 +21,7 @@ def write(path, data):
 
 
 def urdf(key, blocks, ports, path, *, table=None, meshes=None, attachments=None):
-    """Two separate URDF trees per layout. Only the analytical one has mass."""
+    """Serialize the measured rigid bodies and links of one installation."""
     skin = blocks is None
     root = ET.Element("robot", name=key + ("_visual" if skin else ""))
     tree = table if table is not None else (joints(key) if skin else mechanical.joints())
@@ -110,7 +102,10 @@ def urdf(key, blocks, ports, path, *, table=None, meshes=None, attachments=None)
         pitch = np.arctan2(np.hypot(x, y), z)
         element(fixed, "origin", xyz=num(jet.pos), rpy=num([0, pitch, yaw]))
     ET.indent(root)
-    path.write_text('<?xml version="1.0"?>\n' + ET.tostring(root, encoding="unicode") + "\n")
+    text = '<?xml version="1.0"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+    if path is not None:
+        raise ValueError("Use the registered URDF. Derived configurations are in memory only")
+    return text
 
 
 def compile_urdf(path):
@@ -193,80 +188,14 @@ def compile_urdf(path):
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
-def build_visual(key, output=OUT):
-    folder = output / key
-    folder.mkdir(exist_ok=True, parents=True)
-    source, chunks, rings, assign, stats = split(key)
-    ports = array(key, chunks, rings)
-    lite = chunks if key == "rx78" else reduced(chunks)
-    stats["preview_triangles"] = sum(len(s.faces) for s in lite.values())
-    fname = SOURCE / NAMES[key] / (NAMES[key] + ".glb")
-    write(folder / "binding.json", assign)
-    write(
-        folder / "appearance.json",
-        dict(
-            key=key,
-            source=str(fname.relative_to(SOURCE)),
-            sha256=hashlib.sha256(fname.read_bytes()).hexdigest(),
-            author=ATTRIBUTION[key],
-            license="CC BY 4.0",
-            scale=SCALE[key],
-            stats=stats,
-            frame="X forward, Y left, Z up; metres; bind pose = zero; thrust = local +Z",
-            joints=articulated(joints(key)),
-            rig_offset_rad=offset(key).tolist(),
-            inward_soft_limit_rad=compression(key),
-            purpose="rendering and nozzle reference only",
-            ports=[p.record() for p in ports],
-            rims=rings,
-        ),
-    )
-    write_skin(key, source, chunks, folder / "rigged.glb", ports)
-    if key == "zaku":
-        write_skin(key, source, lite, folder / "preview.glb", ports)
-    write_obj(key, source, lite, folder / "meshes")
-    urdf(key, None, ports, folder / (key + "_visual.urdf"))
-    print(key, "visual", stats, flush=True)
+def build_physics(key):
+    """Read and compile the signed description without writing a second copy."""
+    from .installed import published
 
-
-def build_physics(key, output=OUT):
-    folder = output / key
-    folder.mkdir(exist_ok=True, parents=True)
-    blocks = mechanical.blocks()
-    ports = mechanical.layout(key)
-    write(
-        folder / "rig.json",
-        dict(
-            key=key,
-            frame="X forward, Y left, Z up. SI. Zero is the straight pose. Site +Z is reaction.",
-            purpose="common analytical plant, no mesh dependence",
-            height_m=mechanical.HEIGHT,
-            budgets=dict(
-                main_per_side_N=MAIN_N, leg_per_side_N=LEG_N, rcs_total_N=AUX_TOTAL_N, isp_s=ISP, g0=G0
-            ),
-            joints=articulated(mechanical.joints()),
-            links=blocks,
-            ports=[p.record() for p in ports],
-        ),
-    )
-    path = folder / (key + ".urdf")
-    urdf(key, blocks, ports, path)
-    xml = compile_urdf(path)
-    (folder / (key + ".xml")).write_text(xml)
-    m = mj.MjModel.from_xml_string(xml)
-    print(key, "analytical", "DOF", m.nv, "sites", m.nsite, "kg", m.body_mass.sum(), flush=True)
-    return m
+    return published(key).model
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--vehicle", choices=VEHICLES)
-    parts = ap.add_mutually_exclusive_group()
-    parts.add_argument("--physics-only", action="store_true", help="Do not open any art assets")
-    parts.add_argument("--visual-only", action="store_true")
-    args = ap.parse_args()
-    for k in [args.vehicle] if args.vehicle else VEHICLES:
-        if not args.visual_only:
-            build_physics(k)
-        if not args.physics_only:
-            build_visual(k)
+    from .installed import main
+
+    main()

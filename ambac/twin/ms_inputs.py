@@ -5,9 +5,9 @@ from hashlib import file_digest, sha256
 from pathlib import Path
 from zipfile import ZipFile
 
-from . import ROOT
+from .fleet import ASSETS
 
-UNPACKED = ROOT / "assets" / "test-MS-models"
+UNPACKED = ASSETS
 # Sorted relative SHA-256 lines. Keep older five-body studies reproducible.
 SHIELD_MEMBER = "equipment/RX-78-2-shield.glb"
 SHIELD_ORIGINAL = "equipment/RX-78-2.glb"

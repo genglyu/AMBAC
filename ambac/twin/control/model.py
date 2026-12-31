@@ -9,7 +9,6 @@ from scipy.spatial.transform import Rotation
 from ..common import D2R
 from ..condition import Craft, assemble, checked, number
 from ..installed import LAYOUT
-from ..ms_model import REVISIONS
 
 BODY = (
     "vehicle",
@@ -151,9 +150,7 @@ class Request:
             ),
             "options",
         )
-        revised = isinstance(state.get("vehicle"), str) and (
-            state["vehicle"] in REVISIONS or state["vehicle"] in LAYOUT
-        )
+        revised = isinstance(state.get("vehicle"), str) and (state["vehicle"] in LAYOUT)
         physical = (
             online
             or revised
@@ -235,13 +232,7 @@ class Request:
         posture = option(o, "posture", "free", ("free", "unmask", "unmask_one", "replan", "balanced"))
         if type(state.get("rear_deploy", False)) is not bool:
             raise ValueError("rear_deploy must be a boolean")
-        default = (
-            "main"
-            if "nozzle_axes" in state
-            or c.name in ("rx78", "zaku", "zeong")
-            or c.name.startswith(("zeong_ms_wire", "rx78_ms_grille", "zaku_ms_outer"))
-            else "off"
-        )
+        default = "main" if "nozzle_axes" in state or c.name in ("rx78", "zaku", "zeong") else "off"
         if state.get("rear_deploy"):
             default = "deploy"
         steering = option(o, "vectoring", default, ("off", "main", "deploy"))
@@ -334,7 +325,6 @@ class Request:
                     if self.nozzle_axes is not None
                     else {"vectoring": "off"}
                     if self.craft.name in ("rx78", "zaku", "zeong")
-                    or self.craft.name.startswith(("zeong_ms_wire", "rx78_ms_grille", "zaku_ms_outer"))
                     else {}
                 ),
                 **({"plume": self.plume} if self.plume_used is not None else {}),

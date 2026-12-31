@@ -7,8 +7,6 @@ valve is not always possible without an external moment.
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -16,9 +14,9 @@ from .build import write
 from .clearance import audit
 from .common import D2R
 from .design import FOLDER as PROFILES
-from .design import Design
 from .envelope import Envelope
 from .flight import norm
+from .installed import LAYOUT, published
 from .layout_exit import ENTRY, FLEX, RED, TIME
 from .mobility import table
 from .morph_exit import DrumExit, trim
@@ -30,13 +28,11 @@ FOLDER = PROFILES / "departures"
 # Candidate from the stance search. Like the common 51° overshoot, it
 # is a feasible design choice, not a dimension or a global optimum.
 RX = D2R * np.array([-54, 15, 10, 10] * 2 + [-31, 11, -12, 12, -5, 29] * 2)
-KEYS = ("rx78", "zaku", "ball", "zeong", "oggo", "oggo_deployed", "ball_slanted")
+KEYS = tuple(LAYOUT)
 
 
 def design(name):
-    key, _, mode = name.partition("_")
-    with TemporaryDirectory() as tmp:
-        return Design(key, mode or "nominal").compile(Path(tmp))
+    return published(name)
 
 
 def steady(plant, q, tilt):

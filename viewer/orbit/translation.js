@@ -242,18 +242,26 @@ export class Trim extends Rehearsal {
   }
   // Match the requested direction and a zero moment to numerical
   // precision. The longitudinal scale is free, subject to valve capacity.
-  *balance(iterations = 14, holdDirection = true) {
+  *balance(iterations = 14, holdDirection = true, sightFloor = 0) {
     const { variables, chain, path, lo, hi } = this
     const delta = 1e-5
+    // With a live sight request, first trade some longitudinal authority
+    // for pointing. Always leave a final pass for the actual force and
+    // moment equalities. A low pointing error cannot waive those checks.
+    let sight = false
     const read = () => {
       this.residual(true)
       const { drift, M } = this.eval
-      return [...scale(drift, holdDirection ? 1 : 0), ...scale(M, 0.4)]
+      const r = [...scale(drift, holdDirection ? 1 : 0), ...scale(M, 0.4)]
+      if (sight) r.push(...scale(this.eval.face, 0.58), Math.min(0, this.eval.along - sightFloor))
+      return r
     }
     for (let iter = 0; iter < iterations; iter++) {
+      sight = sightFloor > 0 && iter < iterations - 9
       read()
       this.test()
       const r = read()
+      const nominal = this.eval
       const loss = dot(r, r)
       if (loss < 1e-22 || this.eval.along < 0.0005) break
       let k = 0
@@ -262,9 +270,11 @@ export class Trim extends Rehearsal {
         col.x = v[j]
         if (v === this.f) {
           const b = this.valves.ports[j],
-            d = this.eval.body
+            d = sight ? nominal.body : this.eval.body
           const f = holdDirection ? b.f.clone().addScaledVector(d, -b.f.dot(d)) : V()
           col.d = this.mask[j] ? [0, 0, 0, 0, 0, 0] : [...f.toArray(), ...scale(b.arm, 0.4)]
+          if (sight)
+            col.d.push(0, 0, 0, !this.mask[j] && nominal.along < sightFloor ? b.f.dot(d) : 0)
         } else {
           v[j] += delta
           col.d = read().map((x, k) => (x - r[k]) / delta)
@@ -272,7 +282,13 @@ export class Trim extends Rehearsal {
           if (++k % 6 === 0) yield
         }
       }
-      propose(variables, r, [1, 1, 1, 1, 1, 1], iter < 3 ? 0.00001 : 1e-9, 0.16)
+      propose(
+        variables,
+        r,
+        r.map(() => 1),
+        sight ? 0.00005 : iter < 3 ? 0.00001 : 1e-9,
+        0.16,
+      )
       for (const q of path) project(chain, q, lo, hi)
       for (let pass = 0; pass < 5; pass++) {
         const next = read()

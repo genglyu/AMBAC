@@ -425,6 +425,33 @@ summary {
   cursor: pointer;
   color: #bfcedb;
 }
+#solverCount {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.88em;
+}
+#solverBreakdown .scroll {
+  margin-top: 16px;
+}
+#solverBreakdown {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 640px) {
+  #solvers {
+    table-layout: fixed;
+    font-size: 12px;
+  }
+  #solvers :is(th, td) {
+    padding: 7px 2px;
+  }
+  #solvers th {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #solvers :is(th, td):first-child {
+    width: 76px;
+  }
+}
 details p {
   margin-top: 12px;
   max-width: 90ch;

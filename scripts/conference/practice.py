@@ -16,6 +16,7 @@ from ambac.twin.authority import DIRECTIONS
 from ambac.twin.build import write
 from ambac.twin.control.gate import digest, file_digest
 from ambac.twin.design_data import ORDER
+from ambac.twin.fleet import catalogue_digest
 from scripts.conference.sphere import trial
 
 SEEDS = (0, 2, 3)
@@ -42,6 +43,8 @@ def donors(index, pool):
 def prepare(source, output):
     path = source / "sphere.json"
     data = json.loads(path.read_text())
+    if data.get("catalogue_sha256") != catalogue_digest():
+        raise ValueError("Different installed models")
     if data["angle_deg"] != 30 or data["deadline_s"] != 18:
         raise ValueError("Different task")
     initial = {(r["vehicle"], r["axis"]): r for r in data["results"]}
@@ -130,6 +133,7 @@ def main():
     write(
         a.output / "practice.json",
         dict(
+            catalogue_sha256=catalogue_digest(),
             method=file_digest(Path(__file__)),
             source=file_digest(a.source / "sphere.json"),
             summary=summary,

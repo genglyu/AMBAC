@@ -1,11 +1,14 @@
 // Re-integrate the pilot's inputs without the camera, renderer or recorded states.
 import { readFile } from 'node:fs/promises'
-import { Reviewed } from './review.js'
-import { replay as archived } from './sortie.js'
 import { replay } from './mission.js'
 import { Probe, probeVersion } from './probe.js'
+import { catalogue, verify } from './fleet.mjs'
 const { vehicles } = JSON.parse(await readFile(process.argv[2], 'utf8'))
 if (!process.argv[3]) throw Error('Expected calibration JSON, then one or more exported logs')
+for (const [key, src] of Object.entries(vehicles)) {
+  if (!Object.hasOwn(catalogue.vehicles, key) || key !== src.name) throw Error('机体索引不匹配')
+  verify(src)
+}
 
 function same(a, b, path) {
   if (a === b) return
@@ -37,20 +40,9 @@ function same(a, b, path) {
 for (const f of process.argv.slice(3)) {
   const data = JSON.parse(await readFile(f, 'utf8'))
   if (!Object.hasOwn(vehicles, data.vehicle)) throw Error('Unknown model')
-  const priorLayout = ['ambac.orbit.1', 'ambac.orbit.survey.1'].includes(data.version)
-  if (priorLayout === !!vehicles[data.vehicle].installation)
-    throw Error('Use calibration from the log’s own configuration')
-  if (data.version === 'ambac.orbit.survey.1' || data.version === probeVersion) {
-    const prior = priorLayout
-      ? JSON.parse(
-          await readFile(
-            new URL('../../results/conference/data/flight_prior.json', import.meta.url),
-            'utf8',
-          ),
-        )
-      : undefined
-    const Survey = priorLayout ? Reviewed : Probe
-    const trial = new Survey(vehicles[data.vehicle], data.request, prior)
+  if (!vehicles[data.vehicle].installation) throw Error('Expected registered flight models')
+  if (data.version === probeVersion) {
+    const trial = new Probe(vehicles[data.vehicle], data.request)
     while (!trial.done) trial.advance()
     same(trial.report(), data, 'survey')
     console.log(
@@ -62,10 +54,7 @@ for (const f of process.argv.slice(3)) {
     )
     continue
   }
-  const run = (priorLayout ? archived : replay)(vehicles[data.vehicle], data).report()
-  for (const k of priorLayout
-    ? ['completion_s', 'finish', 'trace_20Hz', 'valve_names', 'gates']
-    : Object.keys(run))
-    same(run[k], data[k], k)
+  const run = replay(vehicles[data.vehicle], data).report()
+  same(run, data, 'flight')
   console.log(data.vehicle, data.ticks, 'ticks,', data.trace_20Hz.length, 'observations matched')
 }

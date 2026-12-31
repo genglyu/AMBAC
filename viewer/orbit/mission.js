@@ -1,16 +1,28 @@
-// Installed flight controls. The original Sortie and Flight remain available
-// only for reproducing the previously published footage and old records.
+// The installed flight controls own the input stream and both pilot branches.
 import { Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { Attitude as Quaternion, aim, logarithm } from './rotation.js'
-import { defaultPosition, defaultVelocity, positionLimits, velocityLimits } from './deviation.js'
+import {
+  defaultPosition,
+  defaultVelocity,
+  positionLimits,
+  velocityLimits,
+  spinRelease,
+  spinTracking,
+} from './deviation.js'
 import { TurnMeasure } from './metrics.js'
 import { criteria, defaultBias, validBias, normalizeBias, weightKeys } from './loss.js'
 import { actions as previous, crossing, gates, validKey } from './sortie.js'
 import { Pilot } from './pilot.js'
+import { Framing } from './framing.js'
+import { propulsion, thrustScales } from './propulsion.js'
 import { prepareTurn } from './pulse.js'
 import { longPress, labelItem } from './equipment.js'
 export { normalize, label, validKey } from './sortie.js'
+
+export const releaseSpeeds = Object.freeze([0, 0.25, 0.5, 1, 2, 5, 10])
+export const defaultReleaseSpeed = 1
+const drives = new Set(['forward', 'back', 'left', 'right', 'up', 'down', 'rollLeft', 'rollRight'])
 
 export const turnAxes = []
 for (const x of [-1, 0, 1])
@@ -36,6 +48,7 @@ export const actions = {
   weapon: ['切换右手武器', 'KeyT'],
   shield: ['松盾 / 长按后抛', 'KeyG'],
   trial: ['转姿测试', 'KeyY'],
+  trim: ['前进预配平 / 取消', 'KeyX'],
 }
 export const defaults = Object.fromEntries(
   Object.entries(actions).map(([key, entry]) => [key, entry[1]]),
@@ -48,7 +61,7 @@ export function keymap(stored) {
   const legacy = !('weapon' in stored) && !('shield' in stored)
   for (const action of Object.keys(out)) {
     const code = stored[action]
-    if ((action === 'stabilize' || action === 'pure') && !(action in stored)) continue
+    if (['stabilize', 'pure', 'trim'].includes(action) && !(action in stored)) continue
     if (legacy && ((action === 'trial' && code === 'KeyT') || !(action in previous))) continue
     if (!validKey(code) || taken.has(code)) return { ...defaults }
     out[action] = code
@@ -72,7 +85,7 @@ export function keymap(stored) {
       out[action] = code
       taken.add(code)
     }
-  for (const action of ['pure', 'stabilize'])
+  for (const action of ['pure', 'stabilize', 'trim'])
     if (!(action in stored)) {
       const free = [
         defaults[action],
@@ -160,6 +173,9 @@ export function capture(p) {
     limits_exceeded: p.power.violations,
     coast: p.passive,
     stabilize: p.stabilizing,
+    automatic: p.automatic ?? false,
+    despin: p.despin ?? false,
+    preparing: p.preparing ?? false,
     direction_world: p.wanted.toArray(),
     acceleration_m_s2: p.force.toArray(),
     phase: p.finishingPulse
@@ -208,12 +224,16 @@ export class Sortie {
     positionLimit = defaultPosition,
     velocityLimit = defaultVelocity,
     bias = defaultBias,
+    thrustScale = 1,
+    releaseSpeed = defaultReleaseSpeed,
   ) {
+    this.releaseSpeed = releaseSpeeds.includes(releaseSpeed) ? releaseSpeed : defaultReleaseSpeed
     this.positionLimit = positionLimits.includes(positionLimit) ? positionLimit : defaultPosition
     this.velocityLimit = velocityLimits.includes(velocityLimit) ? velocityLimit : defaultVelocity
     this.tolerance = tolerances.includes(tolerance) ? tolerance : 0.2
     this.bias = validBias(bias) ? bias.slice() : defaultBias.slice()
-    this.src = { ...src, weights: normalizeBias(this.bias) }
+    this.src = propulsion(src, thrustScale)
+    this.src.weights = normalizeBias(this.bias)
     this.pure = pure
     this.selected = 0
     this.reset()
@@ -266,6 +286,13 @@ export class Sortie {
       this.record('limits', x, v)
     }
   }
+  setRelease(speed) {
+    if (!releaseSpeeds.includes(speed)) throw Error('无效松键阈值')
+    if (speed === this.releaseSpeed) return
+    this.releaseSpeed = speed
+    if (!speed) this.released = null
+    this.record('release', speed)
+  }
   reverseTest(boost = false) {
     if (this.pure) throw Error('切回允许喷射后才能测试平移')
     this.reset()
@@ -287,9 +314,14 @@ export class Sortie {
     this.initialTolerance = this.tolerance
     this.initialPosition = this.positionLimit
     this.initialVelocity = this.velocityLimit
+    this.initialReleaseSpeed = this.releaseSpeed
+    this.released = null
+    this.releaseEvents = []
+    this.preparations = []
     this.reversal = false
     this.initialReversal = null
     this.flights = [new Pilot(this.src, true), new Pilot(this.src, false)]
+    this.framing = this.flights.map(() => new Framing())
     this.initialPure = this.pure
     for (const p of this.flights) p.setPure(this.pure)
     this.pressed = new Set()
@@ -301,6 +333,7 @@ export class Sortie {
     this.target = new Quaternion()
     this.anchors = null
     this.temporary = null
+    this.preparing = false
     this.follow = 0
     this.lastGaze = -Infinity
     this.charging = null
@@ -348,6 +381,33 @@ export class Sortie {
     const on = (k) => Number(this.pressed.has(k))
     return new Vector3(on('forward') - on('back'), on('left') - on('right'), on('up') - on('down'))
   }
+  preparation(result) {
+    const p = this.flights[0],
+      initial = this.prepareEntry
+    const duration = (this.frames - initial.frame) * dt
+    return {
+      start_s: initial.frame * dt,
+      duration_s: duration,
+      result,
+      aligned_s: initial.aligned,
+      impulse_Ns: p.impulse - initial.impulse,
+      work_J: p.power.positiveJ - initial.work,
+      dv_m_s: p.velocity.distanceTo(initial.v),
+      offset_m: p.xyz.distanceTo(initial.x.clone().addScaledVector(initial.v, duration)),
+      candidate: p.burn?.sample || null,
+    }
+  }
+  finishPreparation(result) {
+    if (!this.preparing) return
+    const r = this.preparation(result)
+    this.preparations.push(r)
+    this.preparing = this.aligning = false
+    const p = this.flights[0]
+    // A later W is a fresh command. Recheck the pose, payload, sight,
+    // servo state and valve clearance even with no intervening tick.
+    p.motion = null
+    if (result === 'primed' && p.readyTrim) p.readyTrim.preparation = r
+  }
   press(action, wall = false) {
     if (this.pressed.has(action)) return
     if (action === 'switch') {
@@ -358,8 +418,58 @@ export class Sortie {
     if (action === 'trial' || action === 'restart')
       return this.reset(action === 'trial', this.pressed.has('boost'))
     if (!Object.hasOwn(actions, action)) throw Error('未知操作')
+    if (!['look', 'boost', 'trim'].includes(action)) this.released = null
+    if (!['trim', 'boost'].includes(action)) this.finishPreparation('interrupted')
     if (this.reversal || (action !== 'look' && action !== 'boost')) this.onInput()
-    if (action === 'pure') {
+    if (action === 'trim') {
+      if (this.preparing) {
+        this.finishPreparation('cancelled')
+        this.notice = '已取消前进预配平'
+      } else if (
+        this.pure ||
+        this.position ||
+        this.free ||
+        this.selected ||
+        this.localInput().lengthSq() ||
+        this.pressed.has('rollLeft') ||
+        this.pressed.has('rollRight') ||
+        this.flights.some(
+          (p) =>
+            p.chain.change ||
+            p.chain.throw ||
+            p.finishingPulse ||
+            (p.articulated && p.freeSpin() > spinRelease),
+        )
+      )
+        this.notice = '请在协同模式下松开操作，待自旋停止后预配平'
+      else {
+        this.released = null
+        this.preparing = true
+        const p = this.pilot
+        p.resume()
+        p.returning = false
+        // Reacquire the sight with the ordinary mixed turn solver, using
+        // the same inertial reference throughout the subsequent trim.
+        const ready = p.readyTrim
+        this.aligning =
+          p.R.angleTo(this.camera) > 3 * rad &&
+          !(
+            ready &&
+            ready.R.angleTo(p.R) < 1e-5 &&
+            ready.direction.dot(new Vector3(1, 0, 0).applyQuaternion(this.camera)) > 1 - 1e-8
+          )
+        this.prepareEntry = {
+          frame: this.frames,
+          x: p.xyz.clone(),
+          v: p.velocity.clone(),
+          impulse: p.impulse,
+          work: p.power.positiveJ,
+          aligned: null,
+        }
+        this.follow = 0
+        this.notice = '前进预配平 · 允许喷口辅助转姿'
+      }
+    } else if (action === 'pure') {
       this.pure = !this.pure
       this.charging = null
       this.anchors = null
@@ -419,6 +529,37 @@ export class Sortie {
   }
   release(action, cancel = false) {
     if (!this.pressed.delete(action)) return
+    // Latch at the final flight key-up, never while another axis is
+    // held. The two simulated craft use their own measured velocities.
+    if (
+      drives.has(action) &&
+      !this.position &&
+      !this.trial &&
+      !this.reversal &&
+      !Array.from(this.pressed).some((k) => drives.has(k))
+    ) {
+      this.follow = 0
+      this.released = !this.releaseSpeed
+        ? null
+        : this.flights.map((p) => {
+            // The trunk can turn fast just from swinging a leg. Test the
+            // inertial spin remaining if the joints stop at this shape.
+            const speed = p.velocity.length()
+            const spin = p.freeSpin() / rad
+            const brake = speed < this.releaseSpeed
+            return { speed, spin, brake, frame: this.frames }
+          })
+      if (this.released)
+        this.releaseEvents.push({
+          time_s: this.seconds,
+          threshold_m_s: this.releaseSpeed,
+          branches: this.released.map(({ speed, spin, brake }) => ({
+            speed_m_s: speed,
+            free_spin_deg_s: spin,
+            mode: brake ? 'stop' : 'coast',
+          })),
+        })
+    }
     if (action === 'shield' && this.charging) {
       if (!cancel) {
         for (const p of this.flights) p.chain.discard(p, false)
@@ -429,7 +570,10 @@ export class Sortie {
     if (action === 'look') {
       if (this.trial) this.camera.copy(this.target)
       else if (!this.temporary) {
-        if (this.target.angleTo(this.camera) > 1e-6) this.follow = 60
+        if (this.target.angleTo(this.camera) > 1e-6) {
+          this.follow = 60
+          this.released = null
+        }
         this.lastGaze = this.frames
         this.target.copy(this.camera)
       }
@@ -445,6 +589,8 @@ export class Sortie {
     if (!this.free) this.onInput()
     aim(this.camera, dx, dy)
     if (!this.free && !this.temporary) {
+      this.finishPreparation('interrupted')
+      this.released = null
       this.target.copy(this.camera)
       this.follow = 60
       this.lastGaze = this.frames
@@ -489,11 +635,20 @@ export class Sortie {
     for (const [i, p] of this.flights.entries()) {
       const prev = p.xyz.clone()
       const attempting = p.chain.throw
+      const automatic = !!this.released?.[i]?.brake
+      const prepare = this.preparing && !i
+      const align = prepare && this.aligning
       p.step({
         target: this.target,
         camera: this.camera,
-        track: this.trial || this.follow > 0,
+        track: this.trial || this.follow > 0 || align,
         continuous: this.trial ? this.duration === 60 : !this.reversal,
+        mouse:
+          !prepare &&
+          !this.trial &&
+          !this.free &&
+          !this.temporary &&
+          this.frames - this.lastGaze <= 6,
         steering: !this.free && this.follow > 0,
         turning:
           (!!roll && !this.free) ||
@@ -502,13 +657,17 @@ export class Sortie {
           (this.frames - this.lastGaze) * dt <= 0.25,
         positionLimit: this.positionLimit,
         velocityLimit: this.velocityLimit,
-        stabilize: !!this.temporary,
-        local,
+        stabilize: !!this.temporary || automatic,
+        automatic,
+        despin: this.released?.[i]?.brake === false,
+        local: prepare && !align ? new Vector3(1, 0, 0) : local,
+        preparing: prepare,
         position: (this.temporary || this.anchors)?.[i],
         boost: this.reversal ? this.initialReversal : this.trial ? this.testBoost : !!on('boost'),
         tolerance: this.tolerance,
         roll: this.free ? 0 : roll,
       })
+      this.framing[i].update(local.y, p.force, this.camera, dt)
       if (i === this.selected && attempting && p.chain.shield && !p.chain.throw)
         this.notice = '未找到向后的脱离时机 · 盾牌仍在左臂'
       const k = this.passage[i],
@@ -535,6 +694,27 @@ export class Sortie {
       }
       if (this.trial) this.turns[i].sample(p)
     }
+    if (this.preparing) {
+      const p = this.flights[0]
+      if (
+        this.aligning &&
+        p.R.angleTo(this.camera) < 0.5 * rad &&
+        p.w.length() < 0.5 * rad &&
+        p.freeSpin() < spinTracking &&
+        (!p.pulse?.current || p.pulse.current.stopped)
+      ) {
+        this.aligning = false
+        this.prepareEntry.aligned = (this.frames - this.prepareEntry.frame) * dt
+      }
+      const phase = this.flights[0].burn?.phase
+      if (['primed', 'unavailable', 'blocked'].includes(phase)) {
+        this.finishPreparation(phase)
+        this.notice = phase === 'primed' ? '配平就绪 · 按前进点火' : '未找到可用的前进配平'
+      } else if ((this.frames - this.prepareEntry.frame) * dt >= 60) {
+        this.finishPreparation('timeout')
+        this.notice = '预配平超时 · 仍保留实际运动'
+      }
+    }
     if (this.trial)
       for (const { other, fast, measure } of this.shadows) {
         other.step({
@@ -553,13 +733,16 @@ export class Sortie {
       boundRoll(this.pilot.R, this.camera)
       this.target.copy(this.camera)
     }
-    const current = this.flights[0].pulse?.current
+    const current = this.flights[0].pulse?.current || this.flights[0].sweep?.current
     if (
       roll ||
       this.position ||
       ((!current || current.stopped) &&
         this.flights[0].turnError < 0.48 * rad &&
-        this.flights[0].w.length() < 0.5 * rad)
+        this.flights[0].w.length() < 0.5 * rad &&
+        // A live sight can cross the acceptance band before the hand
+        // jets finish braking. Keep that controller until coasting is safe.
+        (!this.flights[0].pair || this.flights[0].freeSpin() < 0.001 * rad))
     )
       this.follow = 0
     else this.follow = Math.max(0, this.follow - dt)
@@ -612,7 +795,8 @@ export class Sortie {
   }
   report() {
     return {
-      version: 'ambac.orbit.3',
+      version: 'ambac.orbit.4',
+      thrust_scale: this.src.thrustScale,
       installation: this.src.installation,
       urdf: this.src.urdfHash,
       vehicle: this.src.name,
@@ -624,6 +808,11 @@ export class Sortie {
       drift_tolerance: this.initialTolerance,
       turn_limit_m: this.initialPosition,
       turn_limit_m_s: this.initialVelocity,
+      release_m_s: this.initialReleaseSpeed,
+      release_events: this.releaseEvents,
+      preparations: this.preparing
+        ? [...this.preparations, this.preparation('pending')]
+        : this.preparations,
       deviations: this.flights.map((p) => p.deviation.all()),
       selections: this.flights.map((p) => p.selections),
       propellant: this.src.propellant,
@@ -667,7 +856,8 @@ export class Sortie {
 export function replay(src, report) {
   if (
     report.truncated ||
-    report.version !== 'ambac.orbit.3' ||
+    report.version !== 'ambac.orbit.4' ||
+    !thrustScales.includes(report.thrust_scale) ||
     report.vehicle !== src.name ||
     report.installation !== src.installation ||
     report.urdf !== src.urdfHash ||
@@ -682,6 +872,7 @@ export function replay(src, report) {
     !tolerances.includes(report.drift_tolerance) ||
     !positionLimits.includes(report.turn_limit_m) ||
     !velocityLimits.includes(report.turn_limit_m_s) ||
+    !releaseSpeeds.includes(report.release_m_s) ||
     (report.mode === 'turn'
       ? !validArc(report.turn_angle_deg, report.turn_window_s)
       : report.turn_angle_deg !== undefined || report.turn_window_s !== undefined) ||
@@ -701,6 +892,8 @@ export function replay(src, report) {
     report.turn_limit_m,
     report.turn_limit_m_s,
     report.initial_bias,
+    report.thrust_scale,
+    report.release_m_s,
   )
   run.selected = report.initialView
   if (report.mode === 'reverse') run.reverseTest(report.reversal_boost)
@@ -735,6 +928,7 @@ export function replay(src, report) {
       else if (type === 'bias') run.setBias(a)
       else if (type === 'tolerance') run.setTolerance(a)
       else if (type === 'limits') run.setTurnLimits(a, b)
+      else if (type === 'release') run.setRelease(a)
       else if (type === 'view') run.press('switch')
       else throw Error('未识别的输入事件')
     }

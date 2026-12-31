@@ -65,35 +65,51 @@ function excess(r, q, axis) {
   }
   return angle
 }
-export function swingOptions(p, goal = p.commanded) {
-  const r = new Rehearsal(p, goal)
-  const weights = p.q.map(() => 1)
-  const accel = Array.from(p.power.maxAccel)
+function shapes(r, accel) {
+  const weights = r.q.map(() => 1)
   const active = accel.filter((a) => a > 0)
   const typical = active.reduce((a, v) => a + v, 0) / active.length
-  const initial = logarithm(r.start, goal)
-  const choices = []
+  const initial = logarithm(r.start, r.goal)
+  const paths = []
   for (const w of [
     weights,
     accel.map((a) => clamp(Math.sqrt(a / typical), 0.35, 2.25)),
     accel.map((a) => clamp(a / typical, 0.15, 3.5)),
   ]) {
     const q = direct(r, w)
-    if (!q || choices.some((x) => max(q.map((v, j) => v - x.q[j])) < 1e-4)) continue
+    if (!q || paths.some((x) => max(q.map((v, j) => v - x.q[j])) < 1e-4)) continue
     const limits = pathLimits(r.src, r.chain, r.q, q)
     if (!limits) continue
-    const angle = excess(r, q, initial)
+    paths.push({ q, limits, angle: excess(r, q, initial) })
+  }
+  return paths
+}
+export function swingOptions(p, goal = p.commanded) {
+  // Only the identical initial state of a comparison shares the geometric
+  // fit. Each pilot prices, selects and integrates its own motion.
+  const cache = p.counter === 0 ? p.firstTarget : null
+  const accel = Array.from(p.power.maxAccel)
+  const key =
+    cache &&
+    JSON.stringify(['swing', p.q, p.R.toArray(), goal.toArray(), accel, p.chain.hand, p.chain.mass])
+  let paths = cache?.get(key)
+  if (!paths) {
+    paths = shapes(new Rehearsal(p, goal), accel)
+    cache?.set(key, paths)
+  }
+  const choices = []
+  for (const { q, limits, angle } of paths) {
     for (const pace of p.boost ? [1] : [1, 0.78, 0.58]) {
       const { settle, positive_J } = limits.timed(pace, dt)
       const cost = loss(
-        r.src,
+        p.calibration,
         p.model.mass,
         { angle, positive: positive_J, impulse: 0, seconds: settle },
         p.boost,
       )
       choices.push({
-        q,
-        limits: profile(limits, pace),
+        q: q.slice(),
+        limits: profile({ ...limits }, pace),
         decision: { task: 'swing', pace, sample: choices.length, ...cost },
       })
     }

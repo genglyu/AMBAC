@@ -18,10 +18,10 @@ def sample(name):
 
 
 @pytest.fixture(scope="module", params=["observe", "vary", "generate"])
-def diagnosis(request):
+def diagnosis(request, adviser_files):
     mode = request.param
     gen = mode == "generate"
-    model = Adviser.read(ROOT / "models/ambac-adviser/generate.npz") if gen else None
+    model = Adviser.read(adviser_files / "generate.npz") if gen else None
     job = sample("radial")
     opts = dict(probe_profile="vary" if gen else mode, adviser=model)
     trial = adapt(job, sample("radial.scene"), seed=2025366217, noise=sample("sensors"), **opts)

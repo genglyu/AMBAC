@@ -1,6 +1,6 @@
 {
   "state": {
-    "vehicle": "zeong_ms_wire"
+    "vehicle": "zeong"
   },
   "goal": {
     "relative_rotvec_deg": [

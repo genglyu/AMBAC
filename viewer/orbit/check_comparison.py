@@ -73,10 +73,16 @@ def check(browser, source, out, width, height):
     def matrix(count, rows):
         n = p.locator("#matrix .cell").count()
         assert n == count and p.locator("#one tbody tr").count() == rows
+        totals = p.locator("#solvers tbody tr").evaluate_all(
+            "(rows) => rows.map(r => Array.from(r.cells).slice(1).reduce((n,v)=>n+Number(v.textContent),0))"
+        )
+        assert totals == [count] * rows
         assert p.evaluate("""()=> {
           const buttons=[...document.querySelectorAll('#matrix button.cell')]
           for(const b of buttons){
             b.click()
+            for (const row of document.querySelectorAll('#one tbody tr'))
+              if (!row.cells[1].textContent.trim()) return false
             if(b.getAttribute('aria-pressed')!=='true'||document.getElementById('axis').value!==b.dataset.i)return false
           }
           return true
@@ -88,7 +94,18 @@ def check(browser, source, out, width, height):
         p.wait_for_selector("#one tbody tr", timeout=10000)
         assert "vehicle=zaku&axis=1,0,0" in p.get_attribute("#simulate", "href")
         snapshot("grid")
-        assert p.locator("#matrix .overlap").count() == 55
+        assert p.locator("#matrix .overlap").count() == 19
+        p.click("#solverBreakdown summary")
+        assert p.locator("#solvers tbody tr").first.locator("td").all_text_contents()[1:] == [
+            "49",
+            "63",
+            "2",
+            "16",
+            "0",
+            "0",
+            "0",
+        ]
+        snapshot("solver")
         before = p.get_attribute("#simulate", "href")
         p.click("#nextJoint")
         assert p.locator('#matrix .overlap[aria-pressed="true"]').count() == 1
@@ -99,12 +116,22 @@ def check(browser, source, out, width, height):
         matrix(130, 6)
         p.select_option("#compare", "mixed-normal,fixed-normal")
         assert p.locator("#matrix .fail").count() == 102
-        assert p.locator("#matrix .overlap").count() == 42
+        assert p.locator("#matrix .overlap").count() == 44
         p.select_option("#metric", "propellant_kg")
-        assert "6 项同时摆肢和喷射，22 项全程关阀" in p.inner_text("#observed")
-        assert "左侧更低 3 项，相同 0 项，更高 3 项" in p.inner_text("#observed")
+        assert "4 项同时摆肢和喷射，24 项全程关阀" in p.inner_text("#observed")
+        assert "左侧更低 1 项，相同 0 项，更高 3 项" in p.inner_text("#observed")
         snapshot("observed")
         p.select_option("#sample", "held")
+        assert p.locator("#solvers tbody tr").first.locator("td").all_text_contents()[1:] == [
+            "0",
+            "0",
+            "79",
+            "33",
+            "8",
+            "0",
+            "0",
+        ]
+        p.click("#solverBreakdown summary")
         assert p.is_visible("#simulate")
         assert "axis=" in p.get_attribute("#simulate", "href")
         snapshot("held")
@@ -178,6 +205,10 @@ def check(browser, source, out, width, height):
         p.wait_for_function("document.querySelector('#why').textContent.includes('秒末速达标')")
         assert p.input_value("#metric") == "braking_delay_s"
         snapshot("braking")
+        p.goto(source.resolve().as_uri() + "#group=held&solver=1")
+        p.wait_for_selector("#solverBreakdown[open] #solvers")
+        assert p.locator("#solvers").evaluate("t => t.scrollWidth <= t.parentElement.clientWidth")
+        assert p.locator("#solverBreakdown").evaluate("s => s.getBoundingClientRect().top < 48")
         assert not errors, errors
         print(name, "matched", 4 * 130 + 3 * 120, "requests, nine downloads, no external requests")
     finally:

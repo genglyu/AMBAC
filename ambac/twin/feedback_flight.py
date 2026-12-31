@@ -22,6 +22,7 @@ from .control.model import NoSolution, Snapshot, measured_momentum, performance
 from .control.platform import Execution
 from .control.skills import feedback_step
 from .feedback import Feedback
+from .fleet import save_reference
 from .flight import HOLD, PERIOD
 
 
@@ -209,10 +210,10 @@ class Rollout:
     def save(self, folder):
         folder = Path(folder)
         folder.mkdir(exist_ok=True, parents=True)
+        save_reference(folder, self.report["request"], self.xml)
         write(folder / "feedback.json", self.report)
         write(folder / "request.json", self.report["request"])
         write(folder / "next_state.json", self.report["next_state"])
-        (folder / "plant.xml").write_text(self.xml)
         np.savez_compressed(folder / "flight.npz", **self.series)
         np.savetxt(folder / "tick_ms.csv", self.command_times_ms, header="ms", comments="")
         if self.execution:
@@ -222,7 +223,7 @@ class Rollout:
                     "request.json",
                     "feedback.json",
                     "flight.npz",
-                    "plant.xml",
+                    "model.json",
                     "next_state.json",
                 ),
             )

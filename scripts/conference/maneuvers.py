@@ -20,7 +20,6 @@ from ambac.twin.control.records import sources
 from ambac.twin.controller import solve
 from ambac.twin.design_data import DATA, ORDER
 from ambac.twin.ms_comparison import DEADLINE, TARGET
-from ambac.twin.ms_trim import FLIGHT
 
 BUDGETS = {"rated": None, "plant": 1.0, "half": 0.5}
 
@@ -31,7 +30,7 @@ def request(key, budget="rated"):
     if share is not None:
         limits["peak_power_kW"] = share * DATA[key]["generator_kW"]
     return dict(
-        state=dict(vehicle=key + FLIGHT[key][0]),
+        state=dict(vehicle=key),
         goal=dict(attitude_wxyz=TARGET.as_quat(scalar_first=True).tolist()),
         options=dict(mode="ambac", search="spline", bounds=limits),
     )

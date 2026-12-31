@@ -9,14 +9,15 @@ import { Barrel, barrelChoice } from './barrel.js'
 import { Pivot, pivotChoice } from './pivot.js'
 import { authority } from './wrench.js'
 import { assist } from './assist.js'
-import { Deviation } from './deviation.js'
-import { Response } from './metrics.js'
+import { Deviation, spinRelease } from './deviation.js'
+import { Response, motionSource } from './metrics.js'
 import { Burn } from './burn.js'
 import { pulseStep } from './pulse.js'
 import { offerSwing } from './swing.js'
 import { Strokes } from './stroke.js'
 import { Roll, supportsRoll } from './roll.js'
-import { guard } from './range_guards.js'
+import { SpinBrake } from './couple.js'
+import { axeCarry, guard } from './range_guards.js'
 import { Power } from './power.js'
 import { Station } from './station.js'
 import { Return } from './return.js'
@@ -280,7 +281,7 @@ export class Pilot {
   }
   setPure(enabled) {
     this.deviation.close('mode')
-    this.pulse = null
+    this.pulse = this.sweep = null
     this.turnChoice = this.turnRanking = null
     this.noPropellant = enabled
       ? {
@@ -315,8 +316,8 @@ export class Pilot {
         }
       : null
   }
-  relax(target, local) {
-    this.home = this.src.rest.slice()
+  relax(target, local, ready = false) {
+    this.home = (ready ? this.src.q0 : this.src.rest).slice()
     this.returning = true
     this.standard = true
     // Sample the sight at the key event, even when another mouse event
@@ -328,14 +329,23 @@ export class Pilot {
     this.standard = false
     this.settleAt = null
   }
+  // Spin if the joints were motionless in this shape. A fast arm
+  // movement alone is not evidence of external angular momentum.
+  freeSpin() {
+    return this.H.clone()
+      .applyQuaternion(this.R.clone().invert())
+      .applyMatrix3(this.model.inverse)
+      .length()
+  }
   navigation(control, free) {
     const { target, local, boost, position } = control
-    const a = rated[this.src.name]
+    const a = rated[this.src.name] * (this.src.thrustScale ?? 1)
     this.stabilizing = !!control.stabilize
     this.braking = Boolean(position)
     if (!position) this.station = null
     const world = this.wanted.setScalar(0)
-    this.passive = control.track === false && !position && !local.lengthSq() && !control.roll
+    this.passive =
+      !this.despin && control.track === false && !position && !local.lengthSq() && !control.roll
     let acceleration = 0
     if (position) {
       if (
@@ -385,7 +395,7 @@ export class Pilot {
     if (position) {
       if (acceleration > 0) this.commanded.copy(reference(this.R, this.drive, steer))
       else this.commanded.copy(this.R)
-    } else if (this.passive) this.commanded.copy(this.R)
+    } else if (this.passive || this.despin) this.commanded.copy(this.R)
     else if (this.motion) this.commanded.copy(target)
     else this.commanded.copy(target)
     const body = steer.applyQuaternion(this.R.clone().invert())
@@ -398,22 +408,43 @@ export class Pilot {
     const chain = this.chain
     let goal =
       this.standard || this.returning
-        ? this.src.rest.slice()
+        ? this.home.slice()
         : this.station || this.motion
           ? this.src.q0.slice()
           : this.q.slice()
     if (this.articulated && !this.standard && !this.station?.guide) this.station?.posture(goal)
     if (chain.change) goal = this.src.q0.slice()
     chain.command(goal)
+    // On release and after C the arm can settle faster than
+    // the legs. Lower the axe only when the right thigh has cleared it.
+    if (chain.hand === 'axe' && !chain.transferring) {
+      const recovery = this.station || this.returning || this.standard || chain.change
+      const bent = this.q[14] > 23 * rad || this.q[15] > 15 * rad || this.q[17] > 47 * rad
+      if (recovery ? bent : !this.passive && (roll || error.length() > 0.48 * rad))
+        goal.splice(4, 4, ...axeCarry)
+    }
     this.lastGoal = goal
     return goal
   }
   plan(control, h) {
     const { q, dq, chain, model, manifold: e } = this
+    this.preparing = !!control.preparing
+    this.liveAim = !!control.mouse || (this.liveAim && control.steering)
+    this.automatic = !!control.automatic
+    // Avoid a whole new limb swing for a small residual. The measured
+    // angular momentum is never zeroed, even below this dead band.
+    this.despin =
+      !!control.despin &&
+      !this.noPropellant &&
+      (this.freeSpin() > spinRelease ||
+        (this.pair instanceof SpinBrake &&
+          this.pair.phase === 'brakingSpin' &&
+          this.H.length() / chain.mass > 1e-7))
     this.boost = !!control.boost
     if (this.noPropellant) {
       control = { ...control, local: V(), position: null }
-      if (control.stabilize && !this.stabilizing) this.relax(control.target, control.local)
+      if (control.stabilize && !this.stabilizing)
+        this.relax(control.target, control.local, this.automatic)
       else if (!control.stabilize && this.stabilizing) {
         this.resume()
         this.returning = false
@@ -441,7 +472,7 @@ export class Pilot {
           (state.stages >= 8 && !state.burn) ||
           this.time - state.start > 145)
       ) {
-        this.relax(control.target, control.local)
+        this.relax(control.target, control.local, this.automatic)
         state.settling = true
         state.burn = null
       }
@@ -538,7 +569,8 @@ export class Pilot {
       this.articulated &&
       !this.standard &&
       !manipulatingEquipment &&
-      impulseReady
+      ((control.mouse && !this.boost && !moving.burn?.fired) ||
+        (impulseReady && moving.burn?.phase === 'unavailable'))
     )
     const sequence = !!moving?.turning || this.steering
     const eligible =
@@ -552,7 +584,7 @@ export class Pilot {
       this,
       error,
       !this.pair &&
-        !moving &&
+        (!moving || (this.steering && control.mouse)) &&
         !roll &&
         !this.passive &&
         !manipulatingEquipment &&
@@ -562,6 +594,7 @@ export class Pilot {
         !this.hold &&
         !chain.tuck,
       !manipulatingEquipment && !this.passive && !chain.tuck && !this.pair,
+      control.mouse,
     )
     if (program) {
       this.steering = false
@@ -570,6 +603,16 @@ export class Pilot {
       return { rates: program, lo: program.slice(), hi: program.slice(), angle }
     }
     if (eligible && !this.pair && moving && roll && !this.burn) this.pair = barrelChoice(this, roll)
+    if (
+      this.despin &&
+      supportsRoll(this) &&
+      !(this.pair instanceof SpinBrake) &&
+      this.src.name !== 'ball'
+    )
+      this.pair = new SpinBrake(this, this.pair instanceof Roll)
+    if (this.pair instanceof SpinBrake && this.despin) this.strokes.afterCouple = true
+    if (moving || manipulatingEquipment || this.standard || this.hold || this.station || roll)
+      this.strokes.afterCouple = false
     if (this.pair instanceof Pivot || this.pair instanceof Barrel || this.pair instanceof Arrest) {
       if (this.noPropellant) this.pair = null
     } else {
@@ -634,8 +677,14 @@ export class Pilot {
         ((roll && old.fired && old.entry.dot(this.wanted) > 0.66) ||
           (control.steering && !impulseReady && old.entry.dot(this.wanted) > 0.4)) &&
         !['unavailable', 'blocked'].includes(old.phase)
-      if (!sustained && !this.motion.burn?.compatible(this.wanted, !!control.boost, tolerance))
+      // During a sweep preserve the partial manoeuvre. When the view
+      // comes to rest, solve for both the final direction and the sight.
+      const guided = control.steering && !roll
+      const changed = guided && old && !control.mouse && old.entry.dot(this.wanted) < 0.99999
+      if (changed || (!sustained && !old?.compatible(this.wanted, !!control.boost, tolerance))) {
         this.motion.burn = new Burn(this, control.target, this.wanted, !!control.boost, tolerance)
+        this.motion.burn.guided = guided
+      }
       this.burn = this.motion.burn
     } else {
       this.burn = this.hold?.burn || this.station?.guide?.burn || null
@@ -657,10 +706,14 @@ export class Pilot {
     const legsReady = !belt || q[8] >= belt.hip_min * rad
     const movingLeft = Boolean(chain.throw || chain.tuck || !leftReady)
     const movingRight = Boolean(chain.change || chain.kit?.items.launcher)
+    // Direct angular feedback can start before a path is selected.
+    // Give the axe room to lift, even when the pilot starts a roll.
+    const lifting = chain.hand === 'axe' && (q[4] < 18 * rad || q[5] < 37 * rad || q[7] < 52 * rad)
     const parkLeg = chain.kit?.transfer && chain.change
     const manipulating = (j) =>
       (j < 4 && movingLeft) ||
       (j >= 4 && j < 8 && movingRight) ||
+      (j >= 14 && lifting) ||
       (parkLeg && j >= 8) ||
       (!legsReady && j === 8)
     if (
@@ -680,6 +733,7 @@ export class Pilot {
       chain.change ||
       stroke ||
       this.passive ||
+      this.despin ||
       this.standard ||
       this.returning ||
       !this.articulated ||
@@ -779,17 +833,21 @@ export class Pilot {
     const { R, H, w, chain, q, dq, manifold: e } = this
     const { rates, lo, hi } = this.plan(control, h)
     this.response.begin(this, !!control.boost, control.tolerance ?? 0.2)
-    const choice = this.burn?.decision || this.pair?.decision || this.turnChoice
+    const pending = this.burn?.selection || this.burn?.fit || this.burn?.turn
+    const choice = this.burn
+      ? !pending && this.burn.available && this.burn.decision
+      : this.pair?.decision || this.turnChoice
     if (
       choice &&
       !this.station &&
-      !this.hold &&
+      (!this.hold || (this.automatic && choice.task === 'brake')) &&
       choice !== this.lastDecision &&
       (choice !== this.lastTurn || choice !== this.turnChoice)
     ) {
       const candidates = this.burn?.ranking || this.pair?.ranking || this.turnRanking || []
       this.selections.push({
         time_s: this.counter * dt,
+        motion_source: motionSource(choice),
         choice,
         candidates,
         weights: this.src.weights ?? null,
@@ -805,6 +863,7 @@ export class Pilot {
     if (
       this.motion &&
       this.articulated &&
+      !this.preparing &&
       this.burn?.phase === 'swing' &&
       !this.pair &&
       this.coordinated
@@ -829,6 +888,9 @@ export class Pilot {
         this.power.scale = 1
       }
     }
+    // A preparation turn may use registered jets. None of its thrust
+    // is exempt from the shared turn budget as requested translation.
+    if (this.preparing) this.translation = null
     const allocated = e.ports.map((b) => b.force)
     // A moving leg or a payload can cross a previously free ray. Reject
     // the entire command before accounting any impulse for this valve.
@@ -861,6 +923,7 @@ export class Pilot {
         delta.applyQuaternion(midR).divideScalar(chain.mass)
         const cone =
           this.motion &&
+          !this.preparing &&
           this.articulated &&
           control.boost &&
           !this.burn?.fallback &&
@@ -938,7 +1001,7 @@ export class Pilot {
       if (e.total || b.dv || b.dh || Math.abs(b.mass - chain.mass) > 1e-6)
         throw Error('纯 AMBAC 守恒检查失败')
     }
-    if (this.wanted.lengthSq()) this.translationNs += e.total * h
+    if (this.wanted.lengthSq() && !this.preparing) this.translationNs += e.total * h
     else this.attitudeNs += e.total * h
     this.unmet = this.demand.distanceTo(e.net) / this.model.mass
     this.deviation.sample(this, h)

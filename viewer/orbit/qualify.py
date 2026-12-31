@@ -21,7 +21,7 @@ from time import monotonic
 HERE = Path(__file__).resolve().parent
 FLEET = ("rx78", "zaku", "ball", "zeong", "oggo")
 PARTS = ("build", "turns", "controls", "dynamics", "geometry", "browser")
-COMPONENTS = ("barrels", "pivots", "pulses", "recipes", "locked")
+COMPONENTS = ("barrels", "pivots", "pulses", "recipes", "locked", "couples")
 # Order is time, departure from the commanded arc, positive work, propellant.
 PREFERENCES = {
     "thrift": [15, 10, 15, 60],
@@ -188,6 +188,17 @@ class Suite:
         )
 
     def browser(self):
+        mobile = self.out / "mobile"
+        self.batch(
+            "motion",
+            [
+                ("motion", "check_motion.mjs"),
+                ("mobile", "check_mobile.py", self.out / "preview.html", mobile),
+            ],
+        )
+        self.batch(
+            "replay-mobile", [("replay-mobile", "verify_log.mjs", self.model, mobile / "mobile.json")]
+        )
         self.batch(
             "mounts",
             [("mounts", "check_mounts.py", self.out / "preview.html", self.out / "mounts.json")],

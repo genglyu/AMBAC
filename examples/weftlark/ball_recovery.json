@@ -1,24 +1,9 @@
 {
   "state": {
     "vehicle": "ball",
-    "limbs": {},
-    "attitude_zyx_deg": [
-      20,
-      -15,
-      10
-    ],
-    "omega_body_deg_s": [
-      6.0,
-      -8.0,
-      10.0
-    ],
-    "velocity_m_s": [
-      2.0,
-      -2.0,
-      1.0
-    ]
+    "attitude_zyx_deg": [10, -7, 5],
+    "velocity_m_s": [2, -2, 1]
   },
-  "options": {
-    "self_contact": "allow"
-  }
+  "goal": {"velocity_m_s": [2, -2, 1]},
+  "options": {"self_contact": "allow", "mode": "ambac"}
 }

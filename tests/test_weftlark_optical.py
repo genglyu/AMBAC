@@ -16,7 +16,7 @@ from ambac.twin.control.adaptive.path import MAX_TICKS, Motion, PathBook
 from ambac.twin.control.adaptive.reconstruction import derive, load_channels
 from ambac.twin.control.gate import replay
 from ambac.twin.controller import adapt
-from scripts.conference.optical import BOOK, STROKES, tasks
+from scripts.conference.optical import BOOK, tasks
 from scripts.study.adaptive_reconstruction import check_commands
 
 
@@ -25,8 +25,8 @@ def example(name):
 
 
 @pytest.fixture(scope="module")
-def book():
-    return PathBook.read(BOOK)
+def book(shape_files):
+    return PathBook.read(shape_files[0])
 
 
 @pytest.fixture(scope="module")
@@ -115,6 +115,7 @@ def test_unprotected_trim_fails_even_though_the_hull_stopped(book):
     assert not t.report["adviser"]["trim_clearance"]
 
 
+@pytest.mark.skipif(not BOOK.is_file(), reason="Requires the original pre-installation practice records")
 def test_dense_grid_finds_the_zeong_crossing():
     item = next(row for row in tasks("panel") if row["case"] == 17 and row["step_us"] == 2500)
     observations = []
@@ -135,9 +136,13 @@ def test_dense_grid_finds_the_zeong_crossing():
     assert observations[1][0] == "success" and observations[1][1] > 0.008
 
 
-@pytest.mark.parametrize("fault", ["extra", "shape", "clock", "wrong_id"])
-def test_shape_book_rejects_foreign_or_incomplete_entries(tmp_path, fault):
-    raw = json.loads(BOOK.read_text())
+@pytest.mark.parametrize("fault", ["extra", "shape", "clock", "wrong_id", "legacy", "foreign"])
+def test_shape_book_rejects_foreign_or_incomplete_entries(tmp_path, fault, shape_files):
+    raw = json.loads(shape_files[0].read_text())
+    if fault == "legacy":
+        del raw["catalogue_sha256"]
+    if fault == "foreign":
+        raw["catalogue_sha256"] = "1" * 64
     row = raw["trajectories"]["ball-08"]
     if fault == "extra":
         row["torque_Nm"] = [0] * 6
@@ -170,7 +175,7 @@ def test_closest_step_respects_inequality_and_hard_limit_rows():
 
 
 def test_alternate_clock_cannot_renew_a_lease(book):
-    b = calibrated("ball_ms_crown")
+    b = calibrated("ball")
     state = Sample.read(b.d)
     name, i, k, c = book.entries[8]
     assert name == b.craft.name and i == 8 and not k.flags.writeable
@@ -181,9 +186,13 @@ def test_alternate_clock_cannot_renew_a_lease(book):
     assert motion.slower(replace(state, t=(MAX_TICKS - 100) * PERIOD)) is None
 
 
-@pytest.mark.parametrize("fault", ["layout", "order", "duplicate"])
-def test_periodic_book_rejects_wrong_signature(fault, tmp_path):
-    data = json.loads(STROKES.read_text())
+@pytest.mark.parametrize("fault", ["layout", "order", "duplicate", "legacy", "foreign"])
+def test_periodic_book_rejects_wrong_signature(fault, tmp_path, shape_files):
+    data = json.loads(shape_files[1].read_text())
+    if fault == "legacy":
+        del data["catalogue_sha256"]
+    if fault == "foreign":
+        data["catalogue_sha256"] = "1" * 64
     data["strokes"] = data["strokes"][:1]
     r = data["strokes"][0]
     if fault == "layout":
@@ -195,4 +204,4 @@ def test_periodic_book_rejects_wrong_signature(fault, tmp_path):
     dest = tmp_path / "bad.json"
     dest.write_text(json.dumps(data))
     with pytest.raises(ValueError):
-        PathBook.read(BOOK, strokes=dest)
+        PathBook.read(shape_files[0], strokes=dest)

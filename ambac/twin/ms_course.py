@@ -10,6 +10,7 @@ from scipy.spatial.transform import Rotation
 from .common import D2R, G0
 from .condition import assemble
 from .control.ground import CourseExecution, CourseResult
+from .fleet import LOADOUTS, catalogue_digest
 from .ms_gravity import model
 from .ms_stride import EFFORT, RATE, Pace, combined, evaluate, execute, regulator, vehicle
 
@@ -23,8 +24,27 @@ def dump(path, obj):
     path.write_text(json.dumps(obj, allow_nan=False, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
+def course_record(name, plan):
+    """Ground references are joint programs for one installation and loadout."""
+    key, _, item = name.partition("-")
+    if key not in KEYS or (name != key and item not in LOADOUTS[key]["order"]):
+        raise ValueError("Unregistered biped configuration")
+    return dict(configuration=name, catalogue_sha256=catalogue_digest(), plan=plan)
+
+
+def read_course(name, path):
+    expected = course_record(name, None)
+    data = json.loads((path / (name + "-plan.json")).read_text())
+    if not isinstance(data, dict) or not isinstance(data.get("plan"), dict):
+        raise ValueError("Missing registered ground plan")
+    expected["plan"] = data["plan"]
+    if data != expected:
+        raise ValueError("Ground plan belongs to a different installation or loadout")
+    return data["plan"]
+
+
 def plan(key, path=OUT):
-    parts = json.loads((path / (key + "-plan.json")).read_text())
+    parts = read_course(key, path)
     return {
         k: tuple(np.array(v[n]) for n in ("x", "f")) + ((float(v["dx"]),) if "dx" in v else ())
         for k, v in parts.items()

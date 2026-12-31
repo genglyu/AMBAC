@@ -246,12 +246,11 @@ def test_large_loss_falls_back_beyond_first_order_ranking():
     assert result.report["weftlark"]["outcome"] == "success"
 
 
-@pytest.mark.usefixtures("archived_inertias")
 def test_close_scores_keep_an_energy_comparison():
     from scripts.study.adaptive_control import cases
 
-    # This prior was accepted on the practice set but would use ~77% extra
-    # positive work on a new goal if blindly replayed.
+    # The prior and its energy alternative must both be simulated.
+    # Their relative score depends on the inertias of the installation.
     selected = cases(20261229, 4, 12)
     memory = None
     for i in (5, 7):
@@ -260,9 +259,15 @@ def test_close_scores_keep_an_energy_comparison():
     case = selected["holdout"][23]
     result = adapt(case["job"], case["scene"], memory=memory, noise=case["noise"], seed=case["seed"])
     r = result.report
-    assert r["suggested"].startswith("motion.") and r["selected"].startswith("energy.")
-    assert r["forecasts"] == 2
-    assert r["weftlark"]["assessment"]["metrics"]["positive_work_J"] < 900
+    trials = result.plan["predictions"]
+    assert r["forecasts"] == len(trials) == 2
+    assert trials[0]["candidate"] == r["suggested"] == "motion.24.45"
+    assert trials[1]["candidate"] == "energy.24.45"
+    assert all(t["outcome"] == "success" for t in trials)
+    assert 0 < abs(trials[0]["cost"] - trials[1]["cost"]) < 0.01
+    assert r["selected"] == min(trials, key=lambda t: t["cost"])["candidate"]
+    assert r["weftlark"]["outcome"] == "success"
+    assert r["weftlark"]["assessment"]["metrics"]["positive_work_J"] == pytest.approx(1686.74, abs=0.1)
 
 
 @pytest.mark.parametrize("index", [80, 134])

@@ -1,73 +1,57 @@
 """One measured installation for both the five-body simulator and the flight range.
 
-Keep the original experiment profiles addressable by their explicit names.
-Bare vehicle names use the reviewed intersection of the second GLB survey,
+The shared vehicle names use the reviewed intersection of the second GLB survey,
 its fitted openings and the reference clearance check. There is no fallback
 to the additional control sites on the historical rigs.
 """
 
-import argparse
-import json
 from dataclasses import replace
 from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
+from io import StringIO
 
 import mujoco as mj
 import numpy as np
 
-from . import OUT, ROOT
+from . import fleet
 from .build import compile_urdf, urdf
-from .ms_model import Surveyed
-from .ms_scan import DEFAULT
+from .common import D2R, Jet, Joint
+from .ms_model import CANT_DEG, Surveyed, measurements
 
-LAYOUT = {
-    "rx78": "ms_grille",
-    "zaku": "ms_outer",
-    "ball": "ms_crown",
-    "zeong": "ms_wire",
-    "oggo": "ms_rcs",
-}
-FOLDER = OUT / "installed"
-
-# Freeze the accepted, named subset. A new recognition or new site in an
-# experiment requires an explicit review. Never infer equipment from rank.
-SOLE = "main_l sole1_l main_r sole1_r"
-ALLOWED = {
-    "rx78": SOLE + " sole2_l sole2_r shoulder_fore_l shoulder_aft_l shoulder_fore_r shoulder_aft_r",
-    "zaku": SOLE,
-    "ball": "back_l back_r lower_0 crown_fore crown_l crown_r rcs_aux_14 rcs_aux_16 rcs_aux_18 rcs_aux_20",
-    "oggo": "pod_l pod_r barrel_top_l barrel_aft_r barrel_fore_r barrel_top_r",
-    "zeong": "front_l front_r aft_0 aft_1 aft_2 aft_3 aft_4 chest_l chest_r "
-    + " ".join(f"hand_{j}_{s}" for s in "lr" for j in range(1, 5)),
-}
-SURVEY = "806179fca0c424d727a7f1b1298256535d7204b6cb6bb70f17c320fd0595324f"
-VERSION = "ambac.installation.2"
+FOLDER = fleet.FOLDER
+SURVEY = fleet.SURVEY
+VERSION = fleet.VERSION
+# Only the checked record determines which surveyed openings are usable.
+LAYOUT = {k: fleet.read(k, "physics")["profile"] for k in fleet.VEHICLES}
+ALLOWED = {k: " ".join(p["name"] for p in fleet.read(k, "physics")["ports"]) for k in LAYOUT}
 
 
 def visual_binding(key, folder):
-    """Read only the user's measured skin, never an earlier flight solution."""
-    data = json.loads((ROOT / "results/film/replay" / (key + ".json")).read_bytes())
-    visual = {
-        k: data[k]
-        for k in (
-            "model",
-            "member",
-            "scale",
-            "origin",
-            "mounts",
-            "armour",
-            "joints",
-            "pose",
-            "pivots",
-            "cant",
-        )
-    }
-    visual["latest"] = {"marks": data["latest"]["marks"]}
-    blob = (folder / data["member"]).read_bytes()
-    if sha256(blob).hexdigest() != data["hash"]:
+    """Construct the visual transform from the same measured frames as the rig."""
+    p = installed(key)
+    scan = p.scan
+    blob = (folder / fleet.entry(key)["appearance"]).read_bytes()
+    if sha256(blob).hexdigest() != scan["sha256"]:
         raise ValueError("Mismatch between skin and rig")
-    return visual, blob
+    # The full survey also includes occluded openings. Markers are never valves.
+    marks = []
+    for source in Surveyed(key, p.mode).registration:
+        mark = dict(source)
+        if "samples" not in mark:
+            mark["samples"] = p.rings[mark.get("candidate", mark["name"])]["samples"]
+        marks.append(mark)
+    return dict(
+        model=scan["model"],
+        member=scan["member"],
+        scale=scan["scale"],
+        origin=scan["origin_glb_m"],
+        mounts=scan["mounts"],
+        armour=scan.get("armour", {}),
+        joints=p.data["joints"],
+        pose=p.q.tolist(),
+        pivots={n: x["bone"] for n, x in scan["pivots"].items()},
+        cant=CANT_DEG.get(key, 0),
+        latest={"marks": marks},
+    ), blob
 
 
 def vectoring(key, ports, hands):
@@ -100,9 +84,9 @@ def vectoring(key, ports, hands):
     return table
 
 
-def installed(key):
-    """Filter before compiling any URDF, MJCF, collision or actuator table."""
-    if sha256(DEFAULT.read_bytes()).hexdigest() != SURVEY:
+def survey_check(key):
+    """Independent reconstruction from the survey for the audit only."""
+    if sha256(fleet.SURVEY_FILE.read_bytes()).hexdigest() != SURVEY:
         raise ValueError("Review changed GLB registration before using this installation")
     p = Surveyed(key, LAYOUT[key])
     marks = {m["name"]: m for m in p.registration}
@@ -172,54 +156,106 @@ def installed(key):
     return p
 
 
+class Installed(Surveyed):
+    """One checked physical record. Never build a nominal substitute at runtime."""
+
+    def __init__(self, key):
+        entry = fleet.entry(key)
+        if sha256(fleet.SURVEY_FILE.read_bytes()).hexdigest() != SURVEY:
+            raise ValueError("Review changed GLB registration before using this installation")
+        self.name = key
+        self.base = FOLDER / key
+        self.scan = scan = measurements()["models"][key]
+        self.data = data = fleet.read(key, "physics", folder=FOLDER)
+        if (
+            data["key"] != key
+            or data["installation"] != VERSION
+            or entry["appearance"] != scan["member"]
+            or data["survey_sha256"] != SURVEY
+            or data["glb_sha256"] != scan["sha256"]
+        ):
+            raise ValueError(f"Incompatible registration for {key}")
+        self.mode = data["profile"]
+        self.profile = data["source_profile"]
+        self.meta = data["spec"]
+        self.gross = data["mass_kg"]
+        self.thrust = data["budgets"]["total_N"]
+        self.rcs = data["budgets"]["rcs_total_N"]
+        self.prop = self.thrust - self.rcs
+        self.split = data["assumptions"]["rcs_fraction"]
+        self.ports = [Jet(**v) for v in data["ports"]]
+        self.registration = data["registration"]
+        self.blocks = data["links"]
+        self.parts = {k: r["boxes"] for k, r in self.blocks.items() if r["boxes"]}
+        self.joints = [
+            Joint(
+                j["name"],
+                j["parent"],
+                j["link"],
+                j["origin"],
+                j["axis"],
+                j["limits_deg"],
+                j["effort_Nm"],
+                j["speed_rad_s"],
+            )
+            for j in data["joints"]
+        ]
+        self.pose = data["reference_pose_deg"]
+        self.q = np.asarray(self.pose) * D2R
+        self.pivots = {k: np.array(v["body_m"]) for k, v in scan["pivots"].items()}
+        self.rings = {r["name"]: r for r in scan["rings"]}
+        self.cant = data["prepared_main_deg"]
+        self.wired, self.barrel = key == "zeong", key == "oggo"
+        self.released = ""
+        self.full = True
+
+    def description(self):
+        return urdf(self.name, self.blocks, self.ports, None, table=self.joints)
+
+    def compile(self, directory=None):
+        """A carried load is a transient change. Never publish a second URDF or XML."""
+        self.xml = compile_urdf(StringIO(self.description()))
+        if "left_shield_kg" in self.data:
+            plate = len(self.parts["fore_l"]) - 1
+            self.xml = self.xml.replace(f'name="collision_fore_l_{plate}"', 'name="shield"')
+        return self._bind()
+
+    def _bind(self):
+        self.model = mj.MjModel.from_xml_string(self.xml)
+        self.data.update(
+            extent_datum_m=self.extents(self.q * 0).tolist(),
+            extent_ready_m=self.extents(self.q).tolist(),
+        )
+        return self
+
+
+def installed(key):
+    return Installed(key)
+
+
 def published(key):
-    """Read the installed URDF itself. A changed mount is never a fallback."""
+    """Refuse a modified robot description before constructing the simulator."""
+    source = fleet.checked(key, "urdf", folder=FOLDER)
     p = installed(key)
-    source = p.base / f"{key}.urdf"
-    with TemporaryDirectory() as tmp:
-        check = Path(tmp) / source.name
-        urdf(key, p.blocks, p.ports, check, table=p.joints)
-        if not source.is_file() or source.read_bytes() != check.read_bytes():
-            raise ValueError(f"Missing or changed surveyed URDF: {source}")
-    # Forces and supply groups do not fit in a URDF fixed joint. The released
-    # sidecar must carry exactly the inventory that generated this tree.
-    sidecar = source.with_name("rig.json")
-    if not sidecar.is_file():
-        raise ValueError(f"Missing surveyed rig: {sidecar}")
-    record = json.loads(sidecar.read_bytes())
-    for field in (
-        "key",
-        "installation",
-        "source_profile",
-        "budgets",
-        "glb_sha256",
-        "survey_sha256",
-        "inhibited",
-        "registration",
-        "ports",
-        "independent_N",
-        "hand_vectoring",
-        "vectoring",
-    ):
-        if record.get(field) != json.loads(json.dumps(p.data[field], allow_nan=False)):
-            raise ValueError(f"Changed surveyed rig {key}: {field}")
+    if source.read_bytes() != p.description().encode():
+        raise ValueError(f"Missing or changed surveyed URDF: {source}")
     p.xml = compile_urdf(source)
-    p.model = mj.MjModel.from_xml_string(p.xml)
-    p.data.update(
-        extent_datum_m=p.extents(p.q * 0).tolist(),
-        extent_ready_m=p.extents(p.q).tolist(),
-        urdf_sha256=sha256(source.read_bytes()).hexdigest(),
-    )
-    return p
+    p.data["urdf_sha256"] = fleet.entry(key)["urdf"]["sha256"]
+    return p._bind()
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=FOLDER)
-    args = parser.parse_args()
+    import json
+
+    print(f"{fleet.verify_sources()} source files checked")
     for key in LAYOUT:
-        p = installed(key).compile(args.output / key)
-        print(key, p.model.nsite, "registered sites", args.output / key / (key + ".urdf"))
+        p = published(key)
+        check = survey_check(key)
+        for field, value in check.data.items():
+            if json.loads(json.dumps(value)) != p.data[field]:
+                raise ValueError(f"{key}: registration mismatch for {field}")
+        visual_binding(key, fleet.ASSETS)
+        print(key, p.model.nsite, "registered sites", fleet.path(key, "urdf"))
 
 
 if __name__ == "__main__":

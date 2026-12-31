@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { Vector3 } from 'three'
 import { Pilot } from './pilot.js'
 import { Sortie } from './mission.js'
-import { demonstrate, trainingTicks } from './tutorial.js'
+import { demonstrate, markerTick, trainingTicks } from './tutorial.js'
 import { Attitude, aim } from './rotation.js'
 import { rad, dt } from './mechanics.js'
 
@@ -109,6 +109,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       demonstrate(s)
       for (const [i, p] of s.flights.entries()) demo[i].push(record(p))
     }
+    // Keep the hybrid pilot under observation beyond the end of the
+    // tutorial. Both the turn for the second burn and lowering the
+    // carried item at rest can intersect the leg after a T exchange.
+    const p = s.pilot
+    assert.equal(p, s.flights[0])
+    assert.equal(p.chain.hand, p.chain.kit.order[1])
+    while (!p.station.held || p.station.guide?.phase !== 'coast') {
+      assert(s.frames < markerTick(s) + Math.round(150 / dt), key + ' did not return')
+      s.tick()
+      demo[0].push(record(p))
+    }
+    assert.equal(p.power.violations, 0)
+    assert.equal(p.power.reserveFaults, 0)
     writeFileSync(join(process.argv[3], key + '-demo.json'), JSON.stringify(demo))
     console.log(key, 'demo', ...demo.map((a) => a.length))
   }

@@ -17,6 +17,7 @@ from scipy.spatial.transform import Rotation
 from ...flight import FlightController
 from ...simulate import initial_data
 from ...spatial import pod_names, set_motor_limits
+from ..fleet import save_reference
 from .evidence import Findings
 from .gate import ControlError, digest, encode, series_digest
 from .packet import MICRO, WORD, frozen, words
@@ -289,11 +290,11 @@ class ArticulatedSession(Session):
     def save(self, folder, run, *, rich=False):
         folder = Path(folder)
         folder.mkdir(parents=True, exist_ok=True)
+        save_reference(folder, self.request, self.model)
         (folder / "request.json").write_bytes(encode(self.request) + b"\n")
-        (folder / "plant.mjb").write_bytes(self.model)
         if not rich:
             np.savez_compressed(folder / "trace.npz", **run.data)
-        artifacts = ["request.json", "plant.mjb", "trace.npz"]
+        artifacts = ["request.json", "model.json", "trace.npz"]
         if rich:
             artifacts.append("flight.json")
         self.journal.save(folder, artifacts=artifacts)

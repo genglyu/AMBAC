@@ -39,6 +39,23 @@ def axes(group):
     return [[coordinate() for _ in range(3)] for _ in range(24)]
 
 
+def first_solver(choice, onset):
+    """Classify the first decision only. Execution can subsequently change plans."""
+    if not choice:
+        return "below_onset" if onset is None else "unrecorded"
+    if choice.get("retimed"):
+        return "retimed"
+    if choice.get("tuned") or choice.get("refit"):
+        return "refit"
+    if choice["task"] in ("stroke", "swing"):
+        return "generated"
+    if choice.get("source") == "replay":
+        return "catalogue"
+    if choice.get("source") == "forecast" or choice["task"] == "limbs":
+        return "forecast"
+    return "unrecorded"
+
+
 def row(src, r, ticks):
     duration = r["settled_s"]
     if duration is not None:
@@ -61,6 +78,10 @@ def row(src, r, ticks):
         else None
     )
     choice = r["initial"] or {}
+    source = first_solver(choice, r["onset_s"])
+    # This independent classification is also what the pilot saw in the HUD.
+    assert bool(choice) == (r["selections"] > 0) == (r["decision_s"] is not None)
+    assert r["initial_source"] == (source if choice else None)
     return dict(
         mass_kg=mass,
         angular_entry_s=r["angular_entry_s"],
@@ -82,6 +103,7 @@ def row(src, r, ticks):
         overlap_s=r["concurrent_s"],
         priced=r["priced"],
         chosen=choice.get("task"),
+        first_solver=source,
         estimate_s=choice.get("duration_s"),
         refit=bool(choice.get("tuned")),
         prior_trial_s=choice.get("trial_s"),
@@ -118,6 +140,10 @@ def summary(rows):
     keys = ("settled_s", "onset_s", "loss", "deviation_deg", "work_kJ", "propellant_kg", "overlap_s")
     return dict(
         attempts=len(rows),
+        first_solver={
+            s: sum(r["first_solver"] == s for r in rows)
+            for s in sorted({r["first_solver"] for r in rows})
+        },
         settled=len(valid),
         velocity_later=sum(r["braking_delay_s"] > 0 for r in valid),
         longest_braking_delay_s=max((r["braking_delay_s"] for r in valid), default=None),

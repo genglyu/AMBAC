@@ -1,4 +1,4 @@
-"""Decode the two local binary glTF scenes, including the RX bind transforms."""
+"""Decode registered binary glTF scenes and their bind transforms."""
 
 import json
 import struct
@@ -7,9 +7,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from . import SOURCE
+from . import fleet
 
-NAMES = {"rx78": "gundam-the-origin", "zaku": "red-zaku"}
 TYPE = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 COUNT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -48,8 +47,7 @@ class Surface:
 
 class Source:
     def __init__(self, key):
-        name = NAMES[key]
-        self.load(SOURCE / name / (name + ".glb"))
+        self.load(fleet.checked(key, "appearance"))
 
     def load(self, path):
         with path.open("rb") as f:

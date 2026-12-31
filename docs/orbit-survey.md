@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/orbit-survey.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 用小幅摆臂辨识未知质量
 
 [进入试飞场](../results/conference/orbit.html) · [复用铁球第 08 轴的请求](../results/conference/orbit.html#probe=ball-08) · [测绘与供给](installation.md) · [飞行评估](orbit.md) · [汇总记录](../results/twin/installed/flight.json)

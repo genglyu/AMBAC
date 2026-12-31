@@ -21,9 +21,9 @@ from ambac.twin.control.spline import SETTINGS, candidate
 from ambac.twin.control.spline_clearance import Field
 from ambac.twin.control.tracking import evaluate
 from ambac.twin.design_data import ORDER
+from ambac.twin.fleet import catalogue_digest
 from ambac.twin.ms_ambac import initial
 from ambac.twin.ms_comparison import DEADLINE, TARGET
-from ambac.twin.ms_trim import FLIGHT
 
 # Cache only this immutable collision guide per worker, never a live backend.
 _arm = None
@@ -32,7 +32,7 @@ _arm = None
 def trial(task, start=None, knots=None):
     global _arm
     folder, key, index, interior, seed = task
-    name = key + FLIGHT[key][0]
+    name = key
     target = Rotation.from_rotvec(DIRECTIONS[index] * np.pi / 6)
     if index == 8 and (TARGET.inv() * target).magnitude() > 1e-10:
         raise ValueError("Different benchmark axis")
@@ -144,6 +144,7 @@ def main():
     write(
         a.output / "sphere.json",
         dict(
+            catalogue_sha256=catalogue_digest(),
             method=file_digest(Path(__file__)),
             angle_deg=30,
             deadline_s=DEADLINE,

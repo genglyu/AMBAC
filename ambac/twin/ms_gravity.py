@@ -18,8 +18,7 @@ from .common import D2R, G0
 from .condition import assemble
 from .flight import flight, norm
 from .ms_comparison import ASSETS, TARGET, Slower, load_case
-from .ms_trim import FLIGHT
-from .surface import MOON, Jump, Transfer, run, xml
+from .surface import MOON, Jump, Transfer, run
 from .surface_study import summary
 
 OUT = Path("results/film/gravity")
@@ -31,8 +30,7 @@ REPORT = STEPS[1]
 def model(key):
     if key not in BIPEDS:
         raise ValueError("Surface controls require two legs")
-    name = key + FLIGHT[key][0]
-    return name, assemble(name).plant.xml
+    return key, assemble(key).plant.xml
 
 
 def uniform(key, resolution=12):
@@ -180,7 +178,7 @@ def ground(params):
         )
     if step == REPORT and tag in ("lunar", "moon_stance", "earth_stance", "earth"):
         np.savez_compressed(out / f"{key}_{tag}.npz", **z)
-        (out / f"{key}_{tag}.xml").write_text(xml(spec.g, spec.mu, step, source=source))
+
     print(
         key,
         tag,

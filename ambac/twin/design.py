@@ -1,16 +1,10 @@
-"""Five alternative SI plants, independent of external meshes and the matched control.
-
-The reference attitude is a measured datum only in the sense documented in
-design_data. All mass splits, inertias, actuator and valve laws are hypotheses.
-"""
+"""Reference dimensions for reconstruction of the five registered surveys."""
 
 from copy import deepcopy
 
-import mujoco as mj
 import numpy as np
 
 from . import OUT, mechanical
-from .build import compile_urdf, urdf, write
 from .common import D2R, G0, ISP, articulated
 from .design_data import DATA, ORDER
 from .mechanical import box
@@ -24,8 +18,8 @@ NAMES = {key: ("nominal", "feed05", "feed15", *EXTRA.get(key, ())) for key in OR
 
 class Design(Prototype):
     def __init__(self, key, mode="nominal"):
-        if mode not in NAMES[key]:
-            raise ValueError((key, mode))
+        if type(self) is Design or mode != "nominal":
+            raise ValueError("Use installed.published for a flight model")
         self.name = key
         self.mode = mode
         self.meta = b = DATA[key]
@@ -337,29 +331,3 @@ class Design(Prototype):
                 other = parent[other]
             result.add(frozenset((other, link)))
         return result
-
-    def compile(self, directory=None):
-        dest = directory or self.base
-        dest.mkdir(exist_ok=True, parents=True)
-        f = dest / (self.name + ".urdf")
-        urdf(self.name, self.blocks, self.ports, f, table=self.joints)
-        self.xml = compile_urdf(f)
-        f.with_suffix(".xml").write_text(self.xml)
-        self.model = mj.MjModel.from_xml_string(self.xml)
-        rest = self.extents(self.q)
-        straight = self.extents(self.q * 0)
-        h = self.meta["height_m"]
-        target = (
-            [None, None, h]
-            if self.name != "oggo"
-            else self.meta["deployed_estimate_m"]
-            if self.mode == "deployed"
-            else [11.6, 14.7, h]
-        )
-        for a, b in zip(straight, target, strict=True):
-            if b is not None and abs(a - b) > 1e-6:
-                raise ArithmeticError((self.name, self.mode, straight, target))
-        self.data["extent_datum_m"] = straight.tolist()
-        self.data["extent_ready_m"] = rest.tolist()
-        write(dest / "rig.json", self.data)
-        return self

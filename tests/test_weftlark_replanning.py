@@ -97,7 +97,6 @@ def test_goal_correction_needs_a_second_forecast_and_post_advice_exposure(step):
     assert report["weftlark"]["writes"] == report["weftlark"]["acknowledgements"] == 47
 
 
-@pytest.mark.usefixtures("archived_inertias")
 def test_more_than_one_quarter_revision_reallocates_without_reusing_old_approval(cable_case):
     c = cable_case
     cable = adapt(c["job"], c["scene"], seed=c["seed"], noise=c["noise"])
@@ -107,7 +106,13 @@ def test_more_than_one_quarter_revision_reallocates_without_reusing_old_approval
     assert initial["payload_kg"] < 6300
     assert reviews[0]["payload_kg"] > 1.25 * initial["payload_kg"]
     assert reviews[0]["contact"]["updated"] is False
-    assert report["selected"] != report["completed_with"]
+    # The same policy can win at a very different estimated mass. Check
+    # the re-evaluated physical trace rather than relying on its name.
+    original = {x["candidate"]: x for x in cable.plan["predictions"]}
+    revised = {x["candidate"]: x for x in cable.plan["replans"][0]["predictions"]}
+    winner = report["completed_with"]
+    assert revised[winner]["series_sha256"] != original[winner]["series_sha256"]
+    assert revised[winner]["cost"] != original[winner]["cost"]
     assert report["weftlark"]["outcome"] == "success"
     assert report["final_estimate"]["payload_kg"] == pytest.approx(
         cable_case["scene"]["attachment"]["mass_kg"], rel=0.002
@@ -157,7 +162,7 @@ def test_rebuild_reallocation_from_raw_streams_then_compare_to_the_platform(
         derive(cable_case["job"], missing)
 
 
-@pytest.mark.parametrize("field", ["history", "prior", "model", "branch", "offset", "time"])
+@pytest.mark.parametrize("field", ["history", "prior", "model", "copy", "branch", "offset", "time"])
 def test_each_renewal_is_bound_to_its_own_forecast_and_sensor_prefix(cable, tmp_path, field):
     cable.save(tmp_path)
     plan = deepcopy(cable.plan)
@@ -169,7 +174,10 @@ def test_each_renewal_is_bound_to_its_own_forecast_and_sensor_prefix(cable, tmp_
     elif field == "prior":
         new["snapshot"]["previous"] = "0" * 64
     elif field == "model":
-        new["estimated_model_xml"] += " "
+        new["snapshot"]["model_xml_sha256"] = "0" * 64
+    elif field == "copy":
+        assert "estimated_model_xml" not in new
+        new["estimated_model_xml"] = "old model"
     elif field == "offset":
         new["proposal_offset"] -= 1
     elif field == "time":

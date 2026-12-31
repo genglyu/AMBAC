@@ -215,9 +215,8 @@ def prepare(case, x, f, strength=0.35, weight=200):
 
 if __name__ == "__main__":
     import argparse
-    import json
 
-    from .ms_course import dump
+    from .ms_course import course_record, dump, read_course
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name", choices=CASES)
@@ -227,7 +226,10 @@ if __name__ == "__main__":
     WORK.mkdir(parents=True, exist_ok=True)
     initial = None
     if not args.cold:
-        data = json.loads((OUT / (case.name + "-plan.json")).read_text())
+        data = read_course(case.name, OUT)
         initial = (np.array(data["x"]), np.array(data["f"]))
     x, f = solve(case, initial)
-    dump(WORK / (case.name + "-candidate.json"), dict(x=x.tolist(), f=f.tolist()))
+    dump(
+        WORK / (case.name + "-candidate.json"),
+        course_record(case.name, dict(x=x.tolist(), f=f.tolist())),
+    )

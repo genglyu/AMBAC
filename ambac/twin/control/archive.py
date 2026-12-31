@@ -1,6 +1,7 @@
 """Read-only assessment of AMBAC recovery pairs, with no authority or simulated writes."""
 
 import json
+from hashlib import sha256
 from math import isclose
 from pathlib import Path
 from zipfile import BadZipFile
@@ -8,6 +9,7 @@ from zipfile import BadZipFile
 import numpy as np
 
 from ..common import HOLD
+from ..fleet import verify_reference
 from .evidence import CRITERION, Findings, readings
 from .gate import encode, file_digest
 
@@ -106,7 +108,7 @@ def check_pair(folder):
     f = Findings()
     records = {}
     hashes = {}
-    for name in ("request.json", "feedback.json", "refined.json", "flight.npz", "plant.xml"):
+    for name in ("request.json", "feedback.json", "refined.json", "flight.npz", "model.json"):
         path = folder / name
         if not path.is_file():
             f.require("history", name, None)
@@ -124,12 +126,31 @@ def check_pair(folder):
     req = records.get("request.json")
     a = records.get("feedback.json")
     b = records.get("refined.json")
+    craft = None
+    if req is not None and "model.json" in records:
+        from .model import Request
+
+        try:
+            craft = Request.parse(req, online=True).craft
+            verify_reference(folder, req, sha256(craft.plant.xml.encode()).hexdigest())
+        except (KeyError, ValueError, TypeError, OSError, ArithmeticError):
+            f.require("history", "installation", False)
+            craft = None
+    rig = craft.vehicle() if craft is not None else None
     for label, record in (("feedback", a), ("refined", b)):
         if record is None:
             continue
         try:
             if req is not None:
                 f.require("history", label + ".request", encode(record["request"]) == encode(req))
+            if rig is not None:
+                f.require(
+                    "history",
+                    label + ".installation",
+                    record["joint_names"] == [j.name for j in craft.table]
+                    and record["port_names"] == rig.names
+                    and isclose(record["mass_kg"], rig.mass, abs_tol=1e-8, rel_tol=1e-12),
+                )
             check_record(f, record, label)
         except KeyError as exc:
             f.require("history", label + "." + str(exc.args[0]), None)

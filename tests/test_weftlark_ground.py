@@ -2,7 +2,6 @@
 
 # ruff: noqa: E402
 import json
-from copy import deepcopy
 
 import mujoco as mj
 import numpy as np
@@ -11,21 +10,37 @@ import pytest
 for dep in ("highspy", "fcl", "clarabel"):
     pytest.importorskip(dep, reason="Install requirements-twin.txt")
 
-from ambac.twin import ROOT
 from ambac.twin.control.gate import ControlError, EventStream, replay
 from ambac.twin.control.ground import CourseExecution, assess_course, torque_values
 from ambac.twin.control.packet import words
 from ambac.twin.control.platform import Supervision
-from ambac.twin.ms_course import WALL
+from ambac.twin.ms_course import WALL, course_record, read_course
 from ambac.twin.ms_stride import EFFORT, vehicle
 from ambac.twin.ms_walk import forward
 
-MOTION = ROOT / "results/motion"
+
+def test_ground_plan_must_match_installed_model_and_equipment(tmp_path):
+    plan = dict(x=[[0]], f=[[0]])
+    path = tmp_path / "zaku-launcher-plan.json"
+    for invalid in (
+        plan,
+        course_record("rx78-rifle", plan),
+        course_record("zaku-launcher", plan) | dict(catalogue_sha256="0" * 64),
+    ):
+        path.write_text(json.dumps(invalid))
+        with pytest.raises(ValueError):
+            read_course("zaku-launcher", tmp_path)
+    path.write_text(json.dumps(course_record("zaku-launcher", plan)))
+    assert read_course("zaku-launcher", tmp_path) == plan
+    with pytest.raises(ValueError, match="Unregistered"):
+        read_course("zaku-rifle", tmp_path)
 
 
 def short_reference(m):
-    q = np.array(json.loads((MOTION / "rx78.json").read_text())["q"][0])
-    q[2] += 1.0
+    q = m.qpos0.copy()
+    # The free root starts at the origin. Clear the floor for this
+    # one-tick receiver test without relying on an archived running plan.
+    q[2] += 12.0
     return dict(
         t=np.array([0.0, 13.48]),
         q=np.tile(q, (2, 1)),
@@ -88,8 +103,29 @@ def test_effort_limit_rejected_before_motor_write():
     assert run.journal.summary["writes"] == 0
 
 
-@pytest.mark.parametrize("key", ["rx78", "zaku"])
-def test_moving_exit_needs_both_speed_targets_and_support_history(key):
+@pytest.fixture
+def course_evidence():
+    """Synthetic threshold cases for the assessor, no claim of completing a run."""
+    return dict(
+        duration_s=13.48,
+        run=dict(avg_m_s=10),
+        sprint=dict(avg_m_s=16),
+        hurdle=dict(wall_gap_m=0.01, flight_s=1.8),
+        min_margin_deg=0.1,
+        self_contact=dict(passed=True),
+        travel_m=150,
+        impulse_error_m_s=0.02,
+        torque=dict(ratio=0.98),
+        rate=dict(ratio=0.98),
+        passed=True,
+        stances=[dict(foot="LR"[i % 2], support_BWs=0.4, other_BWs=0.05) for i in range(16)],
+        mesh=dict(intersections=[]),
+        equipment=dict(p95_deg=0.7, peak_deg=1.5),
+    )
+
+
+@pytest.mark.parametrize("segment", ["run", "sprint"])
+def test_moving_exit_needs_both_speed_targets_and_support_history(segment, course_evidence):
     goal = dict(
         duration_s=13.48,
         run_m_s=10,
@@ -98,17 +134,16 @@ def test_moving_exit_needs_both_speed_targets_and_support_history(key):
         direction_feedback=False,
         check_mesh=False,
     )
-    for report in json.loads((MOTION / "checks.json").read_text())[key]:
-        good = assess_course(report, goal)
-        assert good.report()["outcome"] == "success"
-        bad = deepcopy(report)
-        bad["sprint"]["avg_m_s"] = 0
-        assert assess_course(bad, goal).grades()["target"] == "fail"
-        bad["stances"][3]["other_BWs"] = 0.25
-        assert assess_course(bad, goal).grades()["history"] == "fail"
+    row = course_evidence
+    assert assess_course(row, goal).report()["outcome"] == "success"
+    row[segment]["avg_m_s"] = 0
+    assert assess_course(row, goal).grades()["target"] == "fail"
+    row[segment]["avg_m_s"] = goal[segment + "_m_s"]
+    row["stances"][3]["other_BWs"] = 0.25
+    assert assess_course(row, goal).grades()["history"] == "fail"
 
 
-def test_loaded_course_needs_mesh_evidence_only_if_requested():
+def test_loaded_course_needs_mesh_evidence_only_if_requested(course_evidence):
     goal = dict(
         duration_s=13.48,
         run_m_s=10,
@@ -117,7 +152,7 @@ def test_loaded_course_needs_mesh_evidence_only_if_requested():
         direction_feedback=True,
         check_mesh=True,
     )
-    row = json.loads((MOTION / "armed/rx78-rifle-checks.json").read_text())[0]
+    row = course_evidence
     assert assess_course(row, goal).report()["outcome"] == "success"
     del row["mesh"]
     assert assess_course(row, goal).report()["outcome"] == "unknown"

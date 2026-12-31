@@ -18,11 +18,13 @@ from scripts.study.adaptive_fit import disjoint, targets
 from scripts.study.adaptive_reconstruction import check_commands
 from scripts.study.adaptive_teacher import actions, readout, tasks
 
-FROZEN = ROOT / "models/ambac-adviser"
 
+@pytest.fixture(scope="module")
+def model(adviser_files):
+    def load(key):
+        return Adviser.read(adviser_files / f"{key}.npz")
 
-def model(key):
-    return Adviser.read(FROZEN / f"{key}.npz")
+    return load
 
 
 def sample(name):
@@ -30,23 +32,28 @@ def sample(name):
 
 
 @pytest.mark.parametrize("mode", WIDTHS)
-def test_checked_frozen_numpy_export(mode):
+def test_checked_frozen_numpy_export(mode, model, adviser_files):
     a = model(mode)
-    study = json.loads((FROZEN / "training.json").read_text())[mode]
-    assert a.identity == study["weights"]
-    assert a.record()["mode"] == mode and study["interface"] == interface()
-    assert sum(w.size + b.size for w, b in a.layers) == study["n_parameters"]
+    with np.load(adviser_files / f"{mode}.npz", allow_pickle=False) as export:
+        assert a.identity == str(export["fingerprint"])
+        assert a.record()["mode"] == mode and str(export["interface"]) == interface()
+        x = np.linspace(-10, 10, len(NAMES))
+        expected = np.clip(x, -8, 8)
+        for i in range(len(WIDTHS[mode])):
+            if i:
+                expected = np.tanh(expected)
+            expected = np.dot(expected, export[f"w{i}"]) + export[f"b{i}"]
+        np.testing.assert_allclose(a.evaluate(x), expected, atol=1e-12, rtol=0)
     assert a.evaluate(a.mean).shape == (WIDTHS[mode][-1],)
     assert all(not x.flags.writeable for layer in a.layers for x in layer)
     assert not a.mean.flags.writeable and not a.scale.flags.writeable
-    assert study["numpy_max_error"] < 1e-10
 
 
 @pytest.mark.parametrize(
     "field", ["w0", "interface", "mode", "scale", "training", "unused", "fingerprint"]
 )
-def test_model_change_invalidates_proposal(tmp_path, field):
-    with np.load(FROZEN / "generate.npz", allow_pickle=False) as source:
+def test_model_change_invalidates_proposal(tmp_path, field, adviser_files):
+    with np.load(adviser_files / "generate.npz", allow_pickle=False) as source:
         params = dict(source)
     if field in ("w0", "scale"):
         params[field].flat[0] = -1234
@@ -91,7 +98,7 @@ def test_practice_and_exam_are_disjoint(field):
 
 
 @pytest.fixture(scope="module")
-def contact_trial():
+def contact_trial(model):
     job = sample("force")
     return job, adapt(job, sample("rest.scene"), adviser=model("generate"))
 
@@ -113,7 +120,9 @@ def test_blending_uses_identical_current_dynamics_and_keeps_task(contact_trial):
     np.testing.assert_allclose(torques[1], torques[0] * 0.75 + torques[2] * 0.25, atol=1e-8, rtol=1e-12)
 
 
-def test_single_forecast_is_rederived_without_weights_from_the_log(contact_trial, tmp_path, monkeypatch):
+def test_single_forecast_is_rederived_without_weights_from_the_log(
+    contact_trial, tmp_path, monkeypatch, model
+):
     job, trial = contact_trial
     r = trial.report
     assert r["weftlark"]["outcome"] == "success"
@@ -139,7 +148,7 @@ def test_single_forecast_is_rederived_without_weights_from_the_log(contact_trial
 
 
 @pytest.mark.parametrize("kind", ["fixed", "local", "linear", "rank", "generate"])
-def test_one_nomination_still_needs_new_evidence(kind):
+def test_one_nomination_still_needs_new_evidence(kind, model):
     a = Adviser.read(kind) if kind in ("fixed", "local") else model(kind)
     job = sample("adapt")
     trial = adapt(job, sample("rigid.scene"), adviser=a)
@@ -155,7 +164,7 @@ def test_one_nomination_still_needs_new_evidence(kind):
 
 
 @pytest.mark.parametrize("new", [False, True])
-def test_rejected_proposal_falls_back_to_untested_catalogue_only(monkeypatch, new):
+def test_rejected_proposal_falls_back_to_untested_catalogue_only(monkeypatch, new, model):
     attempt = rehearse.attempt
     tried = []
     action = proposal(True, 20 if new else 16, 42 if new else 100)
@@ -179,7 +188,7 @@ def test_rejected_proposal_falls_back_to_untested_catalogue_only(monkeypatch, ne
     assert set(tried[1:]) == {c.name for c in repertoire(True)} - {action.name}
 
 
-def test_untrained_goal_and_later_revisions_require_full_forecasts():
+def test_untrained_goal_and_later_revisions_require_full_forecasts(model):
     trial = adapt(
         sample("replan"),
         sample("replan.scene"),

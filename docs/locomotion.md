@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/locomotion.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 把跑步、越障与加速组合成一项技能
 
 [织翎控制链](weftlark.md) · [动作与支撑状态](../ambac/twin/control/primitives.py) · [执行与验收](../ambac/twin/control/locomotion.py) · [成组复验](../scripts/study/locomotion_control.py) · [缺损与推拉辨识](adaptive.md)

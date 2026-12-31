@@ -11,6 +11,7 @@ from ambac.twin.control.gate import digest
 from ambac.twin.control.learning import short
 from ambac.twin.control.learning.bank import Bank, check_pair
 from ambac.twin.control.learning.long import similar
+from ambac.twin.control.retained import DATA as BANK_DATA
 from ambac.twin.control.retained import load_bank, proposer
 from scripts.conference.learning import archive, evaluate, tasks
 
@@ -91,7 +92,10 @@ def test_prediction_clock_and_equal_sensor_inputs():
             evaluate.same_input([*complete, complete[0] | {k: 2}])
 
 
-@pytest.mark.usefixtures("archived_inertias")
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-local.json.gz").is_file(),
+    reason="Requires the original paired practice archive",
+)
 def test_centered_correction_and_unloaded_fallback():
     bank = load_bank("local")
     assert len(bank.history) == 240 and len(bank.entries) == 96
@@ -109,7 +113,10 @@ def test_centered_correction_and_unloaded_fallback():
         short.propose(x, learner.weights)
 
 
-@pytest.mark.usefixtures("archived_inertias")
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-local.json.gz").is_file(),
+    reason="Requires the original paired practice archive",
+)
 def test_delta_not_changed_by_common_cost():
     x = np.array(load_bank("local").entries[-1]["key"])
     scores = [dict(action=k.name, cost=i, outcome="success") for i, k in enumerate(repertoire(True))]
@@ -121,7 +128,10 @@ def test_delta_not_changed_by_common_cost():
     assert short.residual(x, scores) is None
 
 
-@pytest.mark.usefixtures("archived_inertias")
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-local.json.gz").is_file(),
+    reason="Requires the original paired practice archive",
+)
 def test_tampering_and_regime_mismatch():
     d = load_bank("local").export()
     orig = deepcopy(d)
@@ -155,6 +165,10 @@ def test_split_unique_commands_and_held_back_scales():
             assert abs(d - 30) < 1e-8 if suite == "drill" else (22 <= d <= 28 or 32 <= d <= 38)
 
 
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-large.json.gz").is_file(),
+    reason="Requires the original large practice archive",
+)
 def test_large_bank_does_not_copy_commands_or_change_unrelated_entries():
     bank = load_bank("large")
     assert len(bank.entries) == 132 and len(bank.history) == 156
@@ -191,7 +205,10 @@ def test_large_bank_does_not_copy_commands_or_change_unrelated_entries():
         Bank.read(bad)
 
 
-@pytest.mark.usefixtures("archived_inertias")
+@pytest.mark.skipif(
+    not (BANK_DATA / "bank-local.json.gz").is_file(),
+    reason="Requires the original paired practice archive",
+)
 def test_same_short_adviser_without_access_to_hidden_conditions():
     bank = load_bank("local")
     jobs = [tasks.design()["sphere", "local", i]["request"] for i in range(5)]

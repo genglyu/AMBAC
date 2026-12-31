@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>AMBAC · 五机飞行实测对照</title>
+  <title>AMBAC · 五机飞行仿真对照</title>
   <style>
     __STYLE__
   </style>
@@ -40,9 +40,9 @@
       ><button data-view="move" aria-pressed="false">平移与换向</button
       ><button data-view="weights" aria-pressed="false">改变损失权重</button>
     </nav>
-    <section class="panel" id="rescore" aria-label="按实测结果重新评分" hidden>
+    <section class="panel" id="rescore" aria-label="按仿真结果重新评分" hidden>
       <div class="tools">
-        <h2>用实测轨迹重新评分</h2>
+        <h2>用仿真轨迹重新评分</h2>
         <div class="options">
           <button id="restore">默认权重</button>
           <button id="fastest">只计用时</button>
@@ -90,6 +90,18 @@
         <p id="finding"></p>
         <p id="observed"></p>
       </section>
+      <details id="solverBreakdown">
+        <summary>直接选用候选，还是在线求解？<span id="solverCount"></span></summary>
+        <div class="scroll"><table id="solvers" aria-label="各方案首次选解统计"></table></div>
+        <p>
+          每次请求只统计首次决策，包含未停稳的试飞。沿用候选时仍按当前权重评分。
+          在线调速保留路径，重算沿途速度。修正轨迹会改动关节控制点或喷口分配。
+          现场生成从当前状态构造摆肢动作。在线估算根据当前状态预测已有方案的代价。
+          若全程没有选解记录，按角速度区分「未记选解」与「未达起转」。前者至少有一拍达到
+          0.5°/s，后者始终低于这个值。两者都无法确定选解方式。
+        </p>
+        <p>执行期间每秒积分 120 次，检查功率、阀门和姿态。后续可能继续修正，表中次数不代表计算耗时。</p>
+      </details>
       <section class="panel" id="focus">
         <div class="tools">
           <h2 id="axisTitle"></h2>
@@ -125,7 +137,7 @@
           关节须满足行程与功率约束。允许停留在新关节角。未通过不填停稳耗时、不计损失。
         </p>
         <p>
-          为横向比较，图中按同一组权重重算实测损失。「改变损失权重」页使用滑块设定，其余页面保持默认。默认用时项为
+          为横向比较，图中按同一组权重重算仿真损失。「改变损失权重」页使用滑块设定，其余页面保持默认。默认用时项为
           0.50 × 停稳时间 / 3 s，姿态项为 0.20 × 转动向量偏离目标线段的峰值 / 30°，关节项为 0.15 ×
           正功 / (0.80 × 发电功率 × 1 s)，推进项为 0.15 × 总冲量 / (总质量 × 1
           m/s)。喷口冲量逐口累加，等效推进剂按 2,000 s 假设比冲折算。

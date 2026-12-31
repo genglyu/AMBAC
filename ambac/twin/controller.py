@@ -41,6 +41,7 @@ from .control.tracking import (
     powered_candidate,
     separated_candidate,
 )
+from .fleet import save_reference
 
 # Preserve the study entry points while keeping the model and planning layers
 # independent of the execution facade.
@@ -84,10 +85,10 @@ class Solution:
     def save(self, folder):
         folder = Path(folder)
         folder.mkdir(exist_ok=True, parents=True)
+        save_reference(folder, self.report["request"], self.xml)
         write(folder / "solution.json", self.report)
         write(folder / "request.json", self.report["request"])
         write(folder / "next_state.json", self.report["next_state"])
-        (folder / "plant.xml").write_text(self.xml)
         np.savez_compressed(folder / "flight.npz", **self.trajectory)
         if self.execution:
             self.execution.save(
@@ -96,7 +97,7 @@ class Solution:
                     "request.json",
                     "solution.json",
                     "flight.npz",
-                    "plant.xml",
+                    "model.json",
                     "next_state.json",
                 ),
             )

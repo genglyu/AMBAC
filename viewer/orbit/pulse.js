@@ -5,9 +5,12 @@ import { Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
 import { loss, criteria } from './loss.js'
 import { Predictor, timing } from './pulse_model.js'
+import { retime, schedule } from './tempo.js'
+import { continuation } from './continuation.js'
 import { swingOptions, applySwing } from './swing.js'
 import { pivotChoice } from './pivot.js'
 import { freeHorizon } from './deviation.js'
+import { logarithm, increment } from './rotation.js'
 import library from './pulses.json' with { type: 'json' }
 import locked from './locked.json' with { type: 'json' }
 
@@ -46,6 +49,9 @@ function entries(p, error) {
     if (item.impulse && (p.noPropellant || !atRest || s.maxX === 0 || s.maxV === 0)) continue
     if (item.flow.servo && p.manifold.ports.some((b) => b.servo.lengthSq() > 1e-14)) continue
     const distance = new Vector3(...item.axis).multiplyScalar(item.angle * rad).distanceTo(error)
+    // Accelerated burns have a checked price for this target, but no
+    // neighbourhood derivative. Keep the original seeds for new aims.
+    if (item.from && distance >= 0.001) continue
     if (
       distance < (item.flow.locked ? 1e-7 : radius) &&
       (distance < 0.2 || unit.dot(new Vector3(...item.axis).normalize()) > 0.85)
@@ -54,20 +60,22 @@ function entries(p, error) {
   }
   return near.sort((a, b) => a.distance - b.distance)
 }
-function option(p, item, pace) {
+function option(p, item, pace, profile = null) {
   const { work, impulse, excess, flow, ticks, sample } = item
   if (flow.locked && pace !== 1) return null
   const count = Math.ceil(ticks / pace)
-  const seconds = count * flow.points.length * dt
+  const timed = profile && schedule(profile, pace)
+  const seconds = (timed?.length ?? count * flow.points.length) * dt
   const state = p.deviation.active
   const peak = state.horizon === freeHorizon && !item.tuned ? item.freeX : item.peakX
   if (impulse && ((item.endV ?? item.peakV) / seconds > state.maxV || !(peak <= state.maxX)))
     return null
   // A replayed price is only valid for the intact pose, pace and axis
   // checked by entries(). An online refit must use its own rehearsal.
-  const [nominal, positive, angle, alternatives] = item.price?.[pace] || [
+  const price = !timed && item.price?.[pace]
+  const [nominal, positive, angle, alternatives] = price || [
     seconds,
-    work / (seconds * seconds),
+    timed?.positive ?? work / (seconds * seconds),
     excess,
   ]
   const entry =
@@ -90,10 +98,12 @@ function option(p, item, pace) {
   return {
     flow,
     ticks: count,
+    timed,
     decision: {
       compensated: !!flow.transient,
       path_s: seconds,
-      source: item.price ? 'replay' : 'forecast',
+      source: price ? 'replay' : 'forecast',
+      retimed: !!timed,
       peak_m_s: item.peakV / seconds,
       end_m_s: item.endV == null ? null : item.endV / seconds,
       localMap: !!item.localMap,
@@ -104,6 +114,21 @@ function option(p, item, pace) {
       tuned: !!item.tuned,
       ...cost,
     },
+  }
+}
+// Keep the uniform alternatives. The fastest unpowered path is also
+// tested at locally varying rates with the same loss and deadline.
+function* variablePace(p, entries, choices) {
+  const seed = entries
+    .map((r) => r.item)
+    .filter((x) => !x.impulse && !x.flow.locked)
+    .sort((a, b) => a.ticks * a.flow.points.length - b.ticks * b.flow.points.length)[0]
+  if (!seed) return
+  const profile = yield* retime(p.calibration, seed.flow)
+  if (!profile) return
+  for (const pace of p.boost ? [1] : [1, 0.8, 0.6]) {
+    const proposal = option(p, seed, pace, profile)
+    if (proposal) choices.push(proposal)
   }
 }
 // For larger requests, estimate how well each nearby start can be
@@ -222,6 +247,7 @@ function* search(pilot, directory, error) {
   const matches = directory.filter((t) => t.distance < 0.001)
   if (matches.length) {
     for (const { item } of matches) add(item)
+    yield* variablePace(p, matches, choices)
   } else {
     // Never substitute a nearby trajectory for the requested turn. Solve
     // the endpoint again and recertify the path at full integration rate.
@@ -311,17 +337,24 @@ function accept(p, { choices, error }) {
   return new Pulse(winner)
 }
 export class Pulse {
-  constructor({ flow, ticks }) {
+  constructor({ flow, ticks, timed }) {
     this.ticks = ticks
     this.flow = flow
     this.v = timing(flow.points)
-    this.length = ticks * flow.points.length
+    this.timed = timed
+    this.length = timed?.length ?? ticks * flow.points.length
     this.compensated = !!flow.transient
     this.tick = 0
     this.time = this.length * dt
   }
   step(p) {
     const { ticks, flow, v } = this
+    if (this.timed) {
+      p.manifold.close()
+      const rates = this.timed.rate(++this.tick)
+      if (this.tick === this.length) this.stopped = true
+      return rates
+    }
     const i = Math.floor(this.tick / ticks),
       u = ((this.tick % ticks) + 1) / ticks
     const rates = v[i].map((a, j) => (a + (v[i + 1][j] - a) * u) / (ticks * dt))
@@ -362,8 +395,154 @@ export function prepareTurn(request, deadline = Infinity) {
   return true
 }
 
-export function pulseStep(p, error, active, canBrake) {
+// Reserve a few samples at the very start of a mouse sweep. A short
+// look-ahead selects a reversible joint stroke; the reticle, requested
+// orientation and the measured error always refer to the live sight.
+function pursuit(p, error, mouse) {
+  let track = p.sweep
+  if (!track) {
+    if (
+      !mouse ||
+      error.length() > 15 * rad ||
+      error.length() < 0.01 * rad ||
+      max(p.dq) > 1e-9 ||
+      p.H.length() > 1e-7 ||
+      p.strokes.path ||
+      p.strokes.search
+    )
+      return null
+    track = p.sweep = { start: p.R.clone(), begin: p.counter, updates: 0 }
+  }
+  const travel = logarithm(track.start, p.commanded)
+  const span = (1 + p.counter - track.begin) * dt
+  if (track.last && travel.distanceTo(track.last) > 1e-7) {
+    if (travel.clone().sub(track.last).dot(track.last) < -1e-6) return null
+    track.updates++
+  }
+  track.last = travel
+  if (!track.current && !track.plan) {
+    if (!mouse || span > 0.08) return null
+    if (span < 0.05) {
+      p.manifold.close()
+      return p.q.map(() => 0)
+    }
+    if (track.updates < 1 || travel.length() < 12 * rad * span) return null
+    const axis = travel.clone().normalize()
+    // Only use impulse-free launch arcs for speculative motion. A
+    // reversal can interrupt them without an outstanding brake burn.
+    const estimate = Math.max(30, Math.min(90, (travel.length() / span / rad) * 1.8))
+    const arcs = (angle) =>
+      entries(p, axis.clone().multiplyScalar(angle * rad)).filter(
+        ({ item }) => !item.impulse && new Vector3(...item.axis).dot(axis) > 0.94,
+      )
+    let directory = arcs(estimate)
+    // Prefer the longer reversible stroke if the nearest one would
+    // exhaust the usable range before most of the predicted sweep.
+    if (directory[0]?.item.angle < 0.74 * estimate) {
+      const longer = arcs(90).filter((r) => r.item.angle > directory[0].item.angle)
+      if (longer.length) directory = longer
+    }
+    const first = directory[0]
+    if (!first) return null
+    const matching = directory.filter(({ item }) => item.angle === first.item.angle)
+    const choices = matching
+      .flatMap(({ item }) => (p.boost ? [1] : [1, 0.8, 0.6]).map((pace) => option(p, item, pace)))
+      .filter(Boolean)
+      .sort((a, b) => a.decision.score - b.decision.score)
+    if (!choices.length) return null
+    track.choices = choices
+    track.matching = matching
+    track.plan = variablePace(p, matching, choices)
+    track.fast = p.boost
+    track.weights = p.calibration.weights
+  }
+  if (track.plan) {
+    if (!mouse || track.fast !== p.boost || track.weights !== p.calibration.weights) return null
+    for (let i = 0; i < 5; i++) {
+      if (track.plan.next().done) {
+        track.plan = null
+        break
+      }
+    }
+    if (track.plan) {
+      p.manifold.close()
+      return p.q.map(() => 0)
+    }
+    const choices = track.choices.sort((a, b) => a.decision.score - b.decision.score)
+    track.current = new Pulse(choices[0])
+    track.choice = choices[0].decision
+    track.seed = track.matching.find((r) => r.item.sample === track.choice.sample).item
+    track.axis = new Vector3(...track.seed.axis)
+    track.end = increment(track.start.clone(), track.axis, track.seed.angle * rad)
+    p.turnRanking = choices.map((r) => r.decision)
+    p.turnChoice = { ...choices[0].decision, anticipated: true, eligible: choices.length }
+  }
+  if (track.current.stopped) return null
+  if (track.update && (mouse || track.newGoal.angleTo(p.commanded) > 0.0001)) return null
+  if (track.through && !mouse && track.newGoal.angleTo(p.commanded) < 0.0001)
+    return track.current.step(p)
+  if (track.end.angleTo(p.commanded) > 0.03) {
+    if (
+      track.axis.dot(travel) < 0.92 * travel.length() ||
+      error.dot(track.axis) < Math.max(0.2 * rad, p.w.dot(track.axis) * 0.1)
+    )
+      return null
+    if (!mouse) {
+      if (
+        !track.current.timed ||
+        track.changed ||
+        track.fast !== p.boost ||
+        track.weights !== p.calibration.weights ||
+        p.H.length() > 1e-7 ||
+        track.end.angleTo(p.commanded) > 0.7 ||
+        travel.length() < 50 * rad
+      )
+        return null
+      if (!track.update) {
+        track.newGoal = p.commanded.clone()
+        track.deadline = track.current.tick + 60
+        track.update = continuation(p, track, track.newGoal)
+      }
+      if (track.current.tick >= track.deadline) return null
+      for (let i = 0; i < 4; i++) {
+        const part = track.update.next()
+        if (!part.done) continue
+        if (!part.value) {
+          // The measured goal may be just beyond the original arc. If
+          // the correction fails, finish that arc only when it is still
+          // on the way to the goal. Solve the remaining angle at rest.
+          if (
+            track.axis.dot(travel) < track.seed.angle * rad ||
+            track.end.angleTo(p.commanded) > 0.55
+          )
+            return null
+          track.through = true
+          track.update = null
+          break
+        }
+        const next = new Pulse(part.value)
+        next.tick = track.current.tick
+        next.timed.seek(next.tick)
+        track.current = next
+        track.end = track.newGoal
+        track.changed = true
+        track.update = null
+        p.turnChoice = { ...part.value.decision, eligible: 1 }
+        p.turnRanking = [part.value.decision]
+        break
+      }
+    }
+  }
+  return track.current.step(p)
+}
+
+export function pulseStep(p, error, active, canBrake, mouse = false) {
   const previous = p.pulse
+  if (active && p.articulated && !previous && p.deviation.active && (p.sweep || mouse)) {
+    const rates = pursuit(p, error, mouse)
+    if (rates) return rates
+  }
+  p.sweep = null
   // A new target can supersede a swing straight away. A thrust pulse
   // may already have delivered angular impulse. Preserve its braking
   // tail until the external angular momentum is discharged. Never do

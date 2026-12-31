@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/delegated.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 五机择优后的织翎执行
 
 [选择表](../results/conference/selection.csv) · [执行摘要](../results/conference/data/delegated.json) · [执行入口](../ambac/twin/control/scheduled.py) · [实验与逐拍核对](../scripts/conference/delegated.py) · [授权机制](weftlark.md)

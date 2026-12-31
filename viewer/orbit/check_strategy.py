@@ -116,7 +116,7 @@ def verify(page, html, dest, software):
     a = data["comparison"][0]
     assert a["concurrent_s"] > 0 and a["settled_s"] > 0
     assert a["peak_m"] <= data["turn_limit_m"]
-    assert a["dv_m_s"] < data["turn_limit_m_s"] < a["peak_m_s"]
+    assert a["dv_m_s"] <= a["peak_m_s"] and a["dv_m_s"] <= data["turn_limit_m_s"]
     page.click("#home")
     page.wait_for_function(
         "!!document.pointerLockElement && Number(document.querySelector('#speed').textContent)===0"
@@ -191,6 +191,11 @@ def verify(page, html, dest, software):
     assert rot["trial_boost"] and all(x[0]["horizon_s"] == 60 for x in rot["deviations"])
     assert rot["trace_20Hz"][-1][0] == 60 and len(rot["trace_20Hz"]) == 1201
     assert rot["comparison"][0]["settled_s"] is not None
+    # The balanced 30° example may now stay inside the speed band
+    # throughout. The fast 90° roll still needs a real braking phase.
+    fast_roll = rot["comparison"][0]
+    assert fast_roll["concurrent_s"] > 0 and fast_roll["peak_m"] <= rot["turn_limit_m"]
+    assert fast_roll["dv_m_s"] < rot["turn_limit_m_s"] < fast_roll["peak_m_s"]
 
     # Open a comparison link with different preferences in local storage.
     # Changing the playback rate must not save the linked weights or limits.

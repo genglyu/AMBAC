@@ -52,10 +52,7 @@ def inputs(parameters, folder):
 
     args = parser().parse_args([])
     args.output = folder
-    args.reference_layout = flag("reference_layout")
-    layout = option("layout", "rx78", ("rx78", "zaku", "kit"))
-    args.vehicle = "zaku" if layout == "kit" else layout
-    args.variant = "kit" if layout == "kit" else "native"
+    args.vehicle = option("layout", "rx78", ("rx78", "zaku"))
     mode = option("mode", "transfer", ("transfer", "arrival", "pure"))
     args.pure = mode == "pure"
     if "weights" in p:
@@ -72,17 +69,7 @@ def inputs(parameters, folder):
         if "face" in p:
             args.face = triple("face", [-180] * 3, [180] * 3)
         args.shoulder_off = flag("shoulder_off")
-        if "gimbal" in p:
-            g = p.pop("gimbal")
-            if not isinstance(g, list) or len(g) != 4:
-                raise ValueError("需要两组喷口的角度与转速")
-            args.gimbal = [number("偏角", x, 0, 35) for x in g[:2]] + [
-                number("转速", x, 0.1, 180) for x in g[2:]
-            ]
-        else:
-            args.fixed_nozzles = flag("fixed_nozzles")
         args.relax_time = flag("relax_time")
-        args.optimize_vector = flag("optimize_vector")
         style = option("stance", "auto", ("auto", "moving", "ready", "omni", "deploy"))
         args.moving = style == "moving"
         if style in ("ready", "omni", "deploy"):

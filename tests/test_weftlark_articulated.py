@@ -8,9 +8,14 @@ import pytest
 from ambac.mission import Mission, Options
 from ambac.origin_turn import solve
 from ambac.spatial_export import orientation
+from ambac.twin import ROOT
 from ambac.twin.control.articulated import assess_turn, execute
 from ambac.twin.control.gate import ControlError, replay
 from ambac.twin.control.session import Supervision
+
+pytestmark = pytest.mark.skipif(
+    not (ROOT / "models/spatial.npz").exists(), reason="Retired 12/16-axis experiment"
+)
 
 
 @pytest.fixture(scope="module")

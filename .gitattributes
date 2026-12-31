@@ -1,24 +1,4 @@
-# Python's CSV writer uses CRLF on every platform. Keep the study tables diffable.
-results/twin/profiles/ms/**/*.csv text eol=lf
-results/film/**/*.csv text eol=lf
-
-# Generated, self-contained offline page with embedded numerical samples and WebGL shaders.
-results/twin/profiles/ms/index.html -diff linguist-generated=true
-results/twin/profiles/ms/armed/report.html -diff linguist-generated=true
-results/twin/profiles/ms/armed/report.pdf -diff linguist-generated=true
-results/film/replay/*.json -diff linguist-generated=true
-results/film/*.html -diff linguist-generated=true
-results/film/*.pdf -diff linguist-generated=true
-results/motion/*-plan.json -diff linguist-generated=true
-results/motion/rx78.json -diff linguist-generated=true
-results/motion/zaku.json -diff linguist-generated=true
-results/motion/armed/*-plan.json -diff linguist-generated=true
-results/motion/armed/*-rifle.json -diff linguist-generated=true
-results/motion/armed/*-launcher.json -diff linguist-generated=true
-
-# The subtitle writers include a blank line after the final cue.
-results/conference/*.srt whitespace=-blank-at-eof
-results/conference/*.vtt whitespace=-blank-at-eof
-results/conference/*.pdf -diff linguist-generated=true
-results/conference/replay/*.json -diff linguist-generated=true
-results/conference/data/*.json linguist-generated=true
+results/flight/*.csv text eol=lf
+assets/test-MS-models/**/*.glb binary
+assets/test-MS-models/**/*.fbx binary
+viewer/orbit/*.json linguist-generated=true

@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/adviser.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 用小模型提议 AMBAC 策略
 
 [辨识与执行](adaptive.md) · [输入特征](../ambac/twin/control/adaptive/features.py) · [模型推断](../ambac/twin/control/adaptive/adviser.py) · [局部反馈](../ambac/twin/control/adaptive/policy.py) · [训练摘要](../models/ambac-adviser/training.json) · [分组复验](../models/ambac-adviser/evaluation.json)

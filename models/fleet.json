@@ -1,0 +1,97 @@
+{
+  "schema": "ambac.fleet/1",
+  "installation": "ambac.installation.2",
+  "assets": "assets/test-MS-models",
+  "assets_sha256": "assets/test-MS-models.sha256",
+  "survey": {
+    "path": "models/survey.json",
+    "sha256": "806179fca0c424d727a7f1b1298256535d7204b6cb6bb70f17c320fd0595324f"
+  },
+  "loadouts": {
+    "rx78": {
+      "order": ["rifle", "saber"],
+      "mass_overrides_kg": {"saber": 250.0, "shield": 3000.0}
+    },
+    "zaku": {
+      "order": ["launcher", "axe"],
+      "mass_overrides_kg": {}
+    }
+  },
+  "vehicles": {
+    "rx78": {
+      "appearance": "models/RX-78-2.glb",
+      "physics": {
+        "path": "models/rx78/rig.json",
+        "sha256": "650238e69440bf30daf80fec375783933a625b1a1833fa17284dd64459bff38d"
+      },
+      "urdf": {
+        "path": "models/rx78/rx78.urdf",
+        "sha256": "ce63a8b14f6a151b60016c5354ba6c96a84e7392414e11b22c37cdb08aaeb9ac"
+      },
+      "weapons": {
+        "path": "models/rx78/registration.json",
+        "sha256": "08462f712220d77239acf18b48699a5393750e24501cc0e6992b5f9eb5ee65d8"
+      },
+      "shield": {
+        "path": "models/rx78/shield.json",
+        "sha256": "dccffcc812c2d462e243239025d8d4ad3816f13dc894a24387012b514032f03c"
+      },
+      "rack": {
+        "path": "models/rx78/rack.json",
+        "sha256": "559da95dd28c4c08f42949c329d0e42d7cb461b8a82a1d859a296922375b9104"
+      }
+    },
+    "zaku": {
+      "appearance": "models/MS-06.glb",
+      "physics": {
+        "path": "models/zaku/rig.json",
+        "sha256": "140f49bc4a85dd83511573487b1bc3c1d32a97dc97b9358d44e92d3b5cf3e18f"
+      },
+      "urdf": {
+        "path": "models/zaku/zaku.urdf",
+        "sha256": "5b745b1ebacf5e4dd5d4764afa7bb62c66cdfa7c3a3154146b5bdddc2f7f3f66"
+      },
+      "weapons": {
+        "path": "models/zaku/registration.json",
+        "sha256": "cd77808e2ae1feb874cb849a44b14ff75e29266072f60fe87801a47ce024d616"
+      },
+      "shoulder": {
+        "path": "models/zaku/shoulder.json",
+        "sha256": "e71668ab70c2c377036c253ddca07c1a6a984acaecb7bfbd8bd0f7f8bc09dad5"
+      }
+    },
+    "ball": {
+      "appearance": "models/RB-79.glb",
+      "physics": {
+        "path": "models/ball/rig.json",
+        "sha256": "466ca668f0cee06b5d196fad52e70cab56ae9af200d79791c7f2de6181bd7423"
+      },
+      "urdf": {
+        "path": "models/ball/ball.urdf",
+        "sha256": "564839e0f4e1df903018693dc869dbd582093dcd315e38aace5640c5a3f8bf25"
+      }
+    },
+    "zeong": {
+      "appearance": "models/MSN-02.glb",
+      "physics": {
+        "path": "models/zeong/rig.json",
+        "sha256": "df2dbc44a2319d92db2ae9965704bdc3e6d7aae208f31d2221b82937b8d7a09a"
+      },
+      "urdf": {
+        "path": "models/zeong/zeong.urdf",
+        "sha256": "ca42f5a6b3120b5760e3d995f8514f31d855d779c8e88c8b7aea2e4a530b83ee"
+      }
+    },
+    "oggo": {
+      "appearance": "models/MP-02A.glb",
+      "physics": {
+        "path": "models/oggo/rig.json",
+        "sha256": "8b3f3e86610be085342bbd6d84ea0b39c9c94997ff3f72db8e7292c5ed665948"
+      },
+      "urdf": {
+        "path": "models/oggo/oggo.urdf",
+        "sha256": "8b07ef399fff44bc72e3d1aba997dd1f163d30ff52c19adebb1df1539d61fb1d"
+      }
+    }
+  }
+}

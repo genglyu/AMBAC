@@ -10,6 +10,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .common import G0
+from .fleet import LOADOUTS
 from .ms_cargo import MASS, equipment, proxies
 from .ms_gravity import model
 from .ms_inputs import UNPACKED
@@ -49,7 +50,7 @@ class Carrier:
 CASES = {
     c.name: c
     for k in ("rx78", "zaku")
-    for c in [Carrier(k, w, 3000.0 if k == "rx78" else 0.0) for w in ("rifle", "launcher")]
+    for c in [Carrier(k, LOADOUTS[k]["order"][0], LOADOUTS[k]["mass_overrides_kg"].get("shield", 0.0))]
 }
 
 

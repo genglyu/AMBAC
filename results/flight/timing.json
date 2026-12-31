@@ -1,0 +1,107 @@
+{
+  "html_sha256": "86438dc8cfa0e327aff8d127253436ae891cefc0afa3e530284a8b35c5777dee",
+  "browser": "155.0.8059.79",
+  "units": "wall milliseconds per 1/120 s simulation tick, rendering excluded",
+  "axis": [
+    0.62,
+    -0.7,
+    0.23
+  ],
+  "repeats": 3,
+  "warmup_iterations": 1,
+  "summary": {
+    "manual": {
+      "ticks": 10800,
+      "mean_ms": 0.054870370471919026,
+      "p50_ms": 0,
+      "p95_ms": 0.10000014305114746,
+      "p99_ms": 0.5999999046325684,
+      "max_ms": 8.599999904632568,
+      "over_tick": 2,
+      "pilots": 2
+    },
+    "chord": {
+      "ticks": 10800,
+      "mean_ms": 0.2162499999337726,
+      "p50_ms": 0.09999990463256836,
+      "p95_ms": 0.9000000953674316,
+      "p99_ms": 2.700000047683716,
+      "max_ms": 8.799999952316284,
+      "over_tick": 4,
+      "pilots": 2
+    },
+    "grid": {
+      "ticks": 10800,
+      "mean_ms": 0.11827777774245651,
+      "p50_ms": 0.09999990463256836,
+      "p95_ms": 0.2999999523162842,
+      "p99_ms": 0.5999999046325684,
+      "max_ms": 16.700000047683716,
+      "over_tick": 5,
+      "pilots": 4
+    },
+    "off_axis": {
+      "ticks": 10800,
+      "mean_ms": 0.3127685184390457,
+      "p50_ms": 0.09999990463256836,
+      "p95_ms": 1.2000000476837158,
+      "p99_ms": 5.800000190734863,
+      "max_ms": 19.90000009536743,
+      "over_tick": 42,
+      "pilots": 4
+    },
+    "sweep": {
+      "ticks": 10800,
+      "mean_ms": 0.08388888899926786,
+      "p50_ms": 0,
+      "p95_ms": 0.20000004768371582,
+      "p99_ms": 1.5999999046325684,
+      "max_ms": 9,
+      "over_tick": 3,
+      "pilots": 2
+    },
+    "release": {
+      "ticks": 10800,
+      "mean_ms": 0.07012962955015677,
+      "p50_ms": 0,
+      "p95_ms": 0.20000004768371582,
+      "p99_ms": 1,
+      "max_ms": 10.300000190734863,
+      "over_tick": 3,
+      "pilots": 2
+    }
+  },
+  "raw_sha256": "eb30910fb14edebd9efbf4363e803317aff102ab6aab12f9cb0ac3bd85a945f8",
+  "live_frames": [
+    {
+      "vehicle": "rx78",
+      "ticks": 240,
+      "wall_ms": 2131.600000143051,
+      "frames": 128
+    },
+    {
+      "vehicle": "zaku",
+      "ticks": 241,
+      "wall_ms": 2085.100000143051,
+      "frames": 125
+    },
+    {
+      "vehicle": "ball",
+      "ticks": 241,
+      "wall_ms": 2019,
+      "frames": 122
+    },
+    {
+      "vehicle": "zeong",
+      "ticks": 241,
+      "wall_ms": 2025.2000000476837,
+      "frames": 122
+    },
+    {
+      "vehicle": "oggo",
+      "ticks": 241,
+      "wall_ms": 2022.7000000476837,
+      "frames": 122
+    }
+  ]
+}

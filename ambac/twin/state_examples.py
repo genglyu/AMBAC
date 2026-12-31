@@ -11,7 +11,7 @@ import numpy as np
 
 from .build import write
 from .common import D2R
-from .condition import PROFILES, assemble
+from .condition import AVAILABLE, assemble
 from .controller import record_state, solve
 from .design import FOLDER as PROFILE_DIR
 from .feedback import request_template
@@ -165,7 +165,7 @@ def run():
     FOLDER.mkdir(exist_ok=True, parents=True)
     templates = FOLDER / "templates"
     templates.mkdir(exist_ok=True)
-    for k in PROFILES:
+    for k in AVAILABLE:
         write(templates / (k + ".json"), request_template(k))
     with ProcessPoolExecutor(6) as pool:
         rows = list(pool.map(plan, list(examples())))

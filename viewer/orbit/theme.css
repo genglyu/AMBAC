@@ -96,6 +96,8 @@ canvas {
   z-index: -2;
   pointer-events: none;
   background:
+    radial-gradient(ellipse 34% 41% at 100% 28%, #021024cb, transparent),
+    radial-gradient(ellipse 34% 41% at 98% 75%, #021024bb, transparent),
     linear-gradient(#030a15bc, transparent 24% 62%, #020b19bf 100%),
     radial-gradient(ellipse at 50% 47%, transparent 55%, #030c1c69);
 }
@@ -198,7 +200,7 @@ select option {
 }
 :is(.mission, #modeBox, .block, #prompt, .status, #hints, #mobile, #notice) {
   position: fixed;
-  text-shadow: 0 1px 6px #000b;
+  text-shadow: 0 1px 3px #000, 0 0 9px #020914;
 }
 .block,
 .mission,
@@ -404,6 +406,12 @@ kbd {
 }
 #prompt button {
   pointer-events: auto;
+}
+@media (min-width: 810px) and (min-height: 590px) {
+  #prompt {
+    bottom: auto;
+    top: calc(env(safe-area-inset-top) + max(86px, 14vh));
+  }
 }
 #play,
 #continue {
@@ -1040,6 +1048,26 @@ summary {
 #mobile .gear {
   left: 12px;
   bottom: 114px;
+}
+#mobile #motionZero, #mobile #mobileTrim {
+  position: absolute;
+  bottom: 65px;
+  left: 12px;
+  color: var(--blue);
+}
+#mobile #mobileTrim {
+  left: 106px;
+}
+#motionSwitch {
+  min-width: 90px;
+  color: var(--blue);
+  background: #183543;
+  border: 1px solid #64c9c680;
+  height: 40px;
+}
+#motionSwitch.lit {
+  color: #051720;
+  background: var(--blue);
 }
 #mobile button:disabled {
   opacity: .48;

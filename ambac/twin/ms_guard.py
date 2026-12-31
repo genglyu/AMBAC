@@ -5,29 +5,22 @@ payload is a separate experiment from the five matched bare vehicle runs.
 """
 
 import argparse
-from copy import deepcopy
 from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
 import fcl
-import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .build import compile_urdf, urdf, write
+from .build import write
 from .clearance import audit
 from .common import D2R, fk
-from .contact import enable
+from .condition import assemble
 from .counterstroke import Manipulation
-from .effort import Vehicle
 from .flight import PERIOD, AllocationError, flight
-from .mechanical import SLEEVE, aggregate
 from .ms_aperture import Streams, fired, gap, hits, load_mesh, skins, transform
-from .ms_model import Surveyed
 from .ms_trim import FLIGHT, OUT
-from .payload import Load, articulated_elbow, with_roll
 
 # Left pitch, elevation, upper-arm twist, elbow flexion, forearm roll.
 # A direct interpolation hits the body. Swing the plate clear laterally first.
@@ -38,35 +31,10 @@ LOUVRES = ("shoulder_fore_l", "shoulder_aft_l")
 
 
 def setup(dest, mass=3000.0, *, shared_only=False):
-    p = Surveyed("rx78", "ms_grille")
     if shared_only:
-        # Kinematic sensitivity: both shell and port follow the common
-        # shoulder swing, before the upper arm's own axial twist. Change
-        # neither inertial proxies nor the shared pressure budget.
-        p.scan = deepcopy(p.scan)
-        for side, cap in p.scan["armour"].items():
-            link = cap["link"] = "shoulder_out_" + side + "_bearing"
-            for jet in p.ports:
-                if jet.name.startswith("shoulder_") and jet.name.endswith("_" + side):
-                    jet.link = jet.mounting = link
-                    next(m for m in p.registration if m["name"] == jet.name)["link"] = link
-        p.data["ports"] = [j.record() for j in p.ports]
-    p.joints = articulated_elbow(p.joints)
-    p.q = with_roll(p.q)
-    pc = Load(shield_kg=mass).pieces()[0]
-    p.parts["fore_l"].append(pc)
-    # The small coaxial bearing already belongs to the original mass budget.
-    p.parts["hull"][0]["mass"] -= SLEEVE
-    p.gross += pc["mass"]
-    p.blocks = aggregate(p.parts, p.joints, p.gross)
-    path = dest / "guard.urdf"
-    urdf(p.name, p.blocks, p.ports, path, table=p.joints)
-    p.xml = compile_urdf(path)
-    p.model = mj.MjModel.from_xml_string(p.xml)
-    enable(SimpleNamespace(plant=p, q=p.q, name=p.profile))
-    path.with_suffix(".xml").write_text(p.xml)
-    r = Vehicle(p.name, model=p.model, description=p.data, table=p.joints)
-    return p, r
+        raise ValueError("The measured shoulder mounting cannot be moved")
+    c = assemble("rx78", left_shield_kg=mass, physical=True)
+    return c.plant, c.vehicle()
 
 
 def plan(p, r, kind):

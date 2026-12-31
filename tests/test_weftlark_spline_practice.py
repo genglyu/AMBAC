@@ -37,22 +37,22 @@ def test_sagittal_reflection_is_axial_and_skips_query():
 
 @pytest.mark.parametrize("bad", [np.zeros((2, 6)), np.zeros(40), np.full((2, 20), np.nan)])
 def test_basis_mismatch_rejected(bad):
-    req, _, _, inv = initial("rx78_ms_grille")
+    req, _, _, inv = initial("rx78")
     search = Search(inv, TARGET, SETTINGS[req.craft.name])
     with pytest.raises(ValueError, match="initial guess"):
         search.solve(bad)
 
 
 def test_hint_is_resolved_for_new_direction():
-    req, _, ch, inv = initial("rx78_ms_grille")
+    req, _, ch, inv = initial("rx78")
     job = replace(
         req,
         target=Rotation.from_rotvec(np.deg2rad(28) * DIRECTIONS[8]),
         bounds={"min_margin": 0.01},
         search="spline",
     )
-    data = read("maneuvers")["vehicles"]["rx78"]
-    source = np.asarray(data["controls"]["offsets_rad"])
+    prior = candidate(replace(job, target=TARGET), ch, inv)
+    source = np.asarray(prior.detail["offsets_rad"])
     s = source.copy()
     c = candidate(job, ch, inv, start=source)
     assert not np.allclose(c.detail["offsets_rad"], source)
@@ -64,6 +64,10 @@ def test_hint_is_resolved_for_new_direction():
         assert result["coast_s"] == pytest.approx(2)
 
 
+@pytest.mark.skipif(
+    not (DATA / "practice.json").is_file(),
+    reason="Requires the original pre-installation practice records",
+)
 def test_equal_budget_and_unmodified_history():
     first = read("sphere")
     trials = read("practice")

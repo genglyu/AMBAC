@@ -6,12 +6,13 @@ import { Vector3 } from 'three'
 
 // Maximize the last variable. The origin must be feasible. Bland's rule
 // is used for both choices because zero force can give degenerate pivots.
-function maximize(n, rows) {
+export function maximize(n, rows, objective = null) {
   const m = rows.length
   const basis = Array.from({ length: m }, (_, i) => n + i)
   const cols = Array.from({ length: n }, (_, i) => i)
   const reduced = new Float64Array(n + 1)
   reduced[n - 1] = -1
+  if (objective) for (let j = 0; j < n; j++) reduced[j] = -objective[j]
   for (let it = 0; it < 240; it++) {
     let u = -1
     for (let j = 0; j < n; j++) if (reduced[j] < -1e-10 && (u < 0 || cols[j] < cols[u])) u = j

@@ -113,7 +113,8 @@ def check_review(folder, manifest):
             raise ValueError("Mismatched generated candidate")
     if (
         digest(observations) != snapshot["observations"]
-        or file_digest(folder / "estimate.xml") != snapshot["model_xml_sha256"]
+        or json.loads((folder / "model.json").read_bytes())["estimate_sha256"]
+        != snapshot["model_xml_sha256"]
     ):
         raise ValueError("Mismatched prediction snapshot")
     start = round(snapshot["history_s"] * 1e9)
@@ -147,7 +148,10 @@ def check_review(folder, manifest):
             or any(view[k] != v for k, v in context.items())
             or any(view[k] != snapshot[k] for k in ("target_wxyz", "calibration", "force_N"))
             or view["estimate"]["review"] != context["review"]
-            or fingerprint(revised["estimated_model_xml"].encode()) != view["model_xml_sha256"]
+            # The model digest is bound into the snapshot by check_forecast.
+            # A legacy embedded copy would create another model source.
+            or "estimated_model_xml" in revised
+            or len(view.get("model_xml_sha256", "")) != 64
         ):
             raise ValueError("Mismatched replanning evidence")
         decisions[request] = check_forecast(revised, manifest, request, now, expected_offset, context)

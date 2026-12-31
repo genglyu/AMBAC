@@ -2,14 +2,18 @@
 // *actual* body rotation on the way to each trim, then remeasure the
 // installed wrench before committing any flow.
 import { Vector3 } from 'three'
-import { rad } from './mechanics.js'
+import { dt, rad } from './mechanics.js'
 import { pathLimits, pathEstimate } from './power.js'
 import { criteria, profile, translationCost } from './loss.js'
 import { authority } from './wrench.js'
+import { anticipate, reserve } from './horizon.js'
+import { brakeTrim } from './braking.js'
+import { spinTracking } from './deviation.js'
 import { redirectPivot } from './pivot.js'
 import { redirect } from './redirect.js'
 import { Trim } from './translation.js'
 import { project } from './range_guards.js'
+import { EquipmentSweep } from './interference.js'
 import library from './recipes.json' with { type: 'json' }
 
 const V = (...a) => new Vector3(...a)
@@ -51,6 +55,72 @@ export class Burn {
   compatible(world, boost, tolerance) {
     const cosine = this.ready ? 0.987 : this.phase === 'planning' ? 0.92 : 0.73
     return this.entry.dot(world) > cosine && this.boost === boost && this.tolerance === tolerance
+  }
+  // An unchanged, already balanced pose is itself a candidate. Keep no
+  // residual throttle in the cache. A new input rechecks the measured
+  // wrench, clearances and servo positions before the valves may reopen.
+  resume(p, t) {
+    const last = p.readyTrim
+    if (
+      !last ||
+      this.brake ||
+      last.mass !== p.model.mass ||
+      last.hand !== p.chain.hand ||
+      last.boost !== this.boost ||
+      last.tolerance !== this.tolerance ||
+      last.weights !== p.calibration.weights ||
+      distance(last.q, p.q) > 1e-7 ||
+      last.R.angleTo(p.R) > 1e-5 ||
+      last.direction.dot(this.entry) < 1 - 1e-8 ||
+      norm(p.dq) > 1e-7 ||
+      p.freeSpin() > spinTracking ||
+      p.manifold.ports.some((b, i) => b.servo.distanceToSquared(last.servo[i]) > 1e-14)
+    )
+      return false
+    const e = t.valves,
+      c = t.chain.pose(p.q)
+    const servo = last.servo.map((b) => b.toArray())
+    e.position(c, servo, 4)
+    e.position(c, servo, 4)
+    if (!e.command(c, last.forces)) return false
+    e.sum(0)
+    const f = e.net.clone().applyQuaternion(p.R)
+    const along = f.dot(this.entry) / c.mass
+    const drift = ratio(f, this.entry)
+    if (along <= 0.002 || e.moment.length() > f.length() * 1e-6 || drift > last.drift + 1e-5)
+      return false
+    this.terminal = p.R.clone()
+    this.normal = e.net.clone().normalize()
+    this.forecast = drift
+    this.forces = last.forces
+    this.servo = servo
+    this.sample = last.sample
+    this.pace = 1
+    this.path = []
+    this.available = true
+    const angle = this.aim.angleTo(p.R) / rad
+    this.rank(
+      p,
+      [
+        {
+          g: { sample: this.sample, pace: 1 },
+          estimated: true,
+          time: dt,
+          positive_J: 0,
+          along,
+          drift,
+          moment: 0,
+          peak: angle,
+          angle,
+          total_N: e.total,
+        },
+      ],
+      false,
+    )
+    this.decision.resumed = true
+    this.preparation = last.preparation || null
+    last.preparation = null
+    return true
   }
   rank(p, choices, fromLibrary) {
     const forward = choices.filter((x) => x.along > 0.002 && x.moment < 1e-5)
@@ -112,6 +182,7 @@ export class Burn {
     const c = t.chain,
       e = t.valves
     this.scratch = c
+    if (this.resume(p, t)) return true
     const body = world.clone().applyQuaternion(p.R.clone().invert())
     const local = world.clone().applyQuaternion(aim.clone().invert())
     const code = best(Object.keys(axes), (k) => -axes[k].dot(body))
@@ -126,7 +197,16 @@ export class Burn {
       !c.loose &&
       (!c.kit || c.hand === c.kit.order[0])
     const aligned = body.dot(axes[code]) > 0.99999 && atStart
+    this.launch =
+      aligned &&
+      !this.brake &&
+      code === 'W' &&
+      p.H.length() / c.mass < 1e-7 &&
+      p.model === p.chain &&
+      !src.absentLinks?.length &&
+      !src.loads?.length
     this.reusable =
+      (src.thrustScale ?? 1) === 1 &&
       (boost || !src.weights || src.weights === criteria.weights) &&
       aligned &&
       body.dot(axes[code]) > 1 - 1e-12 &&
@@ -136,7 +216,10 @@ export class Burn {
     for (const k of Object.keys(axes)) {
       if (!this.brake && k !== code && aligned) continue
       for (const [order, seed] of bank.poses[k].entries()) {
-        let g = seed
+        // Translation seeds are stored in nominal newtons. Preserve the
+        // relative allocation, then check plume, moment and drive power anew.
+        const scale = src.thrustScale ?? 1
+        let g = scale === 1 ? seed : { ...seed, forces: seed.forces.map((x) => x * scale) }
         if (this.excluded?.has(g.sample)) continue
         if (!order && code === k) this.primary = g
         const path = g.path.map((q) => project(c, q.slice(), t.lo, t.hi))
@@ -169,7 +252,7 @@ export class Burn {
           } else if (available) {
             // The original bank is useful as a seed even when there is
             // no zero-moment combination at exactly this joint pose.
-            if (!e.command(c, seed.forces)) continue
+            if (!e.command(c, g.forces)) continue
             e.sum(0)
           } else continue
         }
@@ -240,7 +323,8 @@ export class Burn {
       !this.brake &&
       (moment > 1e-5 ||
         !min ||
-        (!aligned && (drift > (boost ? tolerance : 0.015) || boost || picked.time > 2.4)))
+        (!aligned &&
+          (this.guided || drift > (boost ? tolerance : 0.015) || boost || picked.time > 2.4)))
     ) {
       this.selection = this.adapt(p, picked, choices, front)
       this.phase = 'planning'
@@ -259,10 +343,21 @@ export class Burn {
       this.fit = job.balance(12, drift < 0.8)
       this.phase = 'planning'
     }
-    if (this.brake && !this.fit && picked.skew > 0.008) {
+    if (this.brake && p.automatic && !this.dock && !this.excluded?.size) {
+      this.selection = this.refitBrake(p, choices, picked)
+      this.phase = 'planning'
+    } else if (this.brake && !this.fit && picked.skew > 0.008) {
       this.startTurn(p)
     }
     this.available = true
+    return true
+  }
+  *refitBrake(p, choices, picked) {
+    if (yield* brakeTrim(p, this, choices)) {
+      this.fit = this.replan = null
+      return true
+    }
+    if (!this.fit && picked.skew > 0.008) this.startTurn(p)
     return true
   }
   *adapt(p, picked, choices, front) {
@@ -274,7 +369,24 @@ export class Burn {
     const upcoming = Array.from(
       new Set([picked, ...choices.slice().sort((a, b) => priority(a) - priority(b))]),
     ).slice(0, 5)
-    for (const x of upcoming) {
+    const guided = []
+    if (this.guided) {
+      // Direction alone can be correct while the pilot is facing away.
+      // Try two detours through shape space, then two direct fits which
+      // also include body attitude. Keep the original force-only fits.
+      const near = best(
+        choices.filter((x) => x.k === (front ? 'S' : 'W') && x.along > 0.04 && x.drift < 2),
+        (x) => x.angle,
+      )
+      for (const [i, x] of [near || upcoming[0], upcoming[0]].entries()) {
+        const end = x.path.at(-1)
+        const extent = (i ? 1 : -1) * (end.length > 6 ? 0.58 : 1.03)
+        const via = end.map((v, j) => 0.45 * v + 0.55 * p.q[j] + extent * Math.cos(j * 5.6 + i * 2))
+        guided.push({ ...x, path: [via, end] })
+      }
+      guided.push(...upcoming.slice(0, 2))
+    }
+    for (const [index, x] of [...guided, ...upcoming].entries()) {
       const { path, g } = x
       const desired = world.clone()
       if (boost && x.drift > tolerance && x.along > 0) {
@@ -286,7 +398,12 @@ export class Burn {
       const job = new Trim(p, aim, desired, path.length)
       const mass = job.chain.pose(p.q).mass
       job.load({ path, force: mass, valves: g.forces.map((x) => x / mass), servo: g.servo }).steer()
-      yield* job.balance(11, x.along > 0 && (x.drift < 2 || x.moment < 1e-5))
+      const sight = index < guided.length && x.along > 0.002
+      yield* job.balance(
+        sight ? 21 : 11,
+        x.along > 0 && (x.drift < 2 || x.moment < 1e-5),
+        sight ? Math.min(x.along * 0.74, 0.45) : 0,
+      )
       const { M, R } = job.eval
       const angle = R.angleTo(aim) / rad
       if (front && angle > Math.max(32, p.R.angleTo(aim) / rad + 3)) continue
@@ -365,8 +482,16 @@ export class Burn {
       if (!rotations.length && !nearest) return null
       accepted.push(...rotations)
     }
-    const winner = this.rank(p, accepted, false)
+    let offered = accepted
+    if (this.guided && !boost) {
+      const onAxis = accepted.filter((x) => x.along > 0.08 && x.moment < 1e-5 && x.drift < 0.015)
+      const nearest = best(onAxis, (x) => x.angle)
+      if (nearest) offered = onAxis.filter((x) => x.angle < nearest.angle + 8)
+    }
+    const winner = this.rank(p, offered, false)
+    if (!winner) return null
     this.pace = winner.g.pace
+    this.sample = winner.g.sample
     this.path = winner.path
     this.servo = winner.g.servo
     this.forces = winner.g.forces
@@ -399,7 +524,7 @@ export class Burn {
     if (!this.available) return p.q.slice()
     if (this.selection) {
       let step
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < (this.guided ? 18 : 6); k++) {
         step = this.selection.next()
         if (step.done) break
       }
@@ -461,6 +586,31 @@ export class Burn {
       }
       this.fit = this.replan = null
     }
+    // A refitted approach may pass through a stowed weapon even if
+    // both endpoints clear it. Check each new path in the actual loadout
+    // before starting the swing, including subsequent C corrections.
+    const c = this.scratch
+    if (c.kit && (c.hand !== c.kit.order[0] || c.loose) && this.checked !== this.path) {
+      this.sweep ??= new EquipmentSweep(p.manifold.clearance)
+      this.screen ??= this.sweep.clearPath(c, p.q, this.path)
+      const result = this.screen.next()
+      if (!result.done) {
+        this.phase = 'planning'
+        return p.q.slice()
+      }
+      this.screen = null
+      if (!result.value) {
+        this.phase = 'blocked'
+        this.available = false
+        if (!this.brake && this.sample) {
+          this.excluded ??= new Set()
+          this.excluded.add(this.sample)
+          this.phase = 'braking'
+        }
+        return p.q.slice()
+      }
+      this.checked = this.path
+    }
     while (this.index < this.path.length) {
       const q = this.path[this.index]
       if (!stopped(p, q)) {
@@ -480,7 +630,9 @@ export class Burn {
       this.normal.clone().applyQuaternion(p.R).angleTo(this.entry) >
         (this.dock
           ? Math.max(2e-6, 0.00014 / Math.max(0.25, p.velocity.length()))
-          : Math.max(0.001, 0.00035 / p.velocity.length()))
+          : p.automatic
+            ? Math.min(0.008, 0.003 / p.velocity.length())
+            : Math.max(0.001, 0.00035 / p.velocity.length()))
     ) {
       this.startTurn(p)
       return p.q.slice()
@@ -488,9 +640,8 @@ export class Burn {
     this.ready = true
     return p.q.slice()
   }
-  // While limbs are moving, use any moment-free acceleration already
-  // available at the actual midpoint. Angular impulse cannot be hidden
-  // in this early burn. The power arbiter checks the extra load again.
+  // Compare a moment-free burn with a small, recoverable angular
+  // impulse. The power arbiter checks the actual midpoint load again.
   early(p, midR) {
     const e = p.manifold,
       c = p.chain
@@ -505,7 +656,15 @@ export class Burn {
       return false
     const n = p.wanted.clone().applyQuaternion(midR.clone().invert())
     const cone = this.boost ? this.tolerance : Math.min(0.015, Math.max(0.001, this.forecast))
-    const a = authority(e, c, V(), null, 0, n, cone)
+    const direct = authority(e, c, V(), null, 0, n, cone)
+    let a = direct
+    if (this.launch && !this.fallback && this.entry.dot(p.wanted) > 1 - 1e-8) {
+      this.reserve ??= reserve(p, this)
+      const pulse = anticipate(p, this, midR)
+      if (pulse && pulse.alpha > Math.max(this.boost ? 0.01 : 0.04, direct?.alpha || 0)) {
+        a = pulse
+      }
+    }
     if (!a || a.alpha < 0.01) return false
     if (!this.boost) {
       // Compare extra impulse per unit gain with the time saved by
@@ -522,6 +681,10 @@ export class Burn {
       }
     }
     if (!e.command(c, a.values)) return false
+    if (a !== direct) {
+      this.recover = true
+      this.earlyTicks = (this.earlyTicks || 0) + 1
+    }
     return true
   }
   allocate(p, h) {
@@ -558,7 +721,9 @@ export class Burn {
     if (
       along <= 0 ||
       moment.length() > net.length() * 1e-5 ||
-      (this.brake && ratio(net, p.wanted) > 0.01)
+      (this.brake &&
+        ratio(net, p.wanted) > 0.01 &&
+        !(p.automatic && net.clone().cross(p.velocity).length() < 0.0045 * net.length()))
     ) {
       e.close()
       this.phase = 'unavailable'
@@ -567,6 +732,42 @@ export class Burn {
     const off = ratio(net, p.wanted)
     this.forecast = off
     this.fallback = this.boost && off > this.tolerance
+    if (this.recover && !p.preparing && p.H.length() / p.chain.mass >= 1e-7) {
+      const brake = anticipate(p, this, p.R, true)
+      if (brake && e.command(p.chain, brake.values)) {
+        this.phase = 'compensating'
+        this.fired = true
+        return
+      }
+    }
+    if (
+      !this.brake &&
+      !this.remembered &&
+      !p.chain.change &&
+      !p.chain.throw &&
+      p.freeSpin() <= spinTracking
+    ) {
+      p.readyTrim = {
+        direction: p.wanted.clone(),
+        mass: p.model.mass,
+        q: p.q.slice(),
+        R: p.R.clone(),
+        hand: p.chain.hand,
+        weights: p.calibration.weights,
+        sample: this.sample,
+        boost: this.boost,
+        tolerance: this.tolerance,
+        drift: off,
+        forces: e.ports.map((b) => b.force),
+        servo: e.ports.map((b) => b.servo.clone()),
+      }
+      this.remembered = true
+    }
+    if (p.preparing) {
+      e.close()
+      this.phase = 'primed'
+      return
+    }
     this.phase = this.fallback ? 'outside' : off > 0.025 ? 'closest' : 'burn'
     const level = this.dock
       ? this.dock.scale(p, net, h)

@@ -6,6 +6,7 @@ from dataclasses import asdict
 import mujoco as mj
 import numpy as np
 import pytest
+from conftest import require_program
 
 from ambac.twin import ROOT
 from ambac.twin.control.biped_sensors import (
@@ -26,6 +27,7 @@ from scripts.study.locomotion_control import cases, noisy
 
 @pytest.fixture(scope="module")
 def program():
+    require_program("rx78")
     return prepare("rx78", "run:2")
 
 
@@ -249,6 +251,7 @@ def test_swing_after_landing_requires_calibrated_sensor_inputs(program):
 
 
 def test_follow_limits_correction_to_observed_flight_and_reconstructs_all_commands():
+    require_program("armed/zaku-launcher")
     program = prepare("zaku-launcher")
     m = instrumented_vehicle(program.body, 0.0005)
     ablation = balance_skill(program, m, "sensed", instrumented=True)

@@ -5,19 +5,16 @@ Only the mounts change on transfer. Mass never belongs to the rack and the
 hand at the same time. Coordinates of the new waist clips are assumptions.
 """
 
-import json
-
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from . import shoulder, transfer
+from . import fleet, shoulder, transfer
 from .mechanical import aggregate, box
-from .ms_model import FOLDER, SABER_KG
+from .ms_model import SABER_KG
 from .ms_saber import PARTS
 
-GEAR = FOLDER / "gear"
-CHOICES = {"rx78": ("rifle", "saber"), "zaku": ("launcher", "axe")}
-SHIELD_KG = 3000.0
+CHOICES = {key: tuple(r["order"]) for key, r in fleet.LOADOUTS.items()}
+SHIELD_KG = fleet.LOADOUTS["rx78"]["mass_overrides_kg"]["shield"]
 
 
 def solid(name, pieces, **mount):
@@ -27,7 +24,7 @@ def solid(name, pieces, **mount):
 
 def hilt(reg):
     """Use the surveyed left post reflected about the vehicle midplane."""
-    rack = json.loads((GEAR / "rx78/rack.json").read_text())
+    rack = fleet.read("rx78", "rack")
     axis = np.array(rack["axis"]) * [1, -1, 1]
     base = np.array(rack["a"]) * [1, -1, 1]
     grip = rack["length_m"] * rack["grip_fraction"]
@@ -58,8 +55,7 @@ def hilt(reg):
 
 def equipment(key):
     """Load only the registered gear that belongs to this installation."""
-    folder = GEAR / key
-    reg = json.loads((folder / "registration.json").read_text())
+    reg = fleet.read(key, "weapons")
     items = {}
     post = hilt(reg) if key == "rx78" else None
     racks, program = transfer.program(key, reg, post)
@@ -85,7 +81,7 @@ def equipment(key):
             **props,
         )
     if key == "rx78":
-        r = json.loads((folder / "shield.json").read_text())
+        r = fleet.read(key, "shield")
         items["shield"] = solid(
             "shield",
             [box(SHIELD_KG, [0, 0, 0], r["size_m"])],

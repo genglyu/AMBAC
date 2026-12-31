@@ -9,7 +9,6 @@ from .ms_model import FOLDER
 from .ms_module import CAP
 from .ms_release import components
 from .ms_trials import read
-from .ms_trim import FLIGHT
 from .payload import articulated_elbow
 
 
@@ -618,7 +617,7 @@ def rush_samples(name, *, variant=None):
 
 
 def revised(key, base):
-    p = assemble(key + FLIGHT[key][0]).plant
+    p = assemble(key).plant
     data = prepare(base, p)
     data["blocked"] = {}
     for suffix in ("", "_cant") if key in ("rx78", "zaku") else ("",):
@@ -633,7 +632,7 @@ def revised(key, base):
             }
             proxy = c.audit(q, c.vehicle("native").usable)
             data["blocked"][label + suffix] = dict(hits=list(proxy["plume"]), skin=hits)
-    data["disabled"] = FLIGHT[key][2]
+    data["disabled"] = sorted(p.data["inhibited"])
     data["trim"] = {
         k: trim(key, *which)
         for k, which in dict(

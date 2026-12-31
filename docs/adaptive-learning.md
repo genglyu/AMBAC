@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/adaptive-learning.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 从自己的仿真练习学习 AMBAC
 
 [估计方法与验收](adaptive.md) · [单臂反馈](optical.md) · [策略库](../ambac/twin/control/learning/bank.py) · [练习](../scripts/conference/learning/exercise.py) · [短动作模型](../results/conference/data/learning/bank-local.json.gz) · [单臂路径库](../results/conference/data/learning/bank-large.json.gz)

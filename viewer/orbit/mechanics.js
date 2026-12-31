@@ -71,7 +71,8 @@ export class Chain {
         const b = parts[c.up]
         c.p.copy(c.pivot).applyQuaternion(b.R).add(b.p)
         c.unit.copy(c.axis).applyQuaternion(b.R)
-        c.R.multiplyQuaternions(b.R, spin.setFromAxisAngle(c.axis, q[i - 1]))
+        // Rigid equipment follows the actuated links with zero additional angle.
+        c.R.multiplyQuaternions(b.R, spin.setFromAxisAngle(c.axis, i <= q.length ? q[i - 1] : 0))
       } else {
         c.R.fromArray(identity)
         c.p.setScalar(0)
@@ -109,8 +110,8 @@ export class Chain {
     }
     return this
   }
-  omega(h, wheel, rates) {
-    const w = h.clone().sub(wheel)
+  omega(h, relativeMomentum, rates) {
+    const w = h.clone().sub(relativeMomentum)
     for (let i = 0; i < rates.length; i++) w.addScaledVector(this.parts[i + 1].H, -rates[i])
     return w.applyMatrix3(this.inverse)
   }
@@ -183,7 +184,8 @@ export class Flight {
         v = maxRate[j],
         b = a * h
       // Braking distance to the soft stops bounds the rate before integration.
-      const stop = (distance) => Math.sqrt(Math.max(b * b, 2 * a * (distance - 1.5 * h * b) + b * b)) - b
+      const stop = (distance) =>
+        Math.sqrt(Math.max(b * b, 2 * a * (distance - 1.5 * h * b) + b * b)) - b
       lo[j] = Math.max(-v, this.dq[j] - b, -stop(this.q[j] - bounds[0][j]))
       hi[j] = Math.min(v, this.dq[j] + b, stop(bounds[1][j] - this.q[j]))
       out[j] = clamp(out[j], lo[j], hi[j])
@@ -217,7 +219,9 @@ export class Flight {
       secs += Math.abs(v) / src.jets[j + (v > 0 ? 3 : 0)].limit
     }
     const brake = 0.78 / Math.max(secs, 0.2)
-    const desired = direction.multiplyScalar(Math.min(1.24, 2.55 * angle, Math.sqrt(2 * brake * angle)))
+    const desired = direction.multiplyScalar(
+      Math.min(1.24, 2.55 * angle, Math.sqrt(2 * brake * angle)),
+    )
     const predicted = this.w.clone().lerp(desired, 1 - Math.exp(-7.5 * h))
     const previous = H.clone().applyQuaternion(R.clone().invert())
     const free = previous.clone().sub(wheel).applyMatrix3(chain.inverse)

@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import ROOT
+from ..fleet import verify_reference
 
 FRAMEWORK = ROOT.parent / "weftlark"
 PROTOCOL = "0.2"
@@ -316,9 +317,19 @@ def replay(path, program=None):
                 manifest["request"]
             ):
                 raise ValueError("Mismatched request")
-        for name in ("plant.xml", "plant.mjb"):
-            if name in header["artifacts"] and header["artifacts"][name] != manifest["model_sha256"]:
-                raise ValueError("Mismatched model")
+        # Rejected requests may have no model. Every saved physical
+        # trial must identify the current registry and simulated instance.
+        artifacts = header["artifacts"]
+        if set(artifacts) - {"failure.json"}:
+            if "model.json" not in artifacts or "request.json" not in artifacts:
+                raise ValueError("Missing installed model or request reference")
+            estimate = None
+            if "forecast.json" in artifacts:
+                plan = json.loads((path.parent / "forecast.json").read_bytes())
+                estimate = plan["snapshot"]["model_xml_sha256"]
+            verify_reference(
+                path.parent, manifest["request"], manifest["model_sha256"], estimate_sha256=estimate
+            )
         check_series(path.parent, header["artifacts"], header["summary"])
         config = advice = None
         if "simulation_preflight" in manifest:

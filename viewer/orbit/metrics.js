@@ -8,6 +8,17 @@ import { dt, rad } from './mechanics.js'
 const threshold = 0.005
 const confirmation = Math.round(0.1 / dt)
 const windowTicks = Math.round(0.25 / dt)
+// Prefer the most specific online operation. Predicting the cost of
+// a known pose alone does not refit the path or recompute its clock.
+export function motionSource(choice) {
+  if (!choice) return null
+  if (choice.resumed) return 'revalidated'
+  if (choice.retimed) return 'retimed'
+  if (choice.refit || choice.tuned) return 'refit'
+  if (choice.task === 'swing' || choice.task === 'stroke') return 'generated'
+  if (choice.source === 'forecast' || choice.task === 'limbs') return 'forecast'
+  return 'catalogue'
+}
 function firstHeld(values, level, n) {
   let streak = 0
   for (let j = 0; j < values.length; j++) {
@@ -28,6 +39,7 @@ export class Response {
     if (
       s &&
       (!p.motion ||
+        p.preparing ||
         s.motion !== p.motion ||
         s.boost !== boost ||
         s.tolerance !== tolerance ||
@@ -37,7 +49,7 @@ export class Response {
       this.last = this.records.at(-1)
       this.segment = null
     }
-    if (!this.segment && p.motion) {
+    if (!this.segment && p.motion && !p.preparing) {
       this.segment = {
         start: p.counter * dt,
         motion: p.motion,
@@ -50,6 +62,11 @@ export class Response {
         a0: p.force.dot(p.wanted),
         impulse: p.impulse,
         series: [],
+        prepare: null,
+        planning: 0,
+        swinging: 0,
+        early: 0,
+        compensation: 0,
         peak: 0,
         angle: 0,
         streak: 0,
@@ -81,6 +98,13 @@ export class Response {
     s.angle = Math.max(s.angle, p.turnError / rad)
     const plan = p.burn || p.pair
     s.phase = plan?.phase ?? (p.steering ? 'steer' : 'direct')
+    if (plan?.preparation && s.series.length === 1) s.prepare = plan.preparation
+    if (s.phase === 'planning') s.planning++
+    if (s.phase === 'swing') {
+      s.swinging++
+      if (s.acceleration >= threshold) s.early++
+    }
+    if (s.phase === 'compensating' && p.manifold.total > 0) s.compensation++
     s.chosen = plan?.sample ?? plan?.decision?.sample ?? null
     s.outside ||= !!plan?.fallback
     s.velocity = p.velocity.dot(u)
@@ -110,6 +134,13 @@ export class Response {
       initial_velocity_m_s: s.v0.toArray(),
       initial_axial_m_s2: s.a0,
       onset_s: s.first,
+      preparation: s.prepare,
+      from_preparation_s:
+        s.prepare && s.first != null ? s.start - s.prepare.start_s + s.first : null,
+      planning_s: s.planning * dt,
+      deployment_s: s.swinging * dt,
+      early_thrust_s: s.early * dt,
+      compensating_s: s.compensation * dt,
       t90_s: valid ? firstHeld(s.series, 0.9 * mean, windowTicks) : null,
       add_1m_s_s: s.gain,
       velocity_reversal_s: s.cross,
@@ -127,6 +158,7 @@ export class Response {
       work_J: s.joules,
       equivalent_kg: s.used / s.ve,
       decision: s.decision || null,
+      motion_source: motionSource(s.decision),
       candidates: s.ranked || [],
       phase: s.phase,
       candidate: s.chosen,

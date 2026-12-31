@@ -12,6 +12,9 @@ from scripts.conference.media import ROOT, read
 from scripts.conference.optical import STROKES, SUITES
 from scripts.conference.optical_summary import DATA, read_record, report
 
+if not (DATA / "optical.json").exists():
+    pytest.skip("Retired optical study tables are not calibration data", allow_module_level=True)
+
 BASE = read(DATA / "optical.json")["studies"]
 
 

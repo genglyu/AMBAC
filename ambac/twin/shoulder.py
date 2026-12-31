@@ -5,15 +5,12 @@ Keep the measured socket and raw longitudinal sections. The new grip uses
 the armature in the supplied weapon file, with +X at the muzzle and +Z up.
 """
 
-import json
-
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from . import OUT
-from .ms_model import FOLDER
+from . import fleet
 
-FILE = OUT / "installed/zaku/shoulder.json"
+FILE = fleet.path("zaku", "shoulder")
 # shoulder pitch, abduction, twist, elbow flexion in the installed arm.
 CARRY = [70.0, 16.0, 1.0, 60.0]
 HAND = (35, 36, 37, 38, 39)
@@ -24,7 +21,7 @@ def measure(source):
 
     reg, raw = equipment(source, "zaku")
     launcher = raw["launcher"]
-    old = json.loads((FOLDER / "gear/zaku/registration.json").read_text())
+    old = fleet.read("zaku", "weapons")
     if reg["sha256"] != old["sha256"] or reg["socket"] != old["socket"]:
         raise ValueError("Unrecognised launcher socket")
     # Use the neutral asset once, including its original grip point.
@@ -46,7 +43,7 @@ def measure(source):
 
 
 def mount(reg):
-    record = json.loads(FILE.read_text())
+    record = fleet.read("zaku", "shoulder")
     item = reg["items"]["launcher"]
     if (record["member"], record["sha256"], record["root"], record["grip"]) != (
         reg["member"],

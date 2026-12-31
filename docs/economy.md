@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/economy.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 已经有姿控喷口和反作用轮，调动肢体能省多少推进剂
 
 [逐项比较](../results/conference/fuel.csv) · [汇总及失败原因](../results/conference/data/fuel.json) · [锁定关节时的冲量下界](../results/conference/fuel_floor.csv) · [轮系模型](../ambac/twin/control/economy/plant.py) · [求解](../ambac/twin/control/economy/optimize.py) · [独立验证](../ambac/twin/control/economy/verify.py)

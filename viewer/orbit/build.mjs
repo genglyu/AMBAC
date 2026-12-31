@@ -4,21 +4,22 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { build } from 'esbuild'
-import { checkInstallation } from './validate.mjs'
+import { catalogue, source, verify } from './fleet.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)),
   root = resolve(here, '../..')
-const [json, output, mode] = process.argv.slice(2)
+const [json, output] = process.argv.slice(2)
 if (!json || !output) throw Error('Expected calibration JSON path and offline HTML path')
 const data = JSON.parse(await readFile(json, 'utf8'))
-if (data.version !== 'ambac.installation.2') throw Error('需要仿真共用构型')
-const names = ['ball', 'oggo', 'rx78', 'zaku', 'zeong']
+if (data.version !== catalogue.installation) throw Error('需要仿真共用构型')
+const names = Object.keys(catalogue.vehicles).sort()
 if (
   Object.keys(data.vehicles).sort().join() !== names.join() ||
   names.some((k) => data.vehicles[k].name !== k)
 )
   throw Error('需要完整的五机构型')
-const testing = mode === '--test'
+const testing = process.argv.includes('--test')
+const linked = process.argv.includes('--linked')
 const at = (name) => readFile(join(here, name), 'utf8')
 const block = (id, text) =>
   '<script id="' + id + '" type="application/octet-stream">' + text + '</script>'
@@ -34,23 +35,26 @@ const probes = Object.fromEntries(
   ]),
 )
 const blobs = [block('pairedSeeds', JSON.stringify(probes))]
-const checksum = (bytes) => createHash('sha256').update(bytes).digest('hex')
-async function embed(tag, member, hash) {
-  const bytes = await readFile(join(root, 'assets/test-MS-models', member))
-  if (checksum(bytes) !== hash) throw Error('测绘模型校验失败 ' + member)
-  blobs.push(block(tag, bytes.toString('base64')))
+function attach(tag, member, hash) {
+  const { path, bytes } = source(member, hash)
+  blobs.push(
+    linked
+      ? '<script id="' +
+          tag +
+          '" type="application/octet-stream" data-src="/' +
+          path +
+          '"></script>'
+      : block(tag, bytes.toString('base64')),
+  )
 }
 for (const src of Object.values(data.vehicles)) {
   delete src.fixtures
   delete src.equipped
-  const base = join(root, 'results/twin/installed', src.name)
-  const rig = JSON.parse(await readFile(join(base, 'rig.json'), 'utf8'))
-  const hash = checksum(await readFile(join(base, src.name + '.urdf')))
-  checkInstallation(src, rig, hash)
-  await embed('mesh-' + src.name, src.visual.member, src.skinHash)
+  verify(src)
+  attach('mesh-' + src.name, src.visual.member, src.skinHash)
   const e = src.equipment
-  if (e) await embed('gear-' + src.name, e.member, e.sha256)
-  if (e?.items.shield) await embed('gear-shield', e.items.shield.member, e.items.shield.sha256)
+  if (e) attach('gear-' + src.name, e.member, e.sha256)
+  if (e?.items.shield) attach('gear-shield', e.items.shield.member, e.items.shield.sha256)
 }
 blobs.unshift(block('models', JSON.stringify(data).replaceAll('<', '\\u003c')))
 const bundle = await build({

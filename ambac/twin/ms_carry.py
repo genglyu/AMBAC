@@ -11,7 +11,7 @@ from .ms_aperture import gap, hits, load_mesh, skins, transform
 from .ms_cargo import equipment
 from .ms_carrier import CASES, loaded
 from .ms_carry_plan import OUT, prepare
-from .ms_course import motion, run_course
+from .ms_course import motion, read_course, run_course
 from .ms_gravity import model
 from .ms_inputs import UNPACKED
 from .ms_separation import shell
@@ -123,7 +123,7 @@ def record(case, z):
 
 
 def prepare_case(case, *, direction_feedback=True):
-    d = json.loads((OUT / (case.name + "-plan.json")).read_text())
+    d = read_course(case.name, OUT)
     return prepare(
         case,
         np.array(d["x"]),

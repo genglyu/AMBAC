@@ -11,6 +11,10 @@ export const defaultPosition = 0.5,
   defaultVelocity = 0.05
 export const finiteHorizon = 18,
   freeHorizon = 60
+// The same inertial momentum can imply more spin as limbs retract.
+// Leave margin below the 0.5 deg/s acceptance band for that change.
+export const spinRelease = 0.05 * rad,
+  spinTracking = 0.2 * rad
 const V = () => new Vector3()
 const eps = 1e-10
 export const speedWithin = (speed, limit) => speed <= limit + eps
@@ -74,8 +78,8 @@ export class Deviation {
     s.maxX = x
     s.maxV = v
     s.boost ||= !!control.boost
-    s.turns ||= steering
-    s.translation ||= !!p.motion
+    s.turns ||= steering || p.preparing
+    s.translation ||= !!p.motion && !p.preparing
   }
   // Intersect a line of possible adjustments with both Euclidean balls.
   // A future coast test reserves distance for the velocity already added.

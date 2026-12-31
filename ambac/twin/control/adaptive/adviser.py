@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ...fleet import catalogue_digest
 from ..gate import digest, series_digest
 from ..packet import frozen
 from ..records import sources
@@ -22,6 +23,7 @@ def interface():
     return digest(
         dict(
             version=VERSION,
+            installation=catalogue_digest(),
             features=NAMES,
             widths=WIDTHS,
             model=sources("adaptive/policy.py", "adaptive/features.py"),

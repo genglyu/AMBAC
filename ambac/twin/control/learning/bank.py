@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ...fleet import catalogue_digest
 from ..adaptive.body import calibrated
 from ..adaptive.execution import public_profile
 from ..adaptive.features import approximate
@@ -24,7 +25,8 @@ def profile(name):
 
 @lru_cache(maxsize=1)
 def revision():
-    return digest({p.name: file_digest(p) for p in sorted(Path(__file__).parent.glob("*.py"))})
+    sources = {p.name: file_digest(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
+    return digest(dict(catalogue_sha256=catalogue_digest(), code=sources))
 
 
 def check_pair(grades):

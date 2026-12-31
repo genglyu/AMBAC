@@ -9,23 +9,24 @@ No claim of global optimality of a continuously steered mechanism.
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
 import fcl
 import mujoco as mj
 import numpy as np
 
 from .common import D2R, fk
-from .condition import assemble
+from .condition import _configure, assemble
 from .feedback import Geometry
+from .installed import LAYOUT
 from .mobility import sphere, statistics
 from .ms_aperture import Streams, hits, skins, transform
-from .ms_guard import FOLDER, setup
+from .ms_guard import FOLDER
+from .ms_model import Surveyed
 from .ms_trials import read
 from .ms_trim import FLIGHT, OUT
 from .ms_trim_mesh import mesh
 from .ms_vector import MainDrive, validate
+from .outfit import SHIELD_KG
 from .state_study import write_rows
 from .vector import clips
 
@@ -38,27 +39,30 @@ CASES.update(
     rx78_cover=("rx78", "cover"),
     rx78_holding=("rx78", "holding"),
     rx78_sealed=("rx78", "sealed"),
-    rx78_branch=("rx78", "branch"),
 )
 
 
 class Station:
     def __init__(self, path, key, mode, *, supply_scale=1.0, posture=None):
-        suffix, vector, blocked = FLIGHT[key]
-        if mode == "duct":
-            suffix = "_ms_duct"
-        c = assemble(key + suffix, physical=True)
+        _, vector, blocked = FLIGHT[key]
+        if mode == "branch":
+            raise ValueError("The installed shoulder mounting cannot be moved")
+        armed = mode in ("plate", "cover", "holding", "sealed")
+        if mode == "visible":
+            # Recheck candidate mouths, including those omitted from the installed
+            # subset. This raw scan is never offered as a controller profile.
+            raw = Surveyed(key, LAYOUT[key])._occlusion_fixture()
+            c = _configure(key, raw, physical=True)
+        elif armed:
+            c = assemble(key, left_shield_kg=SHIELD_KG, physical=True)
+        else:
+            c = assemble(key, physical=True)
         self.r = r = c.vehicle("native")
         self.p = p = c.plant
         q = c.q if posture is None else np.asarray(posture)
-        armed = mode in ("plate", "cover", "holding", "sealed", "branch")
         if armed:
             if posture is not None:
                 raise ValueError("Shield trials specify their own stance")
-            with TemporaryDirectory() as tmp:
-                self.p, pair = setup(Path(tmp), shared_only=mode == "branch")
-            p = self.p
-            self.r = r = pair
             which = "rcs" if mode == "holding" else "ambac"
             q = (
                 p.q
@@ -84,7 +88,7 @@ class Station:
             o["shield"] = fcl.CollisionObject(fcl.Box(*piece["size"]))
             x, A = self.pose["fore_l"]
             transform(o["shield"], x + A @ piece["center"], A)
-        self.geometry = Geometry(SimpleNamespace(plant=p), r)
+        self.geometry = Geometry(c, r)
         self.n = np.array([j.axis for j in p.ports])
         self.x = np.array([j.pos for j in p.ports])
         self.dynamic = {p.ports[j].name for j in e.steer}

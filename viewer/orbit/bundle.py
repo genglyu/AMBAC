@@ -121,6 +121,7 @@ def paired(report, details, destination):
                 for policy in POLICIES:
                     trial = block["runs"][key][policy][i]
                     for metric in (
+                        "first_solver",
                         "settled_s",
                         "overlap_s",
                         "deviation_deg",

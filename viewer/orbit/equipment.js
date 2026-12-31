@@ -74,6 +74,7 @@ class Payload {
     this.relative = Q()
     this.held = false
     this.stowed = false
+    this.rigidPart = null
     this.velocity = V()
     this.spin = V()
   }
@@ -84,8 +85,17 @@ class Payload {
   }
   configure(part, src, q, dq, t) {
     const f = t.position
+    // In the parent frame mass, inertia and attachment are constant
+    // between latch events. World poses still update at every sample.
+    if (
+      this.rigidPart === part &&
+      part.m === this.item.mass &&
+      ((f <= 0 && this.held) || (f >= 1 && this.stowed))
+    )
+      return
     this.stowed = f >= 1
     this.held = f <= 0
+    this.rigidPart = this.held || this.stowed ? part : null
     this.velocity.setScalar(0)
     this.spin.setScalar(0)
     if (this.held || this.stowed) {
@@ -138,6 +148,7 @@ export class Equipped extends Chain {
     this.kit = active ? src.equipment : null
     this.hand = this.kit?.order[0]
     this.wrist = null
+    this.fixedWrist = null
     this.rightForearm = src.visual.joints.findIndex((j) => j.link === 'fore_r') + 1
     this.wristFrame = { R: Q(), p: V() }
     this.wristCenter = src.equipment && V(...src.equipment.wrist_m)
@@ -147,11 +158,9 @@ export class Equipped extends Chain {
     this.released = null
     this.tuck = false
     this.t = 0
-    this.padding = []
     if (this.kit)
       for (const item of Object.values(this.kit.items)) {
         this.items.set(item.name, new Payload(item, src, src.bodyMass.length + this.items.size))
-        this.padding.push(0)
       }
   }
   get shield() {
@@ -208,6 +217,10 @@ export class Equipped extends Chain {
     unit.p.copy(this.wristCenter).applyQuaternion(fore.R).add(fore.p)
     unit.R.copy(fore.R)
     if (!this.kit) return
+    if (!this.transferring && this.fixedWrist?.hand === this.hand) {
+      unit.R.multiply(this.fixedWrist.rotation)
+      return
+    }
     const item = this.kit.items[this.hand]
     this.wrist = {
       axis: item.axis || [
@@ -224,6 +237,7 @@ export class Equipped extends Chain {
         ? frame(rack.wrist_rotation)
         : Q()
     unit.R.multiply(wrist)
+    this.fixedWrist = this.transferring ? null : { hand: this.hand, rotation: wrist }
     this.wrist.held_m = V(...this.kit.anchor_m)
       .sub(this.wristCenter)
       .applyQuaternion(wrist)
@@ -246,7 +260,7 @@ export class Equipped extends Chain {
         c.J.multiplyScalar(0)
       } else load.configure(c, this.base, q, dq, this.progress(name, ahead))
     }
-    super.pose(q.concat(this.padding))
+    super.pose(q)
     this.mass = this.parts[0].total
     for (const [name, load] of this.items) {
       const c = this.parts[load.index]

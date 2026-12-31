@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { View as Range } from './view.js'
+import { decode, modelBytes } from './assets.js'
 import { exhaust } from './exhaust.js'
 import { clamp } from './mechanics.js'
 
@@ -9,14 +10,8 @@ const V = (...a) => new T.Vector3(...a),
   M = () => new T.Matrix4(),
   one = V(1, 1, 1)
 const cache = new Map()
-function decode(data) {
-  const s = atob(data),
-    a = new Uint8Array(s.length)
-  for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i)
-  return a.buffer
-}
 async function load(id) {
-  const bytes = decode(document.getElementById(id).textContent.trim())
+  const bytes = await modelBytes(id)
   const glb = await new GLTFLoader().parseAsync(bytes, '')
   glb.scene.traverse((o) => {
     if (!o.isMesh) return
@@ -192,8 +187,7 @@ export class View extends Range {
       rebind: (pose, cant, hands) => {
         const p = this.active
         if (this.observing) {
-          // Orbit around the machine when inspecting it. The normal camera
-          // looks past the right shoulder so the reticle is unobstructed.
+          // Inspect around the COM independently of the normal chase framing.
           const cam = this.camera
           const depth = cam.position
             .clone()

@@ -6,41 +6,26 @@ applied before computing the mass matrix or allocating thrust. The incoming
 snapshot always describes the surviving craft after the event.
 """
 
-import json
 from copy import copy
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from . import fleet
 from .build import num
 from .clearance import audit
 from .common import D2R, articulated
-from .design import NAMES, Design
+from .design import Design
 from .effort import Vehicle
 from .envelope import safe_limits
 from .installed import LAYOUT, published
-from .ms_model import FOLDER as MS_FOLDER
-from .ms_model import PLATE_PROFILES, calibrated_design
-from .ms_model import SURVEYED as MS_PROFILES
 
-PROFILES = {
-    key if mode == "nominal" else f"{key}_{mode}": (key, mode)
-    for key, modes in NAMES.items()
-    for mode in modes
-}
 STATES = ("active", "locked", "missing", "passive")
-AVAILABLE = {
-    **PROFILES,
-    **MS_PROFILES,
-    **{key + "_nominal": (key, "nominal") for key in LAYOUT},
-    **{key: (key, "installed") for key in LAYOUT},
-}
+AVAILABLE = {key: (key, "installed") for key in LAYOUT}
 
 
 def number(x, name, lo=-np.inf, hi=np.inf):
@@ -60,44 +45,38 @@ def checked(obj, choices, label):
     return obj
 
 
-@lru_cache(maxsize=36)
+@lru_cache(maxsize=5)
 def template(name):
-    if not isinstance(name, str) or name not in AVAILABLE:
-        raise ValueError("Unknown profile")
-    if name in LAYOUT:
-        return published(name)
-    with TemporaryDirectory() as dest:
-        return calibrated_design(*AVAILABLE[name]).compile(Path(dest))
+    if not isinstance(name, str) or name not in LAYOUT:
+        raise ValueError("Unknown profile. Use an installed vehicle: " + ", ".join(LAYOUT))
+    return published(name)
 
 
 def loaded_plant(name, hand=None, left_shield_kg=None, loadout=None):
-    """Assemble both forearm loads before compiling either topology."""
-    if name not in ("rx78", "zaku", "rx78_ms_grille", "zaku_ms_outer", *PLATE_PROFILES):
+    """Build arm loads on a fresh copy of the measured craft before compiling."""
+    if name not in ("rx78", "zaku"):
         raise ValueError("No registered hand solids for this profile")
-    key, mode = AVAILABLE[name]
-    plant = published(key) if name in LAYOUT else calibrated_design(key, mode)
+    key = name
+    plant = published(key)
     if loadout is not None:
         from .outfit import mount
 
-        if name not in LAYOUT or hand is not None:
+        if hand is not None:
             raise ValueError("A loadout occupies the right hand on an installed rig")
         mount(plant, loadout)
     if left_shield_kg is not None:
         mass = number(left_shield_kg, "left_shield_kg", 0.0)
-        if name == "rx78":
-            if not mass:
-                raise ValueError("Expected positive attached shield mass")
-            plate = json.loads((MS_FOLDER / "gear/rx78/shield.json").read_text())
-            plant._add_load("fore_l", [dict(mass=mass, center=plate["center_m"], size=plate["size_m"])])
-            plant.data["left_shield_kg"] = mass
-        else:
-            plant.attach_shield(mass)
+        if name != "rx78" or not mass:
+            raise ValueError("A positive attached shield mass requires rx78")
+        plate = fleet.read(name, "shield")
+        plant._add_load("fore_l", [dict(mass=mass, center=plate["center_m"], size=plate["size_m"])])
+        plant.data["left_shield_kg"] = mass
     if hand is None:
         return plant
     checked(hand, ("item", "mass_kg"), "right_hand")
     item = hand.get("item")
     mass = number(hand.get("mass_kg"), "right_hand.mass_kg", 0.0)
-    reg = json.loads((MS_FOLDER / "gear" / key / "registration.json").read_text())
+    reg = fleet.read(key, "weapons")
     if not isinstance(item, str) or item not in reg["items"]:
         raise ValueError("Unknown right-hand item for this vehicle")
     gear = reg["items"][item]
@@ -116,8 +95,7 @@ def loaded_plant(name, hand=None, left_shield_kg=None, loadout=None):
 
 def carrying(name, hand, left_shield_kg=None, loadout=None):
     plant = loaded_plant(name, hand, left_shield_kg, loadout)
-    with TemporaryDirectory() as dest:
-        return plant.compile(Path(dest))
+    return plant.compile()
 
 
 def limb_roots(p):
@@ -211,7 +189,7 @@ class Craft:
 
     def vehicle(self, variant=None, *, q=None, scan=None, blocked=()):
         if variant is None:
-            variant = "native" if self.name in LAYOUT else "rcs"
+            variant = "native"
 
         def make(off):
             r = Vehicle(
@@ -224,11 +202,6 @@ class Craft:
             )
             r.passive = self.passive
             r.contact_law = self.contact_law
-            # The four independently capped valves on each hand cannot
-            # borrow from the hull's RCS feed (or from the other forearm).
-            hands = self.spec.get("hand_vectoring")
-            if hands:
-                r.aux &= ~np.isin(r.names, list(hands))
             return r
 
         off = set(blocked)
@@ -310,6 +283,34 @@ def assemble(
         if right_hand is None and left_shield_kg is None and loadout is None
         else carrying(name, right_hand, left_shield_kg, loadout)
     )
+    return _configure(
+        name,
+        source,
+        joints=joints,
+        limbs=limbs,
+        ports=ports,
+        carrying_right=right_hand is not None or loadout is not None,
+        carrying_left=left_shield_kg is not None,
+        physical=physical,
+        emergency=emergency,
+        contact_law=contact_law,
+    )
+
+
+def _configure(
+    name,
+    source,
+    *,
+    joints=None,
+    limbs=None,
+    ports=None,
+    physical=False,
+    emergency=False,
+    contact_law=None,
+    carrying_left=False,
+    carrying_right=False,
+):
+    """Bind observed conditions. The pre-installation survey also checks occluded apertures."""
     p = copy(source)
     roots = limb_roots(source)
     joint_map = {j.name: j for j in source.joints}
@@ -408,9 +409,9 @@ def assemble(
             motor.set("ctrlrange", num([-eff, eff]))
             table.append(replace(j, effort=eff, speed=j.speed * speed))
             mask.append(i)
-    if (right_hand is not None or loadout is not None) and "fore_r" in absent:
+    if carrying_right and "fore_r" in absent:
         raise ValueError("A missing forearm cannot hold equipment")
-    if left_shield_kg is not None and "fore_l" in absent:
+    if carrying_left and "fore_l" in absent:
         raise ValueError("A missing forearm cannot hold a shield")
     p.xml = ET.tostring(xml, encoding="unicode")
     p.model = mj.MjModel.from_xml_string(p.xml)

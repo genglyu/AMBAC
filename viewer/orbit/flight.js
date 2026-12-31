@@ -2,12 +2,16 @@ import { PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { View } from './hangar.js'
 import { longPress } from './equipment.js'
+import { thrustScales } from './propulsion.js'
+import { motionInput } from './motion.js'
 import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
 import { defaultBias, normalizeBias, validBias, weightKeys } from './loss.js'
 import { defaultPosition, defaultVelocity, positionLimits, velocityLimits } from './deviation.js'
 import {
   Sortie,
+  releaseSpeeds,
+  defaultReleaseSpeed,
   turnAxes,
   validAxis,
   validArc,
@@ -49,6 +53,10 @@ const settings = {
   positionLimit: positionLimits.includes(old.positionLimit) ? old.positionLimit : defaultPosition,
   velocityLimit: velocityLimits.includes(old.velocityLimit) ? old.velocityLimit : defaultVelocity,
   tolerance: tolerances.includes(old.tolerance) ? old.tolerance : 0.2,
+  thrustScale: 1,
+  releaseSpeed: releaseSpeeds.includes(old.releaseSpeed) ? old.releaseSpeed : defaultReleaseSpeed,
+  motionMode: old.motionMode === 'tilt' ? 'tilt' : 'follow',
+  motionGain: clamp(Number(old.motionGain) || 1, 0.5, 3),
   scale: [0.5, 1, 2, 3].includes(old.scale) ? old.scale : 1,
   sense: clamp(Number(old.sense) || 1, 0.25, 2.75),
   invert: old.invert === true,
@@ -67,6 +75,8 @@ const numbers = (name) =>
     ?.split(',')
     .map((s) => (s.trim() ? Number(s) : NaN))
 const linkWeights = numbers('weights')
+const linkedThrust = Number(launch.get('thrust'))
+if (thrustScales.includes(linkedThrust)) previewSetting('thrustScale', linkedThrust)
 if (validBias(linkWeights)) previewSetting('bias', linkWeights)
 const limits = numbers('limits')
 if (
@@ -78,7 +88,9 @@ if (
   previewSetting('velocityLimit', limits[1])
 }
 function describePreview() {
-  const temporary = ['bias', 'positionLimit', 'velocityLimit'].some((key) => preview.has(key))
+  const temporary = ['bias', 'positionLimit', 'velocityLimit', 'thrustScale'].some((key) =>
+    preview.has(key),
+  )
   $('presetHint').hidden = !temporary
   return temporary
 }
@@ -112,7 +124,7 @@ function fail(e) {
   console.error(e)
   root.classList.add('loading')
   $('loadText').textContent =
-    '试飞场未能启动。请用支持 WebGL 2 的桌面浏览器打开完整文件。' + (e?.message || e)
+    '试飞场未能启动。请检查模型文件并使用支持 WebGL 2 的浏览器。' + (e?.message || e)
 }
 function save() {
   try {
@@ -121,6 +133,7 @@ function save() {
       const saved = JSON.parse(localStorage.getItem(stored)) || {}
       for (const k of preview) next[k] = saved[k]
     }
+    delete next.thrustScale
     localStorage.setItem(stored, JSON.stringify(next))
     return true
   } catch {
@@ -134,6 +147,7 @@ function notify(text) {
   timer = setTimeout(() => $('notice').classList.remove('show'), 2300)
 }
 function clear() {
+  motion.reset()
   guiding = false
   $('takeoff').hidden = true
   s?.clearKeys()
@@ -144,6 +158,7 @@ function clear() {
 function stop() {
   clear()
   running = false
+  motion.read(false)
   previousTime = 0
   remainder = 0
   passiveMouse = false
@@ -264,6 +279,8 @@ async function load(key, remember = true) {
       settings.positionLimit,
       settings.velocityLimit,
       settings.bias,
+      settings.thrustScale,
+      settings.releaseSpeed,
     )
     loading = false
     root.classList.remove('loading')
@@ -482,6 +499,44 @@ function gaze(dx, dy, factor = 1) {
   const scale = 0.105 * rad * settings.sense * factor
   s.gaze(dx * scale, dy * scale * (settings.invert ? -1 : 1))
 }
+const motion = motionInput(settings, (status, message) => {
+  const enabled = status !== 'off'
+  const live = status === 'live'
+  $('motionSwitch').textContent = enabled ? '关闭体感' : '启用体感'
+  $('motionToggle').textContent = enabled && !live ? '等待' : '体感'
+  $('motionToggle').setAttribute('aria-label', enabled ? '关闭体感瞄准' : '启用体感瞄准')
+  for (const id of ['motionToggle', 'motionSwitch']) {
+    $(id).setAttribute('aria-pressed', String(enabled))
+    $(id).classList.toggle('lit', live)
+  }
+  $('motionStatus').textContent = message
+  $('motionZero').hidden = !live
+  if (message && running && status !== 'permission') notify(message)
+})
+if (matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
+  $('motionToggle').onclick = $('motionSwitch').onclick = () => motion.toggle()
+  $('motionZero').onclick = () => {
+    motion.center()
+    notify('已用当前握姿校准，视线保持不变')
+  }
+  const describe = () => {
+    $('motionHelp').textContent =
+      settings.motionMode === 'tilt'
+        ? '左右侧倾或抬低屏幕持续转向，回到校准握姿停止转向。'
+        : '转动手机改变视线，机体跟随。按住观察可单独看向四周。'
+  }
+  $('motionMode').value = settings.motionMode
+  $('motionMode').onchange = () => {
+    settings.motionMode = $('motionMode').value
+    motion.reset()
+    describe()
+    save()
+  }
+  describe()
+} else $('motionSettings').hidden = true
+window.addEventListener('pagehide', () => motion.stop())
+window.screen.orientation?.addEventListener?.('change', motion.reset)
+window.addEventListener('orientationchange', motion.reset)
 document.addEventListener('mousemove', (e) => {
   if (!running || drag) return
   if (
@@ -780,8 +835,12 @@ drawWeights()
 for (const x of positionLimits) $('positionLimit').add(new Option(x + ' m', x))
 for (const x of velocityLimits) $('velocityLimit').add(new Option(x + ' m/s', x))
 for (const x of tolerances) $('tolerance').add(new Option(Math.round(100 * x) + '%', x))
+for (const x of releaseSpeeds) $('releaseSpeed').add(new Option(x ? x + ' m/s' : '关闭辅助', x))
 for (const k of [
   'scale',
+  'thrustScale',
+  'releaseSpeed',
+  'motionGain',
   'sense',
   'invert',
   'zoom',
@@ -800,15 +859,19 @@ for (const k of [
     view.zoom = settings.zoom
     view.sharp = settings.detail
     if (k === 'detail') view.resize()
+    if (k === 'thrustScale') load(vehicle, false)
+    if (k === 'releaseSpeed') s?.setRelease(settings.releaseSpeed)
     if (k === 'tolerance') s?.setTolerance(settings.tolerance)
     if (k === 'positionLimit' || k === 'velocityLimit')
       s?.setTurnLimits(settings.positionLimit, settings.velocityLimit)
     $('gain').textContent = settings.sense.toFixed(2)
+    $('motionValue').textContent = settings.motionGain.toFixed(1) + '×'
     save()
     dirty = true
   }
 }
 $('gain').textContent = settings.sense.toFixed(2)
+$('motionValue').textContent = settings.motionGain.toFixed(1) + '×'
 function frame(now) {
   if (restoring) {
     requestAnimationFrame(frame)
@@ -824,6 +887,12 @@ function frame(now) {
       checkCharge()
       const elapsed = previousTime ? Math.min(0.15, (now - previousTime) / 1000) : 0
       previousTime = now
+      const axes = motion.read(
+        !guiding && !s.trial && !s.reversal && !s.temporary && !drag,
+        now,
+        elapsed,
+      )
+      if (axes && (axes[0] || axes[1])) s.gaze(...axes)
       remainder += elapsed * (guiding ? 1 : settings.scale)
       let steps = 0
       const deadline = performance.now() + 9

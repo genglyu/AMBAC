@@ -55,6 +55,7 @@
  <span id="clock">1.0×</span>
  <span id="watch"><kbd data-key="look"></kbd> 观察</span>
  <span id="brake"><kbd data-key="stabilize"></kbd> 稳停</span>
+ <span data-gear="trim"><kbd data-key="trim"></kbd> 前进配平</span>
  <span id="lock"><kbd data-key="hold"></kbd><i id="poseLabel">收姿</i></span>
  <span id="pin"><kbd data-key="park"></kbd> 定位</span>
  <span data-gear="weapon"><kbd data-key="weapon"></kbd><i id="inHand"></i></span>
@@ -86,7 +87,9 @@
  <div class="lifts"><button data-step="up">升</button><button data-step="down">降</button><button data-step="boost">加速</button></div>
  <div class="tilts"><button data-step="rollLeft">Q</button><button data-step="look">观察</button><button data-step="rollRight">E</button></div>
  <div class="stops"><button data-step="stabilize">稳停</button><button data-step="hold">收姿</button><button data-step="park">定位</button></div>
- <div class="gear"><button data-step="weapon" data-gear="weapon">换装</button><button data-step="shield" data-gear="shield">抛盾</button></div>
+ <div class="gear"><button id="motionToggle" aria-pressed="false" aria-label="启用体感瞄准">体感</button><button data-step="weapon" data-gear="weapon">换装</button><button data-step="shield" data-gear="shield">抛盾</button></div>
+ <button id="motionZero" hidden aria-label="按当前握姿校准体感">校准</button>
+ <button id="mobileTrim" data-step="trim" data-gear="trim" aria-label="前进预配平或取消">配平</button>
 </section>
 <div id="notice" role="status"></div>
 <section id="monitor" hidden>
@@ -150,6 +153,13 @@
    <p id="presetHint" hidden>此页使用链接中的试飞参数。只有手动修改的设置会保存到下次飞行。</p>
    <div class="row"><label for="roster">机体<span>更换机体会重新出发</span></label><select id="roster"></select></div>
    <div class="row"><label for="scale">仿真速度<span>物理步长始终为 1/120 秒</span></label><select id="scale"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+   <div class="row"><label for="thrustScale">喷口推力与供给<span>切换会重新出发。增强档只用于本页试飞，感知试飞沿用原机设。</span></label><select id="thrustScale"><option value="1">1× 原机设</option><option value="2">2× 实验</option><option value="4">4× 实验</option></select></div>
+   <div class="row"><label for="releaseSpeed">松键滑行阈值<span>松开最后一个平移或滚转键时，达到阈值就滑行并尽量消旋。低于阈值时制动、消旋并恢复预备姿态。纯 AMBAC 保留动量。</span></label><select id="releaseSpeed"></select></div>
+   <section id="motionSettings">
+    <div class="row"><label for="motionSwitch">手机体感<span id="motionStatus" aria-live="polite">手动启用，随时可用手指拖动视线</span></label><button id="motionSwitch" aria-pressed="false">启用体感</button></div>
+    <div class="row"><label for="motionMode">体感操作<span id="motionHelp">转动手机改变视线，机体跟随。按住观察可单独看向四周。</span></label><select id="motionMode"><option value="follow">转动跟瞄</option><option value="tilt">倾斜转向</option></select></div>
+    <div class="row"><label for="motionGain">体感灵敏度</label><input type="range" id="motionGain" min=".5" max="3" step=".1"><output id="motionValue" for="motionGain"></output></div>
+   </section>
    <div class="row"><label for="tolerance">加速时的漂移容差<span>新增横向速度 ÷ 沿指令方向新增的速度</span></label><select id="tolerance"></select></div>
    <div class="row"><label for="positionLimit">转姿附加位移上限<span>相对惯性轨迹和主动平移的最大偏移</span></label><select id="positionLimit"></select></div>
    <div class="row"><label for="velocityLimit">转姿末端附加速度上限<span>俯仰、偏航、滚转共用一份空间容差</span></label><select id="velocityLimit"></select></div>
@@ -163,7 +173,8 @@
    <div class="row"><label for="invert">反转鼠标纵轴</label><input type="checkbox" id="invert"></div>
    <div class="row"><label for="detail">高清与阴影<span>帧率较低时可以关闭</span></label><input type="checkbox" id="detail"></div>
    <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".45" max="2.4" step=".01"></div>
-   <p>白色准星代表视线，青色标记代表机头。平移跟随镜头坐标，W 沿视线前进，S 面朝前方尝试后退，A、D 和升降沿画面左右与上下。原有速度不会随镜头转弯。按住滚转键时，视角最多领先机体 45°。</p>
+   <p>白色准星代表视线，青色三棱锥指示机头，橙色三棱锥指示画面外的航环。平移跟随镜头，原有速度不会随镜头转弯。滚转时视角最多领先机体 45°。</p>
+   <p>需要短点射时，可先按 <kbd data-key="trim"></kbd> 或点「配平」。机体会先跟上视线，可用喷口辅助转姿，再调整关节和喷口方向。就绪后按前进键推进。再次配平或转动视线可取消准备。普通和加速采用不同配平，预备加速时请同时按住加速键。</p>
    <p>普通飞行优先找接近目标方向的加速度，默认按响应与完成用时（50%）、姿态偏离（20%）、关节正功（15%）和推进剂（15%）综合选解。按住加速键时，在漂移容差内选取预计 6 秒内增加目标方向速度最多的动作。找不到时尝试最接近的可行方向，屏幕会提示超限。</p>
    <p>转姿时会扣除原有惯性和计划中的平移，再计算额外位移和速度变化。连续改变按键不会增加容差。通过完整推演的动作可短暂加速，在位移限制内制动。中途改向会先完成必要的制动。强制关阀会保留当时的速度。设为零时要求合力严格抵消。主动制动、返回标记和抛盾另算。</p>
    <p>纯 AMBAC 只用肢体转姿。切换时保留质心速度和总角动量，喷口、定位和抛盾停用。按住稳停仍会尝试收姿，无法凭内力消除已有的平移和总角动量。</p>
@@ -175,7 +186,9 @@
    <p id="hint">点选操作后按新键。允许鼠标左、中、右键。按 Esc 取消。重复键将交换，左右修饰键共用。</p>
    <div id="keyList"></div>
    <div class="foot"><button id="restore">@icon(rotate-2) 恢复默认</button><span id="saved" role="status"></span></div>
-   <p>放开控制后可自由漂移和旋转。按住稳停会尝试制动、消旋和收姿。收姿键只请求恢复标准关节角。按住独立观察只转动视野。定位键单独记录位置，再按或输入平移解除。连续 10 秒在 0.25 m 内且残速不超过 0.05 m/s 才显示位置保持。推力受限时可能无法停稳。</p>
+   <p>松开最后一个平移或滚转键时，低速会尝试制动、消旋并恢复预备姿态，高速会保持线速度并尽量消旋。将滑行阈值设为关闭可自由漂移和旋转。纯 AMBAC 会保留已有动量。</p>
+   <p>前进预配平会先跟随视线，再调整到适合推进的姿势，允许喷口辅助转姿。完成后按前进点火。再次配平或输入新的飞行动作可中断准备。对照表分别计入准备和推进用时。</p>
+   <p>按住稳停会尝试制动、消旋和收姿。收姿键只请求恢复标准关节角。按住独立观察只转动视野。定位键单独记录位置，再按或输入平移解除。连续 10 秒在 0.25 m 内且残速不超过 0.05 m/s 才显示位置保持。推力受限时可能无法停稳。</p>
    <p>高达把步枪挂回腰后，再取右侧光束军刀。轻按抛盾键松开盾牌，按住 0.45 秒启动后摆抛盾。扎古用右肩扛炮，弹匣朝上，换斧时把炮斜挂在背包右侧。换装约需 7 秒，手脚可能先让位。重新出发会还原装备。</p>
   </section>
   <section id="telemetry" hidden>

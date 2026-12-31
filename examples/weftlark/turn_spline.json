@@ -1,6 +1,6 @@
 {
   "state": {
-    "vehicle": "rx78_ms_grille"
+    "vehicle": "rx78"
   },
   "goal": {
     "attitude_wxyz": [

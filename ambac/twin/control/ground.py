@@ -8,6 +8,7 @@ import mujoco as mj
 import numpy as np
 
 from ..build import write
+from ..fleet import save_reference
 from ..ms_stride import RATE
 from .biped_sensors import FUSION_GAINS, HORIZON_NS, BalanceSensors
 from .evidence import Findings
@@ -366,11 +367,11 @@ class CourseResult:
     def save(self, folder):
         path = Path(folder)
         path.mkdir(parents=True, exist_ok=True)
+        save_reference(path, self.execution.manifest["request"], self.model)
         write(path / "course.json", self.report)
         write(path / "request.json", self.execution.manifest["request"])
-        (path / "plant.mjb").write_bytes(self.model)
         np.savez(path / "course.npz", **self.series)
-        artifacts = ["course.json", "request.json", "course.npz", "plant.mjb"]
+        artifacts = ["course.json", "request.json", "course.npz", "model.json"]
         if self.sensors is not None:
             np.savez(path / "sensors.npz", **self.sensors)
             artifacts.append("sensors.npz")

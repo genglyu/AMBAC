@@ -42,15 +42,57 @@ function point(v, w, h, limit = 0.84) {
     x: (w / 2) * (1 + v.x / k),
     y: (h / 2) * (1 + v.y / k),
     edge: v.behind || k > 1,
-    dir: Math.atan2(v.y * h, v.x * w),
   }
 }
-function arrow(g, p, tone) {
+// A triangular base and three facets. Positive Z points toward the viewer,
+// so the base occludes the tip when the indicated direction is behind us.
+function pointer(g, x, y, axis, roll, gold, size) {
+  const n = axis.clone()
+  n.z *= 0.26
+  n.normalize()
+  const u = new Vector3(-n.y, n.x, 0)
+  if (u.lengthSq() < 1e-12) u.set(1, 0, 0)
+  u.normalize()
+  const v = new Vector3().crossVectors(n, u)
+  const vertices = [n.clone().multiplyScalar(27)]
+  for (let i = 0; i < 3; i++) {
+    const angle = roll + 0.43 + (2 * i * Math.PI) / 3
+    vertices.push(
+      n
+        .clone()
+        .multiplyScalar(-14)
+        .addScaledVector(u, 12 * Math.cos(angle))
+        .addScaledVector(v, 12 * Math.sin(angle)),
+    )
+  }
+  const faces = [
+    [0, 1, 2],
+    [0, 2, 3],
+    [0, 3, 1],
+    [1, 2, 3],
+  ]
+  const colors = gold
+    ? ['#ffe6a8', '#e8923b', '#90532a', '#704127']
+    : ['#affff8', '#35bfb9', '#1b707b', '#154759']
+  const depth = (i) => faces[i].reduce((z, k) => z + vertices[k].z, 0)
   g.save()
-  g.translate(p.x, p.y)
-  g.rotate(p.dir)
-  line(g, -5, -8, 5, 0, tone, 2.7)
-  line(g, 5, 0, -5, 8, tone, 2.7)
+  g.translate(x, y)
+  g.scale(size, size)
+  g.lineJoin = 'round'
+  g.strokeStyle = gold ? '#fff0bd' : '#d0fffe'
+  g.lineWidth = 1.25
+  for (const i of [0, 1, 2, 3].sort((a, b) => depth(a) - depth(b))) {
+    g.beginPath()
+    for (const k of faces[i]) {
+      const p = vertices[k]
+      const scale = 110 / (110 - p.z)
+      g.lineTo(p.x * scale, p.y * scale)
+    }
+    g.closePath()
+    g.fillStyle = colors[i]
+    g.fill()
+    g.stroke()
+  }
   g.restore()
 }
 function tape(g, s, w, h) {
@@ -99,15 +141,19 @@ function reticles(g, w, h, meta, s) {
   arc(g, 0, 0, 1.3, white, 2.3)
   g.restore()
   const l = Math.hypot(x - p.x, y - p.y)
-  if (l > 82) {
-    const ax = (p.x - x) / l,
-      ay = (p.y - y) / l
-    g.setLineDash([3, 7])
-    line(g, x + ax * 27, y + ay * 27, p.x - ax * 39, p.y - ay * 39, '#9dfcf5ac', 1)
-    g.setLineDash([])
+  if (l > 90 || p.edge) {
+    const fraction = p.edge ? 1 : 0.43
+    pointer(
+      g,
+      x + (p.x - x) * fraction,
+      y + (p.y - y) * fraction,
+      meta.nose.axis,
+      meta.roll,
+      false,
+      Math.min(1.1, l / 155),
+    )
   }
-  if (p.edge) arrow(g, p, aqua)
-  else {
+  if (!p.edge) {
     g.save()
     g.translate(p.x, p.y)
     g.rotate(meta.roll)
@@ -124,12 +170,20 @@ function reticles(g, w, h, meta, s) {
     g.fillStyle = aqua
     g.textAlign = 'center'
     g.font = 'bold 12px sans-serif'
-    g.fillText('机头  ' + s.aiming.toFixed(1) + '°', p.x, p.y + 38)
+    g.fillText(
+      (meta.nose.behind ? '机头向后  ' : '机头  ') + s.aiming.toFixed(1) + '°',
+      clamp(p.x, 58, w - 58),
+      p.y + (p.edge ? 30 : 38),
+    )
   }
   if (meta.gate && !s.trial && !s.reversal) {
     const a = point(meta.gate, w, h, 0.89)
     if (a.edge) {
-      arrow(g, a, amber)
+      if (Math.hypot(a.x - p.x, a.y - p.y) < 88) {
+        if (Math.abs(a.x - x) > Math.abs(a.y - y)) a.y = p.y + (p.y > y ? -78 : 78)
+        else a.x = p.x + (p.x > x ? -111 : 111)
+      }
+      pointer(g, a.x, a.y, meta.gate.axis, 0, true, 0.73)
       g.fillStyle = amber
       g.textAlign = 'center'
       g.font = 'bold 13px monospace'
@@ -199,7 +253,7 @@ export function hud(s, m, meta) {
   scale(g, w, h)
   tape(g, s, w, h)
   reticles(g, w, h, meta, s)
-  text($('speed'), v.toFixed(s.position && v < 0.1 ? 3 : 1))
+  text($('speed'), v.toFixed(v > 0 && v < 0.1 ? 3 : v < 1 ? 2 : 1))
   const c = p.chain,
     ports = p.manifold.ports
   const coast = p.noPropellant
@@ -256,7 +310,8 @@ export function hud(s, m, meta) {
   )
   text(
     $('pilotName'),
-    s.selected ? (s.pure ? '关节锁定对照' : '仅喷口对照') : s.pure ? '肢体转姿' : 'AMBAC 协同',
+    (s.selected ? (s.pure ? '关节锁定对照' : '仅喷口对照') : s.pure ? '肢体转姿' : 'AMBAC 协同') +
+      (s.src.thrustScale > 1 && !s.pure ? ' · 推力 ' + s.src.thrustScale + '× 实验' : ''),
   )
   $('switch').classList.toggle('other', !!s.selected)
   const parking = p.station?.held
@@ -284,7 +339,12 @@ export function hud(s, m, meta) {
   )
   text($('onArm'), c.loose ? '已离盾' : c.throw ? '后抛中' : s.charging ? '按住后抛' : '抛盾')
   for (const node of document.querySelectorAll('[data-gear]')) {
-    node.hidden = node.dataset.gear === 'weapon' ? !c.kit : !c.items.has('shield') || s.pure
+    node.hidden =
+      node.dataset.gear === 'trim'
+        ? s.pure
+        : node.dataset.gear === 'weapon'
+          ? !c.kit
+          : !c.items.has('shield') || s.pure
     if (node.dataset.step === 'shield') node.disabled = !c.shield || s.pure
   }
   $('lock').classList.toggle('lit', p.returning || p.standard)
@@ -297,6 +357,7 @@ export function hud(s, m, meta) {
     b.classList.toggle(
       'lit',
       s.pressed.has(k) ||
+        (k === 'trim' && s.preparing) ||
         (k === 'park' && !!s.anchors) ||
         (k === 'hold' && (p.returning || p.standard)),
     )
@@ -472,9 +533,10 @@ export function summary(s) {
 
 const phases = {
   braking: '停止上一个动作',
-  swing: '调整姿势',
+  swing: '配平中',
   planning: '推演点火姿态',
   slew: '喷口偏转中',
+  compensating: '推进并抵消自旋',
   burn: '沿目标方向加速',
   closest: '近似方向',
   outside: '近似方向 · 超出漂移容差',
@@ -483,7 +545,21 @@ const phases = {
 }
 function status(s, parking) {
   const p = s.pilot
+  if (s.preparing) return s.aligning ? '配平准备 · 跟随视线转姿' : '前进预配平 · 调整构型'
   if (s.free) return '独立观察 · 机头偏离 ' + s.aiming.toFixed(1) + '°'
+  if (s.released?.[s.selected]?.brake) {
+    if (s.pure) return p.returning ? '低速收姿 · 保留惯性' : '纯 AMBAC · 惯性滑行'
+    if (!p.hold?.settling) return p.burn?.fired ? '低速制动中' : '低速松键 · 调整制动方向'
+    if (p.returning) return '低速收姿 · 恢复预备姿态'
+    return p.velocity.length() < 0.005 && p.w.length() < 0.5 * rad
+      ? '已稳停 · 预备姿态'
+      : '已收姿 · 存在残余运动'
+  }
+  if (s.released && !s.pure) {
+    if (p.despin && ['unavailable', 'blocked'].includes(p.pair?.phase)) return '高速滑行 · 消旋受限'
+    if (p.despin) return p.manifold.total ? '高速滑行 · 消旋中' : '高速滑行 · 尝试消旋'
+    return '高速滑行 · 保持线速度'
+  }
   if (p.finishingPulse) return '消除残余角动量 · 已接收新指令'
   const priority = (s.trial ? s.testBoost : p.boost) ? '速度优先' : '综合权衡'
   if (p.pulse?.plan)
@@ -513,16 +589,40 @@ function status(s, parking) {
       : '相对滚转 ' + Math.abs(angle / rad).toFixed(1) + '° / 45°'
   }
   if (p.motion) {
+    if (p.noPropellant) return '纯 AMBAC · 无法改变质心速度'
     const part = p.response.segment
     const fallback = p.burn?.phase === 'outside'
+    const along = part?.acceleration || 0
+    const input = p.motion.input
+    const direction =
+      input.lengthSq() > 1
+        ? '合成'
+        : input.x > 0
+          ? '前进'
+          : input.x < 0
+            ? '后退'
+            : input.y > 0
+              ? '左移'
+              : input.y < 0
+                ? '右移'
+                : input.z > 0
+                  ? '上升'
+                  : '下降'
     const name = p.steering
-      ? '转向中 · 沿视线分配推力'
-      : phases[p.burn?.phase] || (p.articulated ? '等待姿势就绪' : '喷口分配')
-    if (!part || !part.acceleration) return name
-    const a = part.acceleration.toFixed(2) + ' m/s²'
+      ? '转向中'
+      : along > 0.005 && p.burn?.phase === 'swing'
+        ? '配平中点火'
+        : phases[p.burn?.phase] || (p.articulated ? '等待姿势就绪' : '喷口分配')
+    if (Math.abs(along) < 0.005)
+      return direction + ' · ' + name + '  ' + (p.time - p.motion.start).toFixed(1) + ' s'
+    const a = along.toFixed(along < 0.1 ? 3 : 2) + ' m/s²'
     return fallback
       ? name + ' · ' + a
-      : name + ' · ' + a + (part.deviation > 1 ? '  偏 ' + part.deviation.toFixed(1) + '°' : '')
+      : direction +
+          ' · ' +
+          (p.burn?.phase === 'burn' ? '' : name + '  ') +
+          a +
+          (part.deviation > 1 ? '  偏 ' + part.deviation.toFixed(1) + '°' : '')
   }
   return p.returning ? '关节复位中' : p.passive ? '惯性滑行' : '跟随视线'
 }
@@ -589,7 +689,20 @@ function translationTable(s, body) {
       items[0].duration_s.toFixed(2) +
       ' s'
     for (const [label, format] of [
+      ...(items.some((r) => r?.preparation)
+        ? [
+            ['提前配平', (r) => time(r.preparation?.duration_s)],
+            [
+              '准备冲量',
+              (r) => (r.preparation ? disp(r.preparation.impulse_Ns / 1000, 'kN·s') : '—'),
+            ],
+            ['准备正功', (r) => (r.preparation ? disp(r.preparation.work_J / 1000, 'kJ') : '—')],
+            ['准备附加位移', (r) => disp(r.preparation?.offset_m, 'm')],
+            ['从准备到起效', (r) => time(r.from_preparation_s)],
+          ]
+        : []),
       ['推力起效', (r) => time(r.onset_s)],
+      ['调整构型中推进', (r) => time(r.early_thrust_s)],
       ['90% 响应', (r) => time(r.t90_s)],
       ['增加 1 m/s', (r) => time(r.add_1m_s_s)],
       ...(items.some(
@@ -684,18 +797,31 @@ const stageNames = {
   translate: '平移',
   barrel: '前进与滚转',
   arrest: '制动',
+  brake: '低速制动',
+  despin: '滑行消旋',
   roll: '持续滚转 45°',
+}
+const sourceNames = {
+  catalogue: '库内选解',
+  retimed: '在线调速',
+  refit: '在线修正',
+  generated: '在线生成',
+  forecast: '在线估算',
+  revalidated: '配平复核',
 }
 function livePlan(p, s) {
   const el = $('livePlan')
-  const pick = p.burn?.decision || p.pair?.decision || (!p.motion && p.turnChoice)
+  const record = p.selections.at(-1)
+  const pick = p.burn ? p.burn.decision : p.pair?.decision || (!p.motion && p.turnChoice)
   el.hidden = !!(
+    record?.choice !== pick ||
     s.free ||
     s.temporary ||
     s.position ||
     p.passive ||
     p.standard ||
     p.pulse?.plan ||
+    p.sweep?.plan ||
     !pick?.eligible ||
     p.chain.change ||
     p.chain.throw ||
@@ -708,7 +834,12 @@ function livePlan(p, s) {
       : pick.objective === 'gain' && pick.gain_m_s > 0
         ? '6 秒预计增速 ' + pick.gain_m_s.toFixed(2) + ' m/s'
         : '预计用时 ' + pick.duration_s.toFixed(3) + ' s'
-  text(el, number + ' · ' + pick.eligible + ' 个候选')
+  const source = p.sweep?.update
+    ? '在线推演后半程'
+    : pick.continuation
+      ? '在线修正后半程'
+      : sourceNames[record.motion_source]
+  text(el, source + ' · ' + number + ' · ' + pick.eligible + ' 个候选')
 }
 function strategy(s) {
   // Prices are forecasts of the same stage. Never compare the price of
@@ -777,7 +908,16 @@ function strategy(s) {
     : price.fallback
       ? '未找到容差内的方案，采用近似方向。'
       : '只按速度排序。'
-  const source = price.trial_s ? '以一次摆肢试飞为初值重新优化。' : ''
+  const source = price.trial_s
+    ? '以一次摆肢试飞为初值重新优化。'
+    : {
+        catalogue: '从已有动作中选择，执行时逐步校核。',
+        retimed: '沿已知关节路径，按当前惯量和功率限制逐段计算速度。',
+        refit: '从已有动作起步，按当前状态重算参数。',
+        generated: '按当前状态生成关节路径并推演。',
+        forecast: '按当前状态估算已有方案的耗时和代价。',
+        revalidated: '复核已配平的姿势、装备与可用喷口。',
+      }[record.motion_source]
   text($('planBasis'), comments + source + timing + '的阶段预测，完整表现见实测表。')
   text($('rankMeasure'), balanced ? '损失' : gain ? '增速 m/s' : '用时排名')
   const tbody = $('ranked')

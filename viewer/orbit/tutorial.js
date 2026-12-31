@@ -6,7 +6,7 @@ const turnFirst = {
   ball: { angle: 95, look: 20, thrust: 21, off: 26, mark: 35 },
   zeong: { angle: 95, look: 12.5, thrust: 13.5, off: 16.5, mark: 23 },
 }
-const mark = (s) => turnFirst[s.src.name]?.mark ?? (s.src.name === 'zaku' ? 24 : 19.8)
+const mark = (s) => turnFirst[s.src.name]?.mark ?? (s.src.name === 'zaku' ? 32 : 19.8)
 export const markerTick = (s) => Math.round(mark(s) / dt)
 export const trainingTicks = (s) =>
   s.pure ? Math.round(24 / dt) : markerTick(s) + Math.round(4.2 / dt)
@@ -29,8 +29,8 @@ const angles = [
 function ease(t) {
   return 0.5 - 0.5 * sine(Math.PI / 2 + Math.PI * Math.min(1, Math.max(0, t)))
 }
-// The MS-06 has only four outlets. Give it a longer burn before stowing
-// the launcher. The other inputs and the ring position remain the same.
+// The faster MS-06 thrust solution can miss this ring sideways. Demonstrate
+// preparing first and using a straighter, unboosted burn instead.
 const cutoff = (s) => (s.src.name === 'zaku' ? 9.5 : s.src.name === 'oggo' ? 4.15 : 7.1)
 function turnAndBurn(s, track) {
   const k = s.frames
@@ -70,7 +70,18 @@ export function demonstrate(s) {
   const turn = turnFirst[s.src.name]
   if (turn) return turnAndBurn(s, turn)
   const c = s.pilot.chain
-  if (s.frames === 18) {
+  if (s.src.name === 'zaku') {
+    if (s.frames === 18) {
+      s.press('trim')
+      s.release('trim')
+    } else if (
+      s.frames > 18 &&
+      s.frames < Math.round(cutoff(s) / dt) &&
+      !s.preparing &&
+      !s.pressed.has('forward')
+    )
+      s.press('forward')
+  } else if (s.frames === 18) {
     s.press('forward')
     s.press('boost')
   }
@@ -114,10 +125,13 @@ export function cue(s, key) {
     return key('park') + '  标记当前位置并尝试制动'
   }
   if (t < cutoff(s)) {
+    if (s.src.name === 'zaku')
+      return t < 0.15 || s.preparing
+        ? key('trim') + '  先调整关节和喷口方向'
+        : key('forward') + '  配平就绪，沿视线推进'
     if (t > 2.5)
       return {
         rx78: '摆动四肢，让推力尽可能通过质心',
-        zaku: '在背包与足底喷口间分配推力',
         zeong: '观察手部方口和裙底喷口的分工',
         ball: '反向俯仰力矩有限，转向较慢',
         oggo: '推进舱和桶口共同调整推力方向',

@@ -1,4 +1,7 @@
 import { isDeepStrictEqual as equal } from 'node:util'
+import { Equipped } from './equipment.js'
+import { rad } from './mechanics.js'
+import { Power } from './power.js'
 
 // The release builder must not silently accept a stale export, an extra
 // actuator or a repositioned valve with a legitimate name.
@@ -28,6 +31,38 @@ export function checkInstallation(src, rig, hash) {
     '测绘版本',
   )
   const drive = src.motors
+  const joints = rig.joints
+  const links = ['hull', ...joints.map((j) => j.link)]
+  ok(
+    near(src.mass, rig.mass_kg) &&
+      equal(src.visual.joints, joints) &&
+      equal(src.shell.frames.slice(0, links.length), links) &&
+      equal(src.parent, [-1, ...joints.map((j) => links.indexOf(j.parent))]) &&
+      matches(
+        src.q0,
+        rig.reference_pose_deg.map((v) => v * rad),
+      ) &&
+      matches(src.visual.pose, src.q0) &&
+      [src.bodyMass, src.offset, src.tensor].every((a) => a.length === links.length),
+    '质量与关节树',
+  )
+  for (const [i, link] of links.entries()) {
+    const part = rig.links[link]
+    // URDF serialisation and MuJoCo principal-axis reconstruction
+    // introduce small absolute round-off in kg m².
+    ok(
+      near(src.bodyMass[i], part.mass) &&
+        matches(src.offset[i], part.com) &&
+        equal(src.shell.boxes[i], part.boxes) &&
+        src.tensor[i].length === 3 &&
+        src.tensor[i].every(
+          (row, j) =>
+            row.length === 3 &&
+            row.every((v, k) => Number.isFinite(v) && Math.abs(v - part.inertia[j][k]) < 1e-7),
+        ),
+      link + ' 质量、重心、惯量和实体',
+    )
+  }
   const rating = rig.spec.generator_kW * 1000
   ok(
     drive &&
@@ -44,6 +79,39 @@ export function checkInstallation(src, rig, hash) {
       ].every((a) => a.length === src.q0.length && a.every((x) => Number.isFinite(x) && x > 0)),
     '关节功率与限值',
   )
+  ok(
+    matches(
+      drive.urdf_velocity,
+      joints.map((j) => j.speed_rad_s),
+    ) &&
+      matches(
+        drive.urdf_effort_Nm,
+        joints.map((j) => j.effort_Nm),
+      ) &&
+      drive.urdf_bounds_rad.length === 2 &&
+      src.bounds.length === 2 &&
+      drive.urdf_bounds_rad.every(
+        (row, i) =>
+          matches(
+            row,
+            joints.map((j) => rad * j.limits_deg[i]),
+          ) &&
+          src.bounds[i].length === joints.length &&
+          row.every((v, j) => (i ? v >= src.bounds[i][j] - 1e-10 : v <= src.bounds[i][j] + 1e-10)),
+      ),
+    'URDF 行程、速度和力矩',
+  )
+  const bare = new Equipped(src, false).pose(src.q0)
+  const reference = new Power(src, bare)
+  for (const [a, b] of [
+    [drive.inertia_kg_m2, reference.inertia],
+    [src.maxRate, reference.maxRate],
+    [src.maxAccel, reference.maxAccel],
+  ])
+    ok(
+      a.every((v, j) => Math.abs(v / b[j] - 1) < 1e-9),
+      '自由基座关节惯量与速度包络',
+    )
   ok(
     near(src.supply, rig.budgets.total_N) &&
       near(src.manifold, rig.budgets.rcs_total_N) &&

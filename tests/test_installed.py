@@ -36,7 +36,9 @@ def test_simulator_reads_committed_sites_only(key):
     request = Request.parse(dict(state=dict(vehicle=key)))
     agent = calibrated(key)
     path = FOLDER / key / (key + ".urdf")
-    model = mj.MjModel.from_xml_path(str(path.with_suffix(".xml")))
+    from ambac.twin.build import compile_urdf
+
+    model = mj.MjModel.from_xml_string(compile_urdf(path))
     mounts = {
         j.get("name")[6:]: j.find("parent").get("link")
         for j in ET.parse(path).findall("joint")
@@ -97,7 +99,7 @@ def test_changed_supply_is_rejected_even_with_original_urdf(tmp_path, monkeypatc
     rig["ports"][0]["limit"] += 1
     (folder / "rig.json").write_text(json.dumps(rig))
     monkeypatch.setattr(installed, "FOLDER", tmp_path)
-    with pytest.raises(ValueError, match="Changed surveyed rig zeong: ports"):
+    with pytest.raises(ValueError, match=r"changed surveyed physics: .*zeong/rig.json"):
         installed.published(key)
 
 

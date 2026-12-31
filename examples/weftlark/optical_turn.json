@@ -1,6 +1,6 @@
 {
   "state": {
-    "vehicle": "ball_ms_crown"
+    "vehicle": "ball"
   },
   "goal": {
     "relative_rotvec_deg": [

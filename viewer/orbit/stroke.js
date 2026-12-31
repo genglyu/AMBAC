@@ -4,8 +4,10 @@
 import { Vector3 } from 'three'
 import { pathLimits } from './power.js'
 import { profile, loss } from './loss.js'
-import { guard, project } from './range_guards.js'
+import { axeCarry, guard, project } from './range_guards.js'
 import { Equipped } from './equipment.js'
+import { EquipmentSweep } from './interference.js'
+import { spinTracking } from './deviation.js'
 import { dt, rad, clamp } from './mechanics.js'
 import { increment, logarithm } from './rotation.js'
 const V = () => new Vector3()
@@ -14,7 +16,8 @@ const norm = (x) => Math.max(0, ...x.map(Math.abs))
 function box(src, c, q) {
   const [lo, hi] = src.bounds.map((v) => v.slice())
   for (let j = 0; j < q.length; j++) if (!src.maxRate[j]) lo[j] = hi[j] = q[j]
-  if (c.kit?.items.launcher) for (let j = 4; j < 8; j++) lo[j] = hi[j] = q[j]
+  if (c.kit?.items.launcher)
+    for (let j = 4; j < 8; j++) lo[j] = hi[j] = c.hand === 'axe' ? axeCarry[j - 4] : q[j]
   c.constraints = guard(c, lo, hi)
   if (c.tuck) {
     const stowed = q.slice()
@@ -40,6 +43,7 @@ export class Rehearsal {
     this.mass = c.mass
     this.home = this.src.q0
     this.chain = new Equipped(this.src, !!c.kit)
+    this.equipmentClearance = c.kit && p.manifold?.clearance
     this.chain.hand = c.hand
     this.chain.loose = c.loose
     this.chain.tuck = c.tuck
@@ -216,12 +220,14 @@ export class Rehearsal {
     }
   }
   *polish() {
+    const sweep = this.equipmentClearance && new EquipmentSweep(this.equipmentClearance)
     const choices = [this.best]
     for (const c of this.visits || []) if (c && !choices.includes(c)) choices.push(c)
     const routes = []
     for (const c of choices) {
       this.best = c
       c.remaining = yield* this.refine()
+      if (sweep && !(yield* sweep.clearPath(this.chain, this.q, c.path))) continue
       const state = this.start.clone()
       const initial = logarithm(this.start, this.goal)
       let angle = 0
@@ -275,6 +281,7 @@ export class Rehearsal {
       // More exploration can cost longer than the resulting move.
       if (c.remaining < 0.18 * rad && angle < 9) break
     }
+    if (!routes.length) return Infinity
     const min = Math.min(...routes.map((c) => c.remaining))
     const pool = routes.filter((c) => c.remaining <= Math.max(0.17 * rad, min + 0.035 * rad))
     const preferred = pool.reduce((a, b) => (b.decision.score < a.decision.score ? b : a))
@@ -310,7 +317,7 @@ export class Strokes {
       p.chain.change ||
       p.chain.throw ||
       p.chain.tuck ||
-      (p.H.length() > 1e-6 && p.H.length() / p.chain.mass > 1e-4) ||
+      (p.H.length() / p.chain.mass > 1e-4 && p.freeSpin() > spinTracking) ||
       p.standard ||
       p.returning
     ) {
@@ -326,7 +333,11 @@ export class Strokes {
     ) {
       this.clean()
     }
-    if (!roll) offer(p, error)
+    // A braking couple can end outside the usual equipment envelope.
+    // Start the next turn with a checked, coordinated path instead of
+    // sweeping an arm and a foot independently across one another.
+    if (this.afterCouple && !roll && angle >= 0.48 * rad) this.waiting = true
+    else if (!roll) offer(p, error)
     if (this.path) {
       this.timer += h
       const q = this.path[0]
@@ -351,7 +362,7 @@ export class Strokes {
     if (!this.search) {
       const slow = angle > 0.48 * rad && p.w.dot(error) < angle * Math.min(0.095, angle * 0.68)
       this.dwell = slow ? this.dwell + h : 0
-      if (!this.waiting && this.dwell < 0.16) return null
+      if (!this.waiting && this.dwell < (p.liveAim && p.q.length > 6 ? 0.09 : 0.16)) return null
       if (angle < 0.48 * rad) {
         this.clean()
         return null
@@ -369,16 +380,23 @@ export class Strokes {
     }
     const s = this.search
     if (!s.iter) {
-      for (let j = 0; j < (p.q.length > 6 ? 8 : 18); j++) s.tryStroke()
+      for (let j = 0; j < (p.liveAim ? (p.q.length > 6 ? 18 : 32) : p.q.length > 6 ? 8 : 18); j++)
+        s.tryStroke()
       if (s.count >= (p.q.length > 6 ? 144 : 270)) s.iter = s.polish()
     } else {
       let next = s.iter.next()
-      for (let j = 0; j < (p.q.length > 6 ? 3 : 7) && !next.done; j++) next = s.iter.next()
+      for (
+        let j = 0;
+        j < (p.liveAim ? (p.q.length > 6 ? 8 : 14) : p.q.length > 6 ? 3 : 7) && !next.done;
+        j++
+      )
+        next = s.iter.next()
       if (!next.done) return p.q.slice()
       const b = s.best
       if (next.value < s.angle - Math.min(0.12 * rad, 0.075 * s.angle)) {
         this.pace = b.pace
         p.turnChoice = b.decision
+        this.afterCouple = false
         p.turnRanking = s.prices
         this.path = b.path
         this.limits = profile(

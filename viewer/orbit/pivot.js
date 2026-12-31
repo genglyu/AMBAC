@@ -261,7 +261,8 @@ export class Pivot {
       return p.q.slice()
     }
     this.stopping =
-      !this.goal && !!(p.station || p.hold || p.standard || (p.motion && !control.turning && !roll))
+      !this.goal &&
+      !!(p.station || p.hold || p.standard || p.despin || (p.motion && !control.turning && !roll))
     if (this.stopping && p.H.length() / p.chain.mass < 1e-5) return null
     if (distance(p.q, this.pose.q) > 1e-10 || norm(p.dq) > 1e-8) {
       this.phase = 'deploy'

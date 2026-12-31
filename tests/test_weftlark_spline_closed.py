@@ -28,7 +28,7 @@ def service():
 
 
 def test_closed_shape_basis_reduces_dimension_and_preserves_differential():
-    key = "ball_ms_crown"
+    key = "ball"
     _, _, _, inv = initial(key)
     s = Search(inv, TARGET, CLOSED[key], closed=True)
     rng = np.random.default_rng(712)
@@ -93,7 +93,7 @@ def test_independent_coast_check_rejects_constant_offset(service):
 
 
 def test_same_request_with_unconstrained_end_pose_uses_original_calibration():
-    req, r, ch, inv = initial("rx78_ms_grille")
+    req, r, ch, inv = initial("rx78")
     plain = candidate(replace(req, target=TARGET), ch, inv)
     assert plain.T == pytest.approx(0.64)
     assert plain.detail["stroke"] == "spline"

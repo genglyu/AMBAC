@@ -7,18 +7,18 @@ clearance, plume checks and projected coverage, never as a mass model.
 """
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
 
+from . import fleet
 from .build import write
-from .ms_cargo import OUT, binary
+from .ms_cargo import binary
 from .ms_inputs import SHIELD_HASH, SHIELD_MEMBER, UNPACKED, models_at
 from .ms_model import measurements
 from .ms_scan import ROT
 
-REGISTRATION = OUT / "rx78" / "shield.json"
+REGISTRATION = fleet.path("rx78", "shield")
 PIN = 21
 FOREARM = 14
 GRIP = 16
@@ -114,7 +114,7 @@ def survey(source, offset=AXIS_OFFSET_M):
 
 def registered(source):
     report, v, f = survey(source)
-    if report != json.loads(REGISTRATION.read_text()):
+    if report != fleet.read("rx78", "shield"):
         raise ValueError("Shield measurement changed. Compare the registrations before replay.")
     return report, v, f
 

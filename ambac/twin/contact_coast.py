@@ -19,6 +19,7 @@ from .common import D2R
 from .condition import number
 from .contact import Ledger
 from .controller import Request, Snapshot, record_state
+from .fleet import save_reference
 from .mobility import table
 from .transmission import Transmission, differences
 
@@ -32,12 +33,12 @@ class Coast:
     def save(self, folder):
         folder = Path(folder)
         folder.mkdir(exist_ok=True, parents=True)
+        save_reference(folder, self.report["input"], self.xml)
         write(folder / "impact.json", self.report)
         write(folder / "next_state.json", self.report["next_state"])
         write(folder / "input.json", self.report["input"])
         table(folder / "transmission.csv", self.report["transfer"]["links"])
         np.savez_compressed(folder / "coast.npz", **self.series)
-        (folder / "plant.xml").write_text(self.xml)
 
 
 def release(job, duration=0.08, *, resolution=1, contact=True, verify=True):

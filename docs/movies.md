@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/movies.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # 面向未知构型与载荷的自主学习型 AMBAC 姿态控制
 
 [长片逐镜头讲稿](../results/conference/AMBAC.md) · [短片讲稿](../results/conference/AMBAC-short.md) · [论文](../results/conference/AMBAC.pdf) · [试飞场](orbit.md)

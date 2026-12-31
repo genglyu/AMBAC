@@ -10,25 +10,9 @@ import numpy as np
 
 from .common import D2R, unit
 from .condition import checked
-from .ms_model import OUTER_PROFILES, SHOULDER_PROFILES, WIRE_PROFILES
 from .vector import Limits, clips
 
-SUPPORTED = {
-    "rx78",
-    "zaku",
-    "zeong",
-    *WIRE_PROFILES,
-    *SHOULDER_PROFILES,
-    *OUTER_PROFILES,
-    "zeong_ms",
-    "zeong_ms_free_l",
-    "zeong_ms_free_r",
-    "zeong_ms_free_lr",
-    "rx78_ms",
-    "zaku_ms",
-    "rx78_ms_cant",
-    "zaku_ms_cant",
-}
+SUPPORTED = {"rx78", "zaku", "zeong"}
 # Contract the swept-cone limits of 3.99 / 8.08 degrees. The seven skirt
 # exits use flow deflection at a fixed lip. A backpack rotates the whole bell.
 SKIRT = (3.9, 8.0)
@@ -62,8 +46,8 @@ def degrees(n):
 def validate(craft, value, deploy=False):
     if craft.name not in SUPPORTED:
         raise ValueError("Main vectoring requires a surveyed RX-78, MS-06 or MSN-02")
-    if deploy and craft.name not in WIRE_PROFILES:
-        raise ValueError("Only zeong_ms_wire has the two deployable rear housings")
+    if deploy:
+        raise ValueError("Rear deployment is not present in the installed outlet set")
     hands = craft.spec.get("hand_vectoring", {})
     ports = [j for j in craft.plant.ports if j.group == "main" or j.name in TORSO or j.name in hands]
     axes = checked(value, [j.name for j in ports], "nozzle_axes")

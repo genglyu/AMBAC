@@ -15,14 +15,14 @@ import { TurnMeasure } from './metrics.js'
 import { record } from './check_exchange.mjs'
 import library from './pulses.json' with { type: 'json' }
 
-export function validate(src, g, pace = 1, folder) {
+export function validate(src, g, pace = 1, folder, timed = null) {
   const p = new Pilot(src)
   const target = new Attitude().setFromAxisAngle(new Vector3(...g.axis), g.angle * rad)
   const ticks = Math.ceil(g.ticks / pace)
   const horizon = g.window || finiteHorizon
   const control = { local: new Vector3(), target, track: true, continuous: horizon === freeHorizon }
   if (!g.impulse) p.setPure(true)
-  const current = new Pulse({ ...g, ticks })
+  const current = new Pulse({ ...g, ticks, timed })
   const measure = new TurnMeasure(p, target, { calibrate: true })
   p.pulse = { target, current, fast: false }
   const geometry = folder ? [record(p)] : null
@@ -71,6 +71,7 @@ export function validate(src, g, pace = 1, folder) {
     power <= 1 + 1e-8 &&
     stop < 1e-8 &&
     p.power.violations === 0 &&
+    p.power.reserveFaults === 0 &&
     !p.manifold.occluded &&
     !interference &&
     d.within_limits &&
@@ -91,6 +92,7 @@ export function validate(src, g, pace = 1, folder) {
     rate,
     acc,
     power,
+    reserve_faults: p.power.reserveFaults,
     stop,
     error,
     w,

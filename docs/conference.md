@@ -1,3 +1,5 @@
+> **历史资料 · 2026-12-30 及以前**　[本页当时的版本](https://github.com/genglyu/AMBAC/blob/552e694d10b977f52e02cb07b27caf9c7e28af7a/docs/conference.md)使用旧研究记录。下文的结果、路径和复现命令仅适用于当时的构型。当前研究限于[试飞场五机](installation.md)，参阅[试飞说明](orbit.md)和[织翎接入](weftlark.md)。
+
 # AMBAC 五机构型研究交接
 
 阶段收尾于 2026-12-30。[主文](../results/conference/AMBAC.pdf)与[附录](../results/conference/supplement.pdf)采用 ACM TOG 双栏中文研究稿体例，未投稿。仿真和本地回放不构成实体控制许可。主文以自主学习控制为贡献，喷口与反作用轮一直保留为常规姿控基准。核对数据时请先看是否要求复位、何时停止驱动，以及是否独立观察了滑行。

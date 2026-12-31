@@ -15,7 +15,7 @@ from .path import DIRECTIONS, phase_clock
 SCHEMA = "ambac.ordering/1"
 DEADLINE_SCHEMA = "ambac.ordering.18s/1"
 DEADLINE_BONUS = 5.0
-VEHICLES = ("ball_ms_crown", "zeong_ms_wire", "oggo_ms_rcs")
+VEHICLES = ("ball", "zeong", "oggo")
 WIDTH = 24
 INPUTS = 24
 TIME_WEIGHT = 0.25

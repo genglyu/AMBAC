@@ -10,9 +10,7 @@ import highspy
 import mujoco as mj
 import numpy as np
 
-from . import OUT
-from .common import LEG_N, limits
-from .mechanical import joints, load
+from .common import limits
 
 ZERO = np.zeros(3)
 REST = np.zeros(20)
@@ -89,12 +87,17 @@ class Vehicle:
         table=None,
     ):
         self.key = key
-        self.data = load(key) if description is None else description
+        if model is None and description is None and table is None:
+            from .condition import assemble
+
+            craft = assemble(key)
+            model, description, table = craft.plant.model, craft.spec, craft.table
+        if model is None or description is None or table is None:
+            raise ValueError("A complete installation is required")
+        self.data = description
         self.variant = variant
         self.blocked = tuple(blocked)
-        self.m = m = (
-            model if model is not None else mj.MjModel.from_xml_path(str(OUT / key / (key + ".xml")))
-        )
+        self.m = m = model
         self.d = mj.MjData(m)
         self.ports = ports = self.data["ports"]
         self.names = [s["name"] for s in ports]
@@ -102,7 +105,7 @@ class Vehicle:
         self.bodies = m.site_bodyid[ids]
         self.ng = len(ports)
         self.mass = m.body_mass.sum()
-        self.table = tree = joints() if table is None else table
+        self.table = tree = table
         self.range, self.effort, self.speed = limits(tree)
         self.rest = np.zeros(m.nu)
         self.passive = np.zeros(m.nu, dtype=bool)
@@ -113,14 +116,10 @@ class Vehicle:
         self.main = groups == "main"
         self.leg = ~(self.aux | self.main)
         self.caps = np.array([s["limit"] for s in ports], float)
-        if variant not in ("native", "kit", "main", "rcs", "leg") or (
-            variant == "kit" and key != "zaku"
-        ):
+        if variant not in ("native", "main", "rcs", "leg"):
             raise ValueError(f"Unsupported layout {key} / {variant}")
-        if variant != "kit":
-            self.caps[groups == "kit"] = 0
-        if variant == "kit":
-            self.caps[groups == "calf"] *= 0.5
+        if self.data.get("hand_vectoring"):
+            self.aux &= ~np.isin(self.names, list(self.data["hand_vectoring"]))
         if variant in ("main", "rcs"):
             self.caps[self.leg] = 0
         if variant in ("leg", "rcs"):
@@ -129,9 +128,9 @@ class Vehicle:
             raise ValueError("Invalid RCS multiplier")
         self.caps[self.aux] *= rcs_scale
         self.bank = self.data["budgets"]["rcs_total_N"] * rcs_scale
-        self.caps[np.isin(self.names, ["rcs_waist_l", "rcs_waist_r", *blocked])] = 0.0
-        if self.caps[self.leg].sum() > 2 * LEG_N + 1.0e-8:
-            raise AssertionError("Leg supply")
+        if set(self.blocked) - set(self.names):
+            raise ValueError(f"Unknown outlet on {key}")
+        self.caps[np.isin(self.names, self.blocked)] = 0.0
         self.M = np.empty((m.nv, m.nv))
         self.ancestor = np.zeros((m.nu, len(ids)))
         idx = {m.jnt_bodyid[k + 1]: k for k in range(m.nu)}

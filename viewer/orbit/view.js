@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { bind, handFrames, transforms } from '../twin/ms/model.js'
-import { clamp } from './mechanics.js'
 import { skybox } from './sky.js'
+import { modelBytes } from './assets.js'
 import { range } from './range.js'
 import { gates } from './sortie.js'
 
@@ -15,12 +15,7 @@ const hull = new T.Group()
 const cache = new Map()
 async function craft(src) {
   if (!cache.has(src.name)) {
-    const bytes = async () => {
-      const b = atob(document.querySelector('#mesh-' + src.name).textContent.trim())
-      const v = new Uint8Array(b.length)
-      for (let i = 0; i < b.length; i++) v[i] = b.charCodeAt(i)
-      return v.buffer
-    }
+    const bytes = () => modelBytes('mesh-' + src.name)
     cache.set(
       src.name,
       bind(src.name, src.visual, { read: bytes, hasGear: () => false }).then((skin) => {
@@ -42,9 +37,10 @@ function lens(camera, v, world = false) {
   const p = v.clone()
   if (world) p.sub(camera.position)
   p.applyQuaternion(camera.quaternion.clone().invert())
+  const axis = V(p.x, -p.y, p.z).normalize()
   const d = Math.max(1e-6, -p.z) * Math.tan((camera.fov * Math.PI) / 360)
   if (p.z >= 0 && p.x * p.x + p.y * p.y < 1e-10) p.x = 0.1
-  return { x: p.x / (d * camera.aspect), y: -p.y / d, behind: p.z >= 0 }
+  return { x: p.x / (d * camera.aspect), y: -p.y / d, behind: p.z >= 0, axis }
 }
 function nozzles(src) {
   const group = new T.Group()
@@ -130,7 +126,14 @@ export class View {
     const key = (this.sun = lamp(scene, 3.15, 0xffe8ce, [-42, 42, 54]))
     key.castShadow = true
     key.shadow.mapSize.set(1024, 1024)
-    Object.assign(key.shadow.camera, { near: 20, far: 130, top: 19, bottom: -19, left: -19, right: 19 })
+    Object.assign(key.shadow.camera, {
+      near: 20,
+      far: 130,
+      top: 19,
+      bottom: -19,
+      left: -19,
+      right: 19,
+    })
     key.shadow.normalBias = 0.042
     key.shadow.bias = -0.00022
     key.shadow.camera.updateProjectionMatrix()
@@ -167,12 +170,13 @@ export class View {
       a = s.src,
       q = s.camera,
       cam = this.camera
-    const d = offsets[a.name] * this.zoom * (cam.aspect < 1 ? 1.27 : 1)
+    const portrait = Math.max(0, Math.min(1, (1 - cam.aspect) / 0.42))
+    const d = offsets[a.name] * this.zoom * (1 + portrait * 0.48)
     cam.quaternion.copy(q).multiply(basis)
-    const portrait = cam.aspect < 0.85
-    const side = portrait ? cam.aspect * 0.137 : clamp(cam.aspect * 0.223, 0.14, 0.42)
+    const height = 2 * d * Math.tan((cam.fov * Math.PI) / 360)
+    const side = s.framing?.[s.selected].offset || 0
     cam.position
-      .set(-d, -side * d, (portrait ? 0.143 : 0.068) * d)
+      .set(-d, height * cam.aspect * side, height * (0.105 - 0.038 * portrait))
       .applyQuaternion(q)
       .add(p.xyz)
     cam.updateMatrixWorld(true)

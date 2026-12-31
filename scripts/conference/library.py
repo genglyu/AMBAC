@@ -19,8 +19,8 @@ from ambac.twin.control.gate import digest, file_digest
 from ambac.twin.control.spline_clock import Curve
 from ambac.twin.control.tracking import Candidate, Oriented, evaluate
 from ambac.twin.design_data import ORDER
+from ambac.twin.fleet import catalogue_digest
 from ambac.twin.ms_ambac import initial
-from ambac.twin.ms_trim import FLIGHT
 from ambac.twin.pace import Timed
 
 
@@ -31,6 +31,8 @@ def read(path):
 def gather(base, retries, extra, output):
     files = [base / "sphere.json", retries / "practice.json", extra / "expanded.json"]
     sphere, practice, enlarged = map(read, files)
+    if any(r.get("catalogue_sha256") != catalogue_digest() for r in (sphere, practice, enlarged)):
+        raise ValueError("Different installed models")
     if file_digest(files[0]) != practice["source"] or file_digest(files[1]) != enlarged["practice"]:
         raise ValueError("Inconsistent study stages")
     all_trials = sphere["results"] + practice["results"] + enlarged["results"]
@@ -52,13 +54,17 @@ def gather(base, retries, extra, output):
         entries[key] = dict(index=idx, **parameters)
     if set(entries) != {f"{k}-{i:02d}" for i in range(len(DIRECTIONS)) for k in ORDER}:
         raise ValueError("Not a complete catalogue")
-    result = dict(sources=[file_digest(f) for f in files], trajectories=entries)
+    result = dict(
+        catalogue_sha256=catalogue_digest(),
+        sources=[file_digest(f) for f in files],
+        trajectories=entries,
+    )
     write(output / "shapes.json", result)
 
 
 def reproduce(task):
     key, i, coeff, original = task
-    name = key + FLIGHT[key][0]
+    name = key
     params = {k: coeff[k] for k in ("offsets_rad", "clock_coefficients")}
     if (
         not original["passed"]
@@ -101,6 +107,8 @@ def reproduce(task):
 def recheck(source, output, workers, only=None):
     records = read(source / "shapes.json")
     stages = [source / (s + ".json") for s in ("sphere", "practice", "expanded")]
+    if records.get("catalogue_sha256") != catalogue_digest():
+        raise ValueError("Different installed models")
     if records["sources"] != [file_digest(f) for f in stages]:
         raise ValueError("Review the source trials before reuse")
     trials = [r for f in stages for r in read(f)["results"]]
@@ -121,6 +129,7 @@ def recheck(source, output, workers, only=None):
         output / "review.json",
         dict(
             library=file_digest(source / "shapes.json"),
+            catalogue_sha256=catalogue_digest(),
             method=file_digest(Path(__file__)),
             cases=len(tasks),
             only=only,

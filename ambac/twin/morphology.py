@@ -5,16 +5,14 @@ Every box, lever arm, actuator and propellant distribution here is an explicit
 engineering hypothesis. No polygons or animation data are used.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from itertools import product
 
 import fcl
 import mujoco as mj
 import numpy as np
 
-from . import mechanical
-from .build import compile_urdf, urdf, write
-from .common import D2R, G0, ISP, Jet, Joint, articulated, unit
+from .common import D2R, Jet, Joint, unit
 from .effort import Vehicle
 from .mechanical import box
 from .mobility import FOLDER
@@ -41,47 +39,7 @@ SPECS = {
 
 class Prototype:
     def __init__(self, name, *, split=0.1, mass=None, cant=0.0, gain=1.0, arm_mass=1.0):
-        self.name = name
-        self.spec = spec = SPECS[name]
-        self.gross = spec.gross_kg if mass is None else float(mass)
-        self.thrust = spec.thrust_kgf * G0
-        self.parts = {}
-        self.joints = []
-        self.pose = []
-        self.ports = []
-        self.rcs = self.thrust * split
-        self.prop = self.thrust - self.rcs
-        self.gain = gain
-        self.arm_mass = arm_mass
-        self.config = dict(split=split, mass=self.gross, cant=cant, gain=gain, arm_mass=arm_mass)
-        if not 0.0 < split < 1.0 or min(self.gross, gain, arm_mass) <= 0.0:
-            raise ValueError("Invalid sensitivity case")
-        getattr(self, name)(cant)
-        # Only a shared feed capacity is counted against the nominal budget.
-        # Individual RCS jets can use 1/6 of that shared feed at a time.
-        used = sum(b["mass"] for g in self.parts.values() for b in g)
-        sleeve = sum(j.link not in self.parts for j in self.joints) * mechanical.SLEEVE
-        self.parts["hull"][0]["mass"] += self.gross - used - sleeve
-        if self.parts["hull"][0]["mass"] <= 0.0:
-            raise ValueError("Negative mass")
-        self.blocks = mechanical.aggregate(self.parts, self.joints, self.gross)
-        self.q = np.asarray(self.pose) * D2R
-        actual = sum(j.limit for j in self.ports if j.group == "main") + self.rcs
-        if abs(actual - self.thrust) > 1.0e-6:
-            raise ValueError("Thrust budget")
-        self.data = dict(
-            key=name,
-            frame="X forward, Y left, Z up. SI. Site +Z is reaction. Zero = extended datum.",
-            purpose="assumed free-base mass and propulsion experiment only",
-            spec=asdict(spec),
-            assumptions=self.config,
-            budgets=dict(main_N=self.prop, rcs_total_N=self.rcs, isp_s=ISP, g0=G0),
-            reference_pose_deg=self.pose,
-            joints=articulated(self.joints),
-            links=self.blocks,
-            ports=[p.record() for p in self.ports],
-        )
-        self.base = DIRECTORY / name
+        raise ValueError("Unregistered prototype. Use installed.published")
 
     def joint(self, name, parent, link, origin, axis, limits, effort, speed, pose):
         self.joints.append(
@@ -209,21 +167,7 @@ class Prototype:
         self.auxiliary([3.0, 3.0, 3.9])
 
     def compile(self, directory=None):
-        dest = self.base if directory is None else directory
-        dest.mkdir(exist_ok=True, parents=True)
-        path = dest / (self.name + ".urdf")
-        urdf(self.name, self.blocks, self.ports, path, table=self.joints)
-        self.xml = compile_urdf(path)
-        path.with_suffix(".xml").write_text(self.xml)
-        write(dest / "rig.json", self.data)
-        self.model = mj.MjModel.from_xml_string(self.xml)
-        actual = self.extents(np.zeros_like(self.q))
-        for a, s in zip(
-            actual, (self.spec.length_m, self.spec.width_m, self.spec.height_m), strict=True
-        ):
-            if s is not None and abs(a - s) > 1.0e-7:
-                raise ArithmeticError(f"Dimension mismatch {self.name} {actual}")
-        return self
+        raise ValueError("Only an installed vehicle can be compiled for flight")
 
     def rig(self, variant="native", **kwargs):
         return Vehicle(

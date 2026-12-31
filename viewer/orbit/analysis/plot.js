@@ -84,6 +84,32 @@ let view = 'turn',
   index = 21,
   csv = []
 let records, pair, axes, policies, group
+const solverNames = {
+  catalogue: '沿用候选',
+  retimed: '在线调速',
+  refit: '修正轨迹',
+  generated: '现场生成',
+  forecast: '在线估算',
+  unrecorded: '未记选解',
+  below_onset: '未达起转',
+}
+
+function showSolvers(size) {
+  $('solverCount').textContent = '　每组 ' + size + ' 次请求'
+  const rows = policies.map((p) => {
+    const trials = data.fleet.flatMap((k) => records[k][p])
+    return {
+      style: p === pair[0] ? 'primary' : p === pair[1] ? 'secondary' : '',
+      fields: [
+        labels[p],
+        ...Object.keys(solverNames).map(
+          (key) => trials.filter((r) => r.first_solver === key).length,
+        ),
+      ],
+    }
+  })
+  table('solvers', ['首次决策', ...Object.values(solverNames)], rows)
+}
 const names = ['停稳时间', '姿态偏离', '关节正功', '推进剂']
 const defaults = [50, 20, 15, 15]
 const trials = { [base]: defaults, ...data.turns.weights.preferences }
@@ -303,6 +329,7 @@ function refresh() {
       }
   }
   const lower = diffs.filter((x) => x < -1e-8).length
+  showSolvers(size)
   const greater = diffs.filter((x) => x > 1e-8).length
   const value = average(diffs)
   const best = labels[value <= 0 ? left : right]
@@ -471,7 +498,7 @@ function breakdown() {
   }
   const t = (x, y, msg, color = '#c9deea', other = {}) =>
     shape('text', { x, y, fill: color, ...other }, msg)
-  t(1, 16, '实测综合损失分解', '#c2d1df')
+  t(1, 16, '仿真综合损失分解', '#c2d1df')
   const series = policies.map((p) => records[craft][p][index])
   const scale = 196 / Math.max(0.05, ...series.map((r) => r.loss || 0))
   for (const [j, r] of series.entries()) {
@@ -531,6 +558,7 @@ function inspect() {
       style: p === pair[0] ? 'primary' : p === pair[1] ? 'secondary' : '',
       fields: [
         labels[p],
+        solverNames[r.first_solver],
         r.settled_s == null ? '未停稳' : fmt(r.settled_s, 3),
         fmt(r.deviation_deg, 1),
         fmt(r.work_kJ, 1),
@@ -543,7 +571,17 @@ function inspect() {
   })
   table(
     'one',
-    ['控制方案', '停稳 s', '偏离 °', '正功 kJ', '推进剂 kg', '重叠 s', '偏移 m', '末速 m/s'],
+    [
+      '控制方案',
+      '首次决策',
+      '停稳 s',
+      '偏离 °',
+      '正功 kJ',
+      '推进剂 kg',
+      '重叠 s',
+      '偏移 m',
+      '末速 m/s',
+    ],
     rows,
   )
   const info = (p) => {
@@ -667,7 +705,7 @@ function move() {
     (missed.length
       ? '在 ' +
         missed.join('、') +
-        ' 方向未找到容差内的加速方案，表中保留接近目标的可行推力实测结果。'
+        ' 方向未找到容差内的加速方案，表中保留接近目标的可行推力仿真结果。'
       : '六个方向都找到容差内的方案。') +
     '未达到或数据不足的计时显示为横线。'
   const rev = data.fleet.flatMap((k) => controls[k].reversal.map((r) => ({ vehicle: k, ...r })))
@@ -770,6 +808,11 @@ function route() {
   select('compare', args.get('compare'))
   select('metric', args.get('metric'))
   refresh()
+  if (args.get('solver') === '1' && which !== 'move') {
+    const section = $('solverBreakdown')
+    section.open = true
+    section.scrollIntoView({ block: 'start' })
+  }
 }
 window.addEventListener('hashchange', route)
 route()

@@ -48,7 +48,7 @@ def test_job_round_trip_pins_units_registration_and_target(key):
 
 @pytest.fixture(scope="module")
 def rig():
-    return initial("rx78_ms_grille")
+    return initial("rx78")
 
 
 def test_orientation_differential_matches_finite_difference_and_preserves_model(rig):

@@ -13,9 +13,6 @@ from ambac.twin.control.evidence import Findings, readings
 
 @pytest.fixture(scope="module")
 def ball(tmp_path_factory):
-    source = ROOT / "results/twin/profiles/recovery/feedback/ball_intact"
-    if (source / "flight.npz").exists():
-        return source
     from ambac.twin.feedback_flight import predict, rollout
 
     folder = tmp_path_factory.mktemp("ball")
@@ -29,7 +26,7 @@ def ball(tmp_path_factory):
 
 @pytest.fixture
 def pair(tmp_path, ball):
-    for name in ("feedback.json", "refined.json", "request.json", "flight.npz", "plant.xml"):
+    for name in ("feedback.json", "refined.json", "request.json", "flight.npz", "model.json"):
         copyfile(ball / name, tmp_path / name)
     return tmp_path
 
@@ -47,10 +44,10 @@ def test_ball_recovery_has_evidence_for_both_steps_but_no_device_receipt(ball):
     assert report["source"] == "replay" and report["physical_outcome"] == "unknown"
     assert "writes" not in report and "acknowledgements" not in report
     assert report["request"]["state"]["vehicle"] == "ball"
-    assert report["steps_s"] == [0.01, 0.005] and report["cutoff_s"] == 14.36
+    assert report["steps_s"] == [0.01, 0.005] and report["cutoff_s"] == 8.28
     assert report["metrics"]["trace.coast_samples"] == 201
-    assert report["metrics"]["feedback.target_error_deg"] == pytest.approx(0.000206215, abs=1e-9)
-    assert report["metrics"]["trace.hold_rate_deg_s"] == pytest.approx(0.000133071, abs=1e-9)
+    assert report["metrics"]["feedback.target_error_deg"] == pytest.approx(0.00008811542846, abs=1e-9)
+    assert report["metrics"]["trace.hold_rate_deg_s"] == pytest.approx(0.00005603609928, abs=1e-9)
 
 
 def test_attitude_alone_cannot_certify_a_stop(pair):
@@ -62,10 +59,37 @@ def test_attitude_alone_cannot_certify_a_stop(pair):
 
 
 def test_unrelated_30_degree_request_cannot_claim_a_ball_recovery(pair):
-    copyfile(ROOT / "results/twin/profiles/ms/examples/slew.json", pair / "request.json")
+    copyfile(ROOT / "examples/weftlark/turn_spline.json", pair / "request.json")
     report = check_pair(pair)
     assert report["outcome"] == "failure"
     assert {"history.feedback.request", "history.refined.request"} <= set(report["failed"])
+
+
+@pytest.mark.parametrize(
+    "field", ["vehicle", "installation", "catalogue_sha256", "plant_sha256", "estimate_sha256"]
+)
+def test_changed_model_reference_is_not_an_installed_replay(pair, field):
+    replace_json(pair, "model.json", **{field: "rx78" if field == "vehicle" else "0" * 64})
+    assert "history.installation" in check_pair(pair)["failed"]
+
+
+@pytest.mark.parametrize("filename", ["plant.xml", "plant.mjb", "estimate.xml"])
+def test_archived_model_cannot_override_the_reference(pair, filename):
+    (pair / filename).write_bytes(b"old model")
+    assert "history.installation" in check_pair(pair)["failed"]
+
+
+@pytest.mark.parametrize("field", ["port_names", "joint_names", "mass_kg"])
+def test_identical_but_incorrect_profiles_at_both_steps_are_rejected(pair, field):
+    for filename in ("feedback.json", "refined.json"):
+        data = json.loads((pair / filename).read_text())
+        if field == "mass_kg":
+            data[field] += 1
+        else:
+            data[field][0] = "unregistered"
+        replace_json(pair, filename, **{field: data[field]})
+    report = check_pair(pair)
+    assert {"history.feedback.installation", "history.refined.installation"} <= set(report["failed"])
 
 
 @pytest.mark.parametrize("key", ["step_s", "control_s", "cutoff_s", "passed", "rated_speed_exceeded"])
@@ -86,7 +110,7 @@ def test_native_pair_constraints_are_retained(pair, key):
     assert check_pair(pair)["outcome"] == "failure"
 
 
-@pytest.mark.parametrize("name", ["flight.npz", "refined.json", "request.json", "plant.xml"])
+@pytest.mark.parametrize("name", ["flight.npz", "refined.json", "request.json", "model.json"])
 def test_missing_evidence_cannot_pass(pair, name):
     (pair / name).unlink()
     report = check_pair(pair)

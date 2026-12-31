@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from conftest import require_program
 
 from ambac.twin.control.gate import ControlError, replay
 from ambac.twin.control.locomotion import Push, move, perform, prepare
@@ -31,6 +32,7 @@ def test_unavailable_motion_combinations_are_explicit(text):
 
 @pytest.mark.parametrize("key", ["rx78", "zaku"])
 def test_original_course_is_a_composition_preserving_all_knots(key):
+    require_program(key)
     run, fast = paces(key)
     data = plan(key)
     expected = combined(run, data["running"], fast, data["sprint"], data["hurdle"], data["accelerate"])
@@ -123,6 +125,7 @@ def test_unannounced_push_has_the_declared_impulse():
 
 @pytest.fixture(scope="module")
 def short():
+    require_program("rx78")
     return prepare("rx78", "run:2")
 
 
@@ -166,6 +169,7 @@ def test_platform_can_stop_the_composite_primitive(short):
 
 
 def test_unloaded_course_corrects_an_unannounced_airborne_impulse():
+    require_program("rx78")
     result = move("rx78", push=Push(4.14, 0.13))
     report = result.report
     assert report["passed"] and report["weftlark"]["outcome"] == "success"
@@ -191,7 +195,14 @@ def test_profile_acts_only_on_a_detected_side_push_and_has_bounded_placement():
     assert profile.placement(0.9, LATERAL_DEADBAND) <= profile.positive_limit_m
 
 
+def test_cross_mounted_loadouts_cannot_start_ground_programs():
+    for key in ("zaku-rifle", "rx78-launcher"):
+        with pytest.raises(ValueError, match="calibrated name"):
+            prepare(key)
+
+
 def test_loaded_positive_disturbance_keeps_joint_limits_through_handoff():
+    require_program("armed/zaku-rifle")
     program = prepare("zaku-rifle")
     push = Push(4.23, 0.08)
     with pytest.raises(ControlError, match="outside body limits") as exc:

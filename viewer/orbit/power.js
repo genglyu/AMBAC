@@ -1,7 +1,7 @@
 // Inverse dynamics of a free base, evaluated in the current body axes.
 // All accelerations are inertial. First solve with the root fixed in
 // acceleration, then solve six momentum equations about the total COM.
-import { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import { cubeRoot } from './numbers.js'
 import { logarithm } from './rotation.js'
 
@@ -50,6 +50,7 @@ export class Inverse {
     this.links = c.parts.map(limb)
     this.joints = new Float64Array(c.base.q0.length)
     this.tmp = Array.from({ length: 8 }, V)
+    this.back = new Quaternion()
     this.linear = V()
     this.angular = V()
   }
@@ -110,7 +111,7 @@ export class Inverse {
       // b.J is about the link COM and expressed in its local axes.
       u.copy(t.alpha)
       v.copy(t.w)
-      const back = inv.clone().conjugate()
+      const back = this.back.copy(inv).conjugate()
       u.applyQuaternion(back).applyMatrix3(b.J).applyQuaternion(inv)
       v.applyQuaternion(back).applyMatrix3(b.J).applyQuaternion(inv)
       t.moment.crossVectors(t.w, v).add(u)
@@ -135,7 +136,7 @@ export class Inverse {
       t.moment.add(
         x
           .copy(alpha)
-          .applyQuaternion(b.R.clone().conjugate())
+          .applyQuaternion(this.back.copy(b.R).conjugate())
           .applyMatrix3(b.J)
           .applyQuaternion(b.R),
       )
@@ -378,8 +379,11 @@ export class Power {
     this.baseline = zeros()
     this.baseTorque = zeros()
     this.targetTorque = zeros()
+    this.jetTorque = zeros()
+    this.offTorque = zeros()
     this.total = this.high = this.peak = this.jointPeak = this.positiveJ = 0
     this.limited = this.throttled = this.violations = 0
+    this.reserveFaults = 0
     this.scale = 1
     this.speedPeak = 0
     this.torquePeak = 0
@@ -453,8 +457,25 @@ export class Power {
       }
     }
     targetTorque.set(effort(rates, 1))
+    // The drift limiter or a moving obstruction can still close a valve
+    // after this solve. At fixed state the jet contribution to actuator
+    // torque is independent of joint acceleration. Reserve enough power
+    // to carry out the same rates with all valves closed. Positive joint
+    // and total power are convex in throttle between these endpoints.
+    const jets = e.ports.some((b) => b.force)
+    const { jetTorque, offTorque } = this
+    if (jets) {
+      const off = effort(rates, 0)
+      for (let j = 0; j < rates.length; j++) jetTorque[j] = targetTorque[j] - off[j]
+    }
+    const demand = (v, t, scale) => {
+      const on = this.evaluate(dq, v, t)
+      if (!jets || !scale) return on
+      for (let j = 0; j < t.length; j++) offTorque[j] = t[j] - scale * jetTorque[j]
+      return Math.max(on, this.evaluate(dq, v, offTorque))
+    }
     this.scale = 1
-    if (this.evaluate(dq, rates, targetTorque) <= 1) {
+    if (demand(rates, targetTorque, 1) <= 1) {
       this.evaluate(dq, rates, targetTorque, true)
       return
     }
@@ -472,7 +493,7 @@ export class Power {
             c.transferring && j >= 4 && j < 8 ? rates[j] : Math.min(hi[j], Math.max(lo[j], v))
         }
         const t = effort(base, scale)
-        const cost = this.evaluate(dq, base, t)
+        const cost = demand(base, t, scale)
         if (cost < best) {
           best = cost
           baseline.set(base)
@@ -497,7 +518,7 @@ export class Power {
           for (const v of [lo[j], hi[j], (lo[j] + hi[j]) * 0.5]) {
             trial[j] = v
             const t = effort(trial, throttle)
-            const cost = this.evaluate(dq, trial, t)
+            const cost = demand(trial, t, throttle)
             if (cost + 1e-10 < best) {
               best = cost
               improved = true
@@ -513,11 +534,19 @@ export class Power {
     }
     const interp = (a, write) => {
       let total = 0,
-        high = 0
+        high = 0,
+        unloaded = 0
+      const scale = throttle + a * (1 - throttle)
       for (let j = 0; j < q.length; j++) {
         const t = baseTorque[j] + a * (targetTorque[j] - baseTorque[j])
         const v = baseline[j] + a * (rates[j] - baseline[j])
         const w = Math.max(0, t * dq[j], t * v)
+        if (jets && !write) {
+          const off = t - scale * jetTorque[j]
+          const load = Math.max(0, off * dq[j], off * v)
+          if (load > this.spec.joint_W) return false
+          unloaded += load
+        }
         total += w
         high = Math.max(high, w)
         if (write) {
@@ -530,7 +559,11 @@ export class Power {
         this.total = total
         this.high = high
       }
-      return total <= this.spec.combined_W && high <= this.spec.joint_W
+      return (
+        total <= this.spec.combined_W &&
+        unloaded <= this.spec.combined_W &&
+        high <= this.spec.joint_W
+      )
     }
     let a = 0,
       b = 1
@@ -540,6 +573,7 @@ export class Power {
       else b = mid
     }
     interp(a, true)
+    if (jets && best > 1 && !a) this.reserveFaults++
     this.scale = throttle + a * (1 - throttle)
     if (this.scale < 1) {
       for (const jet of e.ports) jet.force *= this.scale

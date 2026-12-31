@@ -154,4 +154,21 @@ export class EquipmentSweep {
     }
     return null
   }
+  // Sample the coordinated joint path, including the destination. A
+  // check of the endpoints alone misses a knee passing a stowed axe.
+  // Callers pass a scratch chain, never the live integrated pilot.
+  *clearPath(chain, start, path) {
+    let count = 0
+    for (const q of path) {
+      const span = Math.max(...q.map((x, j) => Math.abs(x - start[j])))
+      const steps = Math.max(2, Math.ceil(span / 0.045))
+      for (let i = 1; i <= steps; i++) {
+        const sample = q.map((x, j) => start[j] + ((x - start[j]) * i) / steps)
+        if (this.contact(chain.pose(sample))) return false
+        if (++count % 12 === 0) yield
+      }
+      start = q
+    }
+    return true
+  }
 }

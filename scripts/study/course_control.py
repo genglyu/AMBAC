@@ -17,7 +17,7 @@ def original(name, step_us, ablate):
     dt = step_us / 1e6
     if name in CASES:
         body = CASES[name]
-        settings = json.loads((ms_carry.OUT / f"{name}-plan.json").read_text())
+        settings = ms_course.read_course(name, ms_carry.OUT)
         strength, servo = ms_carry.GAINS[body.key]
         ref, gain = ms_carry.prepare(
             body,

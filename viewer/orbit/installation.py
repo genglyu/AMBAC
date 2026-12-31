@@ -56,6 +56,11 @@ def actuation(record, plant, ref, fixtures):
         for side in (8, 14):
             for i, row in enumerate(limits):
                 record["bounds"][i][side : side + 6] = row.tolist()
+        if key == "zaku":
+            # Include the shoulder carry before checking the URDF stops and
+            # deriving the reference speed from the available stroke.
+            arm = np.deg2rad(equipment(key)["items"]["launcher"]["arm_deg"])
+            record["bounds"][1][4:8] = np.maximum(record["bounds"][1][4:8], arm).tolist()
     else:
         arms = dict(
             ball=[[-58, -4, -56], [85, 68, 64]],
@@ -132,11 +137,6 @@ def armament(record, fixtures):
         k: catalog[k] for k in ("wrist", "elbow", "wrist_m", "socket")
     }
     record["equipment"] = dict(**catalog, shapes=shapes)
-    if key == "zaku":
-        # The generic exercise envelope was centred around a hanging arm.
-        # Include the calibrated shoulder pose inside the original URDF stops.
-        arm = np.deg2rad(catalog["items"]["launcher"]["arm_deg"])
-        record["bounds"][1][4:8] = np.maximum(record["bounds"][1][4:8], arm).tolist()
     if not fixtures:
         return
     record["equipped"] = []

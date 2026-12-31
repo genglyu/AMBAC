@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 
 from ...build import write
 from ...condition import checked, number
+from ...fleet import save_reference
 from ..gate import ControlError, Journal, digest, encode, series_digest
 from ..model import rotation, vector
 from ..packet import frozen, torque_axes, torque_values, words
@@ -41,7 +42,7 @@ def parse(job):
         job.get("goal"), ("relative_rotvec_deg", "attitude_wxyz", "attitude_zyx_deg", "force_N"), "goal"
     )
     vehicle = state.get("vehicle")
-    if vehicle not in ("rx78", "zaku", "ball", "zeong", "oggo", *SETTINGS):
+    if not isinstance(vehicle, str) or vehicle not in SETTINGS:
         raise ValueError("Unsupported calibrated vehicle")
     initial = rotation(state, Rotation.identity())
     if "relative_rotvec_deg" in goal:
@@ -286,13 +287,12 @@ class Adaptation:
     def save(self, folder):
         path = Path(folder)
         path.mkdir(parents=True, exist_ok=True)
+        save_reference(path, self.execution.manifest["request"], self.xml, estimate=self.model_xml)
         write(path / "adaptation.json", self.report)
         write(path / "request.json", self.execution.manifest["request"])
         write(path / "observations.json", self.observations)
         write(path / "feedback.json", self.feedback)
         write(path / "forecast.json", self.plan)
-        (path / "plant.xml").write_text(self.xml)
-        (path / "estimate.xml").write_text(self.model_xml)
         np.savez_compressed(path / "trace.npz", **self.series)
         self.execution.save(
             path,
@@ -302,8 +302,7 @@ class Adaptation:
                 "observations.json",
                 "feedback.json",
                 "forecast.json",
-                "plant.xml",
-                "estimate.xml",
+                "model.json",
                 "trace.npz",
             ],
         )
@@ -559,7 +558,6 @@ def renew(run, previous, feedback, state, revision, target, force):
         raise
     run.advise(choice, plan)
     return choice, plan | dict(
-        estimated_model_xml=estimate.body.xml,
         proposal_offset=run.writes,
         at_ns=run.gate.now,
         trigger=trigger,

@@ -42,11 +42,11 @@ class Recipe:
 # Explicit calibrations and search settings. These are benchmark-tuned
 # initializations, not a performance guarantee for different targets.
 SETTINGS = {
-    "rx78_ms_grille": Recipe(2, 0, 2, interior=0.03, limit=0.965, clock=20),
-    "zaku_ms_outer": Recipe(2, 0, 2, interior=0.03, limit=0.965, clock=20),
-    "ball_ms_crown": Recipe(10, 1, 3, limit=0.965, clock=20),
-    "oggo_ms_rcs": Recipe(36, 1, 0.28),
-    "zeong_ms_wire": Recipe(42, 1, 0.28, guard=0.023),
+    "rx78": Recipe(2, 0, 2, interior=0.03, limit=0.965, clock=20),
+    "zaku": Recipe(2, 0, 2, interior=0.03, limit=0.965, clock=20),
+    "ball": Recipe(10, 1, 3, limit=0.965, clock=20),
+    "oggo": Recipe(36, 1, 0.28),
+    "zeong": Recipe(42, 1, 0.28, guard=0.023),
 }
 
 
@@ -55,11 +55,11 @@ SETTINGS = {
 CLOSED = {
     name: replace(SETTINGS[name], knots=n, seed=seed)
     for name, n, seed in (
-        ("rx78_ms_grille", 5, 2),
-        ("zaku_ms_outer", 5, 2),
-        ("ball_ms_crown", 18, 1),
-        ("zeong_ms_wire", 78, 3),
-        ("oggo_ms_rcs", 54, 1),
+        ("rx78", 5, 2),
+        ("zaku", 5, 2),
+        ("ball", 18, 1),
+        ("zeong", 78, 3),
+        ("oggo", 54, 1),
     )
 }
 

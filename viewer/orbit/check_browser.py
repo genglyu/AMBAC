@@ -38,7 +38,8 @@ def capture(page, dest, label, *, button="#save", trial=False):
         assert data["version"] == "ambac.orbit.survey.3" and data["probe_ticks"] == 576
     else:
         assert data["ticks"] > 0 and not data["truncated"]
-        assert data["version"] == "ambac.orbit.3"
+        assert data["version"] == "ambac.orbit.4"
+        assert data["thrust_scale"] == 1
     assert len(data["urdf"]) == 64
     assert (
         len(data["valve_names"])

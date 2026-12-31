@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ambac.twin.build import write
 from ambac.twin.control.gate import file_digest
+from ambac.twin.fleet import catalogue_digest
 from scripts.conference.sphere import trial
 
 WIDTHS = {"zeong": (64,), "ball": (16, 26), "oggo": (54, 64)}
@@ -20,8 +21,11 @@ SEEDS = [1, 0, 2]
 
 
 def inputs(base, retries):
-    trials = json.loads(base.read_text())["results"]
+    sphere = json.loads(base.read_text())
+    trials = sphere["results"]
     practice = json.loads(retries.read_text())
+    if any(r.get("catalogue_sha256") != catalogue_digest() for r in (sphere, practice)):
+        raise ValueError("Different installed models")
     if practice["source"] != file_digest(base):
         raise ValueError("Retry records and original search do not match")
     combined = trials + practice["results"]
@@ -67,6 +71,7 @@ def report(folder, base, practice, rows):
             )
         )
     result = dict(
+        catalogue_sha256=catalogue_digest(),
         method=file_digest(Path(__file__)),
         sphere=file_digest(base),
         practice=file_digest(practice),

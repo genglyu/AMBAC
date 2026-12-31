@@ -13,12 +13,10 @@ from .authority import stance
 from .build import write
 from .control.gate import ControlError, record_rejection
 from .control.route import SelectedRoute, arguments
-from .effort import Vehicle
 from .pace import Grid, Timed, optimize
 from .path import Course, Path
 from .strategy import DIR, PREFERENCES, STYLES, Loss, Planner, enumerate_styles, motion, restrict
 from .study import save, simulate
-from .vector import Limits
 
 
 def parser():
@@ -27,31 +25,12 @@ def parser():
     )
     ap.add_argument("--vehicle", choices=VEHICLES, default="rx78")
     ap.add_argument(
-        "--reference-layout",
-        action="store_true",
-        help="Reproduce the early two-body experiment with its hypothetical RCS clusters",
-    )
-    ap.add_argument(
         "--variant",
-        choices=["native", "kit", "main", "leg", "rcs"],
+        choices=["native", "main", "leg", "rcs"],
         default="native",
-        help="kit fits the Zaku only. main and leg retain RCS",
+        help="Ablations may only close existing valves",
     )
     ap.add_argument("--shoulder-off", action="store_true", help="Disable both side-facing shoulder jets")
-    g = ap.add_mutually_exclusive_group()
-    g.add_argument("--fixed-nozzles", action="store_true", help="Use fixed axes on the moving links")
-    g.add_argument(
-        "--gimbal",
-        type=float,
-        nargs=4,
-        metavar=("MAIN", "LEG", "MAIN_RATE", "LEG_RATE"),
-        help="Cone half angles (degrees) and slew limits (degrees/s), default 15 10 30 45",
-    )
-    ap.add_argument(
-        "--optimize-vector",
-        action="store_true",
-        help="Replan transfer timing with the steered axes and compare predicted cost",
-    )
     ap.add_argument("--length", type=float, default=84.0, help="Desired COM arc length in metres")
     ap.add_argument("--turns", type=int, choices=(1, 2, 3, 4), default=2)
     ap.add_argument("--side", type=float, default=0.40, help="Lateral-velocity parameter")
@@ -208,7 +187,6 @@ def run(args, *, supervision=None):
     if args.pure and (
         args.face
         or args.weave
-        or args.optimize_vector
         or args.moving
         or args.stance
         or args.relax_time
@@ -219,36 +197,16 @@ def run(args, *, supervision=None):
         raise ValueError("Choose --stance deploy to return to ready before turning")
     if args.output.resolve() in {OUT.resolve(), (OUT / "flights").resolve()}:
         raise ValueError("Choose a separate output directory to preserve the reference study")
-    if args.reference_layout:
-        blocked = ("rcs_side_l", "rcs_side_r") if args.shoulder_off else ()
-        rig = Vehicle(args.vehicle, args.variant, blocked)
-    else:
-        from .condition import assemble
+    from .condition import assemble
 
-        if args.variant == "kit" or args.gimbal or args.optimize_vector:
-            raise ValueError(
-                "Study-only settings require --reference-layout. Use twin.feedback for surveyed vectoring."
-            )
-        vehicle = assemble(args.vehicle)
-        blocked = [
-            p.name for p in vehicle.plant.ports if args.shoulder_off and p.name.startswith("shoulder_")
-        ]
-        rig = vehicle.vehicle(args.variant, blocked=blocked)
+    vehicle = assemble(args.vehicle)
+    blocked = [
+        p.name for p in vehicle.plant.ports if args.shoulder_off and p.name.startswith("shoulder_")
+    ]
+    rig = vehicle.vehicle(args.variant, blocked=blocked)
     loss = Loss(*args.weights) if args.weights else PREFERENCES[args.preference]
     timed, meta = (None, dict(planner="pure")) if args.pure else route(rig, args, loss)
     goal = None
-    limits = None
-    if (
-        args.reference_layout
-        and timed is not None
-        and not args.fixed_nozzles
-        and (rig.usable & ~rig.aux).any()
-    ):
-        proposed = Limits(*args.gimbal) if args.gimbal else Limits()
-        if (proposed.main_deg and (rig.main & rig.usable).any()) or (
-            proposed.leg_deg and (rig.leg & rig.usable).any()
-        ):
-            limits = proposed
     if target:
         if not np.isfinite(args.goal or args.turn_vector).all():
             raise ValueError("Non-finite terminal rotation")
@@ -259,7 +217,7 @@ def run(args, *, supervision=None):
             goal = R * Rotation.from_rotvec(args.turn_vector, degrees=True)
     meta.update(
         experiment="custom",
-        installation=rig.data.get("installation", "reference-layout"),
+        installation=rig.data["installation"],
         weights=asdict(loss),
         reset=args.reset,
         goal_zyx=args.goal,
@@ -276,8 +234,6 @@ def run(args, *, supervision=None):
         reset=args.reset,
         resolution=resolution,
         metadata=meta,
-        limits=limits,
-        vector_loss=loss if args.optimize_vector else None,
         relax_vector=args.relax_time,
         turn_loss=loss if args.optimize_turn else None,
         follow=follow,

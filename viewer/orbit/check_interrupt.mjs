@@ -7,6 +7,8 @@ import { Pilot } from './pilot.js'
 import { turnAxes } from './mission.js'
 import { Attitude } from './rotation.js'
 import { dt, rad } from './mechanics.js'
+import { Pulse } from './pulse.js'
+import library from './pulses.json' with { type: 'json' }
 
 const [file, k, output] = process.argv.slice(2)
 const src = JSON.parse(readFileSync(file)).vehicles[k]
@@ -15,6 +17,15 @@ const V = (...a) => new Vector3(...a),
 const cmd = (local, target, extra) => ({ local, target, boost: false, ...extra })
 const nominal = { rx78: 21, zaku: 1, zeong: 21, ball: 0, oggo: 1 }
 const braking = { zaku: 21, ball: 10, oggo: 5 }
+// Pin the eight original powered trajectories. The unconstrained fast
+// selector may now choose an impulse-free stroke on precisely these axes.
+// Its choices are exercised separately by check_turn and check_handling.
+const powered = {
+  rx78: { 21: 'mixed-21' },
+  zaku: { 1: 'vector-801', 21: 'vector-821' },
+  ball: { 0: 'mixed-400', 10: 'mixed-710' },
+  oggo: { 1: 'mixed-1', 5: 'mixed-705' },
+}
 const tests = ['steer', 'free', 'roll', 'drive', 'pure', 'stop']
 const rows = []
 for (const axes of [nominal, braking]) {
@@ -25,10 +36,22 @@ for (const axes of [nominal, braking]) {
       const p = new Pilot(src)
       const goal = Q().setFromAxisAngle(V(0, 0.95, 0.5).normalize(), 0.28)
       const start = cmd(V(), target, { track: true, turning: true, boost: true })
+      const sample = powered[k] && k + '-30-' + powered[k][axes[k]]
+      if (sample) {
+        const g = library[k].poses.find((r) => r.sample === sample)
+        assert(
+          g?.impulse > 0 &&
+            g.angle === 30 &&
+            V(...g.axis).distanceTo(V(...turnAxes[axes[k]]).normalize()) < 1e-7,
+        )
+        p.pulse = { target, current: new Pulse(g), fast: true }
+      }
       p.step(start)
-      const plan = p.selections[0]?.choice
-      assert(plan && plan.duration_s > 0 && plan.impulse_Ns > 0)
-      const trigger = Math.round(((plan.path_s ?? plan.duration_s) * stage) / dt)
+      const plan = sample ? null : p.selections[0]?.choice
+      if (sample) assert.equal(p.pulse.current.tick, 1)
+      else assert(plan?.task === 'pivot' && plan.duration_s > 0 && plan.impulse_Ns > 0)
+      const ticks = sample ? p.pulse.current.length : plan.duration_s / dt
+      const trigger = Math.round(ticks * stage)
       const other = cmd(test === 'drive' ? V(1) : V(), goal, {
         track: ['steer', 'pure'].includes(test),
         roll: test === 'roll' ? 1 : 0,
@@ -67,7 +90,8 @@ for (const axes of [nominal, braking]) {
         axis: turnAxes[axes[k]],
         stage,
         trigger,
-        plan: plan.task,
+        plan: sample ? 'pulse' : plan.task,
+        sample: sample || plan.sample,
         initial_Nms: h.length(),
         initial_m_s: v.length(),
         tail_s: tail * dt,

@@ -26,9 +26,10 @@ from ambac.twin.control.gate import digest, file_digest
 from ambac.twin.control.model import NoSolution
 from ambac.twin.control.spline import SETTINGS, Field, Search
 from ambac.twin.control.spline_clock import clamped, retime
+from ambac.twin.fleet import catalogue_digest
 from scripts.conference.media import ROOT, read
 
-VEHICLES = ("oggo_ms_rcs", "zeong_ms_wire", "ball_ms_crown")
+VEHICLES = ("oggo", "zeong", "ball")
 PARTS = ("left_arm", "right_arm")
 # (size of the cyclic block, number of copies, number of end coefficients, seed)
 STARTS = {
@@ -45,7 +46,7 @@ def inverse(name, detached):
     mass = b.dynamics(Sample.read(b.d))[0]
     reduced = mass[6:, 6:] - mass[6:, :6] @ np.linalg.solve(mass[:6, :6], mass[:6, 6:])
     rig = SimpleNamespace(
-        m=model, key=name.split("_")[0], speed=b.speed, effort=b.effort, range=np.array([b.low, b.high])
+        m=model, key=name, speed=b.speed, effort=b.effort, range=np.array([b.low, b.high])
     )
     return SimpleNamespace(
         rig=rig, q0=q, conn=Connection(b.m), H=reduced, axes=list(b.names), conn_name=name
@@ -176,6 +177,7 @@ def main():
         ),
     ]
     context = dict(
+        catalogue_sha256=catalogue_digest(),
         engine=mj.__version__,
         numpy=np.__version__,
         code={f.name: file_digest(f) for f in sources},
@@ -193,7 +195,10 @@ def main():
     selected = [r.pop("proposal") for r in results]
     rows = [r for r in selected if r is not None]
     write(folder / "practice.json", dict(**context, results=results))
-    write(folder / "strokes.json", dict(context=digest(context), strokes=rows))
+    write(
+        folder / "strokes.json",
+        dict(catalogue_sha256=catalogue_digest(), context=digest(context), strokes=rows),
+    )
     print(len(rows), "proposals from", len(tasks), "tasks")
 
 
