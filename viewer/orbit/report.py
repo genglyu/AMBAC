@@ -89,7 +89,9 @@ def independent(folder):
     limits = [d for r in random for branch in r["deviations"] for d in branch]
     changing = read(folder / "turn-poses/audit.json")
     assert len(changing) == 2 * (4 * (3 * 26 + 3 * 24) + 2 * (2 * 26 + 24) + len(PREFERENCES) * 26)
-    assert len(dynamics) == 45
+    assert len(dynamics) == 62
+    valves = read(folder / "dynamics/valves.json")
+    assert valves.keys() == dynamics.keys()
     assert all(not r["collisions"] for r in (*paths.values(), *changing.values()))
     assert len(random) == 20 and all(d["within_limits"] for d in limits)
     assert len(interrupted) == 240 and not any(r["violations"] for r in interrupted)
@@ -117,9 +119,17 @@ def independent(folder):
         ),
         dynamics=dict(
             trials=len(dynamics),
+            valve_checks=dict(
+                above_rated=sum(x["used_s"] > 0 for x in valves.values()),
+                load=max(x["maximum"] for x in valves.values()),
+                slew_fraction=max(x["slew_fraction"] for x in valves.values()),
+                bell_tilt_deg=max(x["tilt_deg"] for x in valves.values()),
+                firing_bell_samples=sum(x["active_bells"] for x in valves.values()),
+            ),
             checks=[
                 dict(
                     dt_s=1 / (120 * (i + 1)),
+                    fixed_port_return_coast_dt_s=1 / (480 * (i + 1)),
                     max_error={
                         k: max(v[i][k] for v in dynamics.values())
                         for k in next(iter(dynamics.values()))[i]

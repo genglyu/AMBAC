@@ -4,7 +4,7 @@
 // These dedicated paths use the original URDF travel, including the
 // outer range of the hips. They have separate equipment clearance tests.
 import { Vector3 } from 'three'
-import { sine, logarithm } from './rotation.js'
+import { sine, logarithm, fastRoll, rollRate } from './rotation.js'
 import { Engines } from './engines.js'
 import { Rehearsal } from './stroke.js'
 import { loss, profile } from './loss.js'
@@ -91,11 +91,15 @@ export class Roll {
     for (const pace of p.boost ? [1] : [1, 0.78, 0.58]) {
       const prep = base.timed(pace, dt)
       const cap = Math.sqrt(2 * remaining * alpha)
-      for (const rate of [42, 30, 18, 12]) {
+      const goal = p.fastSight ? fastRoll : rollRate
+      for (const rate of [goal, 30, 18, 12]) {
         const speed = Math.min(cap, rate * rad)
-        if (rate < 42 && speed === cap) continue
+        if (rate < goal && speed === cap) continue
         const burn = speed / alpha
-        const seconds = prep.time + 0.5 * burn + remaining / speed
+        const seconds =
+          prep.time +
+          0.5 * (p.manifold.activeBurst?.duration(burn, prep.time) ?? burn) +
+          remaining / speed
         const cost = loss(
           src,
           c.mass,
@@ -138,7 +142,11 @@ export class Roll {
       this.sign = side
       this.fast = p.boost
     }
-    this.rate = active ? (this.decision?.rate_deg_s ?? (control.boost ? 42 : 30)) * rad * side : 0
+    this.rate = active
+      ? (this.decision?.rate_deg_s ?? (p.fastSight ? fastRoll : control.boost ? rollRate : 30)) *
+        rad *
+        side
+      : 0
     if (!this.ready) {
       if (delta(p.q, this.home) > 1e-7 || max(p.dq) > 1e-6) return this.move(p, this.home)
       this.ready = true
@@ -186,7 +194,6 @@ export class Roll {
       e.close()
       return
     }
-    const gain = Math.min(1, command / (available * h))
-    for (const b of e.ports) b.force *= gain
+    e.throttle(Math.min(e.ceiling, command / (available * h)))
   }
 }

@@ -3,6 +3,12 @@
 // sequence in a hidden-mass rehearsal. The renderer still uses Three.js.
 import { Quaternion, Vector3 } from 'three'
 
+// Reticle input gain. The body still has to follow under the measured
+// rate, power, clearance and momentum constraints.
+export const fastLook = 1.5
+export const rollRate = 42
+export const fastRoll = fastLook * rollRate
+
 const half = Math.PI / 2
 const tail = 6.123233995736766e-17
 

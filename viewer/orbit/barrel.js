@@ -3,6 +3,7 @@
 // opposite moments. Their midpoint is the movement-only command.
 import { Vector3 } from 'three'
 import { clamp, rad } from './mechanics.js'
+import { fastRoll, rollRate } from './rotation.js'
 import { Equipped } from './equipment.js'
 import { pathLimits } from './power.js'
 import { criteria, loss } from './loss.js'
@@ -120,12 +121,12 @@ export class Barrel {
       this.phase = 'slew'
       return
     }
-    const goal = this.side * (p.boost ? 42 : 30) * rad
+    const goal = this.side * (p.fastSight ? fastRoll : p.boost ? rollRate : 30) * rad
     const throttle = this.braking
-      ? Math.min(1, Math.abs(p.w.dot(this.axis)) / (h * this.g.alpha))
+      ? Math.min(1, Math.abs(p.w.dot(this.axis)) / (h * this.g.alpha * e.ceiling))
       : 1
     const fraction = clamp(
-      (goal - p.w.dot(this.axis)) / (h * this.g.alpha * Math.max(throttle, 1e-8)),
+      (goal - p.w.dot(this.axis)) / (h * this.g.alpha * e.ceiling * Math.max(throttle, 1e-8)),
       -1,
       1,
     )
@@ -136,7 +137,8 @@ export class Barrel {
       this.phase = 'blocked'
       return
     }
-    this.base = blend(a, b, 0.5).map((x) => x * throttle * scale)
+    e.throttle(e.ceiling)
+    this.base = blend(a, b, 0.5).map((x) => x * throttle * scale * e.ceiling)
     this.phase = this.side ? 'power' : this.braking ? 'braking' : 'burn'
   }
 }

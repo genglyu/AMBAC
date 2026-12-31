@@ -1,7 +1,7 @@
 // The installed flight controls own the input stream and both pilot branches.
 import { Vector3 } from 'three'
 import { dt, rad } from './mechanics.js'
-import { Attitude as Quaternion, aim, logarithm } from './rotation.js'
+import { Attitude as Quaternion, aim, logarithm, fastLook, rollRate, fastRoll } from './rotation.js'
 import {
   defaultPosition,
   defaultVelocity,
@@ -15,7 +15,7 @@ import { criteria, defaultBias, validBias, normalizeBias, weightKeys } from './l
 import { actions as previous, crossing, gates, validKey } from './sortie.js'
 import { Pilot } from './pilot.js'
 import { Framing } from './framing.js'
-import { propulsion, thrustScales } from './propulsion.js'
+import { burstSpec } from './propulsion.js'
 import { prepareTurn } from './pulse.js'
 import { longPress, labelItem } from './equipment.js'
 export { normalize, label, validKey } from './sortie.js'
@@ -212,6 +212,7 @@ export function capture(p) {
     blocked_events: e.occluded,
     peak_net_force_N: e.peakForce,
     peak_fraction: e.peakFraction,
+    ...(e.burst ? { burst: e.burst.read() } : {}),
     gate: p.events.filter((x) => x.pass).length,
   }
 }
@@ -224,7 +225,7 @@ export class Sortie {
     positionLimit = defaultPosition,
     velocityLimit = defaultVelocity,
     bias = defaultBias,
-    thrustScale = 1,
+    burst = true,
     releaseSpeed = defaultReleaseSpeed,
   ) {
     this.releaseSpeed = releaseSpeeds.includes(releaseSpeed) ? releaseSpeed : defaultReleaseSpeed
@@ -232,7 +233,8 @@ export class Sortie {
     this.velocityLimit = velocityLimits.includes(velocityLimit) ? velocityLimit : defaultVelocity
     this.tolerance = tolerances.includes(tolerance) ? tolerance : 0.2
     this.bias = validBias(bias) ? bias.slice() : defaultBias.slice()
-    this.src = propulsion(src, thrustScale)
+    if (typeof burst !== 'boolean') throw Error('只能选择额定出力或自动短时峰值')
+    this.src = { ...src, burst }
     this.src.weights = normalizeBias(this.bias)
     this.pure = pure
     this.selected = 0
@@ -584,6 +586,12 @@ export class Sortie {
   clearKeys() {
     for (const action of Array.from(this.pressed)) this.release(action, action === 'shield')
   }
+  // Device deltas are scaled only once. Scripts and replays already
+  // supply angular displacements, independent of device sensitivity.
+  lookInput(dx, dy) {
+    const gain = this.pressed.has('boost') ? fastLook : 1
+    this.gaze(dx * gain, dy * gain)
+  }
   gaze(dx, dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || (!dx && !dy)) return
     if (!this.free) this.onInput()
@@ -621,7 +629,7 @@ export class Sortie {
       // Keep the reticle ahead without lapping a slow body. A wrap at
       // 180 degrees would turn a held right roll into a left command.
       if (this.free || rollLead(this.pilot.R, this.camera) !== null)
-        aim(this.camera, 0, 0, roll * 42 * dt * rad)
+        aim(this.camera, 0, 0, roll * (on('boost') ? fastRoll : rollRate) * dt * rad)
       if (!this.free) boundRoll(this.pilot.R, this.camera)
       this.follow = 0
     }
@@ -650,6 +658,7 @@ export class Sortie {
           !this.temporary &&
           this.frames - this.lastGaze <= 6,
         steering: !this.free && this.follow > 0,
+        fastSight: !this.trial && !this.free && !!(roll || this.follow > 0) && !!on('boost'),
         turning:
           (!!roll && !this.free) ||
           this.trial ||
@@ -796,7 +805,8 @@ export class Sortie {
   report() {
     return {
       version: 'ambac.orbit.4',
-      thrust_scale: this.src.thrustScale,
+      thrust_scale: 1,
+      ...(this.src.burst ? { burst: burstSpec } : {}),
       installation: this.src.installation,
       urdf: this.src.urdfHash,
       vehicle: this.src.name,
@@ -857,7 +867,9 @@ export function replay(src, report) {
   if (
     report.truncated ||
     report.version !== 'ambac.orbit.4' ||
-    !thrustScales.includes(report.thrust_scale) ||
+    report.thrust_scale !== 1 ||
+    (report.burst !== undefined &&
+      !Object.entries(burstSpec).every(([k, v]) => report.burst?.[k] === v)) ||
     report.vehicle !== src.name ||
     report.installation !== src.installation ||
     report.urdf !== src.urdfHash ||
@@ -892,7 +904,7 @@ export function replay(src, report) {
     report.turn_limit_m,
     report.turn_limit_m_s,
     report.initial_bias,
-    report.thrust_scale,
+    !!report.burst,
     report.release_m_s,
   )
   run.selected = report.initialView

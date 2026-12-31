@@ -40,6 +40,8 @@ def capture(page, dest, label, *, button="#save", trial=False):
         assert data["ticks"] > 0 and not data["truncated"]
         assert data["version"] == "ambac.orbit.4"
         assert data["thrust_scale"] == 1
+        assert data["burst"] == {"multiple": 3, "full_s": 2, "recovery_s": 8}
+        assert all(x["burst"]["maximum"] <= 3 + 1e-8 for x in data["finish"])
     assert len(data["urdf"]) == 64
     assert (
         len(data["valve_names"])
@@ -183,6 +185,7 @@ def verify(page, dest, mobile=False):
     page.wait_for_function("!document.pointerLockElement")
     page.click("#compare")
     log = capture(page, dest, "manual")
+    assert log["finish"][0]["burst"]["by_phase_s"]["dash"] > 0
     assert log["finish"][0]["translation_Ns"] > 0
     assert log["finish"][0]["work_J"] > 0
     assert all(x["limits_exceeded"] == 0 for x in log["finish"])

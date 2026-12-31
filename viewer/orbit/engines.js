@@ -5,6 +5,7 @@ import { clamp, rad } from './mechanics.js'
 import { Attitude as Quaternion, tangent } from './rotation.js'
 import { saturation } from './numbers.js'
 import { Clearance } from './clearance.js'
+import { Burst } from './propulsion.js'
 
 const V = (...a) => new Vector3(...a),
   Y = V(0, 1, 0)
@@ -129,9 +130,11 @@ class Port {
 }
 
 export class Engines {
-  constructor(src, clearance = true) {
+  constructor(src, clearance = true, burst = false) {
     if (src.installation !== 'ambac.installation.2' || src.jets) throw Error('需要共用测绘构型')
     this.src = src
+    this.burst = burst ? new Burst() : null
+    this.ceiling = 1
     this.ports = src.ports.map((p) => new Port(p))
     for (const p of this.ports) {
       p.absent = src.absentLinks?.includes(p.link)
@@ -350,17 +353,31 @@ export class Engines {
     if (ratio > 1) for (const b of this.ports) b.force /= ratio
     return 1 / ratio
   }
+  begin(h, phase) {
+    this.phase = phase
+    this.activeBurst = phase ? this.burst : null
+    this.ceiling = this.activeBurst?.limit(h) ?? 1
+  }
+  // Raise a verified non-negative bank together. This preserves its
+  // moment/force ratio. The final applied wrench is checked again below.
+  throttle(factor) {
+    if (!Number.isFinite(factor) || factor < 0 || factor > this.ceiling + 1e-10)
+      throw Error('喷口出力倍率无效')
+    for (const b of this.ports) b.force *= factor
+  }
   sum(h) {
     this.net.setScalar(0)
     this.moment.setScalar(0)
-    let total = 0,
+    let highest = 0,
+      total = 0,
       hull = 0,
       rcs = 0,
       left = 0,
       right = 0
     for (const [i, p] of this.ports.entries()) {
       const f = p.force
-      if (!(f >= 0 && f <= p.cap + 1e-7) || (f && p.blocked)) throw Error('喷口开度异常 ' + p.name)
+      if (!(f >= 0 && f <= p.cap * this.ceiling + 1e-7) || (f && p.blocked))
+        throw Error('喷口开度异常 ' + p.name)
       if (p.feed === 'hand_l') left += f
       else if (p.feed === 'hand_r') right += f
       else hull += f
@@ -369,15 +386,27 @@ export class Engines {
       this.delivered[i] += f * h
       this.net.addScaledVector(p.f, f)
       this.moment.addScaledVector(p.arm, f)
-      this.peakFraction = Math.max(this.peakFraction, f / p.cap)
+      highest = Math.max(highest, f / p.cap)
     }
     if (
-      hull > this.src.supply + 1e-5 ||
-      rcs > this.src.manifold + 1e-5 ||
-      left > (this.src.hands.hand_l || 0) + 1e-5 ||
-      right > (this.src.hands.hand_r || 0) + 1e-5
+      hull > this.src.supply * this.ceiling + 1e-5 ||
+      rcs > this.src.manifold * this.ceiling + 1e-5 ||
+      left > (this.src.hands.hand_l || 0) * this.ceiling + 1e-5 ||
+      right > (this.src.hands.hand_r || 0) * this.ceiling + 1e-5
     )
       throw Error('超出喷口供给')
+    if (h > 0 && this.burst) {
+      const load = Math.max(
+        highest,
+        hull / (this.src.supply || 1),
+        rcs / (this.src.manifold || 1),
+        left / (this.src.hands.hand_l || 1),
+        right / (this.src.hands.hand_r || 1),
+      )
+      if (!this.phase && load > 1 + 1e-10) throw Error('当前操作不允许超出额定出力')
+      this.burst.settle(load, h, this.phase)
+    }
+    this.peakFraction = Math.max(this.peakFraction, highest)
     this.total = total
     this.peakForce = Math.max(this.peakForce, this.net.length())
   }

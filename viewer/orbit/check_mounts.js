@@ -108,6 +108,7 @@ async function inspectMounts(key) {
       on,
       axes,
       bell_N: ports.filter((x) => x.drive === 'bell').map((x) => x.force),
+      bell_load: ports.filter((x) => x.drive === 'bell').map((x) => x.force / x.cap),
       shoulder,
       grab,
     })
@@ -136,6 +137,25 @@ async function inspectMounts(key) {
     }
   }
   if (s.pilot.chain.kit) {
+    // Sample the first live over-rated gimballed firing. Use the actual
+    // valve and two-axis deflection, not a canned animation time.
+    s.reset()
+    s.press('boost')
+    s.press('forward')
+    for (let i = 0; i < 720; i++) {
+      f.step(1)
+      if (
+        s.pilot.manifold.ports.some(
+          (port) =>
+            port.drive === 'bell' &&
+            port.force > port.cap &&
+            Math.min(Math.abs(port.servo.x), Math.abs(port.servo.y)) > 0.001,
+        )
+      ) {
+        check('peak')
+        break
+      }
+    }
     s.reset()
     for (const phase of ['weapon', 'return']) {
       const from = s.pilot.chain.hand

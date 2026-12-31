@@ -105,13 +105,8 @@ export class Arrest {
       this.phase = 'unavailable'
       return
     }
-    const gain = Math.min(1, rate / (h * full.alpha))
-    if (
-      !e.command(
-        c,
-        full.values.map((v) => v * gain),
-      )
-    )
-      this.phase = 'blocked'
+    const gain = Math.min(e.ceiling, rate / (h * full.alpha))
+    if (!e.command(c, full.values)) this.phase = 'blocked'
+    else e.throttle(gain)
   }
 }

@@ -90,33 +90,41 @@ export class SpinBrake extends Roll {
           net.addScaledVector(e.ports[j].f, f)
           moment.addScaledVector(e.ports[j].arm, f)
         }
-      const dur = H / Math.max(1, moment.length())
+      const nominal = H / Math.max(1, moment.length())
+      const reserve = p.manifold.activeBurst
+      const dur = reserve?.duration(nominal, seconds) ?? nominal
       const lever = prefer ? Math.min(0, moment.length() / flow - desiredArm) * 0.15 : 0
       const integral = V(),
         h = p.H.clone()
       if (!direction) return [...net.divideScalar(c.mass).toArray()]
       if (this.simple || dur < 0.35) {
         const w = p.H.clone().applyQuaternion(R.clone().invert()).applyMatrix3(c.inverse)
-        increment(R, w, H / (3 * Math.max(1, moment.length())))
+        increment(R, w, dur / 3)
         return [
           ...net.divideScalar(c.mass).toArray(),
           ...moment.normalize().applyQuaternion(R).add(axis).toArray(),
           lever,
         ]
       }
-      const steps = Math.max(3, Math.min(16, Math.ceil(dur * 4)))
+      const steps = Math.max(3, Math.min(16, Math.ceil(nominal * 4)))
+      let elapsed = 0
       for (let k = 0; k < steps; k++) {
+        // Equal angular impulse slices have unequal durations whenever
+        // the shared reserve runs out or rearms during this burn.
+        const until = reserve?.duration((nominal * (k + 1)) / steps, seconds)
+        const span = reserve ? until - elapsed : dur / steps
+        elapsed += span
         const w = h.clone().applyQuaternion(R.clone().invert()).applyMatrix3(c.inverse)
-        const mid = increment(R.clone(), w, (0.5 * dur) / steps)
+        const mid = increment(R.clone(), w, 0.5 * span)
         const impulse = moment
           .clone()
           .applyQuaternion(mid)
-          .multiplyScalar(dur / steps)
+          .multiplyScalar(nominal / steps)
         integral.add(impulse)
         h.addScaledVector(impulse, 0.5)
         w.copy(h).applyQuaternion(mid.clone().invert()).applyMatrix3(c.inverse)
         h.addScaledVector(impulse, 0.5)
-        increment(R, w, dur / steps)
+        increment(R, w, span)
       }
       return [
         ...net.divideScalar(c.mass).toArray(),
@@ -198,7 +206,9 @@ export class SpinBrake extends Roll {
     const rank = (r) =>
       3 * Math.sqrt(1 - r.cosine * r.cosine) + 0.33 * r.distance + (0.1 * H) / r.magnitude
     choices.sort((x, y) => rank(x) - rank(y))
-    for (const pick of choices.slice(0, 5)) {
+    for (const [i, pick] of choices.slice(0, 16).entries()) {
+      // One occluded path must not veto every other braking posture.
+      if (i >= 5 && this.goal && this.goal.cost.duration_s < 3) break
       const tuned = yield* this.trim(p, pick.q)
       yield
       const q = tuned?.q ?? pick.q
@@ -212,7 +222,8 @@ export class SpinBrake extends Roll {
       if (!m || !(yield* this.sweep.clearPath(c, p.q, [q]))) continue
       const limits = pathLimits(p.calibration, c, p.q, q)
       const path = limits?.timed(1, dt) || { time: 0, positive_J: 0 }
-      const duration = H / m.length()
+      const nominal = H / m.length()
+      const duration = p.manifold.activeBurst?.duration(nominal, path.time) ?? nominal
       const left = tuned ? tuned.error : Math.sqrt(Math.max(0, 1 - pick.cosine * pick.cosine))
       // Remaining momentum costs another deployment and burn. Charge
       // the residual fraction over the same 18 s turn observation window.
@@ -222,7 +233,7 @@ export class SpinBrake extends Roll {
         c.mass,
         {
           angle: ((path.time + duration * 0.5) * p.w.length()) / rad,
-          impulse: pick.flow * duration,
+          impulse: pick.flow * nominal,
           positive: path.positive_J,
           seconds: path.time + duration + extra,
         },
@@ -281,7 +292,7 @@ export class SpinBrake extends Roll {
       const duration = -p.H.dot(torque) / torque.lengthSq()
       if (duration > 1e-7 && p.H.dot(torque) < -0.025 * p.H.length() * torque.length()) {
         this.phase = 'brakingSpin'
-        for (const b of e.ports) b.force *= Math.min(1, duration / h)
+        e.throttle(Math.min(e.ceiling, duration / h))
         return
       }
     }

@@ -23,6 +23,11 @@ def run(page, key):
             skirt = key == "zeong" and name.startswith(("aft_", "front_"))
             assert error < (0.0008 if skirt else 1e-5), (key, row["phase"], name, error)
     if key in {"rx78", "zaku"}:
+        peak = next(r for r in rows if r["phase"] == "peak")
+        assert any(
+            1 < load <= 3 + 1e-9 and min(map(abs, axes)) > 0.001
+            for load, axes in zip(peak["bell_load"], peak["axes"], strict=True)
+        )
         for side in range(2):
             assert rows[0]["axes"][side] == [0, 0]
             for axis in range(2):

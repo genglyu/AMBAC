@@ -54,15 +54,20 @@ export function loss(
 // Compare the same requested +1 m/s, including time spent moving the
 // limbs and vectoring the bells. Shift compares projected speed gained
 // over the same input window, subject to the same mechanical limits.
-export function translationCost(src, mass, x, fast, measurement = null) {
+export function translationCost(src, mass, x, fast, measurement = null, burst = null) {
   const rate = x.along
-  const [onset, seconds, impulse, positive, gain] = measurement || [
+  const [onset, nominal, impulse, positive, nominalGain] = measurement || [
     x.time,
     x.time + criteria.gain_m_s / rate,
     (x.total_N * criteria.gain_m_s) / rate,
     x.positive_J,
     rate * Math.max(0, criteria.horizon_s - x.time),
   ]
+  // Higher flow shortens the powered leg only. It changes neither the
+  // predicted impulse per m/s nor the joint and gimbal transit time.
+  const seconds = burst ? onset + burst.duration(Math.max(0, nominal - onset), onset) : nominal
+  const span = Math.max(0, criteria.horizon_s - onset)
+  const gain = burst && span > 0 ? (nominalGain * burst.gain(span, onset)) / span : nominalGain
   const result = loss(src, mass, {
     angle: (x.peak + x.angle) / 2,
     positive,
@@ -70,7 +75,7 @@ export function translationCost(src, mass, x, fast, measurement = null) {
     seconds,
     onset,
   })
-  result.source = measurement ? 'replay' : 'forecast'
+  result.source = measurement && !burst ? 'replay' : 'forecast'
   result.gain_m_s = gain
   if (fast) {
     result.objective = 'gain'

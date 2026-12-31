@@ -9,12 +9,12 @@ import { Trim } from './translation.js'
 import { pathEstimate } from './power.js'
 import { loss } from './loss.js'
 import { rad } from './mechanics.js'
+import { brakePath } from './brake_path.js'
 const gap = (a, b) => Math.max(...a.map((x, j) => Math.abs(x - b[j])))
 
-export function* brakeTrim(p, burn, choices) {
+function* localTrim(p, desired, choices, seeds) {
   const speed = p.velocity.length(),
     mass = p.model.mass
-  const desired = burn.entry
   const options = []
   for (const x of choices) {
     if (x.skew > 1.45 || x.acc < 0.01 || x.moment > 1e-5) continue
@@ -23,7 +23,6 @@ export function* brakeTrim(p, burn, choices) {
     options.push({ ...x, path: [q], score })
     if (x.path.length > 1) options.push({ ...x, score: score + x.path.length * 0.12 })
   }
-  const seeds = library[p.src.name].brakes
   if (seeds && !p.chain.loose && p.chain.hand === p.chain.kit?.order[0]) {
     const r = new Rehearsal(p, p.R)
     const e = new Engines(p.calibration)
@@ -86,7 +85,7 @@ export function* brakeTrim(p, burn, choices) {
         angle: p.R.angleTo(R) / rad,
         positive: travel.positive_J,
         impulse: e.total * duration,
-        seconds: travel.time + duration,
+        seconds: travel.time + (p.manifold.activeBurst?.duration(duration) ?? duration),
         onset: travel.time,
       },
       p.boost,
@@ -105,8 +104,34 @@ export function* brakeTrim(p, burn, choices) {
       }
     if (best.cost.duration_s < 3.5 || (x.score < 0 && x.path.length > 4)) break
   }
+  return { ranking, best, tested: tried.length }
+}
+
+export function* brakeTrim(p, burn, choices) {
+  const seeds = library[p.src.name].brakes
+  // A short, weak counter-thrust can require most of a return flight
+  // just to cancel speed. For C, keep the original balanced banks and
+  // refit the path to a useful one. Never force a local stop in between.
+  let { ranking, best, tested } = burn.dock
+    ? { ranking: [], best: null, tested: 0 }
+    : yield* localTrim(p, burn.entry, choices, seeds)
+  // Compare with continuous approaches where fixed jets would otherwise
+  // require a series of separate swings to align a single chosen trim.
+  if (!best || best.cost.duration_s > 3.5) {
+    const batch = yield* brakePath(p, burn.entry, seeds || [], choices, burn.dock)
+    tested += batch.tried
+    for (const candidate of batch.results) {
+      const { sample, seed, reverse, cost } = candidate
+      ranking.push({ task: 'brake', sample, seed, reverse, refit: true, ...cost })
+      if (!best || best.cost.score > cost.score) best = candidate
+    }
+  }
   if (!best) return null
+  if (burn.dock) burn.dock.routed = true
   burn.path = best.q
+  burn.approach = best.profile
+  burn.recovery = best.recovery
+  burn.approachTick = 0
   burn.servo = best.servo
   burn.forces = best.forces
   burn.normal = best.normal
@@ -118,7 +143,8 @@ export function* brakeTrim(p, burn, choices) {
     task: 'brake',
     sample: best.sample,
     refit: true,
-    tested: tried.length,
+    ...(best.profile ? { seed: best.seed, reverse: best.reverse } : {}),
+    tested,
     eligible: ranking.length,
     ...best.cost,
   }

@@ -119,7 +119,8 @@ const verify = (p) => {
   assert.equal(p.power.violations, 0)
   assert(p.power.peak <= src.motors.combined_W + 1e-4)
   assert(p.power.jointPeak <= src.motors.joint_W + 1e-4)
-  assert(p.manifold.peakFraction <= 1 + 1e-8)
+  assert(p.manifold.peakFraction <= (p.manifold.burst?.maximum ?? 1) + 1e-8)
+  assert((p.manifold.burst?.maximum ?? 1) <= 3 + 1e-8)
 }
 function drive(code, boost, tolerance = 0.2, bias = defaultBias) {
   const pilot = new Pilot({ ...src, weights: normalizeBias(bias) })

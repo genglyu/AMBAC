@@ -13,7 +13,7 @@ from scripts.documentary.render import camera
 from .check_browser import start
 from .qualify import FLEET, sha
 
-CASES = ("manual", "chord", "grid", "off_axis", "sweep", "release")
+CASES = ("manual", "chord", "grid", "off_axis", "sweep", "release", "stop", "park")
 RUN = """
 ([mode, axis]) => {
   const s = flightTest.s
@@ -24,10 +24,30 @@ RUN = """
   else s.reset()
   const n = 720
   const times = [], p = s.pilot
+  if(mode==='stop') {
+    s.press('boost')
+    s.press('left')
+    while(s.frames<1800 && p.velocity.length()<0.39)s.tick()
+    if(p.velocity.length()<0.39||p.velocity.length()>=1)throw Error('Invalid braking onset')
+  }
+  if(mode==='park') {
+    s.press('boost')
+    s.press('left')
+    for(let i=0;i<510;i++) s.tick()
+  }
+  const start = s.frames
   let first = null
   for(let i=0; i<n; i++){
     const t = performance.now()
     if (!trial) {
+      if((mode==='stop'||mode==='park') && i===0){
+        s.release('left')
+        s.release('boost')
+        if(mode==='park'){
+          s.press('park')
+          s.release('park')
+        }
+      }
       if(mode==='manual' && i===0) s.gaze(-0.42, 0.25)
       if(mode==='sweep' && i<102 && i%2===0) s.gaze(-85*Math.PI/(180*51),0)
       if(mode==='release'){
@@ -48,12 +68,13 @@ RUN = """
     s.tick()
     const dt = performance.now() - t
     times.push(dt)
-    if(first === null && (mode==='chord' ? p.velocity.length()>1e-5 :
+    if(first === null && (mode==='stop' ? p.selections.at(-1)?.choice.task==='brake' :
+        mode==='chord' ? p.velocity.length()>1e-5 :
         p.w.length() >= Math.PI/360)) {
       first = {tick:i+1, simulated_s:(i+1)/120, compute_ms:times.reduce((a,b)=>a+b,0)}
     }
   }
-  if (s.frames !== n || s.testDone) throw Error('Incomplete interval')
+  if (s.frames-start !== n || s.testDone) throw Error('Incomplete interval')
   return {mode, pilots:s.flights.length+s.shadows.length, first, tick_ms:times}
 }
 """

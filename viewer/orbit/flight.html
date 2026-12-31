@@ -42,6 +42,7 @@
   <div class="metricLabel">相对速度</div>
   <div class="metric"><b id="speed">0.0</b> m/s</div>
   <div class="sub" id="distance">距起点 0 m</div>
+  <div id="reserve" class="sub" hidden><span id="reserveLabel"></span><span id="reserveValue"></span><i></i></div>
   <canvas id="velocity"></canvas>
 </section>
 <section class="analysis block">
@@ -153,7 +154,7 @@
    <p id="presetHint" hidden>此页使用链接中的试飞参数。只有手动修改的设置会保存到下次飞行。</p>
    <div class="row"><label for="roster">机体<span>更换机体会重新出发</span></label><select id="roster"></select></div>
    <div class="row"><label for="scale">仿真速度<span>物理步长始终为 1/120 秒</span></label><select id="scale"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
-   <div class="row"><label for="thrustScale">喷口推力与供给<span>切换会重新出发。增强档只用于本页试飞，感知试飞沿用原机设。</span></label><select id="thrustScale"><option value="1">1× 原机设</option><option value="2">2× 实验</option><option value="4">4× 实验</option></select></div>
+   <div class="row"><label for="burst">允许短时峰值<span>加速突进、加速转向或稳姿时可达额定推力的 3 倍，满额 2 秒，用尽后 8 秒恢复。关闭可做额定对照，切换后重新出发。</span></label><input type="checkbox" id="burst"></div>
    <div class="row"><label for="releaseSpeed">松键滑行阈值<span>松开最后一个平移或滚转键时，达到阈值就滑行并尽量消旋。低于阈值时制动、消旋并恢复预备姿态。纯 AMBAC 保留动量。</span></label><select id="releaseSpeed"></select></div>
    <section id="motionSettings">
     <div class="row"><label for="motionSwitch">手机体感<span id="motionStatus" aria-live="polite">手动启用，随时可用手指拖动视线</span></label><button id="motionSwitch" aria-pressed="false">启用体感</button></div>
@@ -173,8 +174,9 @@
    <div class="row"><label for="invert">反转鼠标纵轴</label><input type="checkbox" id="invert"></div>
    <div class="row"><label for="detail">高清与阴影<span>帧率较低时可以关闭</span></label><input type="checkbox" id="detail"></div>
    <div class="row"><label for="zoom">镜头距离<span>也可用滚轮调节</span></label><input type="range" id="zoom" min=".45" max="2.4" step=".01"></div>
-   <p>白色准星代表视线，青色三棱锥指示机头，橙色三棱锥指示画面外的航环。平移跟随镜头，原有速度不会随镜头转弯。滚转时视角最多领先机体 45°。</p>
-   <p>需要短点射时，可先按 <kbd data-key="trim"></kbd> 或点「配平」。机体会先跟上视线，可用喷口辅助转姿，再调整关节和喷口方向。就绪后按前进键推进。再次配平或转动视线可取消准备。普通和加速采用不同配平，预备加速时请同时按住加速键。</p>
+   <p>白色准星代表视线，青色三棱锥指示机头，橙色三棱锥指示画面外的航环。平移跟随镜头，原有速度不会随镜头转弯。</p>
+   <p>按住 <kbd data-key="boost"></kbd>，鼠标、拖动和体感转向加快 50%，滚转视角从每秒 42° 加快到 63°。滚转跟随时，视线最多领先机体 45°。机体能否跟上取决于关节和可用喷口。</p>
+   <p>需要短点射时，可先按 <kbd data-key="trim"></kbd> 或点「配平」。机体会先跟上视线，可用额定推力辅助转姿，再调整关节和喷口方向。就绪后按前进键推进。再次配平或转动视线可取消准备。普通和加速采用不同配平，预备加速时请同时按住加速键。</p>
    <p>普通飞行优先找接近目标方向的加速度，默认按响应与完成用时（50%）、姿态偏离（20%）、关节正功（15%）和推进剂（15%）综合选解。按住加速键时，在漂移容差内选取预计 6 秒内增加目标方向速度最多的动作。找不到时尝试最接近的可行方向，屏幕会提示超限。</p>
    <p>转姿时会扣除原有惯性和计划中的平移，再计算额外位移和速度变化。连续改变按键不会增加容差。通过完整推演的动作可短暂加速，在位移限制内制动。中途改向会先完成必要的制动。强制关阀会保留当时的速度。设为零时要求合力严格抵消。主动制动、返回标记和抛盾另算。</p>
    <p>纯 AMBAC 只用肢体转姿。切换时保留质心速度和总角动量，喷口、定位和抛盾停用。按住稳停仍会尝试收姿，无法凭内力消除已有的平移和总角动量。</p>
@@ -258,6 +260,7 @@
     <p id="mounts"></p>
     <table id="engines"><thead><tr><th>测绘口名</th><th>推力 / kN</th><th>累计 / kN·s</th></tr></thead><tbody id="byValve"></tbody></table>
     <p id="vectors"></p>
+    <p id="burstDetail"></p>
    </details>
    <details><summary>如何解读这次试飞</summary>
     <p>两组从相同初态分别积分。第一组可用肢体转姿，第二组只执行收姿与装备操作。切换纯 AMBAC 会同时关掉两组的喷口。每组各自保留已有的惯性运动。</p>

@@ -26,6 +26,33 @@ import { Equipped } from './equipment.js'
 const V = (...v) => new Vector3(...v),
   Q = () => new Quaternion()
 const norm = (a) => Math.max(0, ...a.map(Math.abs))
+
+// With fixed jets the return manoeuvre may need a long unpowered arm
+// stroke before ignition. Even a small pointing error then persists for
+// the entire coast. Integrate the changing inertia and momentum coupling
+// at four midpoints of the same servo interval. No extra valve commands,
+// time credit, measurements or angular impulse are introduced.
+function coastAttitude(p, end, h) {
+  const { chain, q, dq, R, H } = p
+  const step = h / 4
+  let spin = p.w
+  const shape = q.slice(),
+    velocity = dq.slice()
+  const rate = (t, at) => {
+    for (let j = 0; j < q.length; j++) {
+      const change = (end[j] - dq[j]) * (t / h)
+      velocity[j] = dq[j] + change
+      shape[j] = q[j] + t * (dq[j] + 0.5 * change)
+    }
+    chain.pose(shape, velocity, t)
+    return chain.spinFromMomentum(H.clone().applyQuaternion(at.clone().invert()), velocity)
+  }
+  for (let i = 0; i < 4; i++) {
+    const mid = increment(R.clone(), spin, step / 2)
+    increment(R, rate((i + 0.5) * step, mid), step)
+    if (i < 3) spin = rate((i + 1) * step, R)
+  }
+}
 // Approximate resultant at the ready pose with the net moment constrained
 // to zero. These are steering references, never applied body forces.
 const driveAxis = {
@@ -236,7 +263,8 @@ export class Pilot {
     this.chain = new Equipped(src, armed).pose(this.q, this.dq)
     this.model =
       controller === src ? this.chain : new Equipped(controller, armed).pose(this.q, this.dq)
-    this.manifold = new Engines(src, clearance)
+    this.manifold = new Engines(src, clearance, src.burst)
+    this.fixedPorts = src.ports.every((port) => port.drive === 'fixed')
     this.manifold.geometry(this.chain)
     this.drive = V(...driveAxis[src.name]).normalize()
     this.station = null
@@ -339,7 +367,7 @@ export class Pilot {
   }
   navigation(control, free) {
     const { target, local, boost, position } = control
-    const a = rated[this.src.name] * (this.src.thrustScale ?? 1)
+    const a = rated[this.src.name]
     this.stabilizing = !!control.stabilize
     this.braking = Boolean(position)
     if (!position) this.station = null
@@ -426,6 +454,12 @@ export class Pilot {
     this.lastGoal = goal
     return goal
   }
+  followRates(rates, angle) {
+    this.steering = false
+    this.translation = this.segment = this.assistance = null
+    this.coordinated = true
+    return { rates, lo: rates.slice(), hi: rates.slice(), angle }
+  }
   plan(control, h) {
     const { q, dq, chain, model, manifold: e } = this
     this.preparing = !!control.preparing
@@ -441,6 +475,25 @@ export class Pilot {
           this.pair.phase === 'brakingSpin' &&
           this.H.length() / chain.mass > 1e-7))
     this.boost = !!control.boost
+    // Establish permission from this tick's input and measured state.
+    // A late solver result cannot carry a previous dash into a coast,
+    // standard turn, position hold or the synthetic W used by preparation.
+    const phase =
+      this.noPropellant || this.preparing
+        ? null
+        : this.despin
+          ? 'despin'
+          : control.stabilize
+            ? 'stabilize'
+            : this.boost && control.local.lengthSq() && !control.position
+              ? 'dash'
+              : control.fastSight && !control.position
+                ? control.roll
+                  ? 'roll'
+                  : 'turn'
+                : null
+    this.fastSight = !!control.fastSight && !this.preparing
+    e.begin(h, phase)
     if (this.noPropellant) {
       control = { ...control, local: V(), position: null }
       if (control.stabilize && !this.stabilizing)
@@ -465,15 +518,38 @@ export class Pilot {
         }
       }
       const state = this.hold
+      // The 5 mm/s acceptance band isn't a throttle cut. If the measured
+      // velocity is still along the active braking line, use the last
+      // fractional pulse before releasing the limbs for the return.
+      const speed = this.velocity.length()
+      const trim =
+        this.automatic &&
+        state.burn?.recovery &&
+        state.burn.fired &&
+        state.burn.phase !== 'blocked' &&
+        state.burn.phase !== 'unavailable' &&
+        speed > 1e-5 &&
+        this.velocity.dot(state.burn.entry) < -0.91 * speed
       if (
         !state.settling &&
-        ((this.velocity.length() < 0.005 && this.H.length() / chain.mass < 1e-5) ||
+        ((speed < 0.005 && !trim && this.H.length() / chain.mass < 1e-5) ||
           !this.articulated ||
           (state.stages >= 8 && !state.burn) ||
           this.time - state.start > 145)
       ) {
         this.relax(control.target, control.local, this.automatic)
         state.settling = true
+        const burn = state.burn
+        if (
+          burn?.recovery &&
+          burn.fired &&
+          this.automatic &&
+          speed < 0.005 &&
+          this.H.length() / chain.mass < 1e-8 &&
+          norm(dq) < 1e-8 &&
+          norm(q.map((v, i) => v - burn.path.at(-1)[i])) < 1e-9
+        )
+          state.recovery = burn.recovery
         state.burn = null
       }
     } else if (this.hold) {
@@ -596,11 +672,22 @@ export class Pilot {
       !manipulatingEquipment && !this.passive && !chain.tuck && !this.pair,
       control.mouse,
     )
+    const recovery = this.hold?.recovery
+    if (recovery) {
+      if (
+        this.automatic &&
+        this.calibration === recovery.src &&
+        recovery.tick < recovery.timed.length
+      ) {
+        e.close()
+        this.burn = null
+        return this.followRates(recovery.timed.rate(++recovery.tick), angle)
+      }
+      this.hold.recovery = null
+    }
     if (program) {
-      this.steering = false
-      this.burn = this.translation = this.segment = this.assistance = null
-      this.coordinated = true
-      return { rates: program, lo: program.slice(), hi: program.slice(), angle }
+      this.burn = null
+      return this.followRates(program, angle)
     }
     if (eligible && !this.pair && moving && roll && !this.burn) this.pair = barrelChoice(this, roll)
     if (
@@ -691,6 +778,12 @@ export class Pilot {
       if (this.motion) this.motion.burn = null
     }
     const stroke = !manipulatingEquipment && (rollShape || this.burn?.next(this, h) || turn)
+    if (this.burn?.approachRate) {
+      // Use the same power arbiter and free-base integration as a turn.
+      // Cancelling the hold also discards its unexecuted profile.
+      e.close()
+      return this.followRates(this.burn.approachRate, angle)
+    }
     const goal = stroke || this.posture(error, roll)
     const axis = error.clone().normalize()
     const target = error
@@ -883,6 +976,7 @@ export class Pilot {
       const tol = control.boost ? (control.tolerance ?? 0.2) : 0.025
       const drive = authority(e, chain, V(), null, 0, axis, tol)
       if (drive && e.command(chain, drive.values)) {
+        e.throttle(e.ceiling)
         retest = true
         this.translation = e.ports.map((b) => b.force)
         this.power.scale = 1
@@ -959,13 +1053,16 @@ export class Pilot {
     const torque = this.spin.copy(e.moment)
     const force = this.applied.copy(e.net)
     const impulse = torque.applyQuaternion(midR).multiplyScalar(h)
-    const hmid = H.clone().addScaledVector(impulse, 0.5).applyQuaternion(midR.clone().invert())
-    const midW = chain.spinFromMomentum(hmid, vmid)
     const a = this.force.copy(force).applyQuaternion(midR).divideScalar(chain.mass)
     this.xyz.addScaledVector(this.velocity, h).addScaledVector(a, 0.5 * h * h)
     this.velocity.addScaledVector(a, h)
     if (this.motion) this.motion.applied.addScaledVector(this.wanted, h * a.dot(this.wanted))
-    increment(R, midW, h)
+    if (this.station && this.fixedPorts && !e.total && (dq.some(Boolean) || rates.some(Boolean))) {
+      coastAttitude(this, rates, h)
+    } else {
+      const hmid = H.clone().addScaledVector(impulse, 0.5).applyQuaternion(midR.clone().invert())
+      increment(R, chain.spinFromMomentum(hmid, vmid), h)
+    }
     H.add(impulse)
     for (let i = 0; i < q.length; i++) q[i] += vmid[i] * h
     this.dq = rates

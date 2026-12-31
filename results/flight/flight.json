@@ -2,7 +2,7 @@
   "version": "ambac.orbit.4",
   "build": {
     "matched_browser_branches": 9,
-    "release_sha256": "56316582c64a88b6c7957cf0229e2227ec4bd3a642d3a449e8e96ad4805b8b81",
+    "release_sha256": "5bd6fb69b4dbf8f0aa1d38b9778bc3b26af8e261a2c90192ac2c11799d41527c",
     "browser_replays": {
       "browser": 7,
       "strategy": 9,
@@ -562,15 +562,15 @@
           {
             "fast": true,
             "before_m_s": [
-              12.11229231702045,
-              -1.5157542841359004,
-              1.728681574737608
+              31.674415829045504,
+              -4.024891186989595,
+              4.4923706916965545
             ],
             "onset_s": 1.3916666666666666,
             "t90_s": 1.45,
             "velocity_reversal_s": null,
-            "extended_s": 12.358333333333333,
-            "extended_reversal_s": 12.358333333333333
+            "extended_s": 22.05,
+            "extended_reversal_s": 22.05
           }
         ],
         "stops": [
@@ -639,15 +639,15 @@
           {
             "code": "WQX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -213.87694278528153,
-            "axial_m_s": 10.769171457403951,
-            "ratio": 0.0018155510972981928,
-            "peak_m": 7.342342954468123e-10,
-            "extra_m_s": 1.0855189135621422e-10,
-            "simultaneous_s": 9.633333333333427,
+            "roll_deg": -372.1084957202382,
+            "axial_m_s": 15.14243905432224,
+            "ratio": 0.0018155511155059127,
+            "peak_m": 1.0671633699457477e-09,
+            "extra_m_s": 1.1006509293003827e-10,
+            "simultaneous_s": 9.783333333333418,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 56.60717654178715,
+            "final_angle_deg": 56.49138559208233,
             "overloads": 0
           },
           {
@@ -667,15 +667,15 @@
           {
             "code": "WEX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": 202.46410734277694,
-            "axial_m_s": 10.769171457331812,
-            "ratio": 0.001815551113737425,
-            "peak_m": 7.340388330392755e-10,
-            "extra_m_s": 1.0848277863218117e-10,
-            "simultaneous_s": 9.633333333333427,
+            "roll_deg": 360.69566028817803,
+            "axial_m_s": 15.14243905421441,
+            "ratio": 0.001815551138401749,
+            "peak_m": 1.067558977109411e-09,
+            "extra_m_s": 1.1020871102501689e-10,
+            "simultaneous_s": 9.783333333333418,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 56.60403208053216,
+            "final_angle_deg": 56.495904298711736,
             "overloads": 0
           },
           {
@@ -694,16 +694,16 @@
           },
           {
             "code": "WQUX",
-            "peak_lead_deg": 45,
-            "roll_deg": -163.10644163443726,
-            "axial_m_s": 2.7708676200334184,
-            "ratio": 0.6563766154297258,
+            "peak_lead_deg": 45.000000000000014,
+            "roll_deg": -302.7971912015208,
+            "axial_m_s": 2.7491108774680915,
+            "ratio": 0.6555479318542645,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 138,
-            "final_angle_deg": 45.49893298493631,
+            "final_angle_deg": 45.33754200859808,
             "overloads": 0
           },
           {
@@ -723,43 +723,43 @@
           {
             "code": "WDUQX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -111.35154067588452,
-            "axial_m_s": 0.9165804390805828,
-            "ratio": 0.9959547439071539,
+            "roll_deg": -223.34620259671678,
+            "axial_m_s": 0.9184090062917087,
+            "ratio": 0.9914099220792183,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 143,
-            "final_angle_deg": 45.527346080186085,
+            "final_angle_deg": 45.41680864592021,
             "overloads": 0
           },
           {
             "code": "QDX",
-            "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -114.38387467640686,
+            "peak_lead_deg": 45.00000000000003,
+            "roll_deg": -227.72081257000443,
             "axial_m_s": 1.0473403132070145,
-            "ratio": 0.7100130572862428,
+            "ratio": 0.7100130572862431,
             "peak_m": 0,
-            "extra_m_s": 0,
+            "extra_m_s": 7.216449660063518e-16,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 121,
-            "final_angle_deg": 45.525169161073116,
+            "final_angle_deg": 45.413773079452234,
             "overloads": 0
           },
           {
             "code": "SQX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -0.2523057521406882,
-            "axial_m_s": 1.3217404410134896,
-            "ratio": 0.20000000000000015,
+            "roll_deg": -0.25230575195528193,
+            "axial_m_s": 3.9652213230404842,
+            "ratio": 0.20000000000000034,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0.21666666666666665,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 45.79744168378508,
+            "final_angle_deg": 45.79744168376864,
             "overloads": 0
           },
           {
@@ -780,7 +780,7 @@
             "code": "mouseX",
             "peak_lead_deg": 0,
             "roll_deg": 24.04038519294762,
-            "axial_m_s": 7.524056449116152,
+            "axial_m_s": 10.916030637861047,
             "ratio": 0.19999999999999954,
             "peak_m": 0,
             "extra_m_s": 0,
@@ -828,7 +828,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 20.44334198181423
+            "change_deg": 18.257123165888945
           },
           {
             "code": "moving",
@@ -852,7 +852,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 19.988197284896735
+            "change_deg": 14.851183427151602
           },
           {
             "code": "spinning",
@@ -876,7 +876,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 168.4440624966814
+            "change_deg": 178.30461364063206
           }
         ],
         "settings": [
@@ -1550,15 +1550,15 @@
           {
             "fast": true,
             "before_m_s": [
-              4.247020875613857,
-              0.5724247013503969,
-              0.5753931759305062
+              8.093379404471754,
+              1.0908470723847223,
+              1.096503976773251
             ],
             "onset_s": 3.65,
             "t90_s": 3.65,
             "velocity_reversal_s": null,
-            "extended_s": 13.141666666666666,
-            "extended_reversal_s": 13.141666666666666
+            "extended_s": 16.3,
+            "extended_reversal_s": 16.3
           }
         ],
         "stops": [
@@ -1627,15 +1627,15 @@
           {
             "code": "WQX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -67.18237552669996,
-            "axial_m_s": 4.119506132028494,
-            "ratio": 0.0030076955729152876,
-            "peak_m": 6.02570508097968e-11,
-            "extra_m_s": 1.3161668878717774e-11,
-            "simultaneous_s": 8.21666666666684,
+            "roll_deg": -110.65212311662545,
+            "axial_m_s": 5.962342053159648,
+            "ratio": 0.0030076955725263747,
+            "peak_m": 1.0471510103568865e-10,
+            "extra_m_s": 1.7372019385219232e-11,
+            "simultaneous_s": 8.700000000000147,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 49.80988920776543,
+            "final_angle_deg": 49.82379970339951,
             "overloads": 0
           },
           {
@@ -1654,16 +1654,16 @@
           },
           {
             "code": "WEX",
-            "peak_lead_deg": 45.00000000000002,
-            "roll_deg": 42.27100688442339,
-            "axial_m_s": 4.1195061320380395,
-            "ratio": 0.0030076955843194885,
-            "peak_m": 6.028409862306634e-11,
-            "extra_m_s": 1.3170942262841038e-11,
-            "simultaneous_s": 8.21666666666684,
+            "peak_lead_deg": 45.00000000000003,
+            "roll_deg": 93.27199756913785,
+            "axial_m_s": 6.526315728890196,
+            "ratio": 0.0030076955979512574,
+            "peak_m": 1.1185435930096588e-10,
+            "extra_m_s": 1.8608586133464886e-11,
+            "simultaneous_s": 8.700000000000147,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 49.807912967280245,
+            "final_angle_deg": 49.81795818240646,
             "overloads": 0
           },
           {
@@ -1683,15 +1683,15 @@
           {
             "code": "WQUX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -96.43626489874498,
-            "axial_m_s": 2.3503746073891834,
-            "ratio": 0.7233026231480325,
+            "roll_deg": -1.1946647727890107,
+            "axial_m_s": 2.2912243621610866,
+            "ratio": 0.7263027489842986,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 149,
-            "final_angle_deg": 46.94044646289162,
+            "outside_ticks": 148,
+            "final_angle_deg": 45.082671187819294,
             "overloads": 0
           },
           {
@@ -1710,44 +1710,44 @@
           },
           {
             "code": "WDUQX",
-            "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -2.6454224047265065,
-            "axial_m_s": 2.3337342438995186,
-            "ratio": 0.16889810114999063,
+            "peak_lead_deg": 45.00000000000002,
+            "roll_deg": 2.6750186512867264,
+            "axial_m_s": 0.5624076444119024,
+            "ratio": 0.45496400473952286,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 53,
-            "final_angle_deg": 45.02349554795392,
+            "outside_ticks": 139,
+            "final_angle_deg": 47.289083514893846,
             "overloads": 0
           },
           {
             "code": "QDX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -3.2613616710615525,
-            "axial_m_s": 0.6454217743122893,
-            "ratio": 0.133245635164861,
+            "roll_deg": -1.2967200047697143,
+            "axial_m_s": 2.0671604791673204,
+            "ratio": 0.15809187331245372,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 19,
-            "final_angle_deg": 45.63523637045576,
+            "outside_ticks": 27,
+            "final_angle_deg": 45.036053437936204,
             "overloads": 0
           },
           {
             "code": "SQX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -56.27218801499066,
-            "axial_m_s": 0.5757713376543738,
-            "ratio": 0.14814124768770276,
+            "roll_deg": -0.011077119109261582,
+            "axial_m_s": 1.8472910926163446,
+            "ratio": 0.04720862178750718,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 56.64298144813212,
+            "final_angle_deg": 57.15283337262159,
             "overloads": 0
           },
           {
@@ -1767,15 +1767,15 @@
           {
             "code": "mouseX",
             "peak_lead_deg": 0,
-            "roll_deg": -6.552542217329187,
-            "axial_m_s": 4.03411978482792,
-            "ratio": 0.1924369275472015,
+            "roll_deg": 3.1296436652875625,
+            "axial_m_s": 6.099069879217677,
+            "ratio": 0.18203471454743642,
             "peak_m": 0,
             "extra_m_s": 0,
-            "simultaneous_s": 0.016666666666666666,
+            "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 15,
-            "final_angle_deg": 18.320533119903835,
+            "outside_ticks": 16,
+            "final_angle_deg": 0.0035096650315003756,
             "overloads": 0
           },
           {
@@ -1816,7 +1816,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 19.176269084275614
+            "change_deg": 19.349409619944318
           },
           {
             "code": "moving",
@@ -1840,7 +1840,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 16.880337594926484
+            "change_deg": 16.472391384353624
           },
           {
             "code": "spinning",
@@ -1864,7 +1864,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 157.3858365195994
+            "change_deg": 159.0961795316261
           }
         ],
         "settings": [
@@ -2672,7 +2672,7 @@
           {
             "code": "WQX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -42.95949416781721,
+            "roll_deg": -108.627894814564,
             "axial_m_s": 2.0084924741939285,
             "ratio": 1.0163753039498797,
             "peak_m": 0,
@@ -2680,7 +2680,7 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 729,
-            "final_angle_deg": 51.26579914772851,
+            "final_angle_deg": 51.103851919389996,
             "overloads": 0
           },
           {
@@ -2700,7 +2700,7 @@
           {
             "code": "WEX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": 42.96455797821589,
+            "roll_deg": 108.63295531810819,
             "axial_m_s": 2.0084924741939285,
             "ratio": 1.0163753039498797,
             "peak_m": 0,
@@ -2708,7 +2708,7 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 729,
-            "final_angle_deg": 51.26842456740594,
+            "final_angle_deg": 51.10501935302738,
             "overloads": 0
           },
           {
@@ -2728,21 +2728,21 @@
           {
             "code": "WQUX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -42.959494167747714,
-            "axial_m_s": 2.4580094510141137,
-            "ratio": 0.6136197349209368,
+            "roll_deg": -108.62789481457952,
+            "axial_m_s": 2.492248548154715,
+            "ratio": 0.6136197349209345,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 121,
-            "final_angle_deg": 51.265799147728245,
+            "final_angle_deg": 51.103851919391616,
             "overloads": 0
           },
           {
             "code": "WDUE",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": 101.89323745740383,
+            "roll_deg": 95.77413679092516,
             "axial_m_s": 0.28323185020054203,
             "ratio": 0.6623407046898869,
             "peak_m": 0,
@@ -2750,41 +2750,41 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 45.752906923207846,
+            "final_angle_deg": 45.76321236585961,
             "overloads": 0
           },
           {
             "code": "WDUQX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -30.826317612842455,
-            "axial_m_s": 2.0028316304738403,
-            "ratio": 0.6498856066859072,
+            "roll_deg": -116.13698298993035,
+            "axial_m_s": 2.483397186383048,
+            "ratio": 0.5627946172175421,
             "peak_m": 0,
             "extra_m_s": 0,
-            "simultaneous_s": 0,
+            "simultaneous_s": 0.37500000000000033,
             "bad_cone_ticks": 0,
-            "outside_ticks": 608,
-            "final_angle_deg": 47.165971251501695,
+            "outside_ticks": 148,
+            "final_angle_deg": 56.52738455303354,
             "overloads": 0
           },
           {
             "code": "QDX",
-            "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -158.9977499700628,
-            "axial_m_s": 0.7248970042010181,
-            "ratio": 0.5806560706735441,
+            "peak_lead_deg": 45.00000000000002,
+            "roll_deg": -305.92158693113873,
+            "axial_m_s": 1.3349272228835498,
+            "ratio": 0.5806560706727281,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0.08333333333333333,
             "bad_cone_ticks": 0,
             "outside_ticks": 121,
-            "final_angle_deg": 45.020650521231225,
+            "final_angle_deg": 44.84713038195304,
             "overloads": 0
           },
           {
             "code": "SQX",
             "peak_lead_deg": 45.00000000000002,
-            "roll_deg": -186.64774687545346,
+            "roll_deg": -347.39658384090035,
             "axial_m_s": 0.12750704198857934,
             "ratio": 1.0471784547369722,
             "peak_m": 0,
@@ -2792,7 +2792,7 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 260,
-            "final_angle_deg": 45.02096834675317,
+            "final_angle_deg": 44.845946868736334,
             "overloads": 0
           },
           {
@@ -2861,7 +2861,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 28.806356661337812
+            "change_deg": 28.914670558302788
           },
           {
             "code": "moving",
@@ -2885,7 +2885,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 55.1359570436709
+            "change_deg": 56.02793244280566
           },
           {
             "code": "spinning",
@@ -2909,7 +2909,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 158.85357354875268
+            "change_deg": 166.09079406893935
           }
         ],
         "settings": [
@@ -3583,15 +3583,15 @@
           {
             "fast": true,
             "before_m_s": [
-              1.8008036452592744,
-              0.0002574786955738752,
-              0.0410635624872074
+              3.047727708716838,
+              -0.0002369900332996437,
+              0.08165917164897706
             ],
             "onset_s": 0.5333333333333333,
             "t90_s": 1.125,
-            "velocity_reversal_s": 6.808333333333334,
+            "velocity_reversal_s": 6.875,
             "extended_s": 12,
-            "extended_reversal_s": 6.808333333333334
+            "extended_reversal_s": 6.875
           }
         ],
         "stops": [
@@ -3659,16 +3659,16 @@
           },
           {
             "code": "WQX",
-            "peak_lead_deg": 44.992073079524594,
-            "roll_deg": -139.61084647925284,
-            "axial_m_s": 0.32984998678303834,
-            "ratio": 3.480791101725125e-05,
-            "peak_m": 4.57423241124997e-14,
-            "extra_m_s": 1.1184624310412388e-14,
-            "simultaneous_s": 10.916666666666687,
+            "peak_lead_deg": 44.99919809669203,
+            "roll_deg": -181.74530593542457,
+            "axial_m_s": 0.6358692956666143,
+            "ratio": 3.9008068665239134e-05,
+            "peak_m": 9.536137453260822e-15,
+            "extra_m_s": 8.854794751746596e-16,
+            "simultaneous_s": 11.175000000000006,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.85060957438259,
+            "final_angle_deg": 44.849648640544146,
             "overloads": 0
           },
           {
@@ -3687,16 +3687,16 @@
           },
           {
             "code": "WEX",
-            "peak_lead_deg": 44.99293340218945,
-            "roll_deg": 134.81101689672357,
-            "axial_m_s": 0.3142981825803903,
-            "ratio": 3.2413528223294765e-05,
-            "peak_m": 4.363291696177167e-15,
-            "extra_m_s": 7.477489576674835e-16,
-            "simultaneous_s": 10.858333333333357,
+            "peak_lead_deg": 44.998818215232006,
+            "roll_deg": 182.15520359763917,
+            "axial_m_s": 0.6165051096222043,
+            "ratio": 3.266542760227923e-05,
+            "peak_m": 1.4342242556621118e-14,
+            "extra_m_s": 1.5692861551551492e-15,
+            "simultaneous_s": 11.15833333333334,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.845616809515846,
+            "final_angle_deg": 44.84399728006835,
             "overloads": 0
           },
           {
@@ -3715,16 +3715,16 @@
           },
           {
             "code": "WQUX",
-            "peak_lead_deg": 44.992073079524594,
-            "roll_deg": -139.60764594928327,
-            "axial_m_s": 0.26848788591309697,
-            "ratio": 0.0009401298636415822,
-            "peak_m": 2.850389510167376e-14,
-            "extra_m_s": 7.120711721792007e-15,
-            "simultaneous_s": 10.916666666666687,
+            "peak_lead_deg": 44.99919809669203,
+            "roll_deg": -181.74530579199435,
+            "axial_m_s": 0.5182784035947682,
+            "ratio": 0.0009401787068681428,
+            "peak_m": 1.8177698398603908e-14,
+            "extra_m_s": 1.7783614822859498e-15,
+            "simultaneous_s": 11.175000000000006,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.85061213830918,
+            "final_angle_deg": 44.84964864067122,
             "overloads": 0
           },
           {
@@ -3743,44 +3743,44 @@
           },
           {
             "code": "WDUQX",
-            "peak_lead_deg": 44.992073079524594,
-            "roll_deg": -139.61084647925293,
-            "axial_m_s": 0.6027616978868396,
-            "ratio": 0.0010705385911051841,
-            "peak_m": 2.846179664041732e-14,
-            "extra_m_s": 7.000185078482645e-15,
-            "simultaneous_s": 10.916666666666687,
+            "peak_lead_deg": 44.99919809669203,
+            "roll_deg": -181.74530593542448,
+            "axial_m_s": 1.1687424890175715,
+            "ratio": 0.0010720431305915434,
+            "peak_m": 1.7879761794856637e-14,
+            "extra_m_s": 2.2855835974988835e-15,
+            "simultaneous_s": 11.175000000000006,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.85060957438259,
+            "final_angle_deg": 44.84964864054417,
             "overloads": 0
           },
           {
             "code": "QDX",
-            "peak_lead_deg": 44.992073078391925,
-            "roll_deg": -139.60908885614555,
-            "axial_m_s": 0.4841543243555532,
-            "ratio": 0.0013125272895423183,
-            "peak_m": 1.0015216854227682e-10,
-            "extra_m_s": 8.681004155115746e-12,
-            "simultaneous_s": 10.916666666666687,
+            "peak_lead_deg": 44.999198095645426,
+            "roll_deg": -181.74530634988494,
+            "axial_m_s": 0.9368355935298838,
+            "ratio": 0.0013251817878307231,
+            "peak_m": 9.094470087804975e-11,
+            "extra_m_s": 7.8832476661364e-12,
+            "simultaneous_s": 11.175000000000006,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.850610827513854,
+            "final_angle_deg": 44.84964864054063,
             "overloads": 0
           },
           {
             "code": "SQX",
-            "peak_lead_deg": 44.98995728567664,
-            "roll_deg": -141.36367569309752,
-            "axial_m_s": 0.9879286636659375,
-            "ratio": 0.12860745651621255,
-            "peak_m": 0.0003567113829478184,
-            "extra_m_s": 3.089766140827048e-05,
-            "simultaneous_s": 11.016666666666682,
+            "peak_lead_deg": 44.99701987872148,
+            "roll_deg": -182.59901524721798,
+            "axial_m_s": 1.8985708377005968,
+            "ratio": 0.12963538661751983,
+            "peak_m": 0.00038298856456739686,
+            "extra_m_s": 3.317392737101198e-05,
+            "simultaneous_s": 11.208333333333337,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.85053604733252,
+            "final_angle_deg": 44.84964152536196,
             "overloads": 0
           },
           {
@@ -3800,8 +3800,8 @@
           {
             "code": "mouseX",
             "peak_lead_deg": 0,
-            "roll_deg": -0.0672229156436142,
-            "axial_m_s": 2.981108264190703,
+            "roll_deg": -0.06722291564356246,
+            "axial_m_s": 3.1473521460050526,
             "ratio": 0.591259196702548,
             "peak_m": 0,
             "extra_m_s": 0,
@@ -3814,15 +3814,15 @@
           {
             "code": "view",
             "peak_lead_deg": 0,
-            "roll_deg": -2.049272629673564e-11,
-            "axial_m_s": 58.038976304521874,
-            "ratio": 0.9785130297665937,
+            "roll_deg": 4.562125828462351,
+            "axial_m_s": 4.8770379403358275,
+            "ratio": 0.0010000000000597897,
             "peak_m": 0,
             "extra_m_s": 0,
-            "simultaneous_s": 0,
+            "simultaneous_s": 0.35000000000000026,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 0.0027472297833881333,
+            "final_angle_deg": 6.247601593452705,
             "overloads": 0
           }
         ],
@@ -3849,7 +3849,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 29.265608629772807
+            "change_deg": 28.984854503079053
           },
           {
             "code": "moving",
@@ -3873,7 +3873,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 29.127194851565623
+            "change_deg": 28.156716288446468
           },
           {
             "code": "spinning",
@@ -3897,7 +3897,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 169.9074981302621
+            "change_deg": 164.35788380523252
           }
         ],
         "settings": [
@@ -4571,9 +4571,9 @@
           {
             "fast": true,
             "before_m_s": [
-              28.98727053805791,
-              0.6562746676243575,
-              -4.053697829215506
+              58.365232131045445,
+              1.3058164638933354,
+              -8.152294588276416
             ],
             "onset_s": 2.625,
             "t90_s": 2.625,
@@ -4648,15 +4648,15 @@
           {
             "code": "WQX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -16.754809036052688,
-            "axial_m_s": 7.409393819203494,
-            "ratio": 0.13760231584243704,
+            "roll_deg": -16.75480901117316,
+            "axial_m_s": 22.228181457610418,
+            "ratio": 0.13760231584243707,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 44.84887810600335,
+            "final_angle_deg": 44.84887810552963,
             "overloads": 0
           },
           {
@@ -4676,21 +4676,21 @@
           {
             "code": "WEX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": 11.187188228466193,
-            "axial_m_s": 7.409393819203494,
-            "ratio": 0.13760231584243704,
+            "roll_deg": 11.187196438806048,
+            "axial_m_s": 22.228181457610418,
+            "ratio": 0.13760231584243707,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 55.47693815683388,
+            "final_angle_deg": 55.47695222121692,
             "overloads": 0
           },
           {
             "code": "WQU",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -21.125125847431413,
+            "roll_deg": -21.044902118350663,
             "axial_m_s": 3.7876411333551525,
             "ratio": 1.002699667923798,
             "peak_m": 0,
@@ -4698,27 +4698,27 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 45.25633306076496,
+            "final_angle_deg": 45.18717625347927,
             "overloads": 0
           },
           {
             "code": "WQUX",
-            "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -21.044902067598272,
+            "peak_lead_deg": 45.00000000000002,
+            "roll_deg": -20.815657866056934,
             "axial_m_s": 5.267868702712335,
             "ratio": 1.002699667923798,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 435,
-            "final_angle_deg": 45.1871762515967,
+            "outside_ticks": 454,
+            "final_angle_deg": 45.14041349320603,
             "overloads": 0
           },
           {
             "code": "WDUE",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": 27.31823919614662,
+            "roll_deg": 25.680115645314885,
             "axial_m_s": 3.059449837139139,
             "ratio": 1.4400149222430483,
             "peak_m": 0,
@@ -4726,41 +4726,41 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 0,
-            "final_angle_deg": 45.04087731009892,
+            "final_angle_deg": 45.518771967673715,
             "overloads": 0
           },
           {
             "code": "WDUQX",
-            "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -21.044902067598272,
+            "peak_lead_deg": 45.00000000000002,
+            "roll_deg": -20.914207358141645,
             "axial_m_s": 4.244237426062577,
             "ratio": 1.4454728594669992,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 435,
-            "final_angle_deg": 45.1871762515967,
+            "outside_ticks": 451,
+            "final_angle_deg": 45.149046267081786,
             "overloads": 0
           },
           {
             "code": "QDX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -1.9458458220715196,
-            "axial_m_s": 1.0802002355888514,
-            "ratio": 1.3189434905805564,
+            "roll_deg": -6.4224887325689695,
+            "axial_m_s": 2.769794887750977,
+            "ratio": 2.4933781559454946,
             "peak_m": 0,
             "extra_m_s": 0,
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
-            "outside_ticks": 1326,
-            "final_angle_deg": 58.36510442647854,
+            "outside_ticks": 1215,
+            "final_angle_deg": 71.74264954446318,
             "overloads": 0
           },
           {
             "code": "SQX",
             "peak_lead_deg": 45.00000000000003,
-            "roll_deg": -30.767376266339138,
+            "roll_deg": -30.76737630555665,
             "axial_m_s": 0.05829310878676495,
             "ratio": 1.997414684072655,
             "peak_m": 0,
@@ -4768,7 +4768,7 @@
             "simultaneous_s": 0,
             "bad_cone_ticks": 0,
             "outside_ticks": 251,
-            "final_angle_deg": 46.6420563842809,
+            "final_angle_deg": 46.64205636724041,
             "overloads": 0
           },
           {
@@ -4837,7 +4837,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 31.336420419460172
+            "change_deg": 59.002422364051164
           },
           {
             "code": "moving",
@@ -4861,7 +4861,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 22.286134463850082
+            "change_deg": 22.42607142327228
           },
           {
             "code": "spinning",
@@ -4885,7 +4885,7 @@
             "max_dv_m_s": 0,
             "max_dH_Nms": 0,
             "impulse_Ns": 0,
-            "change_deg": 19.56592437648209
+            "change_deg": 19.565924373987382
           }
         ],
         "settings": [
@@ -16837,35 +16837,44 @@
       "rejected": 60
     },
     "dynamics": {
-      "trials": 45,
+      "trials": 62,
+      "valve_checks": {
+        "above_rated": 16,
+        "load": 3.0000000000000004,
+        "slew_fraction": 1.0000000000000084,
+        "bell_tilt_deg": 14.999999999999998,
+        "firing_bell_samples": 7894
+      },
       "checks": [
         {
           "dt_s": 0.008333333333333333,
+          "fixed_port_return_coast_dt_s": 0.0020833333333333333,
           "max_error": {
-            "q_rad": 0.0,
+            "q_rad": 1.3055107005361644e-14,
             "attitude_deg": 3.425313529054821e-08,
-            "rate_rad_s": 6.459653410117335e-14,
-            "position_m": 4.2465693954337475e-12,
-            "velocity_m_s": 4.977133328981193e-12,
-            "momentum_Nms": 3.3158912341258945e-08,
-            "impulse_Ns": 7.147900760173798e-08,
+            "rate_rad_s": 1.6438057299024392e-13,
+            "position_m": 4.195788960725738e-09,
+            "velocity_m_s": 2.2835492384690496e-10,
+            "momentum_Nms": 4.60125301758645e-08,
+            "impulse_Ns": 2.2258609533309937e-07,
             "torque_Nm": 7.450580596923828e-08,
             "work_J": 2.980232238769531e-07,
-            "peak_W": 7.171183824539185e-08,
+            "peak_W": 9.12696123123169e-08,
             "single_W": 6.28642737865448e-08,
             "violations": 0
           }
         },
         {
           "dt_s": 0.004166666666666667,
+          "fixed_port_return_coast_dt_s": 0.0010416666666666667,
           "max_error": {
             "q_rad": 1.3746781490908688e-12,
             "attitude_deg": 0.0017726207006749323,
-            "rate_rad_s": 4.1035369706030995e-07,
-            "position_m": 0.00016300286329795784,
-            "velocity_m_s": 9.123743843419073e-05,
-            "momentum_Nms": 2.1914892450793317,
-            "impulse_Ns": 7.147900760173798e-08
+            "rate_rad_s": 2.2732525675943167e-06,
+            "position_m": 0.0011316448998394796,
+            "velocity_m_s": 0.00014631227465420206,
+            "momentum_Nms": 2.9906437973691,
+            "impulse_Ns": 2.2258609533309937e-07
           }
         }
       ]
@@ -16955,9 +16964,9 @@
       "branches": 2,
       "sets": 20,
       "ticks": 307200,
-      "intervals": 546,
-      "inside": 546,
-      "max_roll_lead_deg": 45.00000000000004,
+      "intervals": 548,
+      "inside": 548,
+      "max_roll_lead_deg": 45.0000000000002,
       "limit_violations": 0
     }
   },
@@ -17466,14 +17475,14 @@
     "demos": {
       "rx78": {
         "first_gate": {
-          "offset": 20.211341168545648,
+          "offset": 20.23483380312154,
           "pass": true,
           "gate": 1,
-          "time_s": 13.466666666666667
+          "time_s": 8.8
         },
-        "distance_m": 319.3672332994302,
-        "offset_m": 72.97915235749579,
-        "speed_m_s": 17.645804485753835,
+        "distance_m": 701.8922016743747,
+        "offset_m": 156.61723424797773,
+        "speed_m_s": 37.5540100487648,
         "held": "saber"
       },
       "zaku": {
@@ -17490,38 +17499,38 @@
       },
       "ball": {
         "first_gate": {
-          "offset": 19.639376239144564,
+          "offset": 19.314990965158106,
           "pass": true,
           "gate": 1,
-          "time_s": 33.84166666666667
+          "time_s": 28.575
         },
-        "distance_m": 210.15042154333682,
-        "offset_m": 56.62595532024304,
-        "speed_m_s": 13.482370314344942,
+        "distance_m": 400.1004756721753,
+        "offset_m": 103.60894445381683,
+        "speed_m_s": 24.66879629852543,
         "held": null
       },
       "zeong": {
         "first_gate": {
-          "offset": 10.709011285023186,
+          "offset": 10.758037919304769,
           "pass": true,
           "gate": 1,
-          "time_s": 21.941666666666666
+          "time_s": 17.725
         },
-        "distance_m": 242.50324967611334,
-        "offset_m": 84.37066922217915,
-        "speed_m_s": 20.088254576707847,
+        "distance_m": 595.2088816648048,
+        "offset_m": 203.11004372677507,
+        "speed_m_s": 48.35953422066318,
         "held": null
       },
       "oggo": {
         "first_gate": {
-          "offset": 23.935398450507083,
+          "offset": 23.83076122610565,
           "pass": true,
           "gate": 1,
-          "time_s": 12.766666666666666
+          "time_s": 6.633333333333333
         },
-        "distance_m": 300.768086805862,
-        "offset_m": 60.65599829649514,
-        "speed_m_s": 14.441904356308118,
+        "distance_m": 846.8229573678859,
+        "offset_m": 171.24939310439984,
+        "speed_m_s": 40.7736650248512,
         "held": null
       }
     }
@@ -17553,10 +17562,10 @@
         "shoulder_fore_r",
         "shoulder_aft_r"
       ],
-      "poses": 52,
-      "vertices": 5408,
-      "firing_ports_sampled": 34,
-      "max_marker_m": 2.2647616841988107e-06,
+      "poses": 53,
+      "vertices": 5512,
+      "firing_ports_sampled": 41,
+      "max_marker_m": 2.264761678059952e-06,
       "max_attachment_error_m": 2.6668472207145996e-15
     },
     "zaku": {
@@ -17579,10 +17588,10 @@
         "main_r",
         "sole1_r"
       ],
-      "poses": 49,
-      "vertices": 2156,
-      "firing_ports_sampled": 13,
-      "max_marker_m": 9.416319879385071e-07,
+      "poses": 50,
+      "vertices": 2200,
+      "firing_ports_sampled": 16,
+      "max_marker_m": 9.41632007173121e-07,
       "max_attachment_error_m": 7.391390385198642e-07,
       "shoulder_m": {
         "cold": {
@@ -17723,19 +17732,19 @@
         },
         "forward633": {
           "muzzle": [
-            8.784195708693503,
-            -4.440892098500626e-16,
+            8.78419570869351,
+            2.220446049250313e-15,
             1.8527654445543114
           ],
           "rear": [
-            -6.653381051260136,
-            -0.0005967163812279352,
-            0.6469094697941244
+            -6.653381051260142,
+            -0.000596716381226603,
+            0.6469094697941227
           ],
           "magazine": [
-            -4.682745309531461,
-            -0.35364848536211557,
-            4.106412671831507
+            -4.682745309531459,
+            -0.35364848536211246,
+            4.106412671831505
           ]
         },
         "left27": {
@@ -17758,18 +17767,18 @@
         "left633": {
           "muzzle": [
             8.784195708693497,
-            -4.440892098500626e-16,
+            -2.220446049250313e-15,
             1.8527654445543096
           ],
           "rear": [
             -6.653381051260141,
             -0.0005967163812248266,
-            0.6469094697941244
+            0.6469094697941227
           ],
           "magazine": [
-            -4.682745309531465,
-            -0.3536484853621138,
-            4.106412671831505
+            -4.682745309531466,
+            -0.35364848536211335,
+            4.106412671831503
           ]
         },
         "up27": {
@@ -17791,18 +17800,35 @@
         },
         "up633": {
           "muzzle": [
-            8.784195708693506,
-            0,
+            8.7841957086935,
+            8.881784197001252e-16,
             1.8527654445543096
           ],
           "rear": [
-            -6.653381051260141,
-            -0.000596716381226603,
-            0.6469094697941298
+            -6.653381051260142,
+            -0.0005967163812261589,
+            0.6469094697941191
           ],
           "magazine": [
-            -4.682745309531466,
-            -0.35364848536211424,
+            -4.682745309531462,
+            -0.35364848536211335,
+            4.106412671831494
+          ]
+        },
+        "peak": {
+          "muzzle": [
+            8.784195708693497,
+            2.220446049250313e-15,
+            1.8527654445543131
+          ],
+          "rear": [
+            -6.65338105126014,
+            -0.0005967163812252707,
+            0.6469094697941244
+          ],
+          "magazine": [
+            -4.682745309531464,
+            -0.3536484853621129,
             4.106412671831505
           ]
         },
@@ -17854,7 +17880,7 @@
       "poses": 13,
       "vertices": 1404,
       "firing_ports_sampled": 21,
-      "max_marker_m": 1.3971938137014028e-06,
+      "max_marker_m": 1.3971938063461753e-06,
       "max_attachment_error_m": 0
     },
     "zeong": {
@@ -17921,12 +17947,12 @@
       "poses": 13,
       "vertices": 832,
       "firing_ports_sampled": 28,
-      "max_marker_m": 1.3261737663583517e-06,
+      "max_marker_m": 1.3261737674685747e-06,
       "max_attachment_error_m": 0
     }
   },
   "exchange": {
-    "frames": 51130,
+    "frames": 54677,
     "segments": {
       "rx78-quiet-0": {
         "frames": 960,
@@ -17969,7 +17995,7 @@
         "collisions": {}
       },
       "rx78-demo-0": {
-        "frames": 12879,
+        "frames": 16426,
         "max_error": 3.770517454655265e-11,
         "collisions": {}
       },
@@ -18102,43 +18128,43 @@
         },
         "demo": {
           "initial_m_s": [
-            16.847803751379107,
-            -2.2050049596056454,
-            2.42294962445958
+            36.40992726340415,
+            -4.71414186245934,
+            5.186638741418527
           ],
-          "peak_m": 274.12994281700577,
-          "peak_deg_s": 65.10160466132024,
+          "peak_m": 1243.7697395600956,
+          "peak_deg_s": 80.08268193744284,
           "initially_within": false,
-          "first_s": 77.525,
+          "first_s": 107.08333333333333,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 77.525,
-          "confirmed_s": 87.525,
+          "entry_s": 107.08333333333333,
+          "confirmed_s": 117.08333333333333,
           "power_violations": 0,
-          "impulse_Ns": 4641838.796179152,
-          "last_m": 0.00029031738696065406,
-          "last_m_s": 2.786024143552303e-06,
-          "last_deg_s": 1.140742646914782e-09
+          "impulse_Ns": 7854967.178259652,
+          "last_m": 0.008969825706964649,
+          "last_m_s": 9.599114682741198e-07,
+          "last_deg_s": 2.5388135965823657e-09
         },
         "lateral": {
           "initial_m_s": [
-            0.6396861113535445,
-            4.9063583467186325,
-            0.6572076071720423
+            1.3602593729892032,
+            10.538290985017055,
+            1.4100036896912465
           ],
-          "peak_m": 32.52935566822237,
-          "peak_deg_s": 37.585019205529086,
+          "peak_m": 95.79467933714234,
+          "peak_deg_s": 37.58501920552905,
           "initially_within": false,
-          "first_s": 26.858333333333334,
+          "first_s": 36.675,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 26.858333333333334,
-          "confirmed_s": 36.858333333333334,
+          "entry_s": 36.675,
+          "confirmed_s": 46.675,
           "power_violations": 0,
-          "impulse_Ns": 1186493.6875987516,
-          "last_m": 0.010154807907955114,
-          "last_m_s": 8.089021819918322e-05,
-          "last_deg_s": 2.7661839913779525e-13
+          "impulse_Ns": 2738749.8130901204,
+          "last_m": 0.007601425519256514,
+          "last_m_s": 3.840961247217977e-06,
+          "last_deg_s": 3.400408301815691e-13
         },
         "slow": {
           "initial_m_s": [
@@ -18244,23 +18270,23 @@
         },
         "lateral": {
           "initial_m_s": [
-            0.00013684932604446316,
-            1.8174161354407707,
-            0.00016799643866833048
+            0.0003487450566938642,
+            4.631479829026517,
+            0.0004281199566065365
           ],
-          "peak_m": 18.555714969294804,
-          "peak_deg_s": 48.02718608953349,
+          "peak_m": 60.763613581426384,
+          "peak_deg_s": 48.027186089534844,
           "initially_within": false,
-          "first_s": 32.733333333333334,
+          "first_s": 43.266666666666666,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 32.733333333333334,
-          "confirmed_s": 42.733333333333334,
+          "entry_s": 43.266666666666666,
+          "confirmed_s": 53.266666666666666,
           "power_violations": 0,
-          "impulse_Ns": 353465.11699521786,
-          "last_m": 0.0063688175130854445,
-          "last_m_s": 3.5967202365899946e-05,
-          "last_deg_s": 1.75281475637267e-12
+          "impulse_Ns": 838887.76464688,
+          "last_m": 0.006728563964110923,
+          "last_m_s": 4.1543154550431425e-05,
+          "last_deg_s": 3.5624574869201083e-12
         },
         "slow": {
           "initial_m_s": [
@@ -18330,59 +18356,59 @@
             0.8,
             0.3
           ],
-          "peak_m": 55.09040749158968,
-          "peak_deg_s": 49.175431190943534,
+          "peak_m": 24.895757096005724,
+          "peak_deg_s": 36.308110533023324,
           "initially_within": false,
-          "first_s": 65.2,
+          "first_s": 32.34166666666667,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 65.2,
-          "confirmed_s": 75.2,
+          "entry_s": 32.34166666666667,
+          "confirmed_s": 42.34166666666667,
           "power_violations": 0,
-          "impulse_Ns": 181039.31414184195,
-          "last_m": 0.008930390316149749,
-          "last_m_s": 8.326536091248017e-05,
-          "last_deg_s": 1.4278272481368767e-11
+          "impulse_Ns": 187900.10131808984,
+          "last_m": 0.0024338619645711814,
+          "last_m_s": 1.474077887810319e-05,
+          "last_deg_s": 3.5983621697140964e-10
         },
         "demo": {
           "initial_m_s": [
-            13.44606575895933,
-            0.7264170103389271,
-            -0.6707780750452964
+            24.605344510623457,
+            1.2920203459345079,
+            -1.2071519197537646
           ],
-          "peak_m": 458.81617370708136,
-          "peak_deg_s": 51.228269055720844,
+          "peak_m": 664.7615582461401,
+          "peak_deg_s": 40.337842465284055,
           "initially_within": false,
-          "first_s": 87.94166666666666,
+          "first_s": 89.61666666666666,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 87.94166666666666,
-          "confirmed_s": 97.94166666666666,
+          "entry_s": 89.61666666666666,
+          "confirmed_s": 99.61666666666666,
           "power_violations": 0,
-          "impulse_Ns": 1094397.8592183613,
-          "last_m": 0.04207293711688094,
-          "last_m_s": 2.866451701746793e-06,
-          "last_deg_s": 2.404277330677377e-10
+          "impulse_Ns": 2162261.8050167477,
+          "last_m": 0.036685930703617725,
+          "last_m_s": 8.180749226428844e-06,
+          "last_deg_s": 1.4402213321760737e-09
         },
         "lateral": {
           "initial_m_s": [
-            -0.09707011021911678,
-            1.2830993848631054,
-            0.17429416241651016
+            -0.12265562015713562,
+            3.082740801256173,
+            0.15039200588727666
           ],
-          "peak_m": 10.039407108638521,
-          "peak_deg_s": 30.569541200589708,
+          "peak_m": 19.78692675069542,
+          "peak_deg_s": 34.02464863527051,
           "initially_within": false,
-          "first_s": 46.425,
+          "first_s": 30.241666666666667,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 46.425,
-          "confirmed_s": 56.425,
+          "entry_s": 30.241666666666667,
+          "confirmed_s": 40.24166666666667,
           "power_violations": 0,
-          "impulse_Ns": 74436.5446122289,
-          "last_m": 0.009490339372028095,
-          "last_m_s": 8.206330478969143e-05,
-          "last_deg_s": 1.8394189899437856e-10
+          "impulse_Ns": 195242.4167426786,
+          "last_m": 0.013550778082885063,
+          "last_m_s": 0.00011185175046886728,
+          "last_deg_s": 4.643275306508945e-09
         },
         "slow": {
           "initial_m_s": [
@@ -18390,19 +18416,19 @@
             0.04,
             0.07
           ],
-          "peak_m": 3.2736197467739694,
-          "peak_deg_s": 41.55174544787437,
+          "peak_m": 1.2727632118413965,
+          "peak_deg_s": 33.41175339827861,
           "initially_within": false,
-          "first_s": 55.69166666666666,
+          "first_s": 23.891666666666666,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 55.69166666666666,
-          "confirmed_s": 65.69166666666666,
+          "entry_s": 23.891666666666666,
+          "confirmed_s": 33.891666666666666,
           "power_violations": 0,
-          "impulse_Ns": 13032.469620713691,
-          "last_m": 0.000747948123290014,
-          "last_m_s": 5.627616285858276e-07,
-          "last_deg_s": 1.855402487210337e-12
+          "impulse_Ns": 12188.016525397465,
+          "last_m": 0.001448010560884756,
+          "last_m_s": 8.136034579269518e-06,
+          "last_deg_s": 1.8425464390968035e-12
         },
         "rolling": {
           "initial_m_s": [
@@ -18410,7 +18436,7 @@
             0,
             0
           ],
-          "peak_m": 0.002368339602143542,
+          "peak_m": 0.0023683395893024616,
           "peak_deg_s": 28.99796248333402,
           "initially_within": true,
           "first_s": null,
@@ -18419,10 +18445,10 @@
           "entry_s": null,
           "confirmed_s": 10,
           "power_violations": 0,
-          "impulse_Ns": 11769.081455483523,
-          "last_m": 0.002368339602143542,
-          "last_m_s": 1.6090629993332052e-05,
-          "last_deg_s": 2.2764367079266683e-14
+          "impulse_Ns": 11769.081455412343,
+          "last_m": 0.0023683395893024616,
+          "last_m_s": 1.6090629906090416e-05,
+          "last_deg_s": 2.2764262453272687e-14
         }
       },
       "zeong": {
@@ -18468,43 +18494,43 @@
         },
         "demo": {
           "initial_m_s": [
-            20.086786804177684,
-            -0.06382073964595579,
-            -0.23429625547175417
+            48.35571052638179,
+            -0.14734009705383097,
+            -0.590000359374377
           ],
-          "peak_m": 461.0737181091876,
-          "peak_deg_s": 17.401963640890674,
+          "peak_m": 1216.5837883152813,
+          "peak_deg_s": 17.602556184650048,
           "initially_within": false,
-          "first_s": 82.15833333333333,
+          "first_s": 81.425,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 82.15833333333333,
-          "confirmed_s": 92.15833333333333,
+          "entry_s": 81.425,
+          "confirmed_s": 91.425,
           "power_violations": 0,
-          "impulse_Ns": 12932850.769249966,
-          "last_m": 0.0031898006180330696,
-          "last_m_s": 5.900261880990873e-06,
-          "last_deg_s": 4.488658710441572e-11
+          "impulse_Ns": 27718612.443324476,
+          "last_m": 0.09719458968659107,
+          "last_m_s": 3.7816751859978714e-05,
+          "last_deg_s": 3.764065801555332e-13
         },
         "lateral": {
           "initial_m_s": [
-            0.0030312004560287807,
-            0.9360169417863361,
-            0.01356701742922452
+            0.009143120404343412,
+            1.9064316557327023,
+            0.04068277038461009
           ],
-          "peak_m": 2.89838115830893,
-          "peak_deg_s": 21.054733205217307,
+          "peak_m": 11.08215280326268,
+          "peak_deg_s": 22.78284397660931,
           "initially_within": false,
-          "first_s": 40.608333333333334,
+          "first_s": 47.28333333333333,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 40.608333333333334,
-          "confirmed_s": 50.608333333333334,
+          "entry_s": 47.28333333333333,
+          "confirmed_s": 57.28333333333333,
           "power_violations": 0,
-          "impulse_Ns": 723724.4540070295,
-          "last_m": 0.003488994530248972,
-          "last_m_s": 1.1944157135333352e-06,
-          "last_deg_s": 2.9099177515526107e-13
+          "impulse_Ns": 1658133.192272883,
+          "last_m": 0.000649784977447509,
+          "last_m_s": 5.804137626681148e-06,
+          "last_deg_s": 5.897745931143867e-13
         },
         "slow": {
           "initial_m_s": [
@@ -18554,19 +18580,19 @@
             0.056639104430384134,
             -0.06549960496394784
           ],
-          "peak_m": 183.03786047954128,
-          "peak_deg_s": 117.36990091610184,
+          "peak_m": 190.42189249797337,
+          "peak_deg_s": 111.40428391946118,
           "initially_within": false,
-          "first_s": 128.45,
+          "first_s": 74.3,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 128.45,
-          "confirmed_s": 138.45,
+          "entry_s": 74.3,
+          "confirmed_s": 84.3,
           "power_violations": 0,
-          "impulse_Ns": 980336.374132511,
-          "last_m": 0.0005981520533162448,
-          "last_m_s": 2.7265488509819098e-05,
-          "last_deg_s": 4.4625514384250337e-10
+          "impulse_Ns": 890002.4678000002,
+          "last_m": 0.03219075755624972,
+          "last_m_s": 3.297200643578354e-06,
+          "last_deg_s": 7.197670025654885e-10
         },
         "cross": {
           "initial_m_s": [
@@ -18574,59 +18600,59 @@
             0.8,
             0.3
           ],
-          "peak_m": 48.57882280764851,
-          "peak_deg_s": 117.4521451628528,
+          "peak_m": 30.33065515950745,
+          "peak_deg_s": 77.4782834555153,
           "initially_within": false,
-          "first_s": 123.5,
+          "first_s": 53.975,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 123.5,
-          "confirmed_s": 133.5,
+          "entry_s": 53.975,
+          "confirmed_s": 63.975,
           "power_violations": 0,
-          "impulse_Ns": 382794.3384484591,
-          "last_m": 0.004681897405012607,
-          "last_m_s": 6.410951003950318e-06,
-          "last_deg_s": 2.7938951421819336e-10
+          "impulse_Ns": 440006.1808078569,
+          "last_m": 0.0041233628640575315,
+          "last_m_s": 2.3460218196757773e-05,
+          "last_deg_s": 7.30357237850515e-12
         },
         "demo": {
           "initial_m_s": [
-            14.29828974196853,
-            0.33150376966395284,
-            -2.0043994467589212
+            40.37123065579047,
+            0.9079721138722423,
+            -5.641904070096204
           ],
-          "peak_m": 326.76292161825677,
-          "peak_deg_s": 112.65014837865517,
+          "peak_m": 591.6122448155726,
+          "peak_deg_s": 91.80575055895696,
           "initially_within": false,
-          "first_s": 70.59166666666667,
+          "first_s": 50.78333333333333,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 70.59166666666667,
-          "confirmed_s": 80.59166666666667,
+          "entry_s": 50.78333333333333,
+          "confirmed_s": 60.78333333333333,
           "power_violations": 0,
-          "impulse_Ns": 1666306.648630585,
-          "last_m": 0.014113415834942281,
-          "last_m_s": 4.2310233526116564e-07,
-          "last_deg_s": 4.914675810363332e-09
+          "impulse_Ns": 4571236.628964809,
+          "last_m": 0.03990515741884866,
+          "last_m_s": 1.167378431190567e-06,
+          "last_deg_s": 5.705302043600042e-09
         },
         "lateral": {
           "initial_m_s": [
-            0.18154811587133216,
-            1.4663605612965132,
-            -0.12248256524558046
+            0.32899485628763914,
+            2.7941093134782404,
+            -0.23224742844147242
           ],
-          "peak_m": 68.13908967533453,
-          "peak_deg_s": 119.05629409167032,
+          "peak_m": 54.55929908307526,
+          "peak_deg_s": 116.08868895146482,
           "initially_within": false,
-          "first_s": 91.58333333333333,
+          "first_s": 41.31666666666666,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 91.58333333333333,
-          "confirmed_s": 101.58333333333333,
+          "entry_s": 41.31666666666666,
+          "confirmed_s": 51.31666666666666,
           "power_violations": 0,
-          "impulse_Ns": 284639.2774212541,
-          "last_m": 0.00651503816903709,
-          "last_m_s": 1.0841076604489636e-06,
-          "last_deg_s": 4.2562523875965203e-10
+          "impulse_Ns": 457253.36944230826,
+          "last_m": 0.003186952892685912,
+          "last_m_s": 4.978237812839446e-07,
+          "last_deg_s": 3.5450954761916995e-10
         },
         "slow": {
           "initial_m_s": [
@@ -18634,19 +18660,19 @@
             0.04,
             0.07
           ],
-          "peak_m": 1.9688371389483121,
-          "peak_deg_s": 100.12096254802177,
+          "peak_m": 0.6405800484161766,
+          "peak_deg_s": 78.52644013297311,
           "initially_within": false,
-          "first_s": 48.275,
+          "first_s": 15.983333333333333,
           "accepted": true,
           "stayed_within": false,
-          "entry_s": 48.275,
-          "confirmed_s": 58.275,
+          "entry_s": 15.983333333333333,
+          "confirmed_s": 25.983333333333334,
           "power_violations": 0,
-          "impulse_Ns": 15781.123962461994,
-          "last_m": 0.0005921309638704841,
-          "last_m_s": 6.904381207735432e-06,
-          "last_deg_s": 1.269843049591099e-11
+          "impulse_Ns": 15562.901957055325,
+          "last_m": 0.00019203978093073023,
+          "last_m_s": 5.876084835252724e-07,
+          "last_deg_s": 1.2578724899139187e-11
         },
         "rolling": {
           "initial_m_s": [

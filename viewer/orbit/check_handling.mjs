@@ -8,8 +8,9 @@ import { Vector3 } from 'three'
 import { Sortie, replay, defaultReleaseSpeed } from './mission.js'
 import { dt, rad } from './mechanics.js'
 import { SpinBrake } from './couple.js'
+import { measureStop } from './check_stop.mjs'
+import { checkBurst } from './check_burst.mjs'
 import { record } from './check_exchange.mjs'
-import { thrustScales } from './propulsion.js'
 
 const [input, key, output, folder] = process.argv.slice(2)
 const base = JSON.parse(readFileSync(input)).vehicles[key]
@@ -35,8 +36,8 @@ function checkReplay(s) {
   const log = s.report()
   assert.deepEqual(replay(base, JSON.parse(JSON.stringify(log))).report(), log)
 }
-function scenario(id, scale = 1, speed = defaultReleaseSpeed) {
-  const s = new Sortie(base, false, 0.2, undefined, undefined, undefined, scale, speed)
+function scenario(id, burst = true, speed = defaultReleaseSpeed) {
+  const s = new Sortie(base, false, 0.2, undefined, undefined, undefined, burst, speed)
   const p = s.pilot,
     path = folder && armed ? [] : null
   const advance = (n = 1) => {
@@ -62,6 +63,7 @@ const rows = {
   coast: [],
   next: [],
   equipped: [],
+  burst: checkBurst(base, scenario),
 }
 
 // The latch belongs to the last flight key. Changing Shift, a camera
@@ -153,14 +155,12 @@ if (key === 'oggo') {
   }
 }
 for (const fast of switches) {
-  for (const scale of thrustScales) {
-    const { s, p, advance, save } = scenario('w-' + scale + '-' + fast, scale)
-    assert.equal(s.src.supply, base.supply * scale)
-    assert.equal(s.src.manifold, base.manifold * scale)
-    assert.deepEqual(
-      s.src.ports.map((b) => b.cap),
-      base.ports.map((b) => scale * b.cap),
-    )
+  for (const burst of switches) {
+    const { s, p, advance, save } = scenario('w-' + burst + '-' + fast, burst)
+    assert.equal(s.src.supply, base.supply)
+    assert.equal(s.src.manifold, base.manifold)
+    assert.deepEqual(s.src.ports, base.ports)
+    assert.deepEqual(s.src.hands, base.hands)
     assert.deepEqual(s.src.motors, base.motors)
     if (fast) s.press('boost')
     s.press('forward')
@@ -169,7 +169,8 @@ for (const fast of switches) {
     assert(r.gain_m_s > 0 && r.onset_s >= dt)
     rows.launch.push({
       fast,
-      scale,
+      burst,
+      reserve: p.manifold.burst?.read(),
       onset: r.onset_s,
       one: r.add_1m_s_s,
       gain: r.gain_m_s,
@@ -180,7 +181,7 @@ for (const fast of switches) {
       work: r.work_J,
       approximate: r.boost_unavailable,
     })
-    if (scale === 2 && fast) checkReplay(s)
+    if (burst && fast) checkReplay(s)
     save()
   }
   for (const yaw of [0, 30, -30, 90]) {
@@ -190,6 +191,7 @@ for (const fast of switches) {
     taps(s, 'trim')
     for (let i = 0; s.preparing && i < frames(60); i++) advance()
     const r = s.preparations.at(-1)
+    assert.equal(p.manifold.burst.used, 0)
     assert(
       r.duration_s >= dt &&
         r.dv_m_s <= s.velocityLimit + 1e-8 &&
@@ -297,55 +299,17 @@ for (const axis of ['forward', 'back', 'left', 'right', 'up', 'down'])
       if (fast) s.press('boost')
       s.press(axis)
       while (s.frames < frames(15) && p.velocity.length() < target) advance()
-      const start = s.seconds,
-        initial = p.velocity.length(),
-        x = p.xyz.clone(),
-        impulse = p.impulse
+      const initial = p.velocity.length()
       s.release(axis)
       s.release('boost')
       assert(initial >= target && initial < defaultReleaseSpeed && s.released[0].brake)
-      const ready = p.src.q0.slice()
-      p.chain.command(ready)
-      let held = null,
-        first = null,
-        far = 0
-      for (let i = 1; i <= frames(65); i++) {
-        advance()
-        const spin = p.w.length() / rad
-        if (p.velocity.dot(p.force) < -1e-8) first ??= i * dt
-        const pose = peak(ready.map((x, j) => x - p.q[j])) / rad
-        if (
-          p.velocity.length() < 0.005 &&
-          spin < 0.5 &&
-          peak(p.dq) < 0.6 * rad &&
-          pose < 0.2 &&
-          p.hold?.settling &&
-          !p.returning
-        )
-          held ??= i
-        else held = null
-        far = Math.max(far, x.distanceTo(p.xyz))
-        if (held && i - held >= frames(0.5)) break
-      }
-      const result = held && s.seconds - start - held * dt >= 0.5 - 1e-9 ? held * dt : null
-      rows.stop.push({
-        axis,
-        fast,
-        target,
-        initial,
-        first,
-        held: result,
-        residual: p.velocity.length(),
-        distance: far,
-        impulse: p.impulse - impulse,
-        refit: p.selections.some((d) => d.choice.task === 'brake' && d.choice.refit),
-      })
+      rows.stop.push({ axis, fast, target, initial, ...measureStop(p, advance) })
       if (axis === 'forward' && !fast && target === 0.39) checkReplay(s)
       save()
     }
 
 function roll(kind, right, fast, time, label) {
-  const test = scenario(label, 1, 0.25)
+  const test = scenario(label, true, 0.25)
   const { s, p, advance } = test
   if (kind === 'chord') s.press('forward')
   else for (const pilot of s.flights) pilot.velocity.set(3, 2, -1)
@@ -476,6 +440,7 @@ if (armed)
             if (command === 'forward') s.press('forward')
             else if (command === 'look') s.gaze(-0.57, 0.2)
             else taps(s, command)
+            const startFrame = s.frames
             let ok = false,
               held = null
             for (let i = 1; i <= frames(command === 'trim' ? 60 : 18); i++) {
@@ -488,7 +453,16 @@ if (armed)
               else held = null
               if ((command === 'trim' && !s.preparing) || (held && i - held >= frames(0.5))) break
             }
-            rows.next.push({ kind, right, fast, time, command, elapsed: held ? held * dt : null })
+            const complete =
+              held && (command === 'trim' || s.frames - startFrame - held >= frames(0.5))
+            rows.next.push({
+              kind,
+              right,
+              fast,
+              time,
+              command,
+              elapsed: complete ? held * dt : null,
+            })
             save()
           }
 

@@ -5,7 +5,7 @@ import { Vector3 } from 'three'
 import { rad } from './mechanics.js'
 import { Engines } from './engines.js'
 import { Equipped } from './equipment.js'
-import { Attitude, logarithm } from './rotation.js'
+import { Attitude, logarithm, fastRoll, rollRate } from './rotation.js'
 import { Rehearsal } from './stroke.js'
 import { loss, criteria } from './loss.js'
 import { authority } from './wrench.js'
@@ -370,7 +370,11 @@ export class Pivot {
       0,
       Math.sqrt(2 * brake * angle + 0.25 * h * h * brake * brake) - 0.5 * h * brake,
     )
-    const speed = Math.min(stopping, (angle / h) * 0.6, ((this.quick ?? p.boost) ? 42 : 30) * rad)
+    const speed = Math.min(
+      stopping,
+      (angle / h) * 0.6,
+      (p.fastSight ? fastRoll : (this.quick ?? p.boost) ? rollRate : 30) * rad,
+    )
     const needed = axis.multiplyScalar(speed).sub(w).divideScalar(h)
     const target = needed.add(gyro)
     const length = target.length()
@@ -379,7 +383,9 @@ export class Pivot {
       this.linear && !this.stopping
         ? authority(e, c, V(), null, 0, p.wanted.clone().applyQuaternion(p.R.clone().invert()))
         : null
-    const turn = torque ? Math.min(drive ? 0.58 : 1, length / torque.alpha) : 0
+    // Keep the braking envelope based on rated authority. Today's
+    // surplus is useful for tracking, but may run out before reversal.
+    const turn = torque ? Math.min(drive ? 0.58 : 1, length / (torque.alpha * e.ceiling)) : 0
     const cruise = drive ? 1 - turn : 0
     const request = e.ports.map(
       (b, i) => turn * (torque?.values[i] || 0) + cruise * (drive?.values[i] || 0),
@@ -388,7 +394,8 @@ export class Pivot {
       this.phase = 'blocked'
       return
     }
-    this.base = drive ? drive.values.map((x) => cruise * x) : null
+    e.throttle(e.ceiling)
+    this.base = drive ? drive.values.map((x) => cruise * x * e.ceiling) : null
     this.phase = turn ? 'power' : 'coast'
   }
 }

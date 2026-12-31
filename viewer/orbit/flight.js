@@ -2,7 +2,6 @@ import { PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { View } from './hangar.js'
 import { longPress } from './equipment.js'
-import { thrustScales } from './propulsion.js'
 import { motionInput } from './motion.js'
 import { monitor } from './monitor.js'
 import { hud, refreshKeys, summary } from './hud.js'
@@ -53,7 +52,7 @@ const settings = {
   positionLimit: positionLimits.includes(old.positionLimit) ? old.positionLimit : defaultPosition,
   velocityLimit: velocityLimits.includes(old.velocityLimit) ? old.velocityLimit : defaultVelocity,
   tolerance: tolerances.includes(old.tolerance) ? old.tolerance : 0.2,
-  thrustScale: 1,
+  burst: old.burst !== false,
   releaseSpeed: releaseSpeeds.includes(old.releaseSpeed) ? old.releaseSpeed : defaultReleaseSpeed,
   motionMode: old.motionMode === 'tilt' ? 'tilt' : 'follow',
   motionGain: clamp(Number(old.motionGain) || 1, 0.5, 3),
@@ -75,8 +74,7 @@ const numbers = (name) =>
     ?.split(',')
     .map((s) => (s.trim() ? Number(s) : NaN))
 const linkWeights = numbers('weights')
-const linkedThrust = Number(launch.get('thrust'))
-if (thrustScales.includes(linkedThrust)) previewSetting('thrustScale', linkedThrust)
+if (['0', '1'].includes(launch.get('burst'))) previewSetting('burst', launch.get('burst') === '1')
 if (validBias(linkWeights)) previewSetting('bias', linkWeights)
 const limits = numbers('limits')
 if (
@@ -88,7 +86,7 @@ if (
   previewSetting('velocityLimit', limits[1])
 }
 function describePreview() {
-  const temporary = ['bias', 'positionLimit', 'velocityLimit', 'thrustScale'].some((key) =>
+  const temporary = ['bias', 'positionLimit', 'velocityLimit', 'burst'].some((key) =>
     preview.has(key),
   )
   $('presetHint').hidden = !temporary
@@ -133,7 +131,6 @@ function save() {
       const saved = JSON.parse(localStorage.getItem(stored)) || {}
       for (const k of preview) next[k] = saved[k]
     }
-    delete next.thrustScale
     localStorage.setItem(stored, JSON.stringify(next))
     return true
   } catch {
@@ -279,7 +276,7 @@ async function load(key, remember = true) {
       settings.positionLimit,
       settings.velocityLimit,
       settings.bias,
-      settings.thrustScale,
+      settings.burst,
       settings.releaseSpeed,
     )
     loading = false
@@ -497,7 +494,7 @@ document.addEventListener('mouseup', (e) => {
 })
 function gaze(dx, dy, factor = 1) {
   const scale = 0.105 * rad * settings.sense * factor
-  s.gaze(dx * scale, dy * scale * (settings.invert ? -1 : 1))
+  s.lookInput(dx * scale, dy * scale * (settings.invert ? -1 : 1))
 }
 const motion = motionInput(settings, (status, message) => {
   const enabled = status !== 'off'
@@ -838,7 +835,7 @@ for (const x of tolerances) $('tolerance').add(new Option(Math.round(100 * x) + 
 for (const x of releaseSpeeds) $('releaseSpeed').add(new Option(x ? x + ' m/s' : '关闭辅助', x))
 for (const k of [
   'scale',
-  'thrustScale',
+  'burst',
   'releaseSpeed',
   'motionGain',
   'sense',
@@ -859,7 +856,7 @@ for (const k of [
     view.zoom = settings.zoom
     view.sharp = settings.detail
     if (k === 'detail') view.resize()
-    if (k === 'thrustScale') load(vehicle, false)
+    if (k === 'burst') load(vehicle, false)
     if (k === 'releaseSpeed') s?.setRelease(settings.releaseSpeed)
     if (k === 'tolerance') s?.setTolerance(settings.tolerance)
     if (k === 'positionLimit' || k === 'velocityLimit')
@@ -892,7 +889,7 @@ function frame(now) {
         now,
         elapsed,
       )
-      if (axes && (axes[0] || axes[1])) s.gaze(...axes)
+      if (axes && (axes[0] || axes[1])) s.lookInput(...axes)
       remainder += elapsed * (guiding ? 1 : settings.scale)
       let steps = 0
       const deadline = performance.now() + 9

@@ -320,6 +320,21 @@ select option {
   width: 185px;
   height: 26px;
 }
+#reserve {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: clamp(126px, 18vw, 185px);
+  margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#reserve i {
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-top: 4px;
+  background: linear-gradient(to right, var(--blue) var(--level), #b8d3e442 var(--level));
+}
+#reserve.firing { color: var(--a); --blue: var(--a) }
+#reserve.cooling { color: #c6d2e0; --blue: #c6d2e0 }
 .analysis {
   width: 194px;
 }

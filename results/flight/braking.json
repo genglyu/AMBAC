@@ -1,0 +1,1045 @@
+{
+ "reference": "dd067ea3e7a4baf5546505b45154f0be27546974",
+ "input": {
+  "model": "12eed038c8f8b1c59138a5ac65cd4bce97c365b063fee24bef72b3f2b54bdd8a",
+  "scripts": {
+   "arrest.js": "74408d479bfbf6d772772088b2197c0e03565f9d910830f9ebd776bf05c14fce",
+   "assets.js": "58423e3e6db58f679a220b562b58e9d7fbd0434284236db51dbd494545ea90ad",
+   "assist.js": "a2dc00bdc50e9a9e76ee28f83f6690b99e18f7e6bf04b4e6b3742e93c09c40d0",
+   "barrel.js": "f49481752ad298fd0761892071a3481410bd32d79203874b8e1316123fe6e797",
+   "barrels.json": "fd8e732eb84ef2a6f5a5271890b977b192df8f62bf2d83a0484a5601f9f118de",
+   "brake_path.js": "7bb78d03f9afc9d0c16330f996471ba892cdeac5b498ac3c90660d641a6049d6",
+   "braking.js": "3effdbe8298d5628c6e49c39aa7d840568f6ddd556fde31a50b074101d9fccf4",
+   "build.mjs": "1788b3e27f43d9cdfafd0f6e390548e2705b219c1691c532d7a10b3208788df0",
+   "burn.js": "ac6035c2444d6cb27f185c961a02f38982510f322ef9a26317ec2f0ff8621490",
+   "catalog.mjs": "d4e9b2fc03dd7b2020fba73d1aeb1639977f9645dffb6287c01d3bb384ea02f2",
+   "catalog_pivot.mjs": "ce1c10cb6440e85801b29467ed08fab5cf9f31c2b2c7936fecc847bda913c1dc",
+   "catalog_pulse.mjs": "85718146f75eed207e0b7979a066b91308964f7e68d2c4e169171f1749ef2af0",
+   "catalog_roll.mjs": "4cd0bacd52b351a0be6ccaf112eaa0671f16fdfda9d51a93b890d8a780ac441d",
+   "challenge.mjs": "8e3d8d52c48ddb71c137435b193e5c65cc66161fd1b86445d471996179c1bd4e",
+   "check_braking.mjs": "9a1760408e0b744593587a8a2c9c52a164733211990c3bf751b146ea010b1830",
+   "check_burst.mjs": "3e9081566678504affe881f5bb8be51e29986b9de2427dc65eb5708046e17886",
+   "check_controls.mjs": "c0f06ce30e58d1e4153067c168f5105c60fed6f353cf2387a46a261316cc1580",
+   "check_dynamics.mjs": "1c67e02f2840085db50e4232aedb474b4756d4251323020e60c5a6506994751b",
+   "check_exchange.mjs": "887e4331b7acfda299648b45de67f95b126e45a472b79c446c3342505d200238",
+   "check_handling.mjs": "5bb9a638c60f2425d4d6239066a92623d7e7177336100af6d460dd740cb12e0c",
+   "check_interpolation.mjs": "549393b61939d5f04019aea76788173e879bf7ae3e53c8244124b5998bbe6869",
+   "check_interrupt.mjs": "783bd7f9851a735a2105c79dc920105fa1b47d214710256a1a856bffa1c116e3",
+   "check_motion.mjs": "8ad2d7dd274b4a8586e4bcea94021c9b31e977ed37a794c4f9d3357b39395506",
+   "check_mounts.js": "b8cd361a6662572021bd202c6b647addfb22287dab83acc64cf21e567784d7ee",
+   "check_objectives.mjs": "4d9392fb5ec715c68b04e3fae8377ea5bf7b26ce167ed17d34c8ab4ab78dbf2d",
+   "check_paths.mjs": "c7a214dba11d9e71007b91fb7ca1ebcea124b93e0514990b36fc13fb6cc8ac9b",
+   "check_probe.mjs": "6d897cf9ce02407e2ee8c080c203ed3aaa5104e8de0c31f8d3992077ffea60a5",
+   "check_pulses.mjs": "8df39dbc578cefdf30eb5066cade115cf34e395ba6c6e4f0e1d0cdea5735ad38",
+   "check_pure.mjs": "149938d47f2c610a14c176e8908893e93b41c365a17112d6e8e9a0eda3ed4354",
+   "check_random.mjs": "472de8de6f1fd17f08e5b2667e1bd24a9b20d83761630a108ec5d12e960a1f4e",
+   "check_reference.mjs": "6a8fd15c1a38060a5abe7c5a8382ac1a0d5ff99d6e0f3613d170a5167a522488",
+   "check_schedule.mjs": "90c9bcdeded15eea3bbbdb743dd5fb4b5cff5dec4c5d340f454cff818584e722",
+   "check_station.mjs": "22fd15b1e9b7c271e6d903d9b4c6f2bc50527804830097b84e2de164ae1717d1",
+   "check_stop.mjs": "527932745317618a576517d893a22a02c2fd8ba53959a134461c6d4fa3cf1dd7",
+   "check_survey.mjs": "6ccee3b622318ebcc54a669fbac5cf035ed5053e6688cda2bc6e20d61d9c4fad",
+   "check_sweeps.mjs": "51b9a6bec1afce2057ba74bc17ac6339e15dcd8a716a7ee5c69492503456463d",
+   "check_tempo.mjs": "01572d5b2a94d82ad77923d8d7c145502461df178afae13f09fc463fbc4e0eae",
+   "check_turn.mjs": "de1b16fd36b6a2776f4cb3f6f122137f3f97949242b0ef479a01fa15379ec33d",
+   "checks.mjs": "ee17c5537de4f0d26880f209a51f73322ce1737c07cb7987b83241d9e00b3bf5",
+   "clearance.js": "3ad7e27b64ca85e93f4a4f89573843f5e0e68d8214329538e2c167f2dd54d6d4",
+   "contact_samples.json": "fd98453f9b4342ca15a4d77d9f6519b44b9fa205a464f8d0cff102df5bae4e4e",
+   "continuation.js": "8c18e5bccb95fe8dc55c9a1d98d96e331d289f914c433609d440057816ce082d",
+   "couple.js": "2eaf43d58dbfedb47ac8edb9b7e54e788b2013fa9d361f9fafc348e2cc45d813",
+   "couples.json": "e477254b43900e62196c5898e9ab4ffb24ee5b5ceccf848efa5f21e92d1075d9",
+   "demonstration.js": "73683ea24732fb6f74bb24505dadd23d1efc9c3fe6eb1b3a72ffec9541b75af9",
+   "demonstration.mjs": "023a2acde831f6dbd33f514acb1c411c4cf8b9fe0c8f4c7f5a0e286d64c5d660",
+   "deviation.js": "4757e9d74aa759c275b41506471587c2d398db2e51abadcc0f54f2fad58a093f",
+   "engines.js": "60851d0ac904399a75441f9bea3fab71a3ab57c6abcfe42dfaebb8de562358de",
+   "equipment.js": "ecc3a77a1f42712bc1e9a1872dd8531b080171c6547da632e4da5732abca53a2",
+   "exhaust.js": "8ee097b96a484fc7816f20649e4ba492545d92822086c4f0c2a8d9ea26729480",
+   "experiments.mjs": "4774e94f5b58327be08252b05809684dc365f36ced94262c9190612b30a800a2",
+   "find_pivot.mjs": "f021bc2ec973a7e1df4da2e5384c025821c0556ceb945e63b21093727cc70bb6",
+   "fleet.mjs": "72613bddb3329ba7b3b30ad61d019041ecf7c4248a882987913389c0e8e1bd28",
+   "flight.html": "6c8597b2233cba746203dfa6d6c6ba7d7be8858051d925b3555d627bada7a1c9",
+   "flight.js": "f619e296113236d73c06c995eb3f52ca2b4a01552db90c81e7363e809810feb2",
+   "framing.js": "d06f28060e9c7d83ccc4d29090754ddfc694e5ae39d2738ebfe8649619786a2d",
+   "hangar.js": "b7d2be645733e132be9cb601ab50bc1450421b526be137809f902aca6b6fee8d",
+   "horizon.js": "20e0117dcd53c433f336d36a9d3cbb17ffd587672c265ac5013a23c9e5f17881",
+   "hud.js": "e006502917991506987295d4a19129af4fa52f961872f7eeb3fa54cdc71bb13a",
+   "installed.mjs": "a9cbc1d6ac5beb5d753ba5f3e594609f12b204939a4102a27ef40cf5087ed89f",
+   "interference.js": "4cd19034909540a99749d8106cc46f6f50652740f5d1f622c4dd7db4f23340fa",
+   "limb_sensor.js": "bffaac830a3879634b33941814124483690042a988e8d7918fabc81e58231685",
+   "locked.json": "9a2e7e33874b52a7d6aa272c288b9f36938d03c6eb1195b49307f9251dc5ad48",
+   "loss.js": "f0e8a139a86b0f9f12eefe4aeb7e96696f06cb24703bca9fe41b5a4030bbb36f",
+   "mechanics.js": "b74cad117ad182eab4d8ce308e9a70530f17bd7c0b4b4a95a01657206b408406",
+   "metrics.js": "e59656ed08727bd8ffe6b9eaa3d161cca6efa1a01785c4ec1067bfc7c937fa2c",
+   "mission.js": "844a58a9603f9c9eec4fac2aa9836f00c86ea93baabd830ade34f83da8e652a2",
+   "monitor.css": "ecbc6fb87c5e43f1dbde8bec81b3958eb87e03d4011b3b1716aeed2005cf02e4",
+   "monitor.js": "e0a17f27e9e845f32d12b58472e237a3bf9f970b8215af150a1f7bd962be5532",
+   "motion.js": "17d4edc76f26f22b4087a7f49f6d460e45d71bef1d2ab04a36a578facbaba29c",
+   "numbers.js": "a2ee9c67e394d1a24f697f03003392edb973c1d653560b9071a8eaddf9404db6",
+   "observed.mjs": "0e86f02c26270b00f08184740cc0fc5894123211cccef04d3b4e4bd38592074e",
+   "pilot.js": "6c08e297e2326c9414366bf7a279cfa7639fd10e9e5c9a962895f4418fd53d03",
+   "pivot.js": "7d15847a49aa7c70cca50f8520cb2d623050b22bdcf60dc56ac32503a39d6053",
+   "pivots.json": "b819964a6e8b0cf980798f7d1e53929584098f661e543b6d3315207fae837346",
+   "power.js": "a24e5d628fd7f9aa999f96b1af2c7f85b0556c521234b0b747c7b00e84973d13",
+   "practice.mjs": "15826549ae97a893a587cafb77cccdef084603a19e2601ce8f6a8974fafbeaf4",
+   "price_pivot.mjs": "4eab5f5e6e221bc2de95def194e4523c963fdf37cdac19c0b77afd5243c92b4c",
+   "price_trim.mjs": "372ca29b45ba6f0df3a94b57d46b4522f5c92eee69c7782cf4030e1c8586a5d7",
+   "probe.js": "a36d781de382430004a068795cf3796d034d019f4a92e9a3a7d54064cd24ce22",
+   "propulsion.js": "a9fcdcf25796f378e9f8840e8b505d2cc281471769ab95956caa8bb70c072d2b",
+   "pulse.js": "f71a8e69db685e591e9139c9687770120a8a390a1b30ffe574c214bef7bfc7a4",
+   "pulse_model.js": "131d8398658c290516db9d260ce0469cef99ec8b7b14df69d87f570b050b8f8d",
+   "pulses.json": "ea9c85c9f0065103073f83c33a9630cbee4ba31c44da5cf15cb7741184fab2cb",
+   "range.js": "c65ffa6c859fc50af16028fe9f5549a4067c83fdb0ceac1f9b6a0385a3f8831f",
+   "range_guards.js": "218b5d00ebc79c13438584ba6528b2c25b3c8cef10fa2d8337ec8832568cc7bc",
+   "recipes.json": "b73a24bde00bbf505bef988e7b6098b21d4e38317b3d7b6c165789dc7e542d65",
+   "redirect.js": "52cb22d77bc2f4bf16500438832eba7c106dc74e9e7e8b982d535a349a90e340",
+   "refit_powered.mjs": "78ae5e21bc182e9e321efc9f54199ff071a45226bd807e48bf1ec272f171a930",
+   "response.js": "3c4440095204bab44dae9c96acee5e16a9fe36c3af0f8ad255b0860cd0033301",
+   "return.js": "d8b991495a4358e27dd1f0c6bb2f7e769f287ca44277e30f0993b0155c68ff0f",
+   "review.js": "9edff3887b1c8498a5e9b780ee01f9e3a63ed1f0a26d97f2369a10f600d857a3",
+   "roll.js": "99ab0351dae75d2486b879f7b533b709b45006deeb289f4709076349406d1c46",
+   "rotation.js": "199334517f051435f00780876f089cb049c5e2386b09c5288e2758e0c112f8ef",
+   "select_trim.mjs": "7ad567a53390d3c74be4b3087c0d1469f3bb4594fd300cb81c6b212cdb8412eb",
+   "sky.js": "6702d125b4073c4b530dbc4cc72588401e432ad72443a22c90c80dc9c29f20f1",
+   "sortie.js": "08049073eb68123ed28314008dd02b1dce2932c0f717f8073cb8d53824fb981e",
+   "station.js": "833ce0a7e5155598fcb296166ceff5683f5879e6bd7371c12e90a41f6a239ed3",
+   "stroke.js": "70ad9bb994d6a0a763ce948d52d0867d9c4749b1dc3e9873cd90685ab3aed294",
+   "survey.js": "0a489cb52c686a748afe89ad13ed6e57764404959c09ab87c2b865196b67d8f4",
+   "swing.js": "2adb02704f02aae1a15c7b299d34931291dc5f53cf4edb4fc5c62a7289016670",
+   "tempo.js": "2a9c22e93bc927f660ebaf7a23aebf3eb4facba99ef516f691c75c39b5bd489c",
+   "theme.css": "405f8daf0a1f6b417f673732baab871a45f07f96f5ae74b04f4a0150a3902122",
+   "train_trim.mjs": "fb4757eae3bbe417645430eaa5a949900ad5501c3f65f37c6bd16aebe4313bad",
+   "transfer.js": "07dc03e081b9e686de7f25ed5e2d3e873bd1eda804110e57e4dfb9c17011612b",
+   "translation.js": "d541285dacc2c782a96226d23dc8587ad74d88895ed7d2dc2d743b48d487b674",
+   "turn_plot.js": "79e912cacb9208531c9c4ddb325c03017fe221b9b65b2bbd520230c3a93c1837",
+   "tutorial.js": "9f82ac444ac9072d8292e8e6150040423d750c524e94742b2baa21fda5808fa7",
+   "validate.mjs": "99aa96cd222b48dc1d9be2e9fc9324bd1de4931947f3e770b868615d1e82036e",
+   "valves.js": "a5be6b6f215aa35197cd74e202a79d6ed16166a9509ba3ddbf9cf6ec86af647c",
+   "verify_log.mjs": "07a89939e3c7c10aa0f0170dec415acaa33feb9bb758cdaa379716aff75468d7",
+   "view.js": "9c2863d5f07e367e3854a32c17e2e14c9a50ea75b921f7156a18a34ad3446761",
+   "wrench.js": "8a1a780d954e17993b68fd8f3bd0fe63790ee7a5f7b188ef644124f880c8eb18"
+  }
+ },
+ "seed": 66821,
+ "units": {
+  "held": "s",
+  "first": "s",
+  "distance": "m",
+  "residual": "m/s",
+  "impulse": "N s",
+  "work": "J"
+ },
+ "order": [
+  "reference",
+  "current"
+ ],
+ "scores": {
+  "known": {
+   "requests": 68,
+   "released": 68,
+   "reference": 68,
+   "current": 68,
+   "used_profile": 68,
+   "matched": 68,
+   "faster": 68,
+   "slower": 0,
+   "paired": {
+    "held": {
+     "pairs": 68,
+     "mean": [
+      15.709803921568627,
+      10.032475490196079
+     ],
+     "median": [
+      13.508333333333333,
+      10.041666666666666
+     ],
+     "maximum": [
+      38.43333333333333,
+      19.575
+     ],
+     "increased": 0
+    },
+    "first": {
+     "pairs": 68,
+     "mean": [
+      11.961397058823529,
+      7.0388480392156865
+     ],
+     "median": [
+      10.283333333333333,
+      8.054166666666667
+     ],
+     "maximum": [
+      33.016666666666666,
+      16.225
+     ],
+     "increased": 2
+    },
+    "distance": {
+     "pairs": 68,
+     "mean": [
+      3.8912188667648278,
+      2.4726617356818648
+     ],
+     "median": [
+      2.6840299001089987,
+      1.2990819990202223
+     ],
+     "maximum": [
+      13.139501390598051,
+      9.835560464100807
+     ],
+     "increased": 2
+    },
+    "residual": {
+     "pairs": 68,
+     "mean": [
+      0.0032615355311455723,
+      5.042695019582431e-05
+     ],
+     "median": [
+      0.003937645392846983,
+      2.9810270718329502e-05
+     ],
+     "maximum": [
+      0.004976445812299459,
+      0.00026232008327347375
+     ],
+     "increased": 0
+    },
+    "impulse": {
+     "pairs": 68,
+     "mean": [
+      23062.363526500674,
+      23033.818184508506
+     ],
+     "median": [
+      14408.011927438714,
+      14521.653155263295
+     ],
+     "maximum": [
+      143031.4962161104,
+      135550.37530093442
+     ],
+     "increased": 42
+    },
+    "work": {
+     "pairs": 68,
+     "mean": [
+      3338962.522365909,
+      2256321.5902622277
+     ],
+     "median": [
+      2348598.700114399,
+      1764114.1525035147
+     ],
+     "maximum": [
+      10651495.405135408,
+      6062314.884924464
+     ],
+     "increased": 0
+    }
+   }
+  },
+  "single": {
+   "requests": 48,
+   "released": 48,
+   "reference": 48,
+   "current": 48,
+   "used_profile": 48,
+   "matched": 48,
+   "faster": 46,
+   "slower": 2,
+   "paired": {
+    "held": {
+     "pairs": 48,
+     "mean": [
+      17.25034722222222,
+      9.963368055555556
+     ],
+     "median": [
+      13.316666666666666,
+      9.954166666666666
+     ],
+     "maximum": [
+      44.78333333333333,
+      21.483333333333334
+     ],
+     "increased": 2
+    },
+    "first": {
+     "pairs": 48,
+     "mean": [
+      13.956076388888889,
+      7.422395833333333
+     ],
+     "median": [
+      10.304166666666667,
+      8.0625
+     ],
+     "maximum": [
+      43.38333333333333,
+      15.924999999999999
+     ],
+     "increased": 3
+    },
+    "distance": {
+     "pairs": 48,
+     "mean": [
+      5.307660880010957,
+      2.8607753588635907
+     ],
+     "median": [
+      3.7218528159409807,
+      1.8203334152734778
+     ],
+     "maximum": [
+      28.350140516133376,
+      11.811264505955043
+     ],
+     "increased": 3
+    },
+    "residual": {
+     "pairs": 48,
+     "mean": [
+      0.0025832029495698895,
+      6.508240188082152e-05
+     ],
+     "median": [
+      0.0027493909109702367,
+      4.200615544787844e-05
+     ],
+     "maximum": [
+      0.004949301246806345,
+      0.00029807893938551524
+     ],
+     "increased": 2
+    },
+    "impulse": {
+     "pairs": 48,
+     "mean": [
+      21400.847560694638,
+      22624.03645825015
+     ],
+     "median": [
+      16563.745747825396,
+      16771.95159608689
+     ],
+     "maximum": [
+      96806.80157408954,
+      92881.42681136396
+     ],
+     "increased": 30
+    },
+    "work": {
+     "pairs": 48,
+     "mean": [
+      3944160.948037605,
+      2416479.7580724983
+     ],
+     "median": [
+      2447351.635348573,
+      1780574.457662752
+     ],
+     "maximum": [
+      11460642.671945633,
+      5955101.091771954
+     ],
+     "increased": 0
+    }
+   }
+  },
+  "chord": {
+   "requests": 48,
+   "released": 46,
+   "reference": 46,
+   "current": 46,
+   "used_profile": 46,
+   "matched": 46,
+   "faster": 45,
+   "slower": 0,
+   "paired": {
+    "held": {
+     "pairs": 46,
+     "mean": [
+      17.53894927536232,
+      10.306159420289855
+     ],
+     "median": [
+      11.1875,
+      8.899999999999999
+     ],
+     "maximum": [
+      44.80833333333333,
+      22.90833333333333
+     ],
+     "increased": 0
+    },
+    "first": {
+     "pairs": 46,
+     "mean": [
+      14.731340579710144,
+      7.617753623188406
+     ],
+     "median": [
+      8.470833333333333,
+      5.9375
+     ],
+     "maximum": [
+      43.55,
+      17.983333333333334
+     ],
+     "increased": 2
+    },
+    "distance": {
+     "pairs": 46,
+     "mean": [
+      5.252532771692412,
+      2.8811144460081723
+     ],
+     "median": [
+      3.9754817840329544,
+      2.0481697336392393
+     ],
+     "maximum": [
+      20.44699409267301,
+      10.663411569489922
+     ],
+     "increased": 2
+    },
+    "residual": {
+     "pairs": 46,
+     "mean": [
+      0.0027758394103744415,
+      4.924231995447944e-05
+     ],
+     "median": [
+      0.0031381661959098296,
+      3.3439388796986186e-05
+     ],
+     "maximum": [
+      0.004977682414731722,
+      0.0001967400622782011
+     ],
+     "increased": 3
+    },
+    "impulse": {
+     "pairs": 46,
+     "mean": [
+      24202.45677929775,
+      25551.96169455461
+     ],
+     "median": [
+      19617.373333599622,
+      20055.06835863104
+     ],
+     "maximum": [
+      81426.65670110413,
+      79838.18433765881
+     ],
+     "increased": 34
+    },
+    "work": {
+     "pairs": 46,
+     "mean": [
+      4031524.918785509,
+      2471950.5649905805
+     ],
+     "median": [
+      2240951.870370022,
+      1842171.9163979748
+     ],
+     "maximum": [
+      13874754.456718387,
+      6483772.823699792
+     ],
+     "increased": 1
+    }
+   }
+  },
+  "new": {
+   "requests": 96,
+   "released": 94,
+   "reference": 94,
+   "current": 94,
+   "used_profile": 94,
+   "matched": 94,
+   "faster": 91,
+   "slower": 2,
+   "paired": {
+    "held": {
+     "pairs": 94,
+     "mean": [
+      17.391578014184397,
+      10.131117021276596
+     ],
+     "median": [
+      11.695833333333333,
+      9.316666666666666
+     ],
+     "maximum": [
+      44.80833333333333,
+      22.90833333333333
+     ],
+     "increased": 2
+    },
+    "first": {
+     "pairs": 94,
+     "mean": [
+      14.335460992907802,
+      7.517996453900709
+     ],
+     "median": [
+      9.712499999999999,
+      6.733333333333333
+     ],
+     "maximum": [
+      43.55,
+      17.983333333333334
+     ],
+     "increased": 5
+    },
+    "distance": {
+     "pairs": 94,
+     "mean": [
+      5.280683295089116,
+      2.8707285291683857
+     ],
+     "median": [
+      3.758694632909248,
+      1.8881590902081793
+     ],
+     "maximum": [
+      28.350140516133376,
+      11.811264505955043
+     ],
+     "increased": 5
+    },
+    "residual": {
+     "pairs": 94,
+     "mean": [
+      0.002677471855921053,
+      5.7330872427505186e-05
+     ],
+     "median": [
+      0.002945093116954892,
+      3.795574803125537e-05
+     ],
+     "maximum": [
+      0.004977682414731722,
+      0.00029807893938551524
+     ],
+     "increased": 5
+    },
+    "impulse": {
+     "pairs": 94,
+     "mean": [
+      22771.8478166068,
+      24056.85093559063
+     ],
+     "median": [
+      17636.243298252157,
+      18229.74730811734
+     ],
+     "maximum": [
+      96806.80157408954,
+      92881.42681136396
+     ],
+     "increased": 64
+    },
+    "work": {
+     "pairs": 94,
+     "mean": [
+      3986913.5294674304,
+      2443625.046564326
+     ],
+     "median": [
+      2246988.771213987,
+      1842171.9163979748
+     ],
+     "maximum": [
+      13874754.456718387,
+      6483772.823699792
+     ],
+     "increased": 1
+    }
+   }
+  }
+ },
+ "geometry": {
+  "paths": 104,
+  "frames": 21538,
+  "contacts": 0
+ },
+ "ordinary_flight": {
+  "requests": 164,
+  "changed_departure": 38,
+  "settled": 164
+ },
+ "directions": {
+  "rx78": {
+   "requests": 52,
+   "projected": 52,
+   "reference_projected": 52,
+   "within_20_percent": 52,
+   "reference_within": 46,
+   "gained": 6,
+   "lost": 0,
+   "matched": 52,
+   "first_mean_s": [
+    1.2379807692307692,
+    1.2395833333333333
+   ],
+   "reached_mean_s": [
+    1.3381410256410255,
+    1.3439102564102563
+   ],
+   "first_peak_s": 1.6083333333333334
+  },
+  "zaku": {
+   "requests": 52,
+   "projected": 52,
+   "reference_projected": 52,
+   "within_20_percent": 52,
+   "reference_within": 42,
+   "gained": 10,
+   "lost": 0,
+   "matched": 52,
+   "first_mean_s": [
+    1.7943910256410256,
+    1.9386217948717948
+   ],
+   "reached_mean_s": [
+    1.9568910256410257,
+    2.1076923076923078
+   ],
+   "first_peak_s": 3.3583333333333334
+  },
+  "ball": {
+   "requests": 52,
+   "projected": 52,
+   "reference_projected": 50,
+   "within_20_percent": 22,
+   "reference_within": 17,
+   "gained": 5,
+   "lost": 0,
+   "matched": 50,
+   "first_mean_s": [
+    3.050666666666667,
+    3.0141666666666667
+   ],
+   "reached_mean_s": [
+    3.2003333333333335,
+    3.160833333333333
+   ],
+   "first_peak_s": 11.658333333333333
+  },
+  "zeong": {
+   "requests": 52,
+   "projected": 52,
+   "reference_projected": 52,
+   "within_20_percent": 52,
+   "reference_within": 30,
+   "gained": 22,
+   "lost": 0,
+   "matched": 52,
+   "first_mean_s": [
+    0.5525641025641026,
+    0.4328525641025641
+   ],
+   "reached_mean_s": [
+    1.185897435897436,
+    0.6738782051282051
+   ],
+   "first_peak_s": 0.675
+  },
+  "oggo": {
+   "requests": 52,
+   "projected": 52,
+   "reference_projected": 52,
+   "within_20_percent": 14,
+   "reference_within": 10,
+   "gained": 4,
+   "lost": 0,
+   "matched": 52,
+   "first_mean_s": [
+    2.5809294871794872,
+    2.7100961538461537
+   ],
+   "reached_mean_s": [
+    2.975,
+    3.1121794871794872
+   ],
+   "first_peak_s": 10.225
+  }
+ },
+ "position_hold": {
+  "development": {
+   "seed": 351078,
+   "vehicles": {
+    "ball": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 1,
+     "timed": 49,
+     "mean_s": 39.429251700680275,
+     "max_s": 111.79166666666667,
+     "max_distance_m": 630.6012107976046,
+     "max_initial_speed_m_s": 24.999999999999996,
+     "over_rated_ticks": 0,
+     "faults": 0
+    },
+    "oggo": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 2,
+     "timed": 48,
+     "mean_s": 41.53420138888889,
+     "max_s": 117.64166666666667,
+     "max_distance_m": 1506.234236412419,
+     "max_initial_speed_m_s": 88.6994361430213,
+     "over_rated_ticks": 0,
+     "faults": 0
+    }
+   }
+  },
+  "regression": {
+   "seed": 679392,
+   "vehicles": {
+    "ball": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 6,
+     "timed": 44,
+     "mean_s": 40.75208333333333,
+     "max_s": 106.125,
+     "max_distance_m": 858.5495487101543,
+     "max_initial_speed_m_s": 26.87119372973348,
+     "over_rated_ticks": 0,
+     "faults": 0
+    },
+    "oggo": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 4,
+     "timed": 46,
+     "mean_s": 40.509601449275365,
+     "max_s": 97.10833333333333,
+     "max_distance_m": 938.4563800402946,
+     "max_initial_speed_m_s": 62.234702727815055,
+     "over_rated_ticks": 0,
+     "faults": 0
+    }
+   }
+  },
+  "holdout": {
+   "seed": 908971,
+   "vehicles": {
+    "ball": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 6,
+     "timed": 44,
+     "mean_s": 40.22140151515151,
+     "max_s": 120.18333333333334,
+     "max_distance_m": 888.695313886182,
+     "max_initial_speed_m_s": 25.811718232047486,
+     "over_rated_ticks": 0,
+     "faults": 0
+    },
+    "oggo": {
+     "requests": 50,
+     "accepted": 50,
+     "in_range_throughout": 3,
+     "timed": 47,
+     "mean_s": 38.82943262411347,
+     "max_s": 90.99166666666666,
+     "max_distance_m": 1381.3983949644016,
+     "max_initial_speed_m_s": 83.71854430166681,
+     "over_rated_ticks": 0,
+     "faults": 0
+    }
+   }
+  }
+ },
+ "switches": {
+  "approach": {
+   "total": 432,
+   "passed": 432,
+   "rate_max": 0.9459903954317761,
+   "accel_max": 0.9400000000000891
+  },
+  "recovery": {
+   "total": 432,
+   "passed": 432,
+   "rate_max": 0.9679152056030627,
+   "accel_max": 0.9400000000000553
+  }
+ },
+ "excluded": [
+  {
+   "vehicle": "ball",
+   "group": "rated",
+   "split": "chord",
+   "actions": [
+    "back",
+    "down"
+   ],
+   "boost": false,
+   "target": 0.220534,
+   "index": 72,
+   "source": {
+    "tick": 885,
+    "speed": 0.22079904352380023,
+    "brake": true,
+    "velocity": [
+     -0.09297451478801776,
+     0.19483200133981818,
+     -0.04635135893238492
+    ],
+    "spin": [
+     4.683958077300566e-15,
+     2.5949535671782067e-13,
+     -3.158068073129304e-13
+    ],
+    "momentum": [
+     -6.650533715414998e-09,
+     1.8434688128320584e-08,
+     -1.1340989330775119e-07
+    ],
+    "R": [
+     -0.18999578300043374,
+     -0.04573334820375562,
+     0.18963569254433407,
+     0.9622101472221944
+    ],
+    "q": [
+     -1.012290966156711,
+     1.1868238913561442,
+     -0.9773843811168246,
+     1.4835298641951802,
+     1.1867994941869064,
+     1.117010721276371
+    ],
+    "dq": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "position": [
+     -0.04261331927784142,
+     0.08929800061408329,
+     -0.021244372844009717
+    ],
+    "impulse": 9240.410478363896,
+    "work": 932055.7578936523
+   },
+   "original": {
+    "tick": 1800,
+    "speed": 0,
+    "brake": true,
+    "velocity": [
+     0,
+     0,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "R": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "q": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dq": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "impulse": 0,
+    "work": 0
+   },
+   "reason": "reference_did_not_launch",
+   "status": "closest",
+   "drift": 2.0057349610894093,
+   "first": 6.466666666666667,
+   "angle": 31.603302019866458,
+   "after": {
+    "first": 4.275,
+    "held": 6.358333333333333,
+    "residual": 6.455376264665409e-06,
+    "distance": 0.9940989848779855,
+    "impulse": 8188.027260596047,
+    "work": 830007.9914752479,
+    "refit": true,
+    "faults": 0,
+    "profiles": 1,
+    "used": [
+     [
+      "ball-30-pure-425",
+      "ball.5.N.3.5.100"
+     ]
+    ]
+   }
+  },
+  {
+   "vehicle": "ball",
+   "group": "rated",
+   "split": "chord",
+   "actions": [
+    "back",
+    "down"
+   ],
+   "boost": true,
+   "target": 0.457617,
+   "index": 73,
+   "source": {
+    "tick": 1004,
+    "speed": 0.4576561993038781,
+    "brake": true,
+    "velocity": [
+     -0.19271081246971064,
+     0.4038336027770787,
+     -0.09607372578712482
+    ],
+    "spin": [
+     9.708567651132252e-15,
+     5.37863103015119e-13,
+     -6.545813824304374e-13
+    ],
+    "momentum": [
+     -1.3784742610132843e-08,
+     3.821008084779179e-08,
+     -2.35067778856066e-07
+    ],
+    "R": [
+     -0.18999578300043374,
+     -0.04573334820375562,
+     0.18963569254433407,
+     0.9622101472221944
+    ],
+    "q": [
+     -1.012290966156711,
+     1.1868238913561442,
+     -0.9773843811168246,
+     1.4835298641951802,
+     1.1867994941869064,
+     1.117010721276371
+    ],
+    "dq": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "position": [
+     -0.18307527184622438,
+     0.38364192263822305,
+     -0.09127003949776855
+    ],
+    "impulse": 19152.8508096997,
+    "work": 932055.7578936523
+   },
+   "original": {
+    "tick": 1800,
+    "speed": 0,
+    "brake": true,
+    "velocity": [
+     0,
+     0,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "R": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "q": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dq": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "impulse": 0,
+    "work": 0
+   },
+   "reason": "reference_did_not_launch",
+   "status": "outside",
+   "drift": 2.0057349610894093,
+   "first": 6.475,
+   "angle": 31.603302019866458,
+   "after": {
+    "first": 4.275,
+    "held": 6.866666666666666,
+    "residual": 1.3380235096754805e-05,
+    "distance": 2.176153089389554,
+    "impulse": 16971.547412871678,
+    "work": 830007.9913117621,
+    "refit": true,
+    "faults": 0,
+    "profiles": 1,
+    "used": [
+     [
+      "ball-30-pure-425",
+      "ball.5.N.3.5.100"
+     ]
+    ]
+   }
+  }
+ ],
+ "failures": []
+}

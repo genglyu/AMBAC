@@ -10,7 +10,7 @@ import { anticipate, reserve } from './horizon.js'
 import { brakeTrim } from './braking.js'
 import { spinTracking } from './deviation.js'
 import { redirectPivot } from './pivot.js'
-import { redirect } from './redirect.js'
+import { facingRoutes, redirect } from './redirect.js'
 import { Trim } from './translation.js'
 import { project } from './range_guards.js'
 import { EquipmentSweep } from './interference.js'
@@ -149,15 +149,30 @@ export class Burn {
         fromLibrary && this.reusable
           ? x.g.measured?.[this.boost && !this.fallback ? this.tolerance : 0]
           : null
-      x.cost = translationCost(p.calibration, p.model.mass, x, this.boost, value)
+      x.cost = translationCost(
+        p.calibration,
+        p.model.mass,
+        x,
+        this.boost,
+        value,
+        x.drift <= this.tolerance ? p.manifold.activeBurst : null,
+      )
     }
     const winner = best(comparable, (x) => x.cost.score)
-    this.lateCost = translationCost(p.calibration, p.model.mass, winner, this.boost)
+    this.lateCost = translationCost(
+      p.calibration,
+      p.model.mass,
+      winner,
+      this.boost,
+      null,
+      winner.drift <= this.tolerance ? p.manifold.activeBurst : null,
+    )
     this.decision = {
       task: 'translate',
       sample: winner.g.sample,
       pace: winner.g.pace,
       refit: !!winner.refit,
+      ...(winner.valvesOnly ? { valvesOnly: true } : {}),
       drift: winner.drift,
       limit: this.tolerance,
       fallback: this.fallback,
@@ -206,7 +221,6 @@ export class Burn {
       !src.absentLinks?.length &&
       !src.loads?.length
     this.reusable =
-      (src.thrustScale ?? 1) === 1 &&
       (boost || !src.weights || src.weights === criteria.weights) &&
       aligned &&
       body.dot(axes[code]) > 1 - 1e-12 &&
@@ -216,10 +230,9 @@ export class Burn {
     for (const k of Object.keys(axes)) {
       if (!this.brake && k !== code && aligned) continue
       for (const [order, seed] of bank.poses[k].entries()) {
-        // Translation seeds are stored in nominal newtons. Preserve the
-        // relative allocation, then check plume, moment and drive power anew.
-        const scale = src.thrustScale ?? 1
-        let g = scale === 1 ? seed : { ...seed, forces: seed.forces.map((x) => x * scale) }
+        // Seeds, accepted paths and saved trims always carry nominal
+        // newtons. A short burst is scheduled from live credit only.
+        let g = seed
         if (this.excluded?.has(g.sample)) continue
         if (!order && code === k) this.primary = g
         const path = g.path.map((q) => project(c, q.slice(), t.lo, t.hi))
@@ -343,7 +356,11 @@ export class Burn {
       this.fit = job.balance(12, drift < 0.8)
       this.phase = 'planning'
     }
-    if (this.brake && p.automatic && !this.dock && !this.excluded?.size) {
+    if (
+      this.brake &&
+      (this.dock ? this.dock.canRoute(p, this.entry) : p.automatic) &&
+      !this.excluded?.size
+    ) {
       this.selection = this.refitBrake(p, choices, picked)
       this.phase = 'planning'
     } else if (this.brake && !this.fit && picked.skew > 0.008) {
@@ -360,11 +377,164 @@ export class Burn {
     if (!this.fit && picked.skew > 0.008) this.startTurn(p)
     return true
   }
+  // The fitted direction is an optimizer target. Always meter the
+  // re-projected valves in the original command frame before ranking.
+  fitted(p, x, job, front) {
+    const { aim, entry: world } = this,
+      { g, path } = x,
+      mass = job.chain.mass
+    const { M, R } = job.eval
+    const angle = R.angleTo(aim) / rad
+    if (front && angle > Math.max(32, p.R.angleTo(aim) / rad + 3)) return null
+    const e = job.valves
+    const force = job.f.map((v) => v * job.force)
+    const scale = Math.min(...force.map((f, j) => (f > 1e-7 ? e.ports[j].cap / f : Infinity)))
+    if (
+      !Number.isFinite(scale) ||
+      M.length() > job.eval.F.length() * 1e-6 ||
+      !e.command(
+        job.chain,
+        force.map((f) => f * scale),
+      )
+    )
+      return null
+    e.sum(0)
+    const F = e.net.clone().applyQuaternion(R).divideScalar(mass)
+    const drift = ratio(F, world),
+      along = F.dot(world)
+    if (along <= 0.002 || e.moment.length() > e.net.length() * 1e-6) return null
+    const time =
+      x.time + 0.55 * (Math.sqrt(distance(p.q, job.path[0])) - Math.sqrt(distance(p.q, path[0])))
+    return {
+      g: {
+        ...g,
+        forces: e.ports.map((b) => b.force),
+        servo: e.ports.map((b) => b.servo.toArray()),
+      },
+      path: job.path,
+      R,
+      normal: e.net.clone().normalize(),
+      drift,
+      along,
+      time,
+      angle,
+      total_N: e.total,
+      peak: Math.max(angle, p.R.angleTo(aim) / rad),
+      moment: e.moment.length() / e.net.length(),
+      refit: true,
+    }
+  }
+  compound(p) {
+    const { src, chain, motion } = p
+    return (
+      motion &&
+      !this.guided &&
+      !this.brake &&
+      p.model === chain &&
+      !src.loads?.length &&
+      !src.absentLinks?.length &&
+      p.H.length() / chain.mass <= 1e-8 &&
+      norm(p.dq) <= 1e-5 &&
+      motion.input.toArray().filter(Boolean).length >= 2
+    )
+  }
+  // Keep both the path and the physical gimbal targets. With redundant
+  // outlets a different non-negative allocation may suffice on its own.
+  *reallocate(p, choices) {
+    const { aim, entry: world, boost, tolerance } = this
+    const job = new Trim(p, aim, world)
+    const e = job.valves,
+      offers = []
+    for (const x of choices) {
+      if (!x.path.length || x.along < 1e-4 || (p.motion.input.x < 0 && x.angle > 32)) continue
+      const c = job.chain.pose(x.path.at(-1))
+      e.position(c, x.g.servo, 4)
+      const d = world.clone().applyQuaternion(x.R.clone().invert())
+      let fit = !boost && authority(e, c, V(), null, 0, d, 0)
+      if (!fit || fit.alpha < 0.05)
+        fit = authority(e, c, V(), null, 0, d, Math.min(0.5, tolerance * 0.92))
+      yield
+      if (!fit || fit.alpha < 0.05 || !e.command(c, fit.values)) continue
+      e.sum(0)
+      const a = e.net.clone().applyQuaternion(x.R).divideScalar(c.mass)
+      const along = a.dot(world),
+        moment = e.moment.length() / e.net.length()
+      const drift = ratio(a, world)
+      if (along < 0.05 || moment > 1e-6 || drift > tolerance) continue
+      const travel = pathEstimate(p.calibration, c, p.q, x.path)
+      if (travel.time >= 2.8) continue
+      offers.push({
+        ...x,
+        g: { ...x.g, pace: 1, forces: e.ports.map((b) => b.force) },
+        total_N: e.total,
+        normal: e.net.clone().normalize(),
+        drift,
+        along,
+        acc: a.length(),
+        moment,
+        refit: true,
+        valvesOnly: true,
+        estimated: true,
+        positive_J: travel.positive_J,
+        time: Math.max(0.01, travel.time),
+      })
+    }
+    return offers
+  }
+  *diagonal(p, choices) {
+    const { aim, entry: world, boost, tolerance } = this
+    const { chain, motion } = p
+    const front = motion.input.x < 0
+    const priority = (x) =>
+      x.skew + Math.min(1, x.moment) * 0.22 + 0.12 * Math.min(2, 1 / x.acc) + 0.03 * x.time
+    const starts = choices.filter((x) => x.along > 0.002).sort((a, b) => priority(a) - priority(b))
+    const sweep = chain.kit ? new EquipmentSweep(p.manifold.clearance) : null
+    const used = [],
+      offers = []
+    for (const x of starts) {
+      const { path, g } = x,
+        end = path.at(-1)
+      if (used.some((q) => distance(q, end) < 0.15)) continue
+      if (used.length === 8 || offers.length === 2) break
+      used.push(end)
+      const desired = world.clone()
+      // Try both the exact axis and a direction inside its drift cone.
+      if (used.length % 3 && tolerance) {
+        const side = x.normal.clone().applyQuaternion(x.R)
+        desired
+          .add(side.addScaledVector(world, -side.dot(world)).setLength(0.86 * tolerance))
+          .normalize()
+      }
+      const job = new Trim(p, aim, desired, path.length)
+      const force = chain.mass * Math.max(0.06, Math.min(x.along * 0.78, 0.7))
+      job.load({ path, force, valves: g.forces.map((f) => f / force), servo: g.servo }).steer()
+      yield* job.balance(15, true, 0, 1)
+      const fit = this.fitted(p, x, job, front)
+      if (!fit || fit.drift > Math.max(tolerance, boost ? 1e-5 : 0.01) || (front && fit.angle > 32))
+        continue
+      const travel = pathEstimate(p.calibration, job.chain, p.q, job.path, g.pace)
+      if (travel.time + 0.05 / fit.along > 12) continue
+      if (sweep && !(yield* sweep.clearPath(job.chain, p.q, job.path))) continue
+      offers.push({
+        ...fit,
+        estimated: true,
+        time: Math.max(0.01, travel.time),
+        positive_J: travel.positive_J,
+        diagonal: true,
+      })
+    }
+    return offers
+  }
   *adapt(p, picked, choices, front) {
     // Only the requested velocity increment is constrained. Preserve
     // the inertial velocity that was already present at this input.
     const { entry: world, aim, boost, tolerance } = this
     const accepted = choices.filter((x) => x.moment < 1e-5 && x.along > 0.002)
+    const compound = this.compound(p)
+    if (compound && !p.chain.kit && !accepted.some((x) => x.drift <= tolerance)) {
+      const offers = yield* this.reallocate(p, choices)
+      if (offers.length) return this.adopt(this.rank(p, offers, false))
+    }
     const priority = (x) => x.skew + (x.time + 0.9 / x.acc) * 0.09 + Math.min(1, x.moment) * 0.12
     const upcoming = Array.from(
       new Set([picked, ...choices.slice().sort((a, b) => priority(a) - priority(b))]),
@@ -404,47 +574,14 @@ export class Burn {
         x.along > 0 && (x.drift < 2 || x.moment < 1e-5),
         sight ? Math.min(x.along * 0.74, 0.45) : 0,
       )
-      const { M, R } = job.eval
-      const angle = R.angleTo(aim) / rad
-      if (front && angle > Math.max(32, p.R.angleTo(aim) / rad + 3)) continue
-      const e = job.valves
-      const force = job.f.map((v) => v * job.force)
-      const scale = Math.min(...force.map((f, j) => (f > 1e-7 ? e.ports[j].cap / f : Infinity)))
-      if (
-        !Number.isFinite(scale) ||
-        M.length() > job.eval.F.length() * 1e-6 ||
-        !e.command(
-          job.chain,
-          force.map((f) => f * scale),
-        )
-      )
-        continue
-      e.sum(0)
-      const F = e.net.clone().applyQuaternion(R).divideScalar(mass)
-      const drift = ratio(F, world),
-        along = F.dot(world)
-      if (along <= 0.002 || e.moment.length() > e.net.length() * 1e-6) continue
-      const time =
-        x.time + 0.55 * (Math.sqrt(distance(p.q, job.path[0])) - Math.sqrt(distance(p.q, path[0])))
-      accepted.push({
-        g: {
-          ...g,
-          forces: e.ports.map((b) => b.force),
-          servo: e.ports.map((b) => b.servo.toArray()),
-        },
-        path: job.path,
-        R,
-        normal: e.net.clone().normalize(),
-        drift,
-        along,
-        time,
-        angle,
-        total_N: e.total,
-        peak: Math.max(angle, p.R.angleTo(aim) / rad),
-        moment: e.moment.length() / e.net.length(),
-        refit: true,
-      })
+      const fit = this.fitted(p, x, job, front)
+      if (fit) accepted.push(fit)
     }
+    if (compound && !accepted.some((x) => x.drift <= tolerance)) {
+      const extra = yield* this.diagonal(p, choices)
+      accepted.push(...extra)
+    }
+    if (front && !accepted.length) accepted.push(...(yield* facingRoutes(p, aim, world, choices)))
     const nearest = best(accepted, (x) => x.drift)
     if (!nearest || (!front && nearest.drift > Math.max(2, boost ? tolerance : 0))) {
       // A nearly perpendicular burn can spend more than twice as much
@@ -488,17 +625,18 @@ export class Burn {
       const nearest = best(onAxis, (x) => x.angle)
       if (nearest) offered = onAxis.filter((x) => x.angle < nearest.angle + 8)
     }
-    const winner = this.rank(p, offered, false)
+    return this.adopt(this.rank(p, offered, false))
+  }
+  adopt(winner) {
     if (!winner) return null
     this.pace = winner.g.pace
     this.sample = winner.g.sample
     this.path = winner.path
     this.servo = winner.g.servo
     this.forces = winner.g.forces
-    this.sample = winner.g.sample
     this.normal = winner.normal
     this.forecast = winner.drift
-    this.fallback = boost && winner.drift > tolerance
+    this.fallback = this.boost && winner.drift > this.tolerance
     this.terminal = winner.R
     return winner
   }
@@ -536,6 +674,15 @@ export class Burn {
         this.available = false
         return p.q.slice()
       }
+    }
+    if (this.approach) {
+      if (this.approachTick < this.approach.length) {
+        this.phase = 'swing'
+        this.approachRate = this.approach.rate(++this.approachTick)
+        return p.q.slice()
+      }
+      // The live stop, pointing and valve checks below still apply.
+      this.approach = this.approachRate = null
     }
     if (this.pivot) {
       const q = this.pivot.next(p, 0, {})
@@ -681,6 +828,9 @@ export class Burn {
       }
     }
     if (!e.command(c, a.values)) return false
+    // Anticipatory pulses have a matched compensating impulse. Only a
+    // zero-moment bank can be accelerated without changing that contract.
+    if (a === direct && !this.fallback) e.throttle(e.ceiling)
     if (a !== direct) {
       this.recover = true
       this.earlyTicks = (this.earlyTicks || 0) + 1
@@ -769,12 +919,13 @@ export class Burn {
       return
     }
     this.phase = this.fallback ? 'outside' : off > 0.025 ? 'closest' : 'burn'
+    const limit = this.brake || off <= this.tolerance ? e.ceiling : 1
     const level = this.dock
-      ? this.dock.scale(p, net, h)
+      ? this.dock.scale(p, net, h, limit)
       : this.brake
-        ? Math.min(1, Math.max(0, (-net.dot(p.velocity) * p.chain.mass) / (h * net.lengthSq())))
-        : 1
-    for (const b of e.ports) b.force *= level
+        ? Math.min(limit, Math.max(0, (-net.dot(p.velocity) * p.chain.mass) / (h * net.lengthSq())))
+        : limit
+    e.throttle(level)
     this.fired = true
   }
 }

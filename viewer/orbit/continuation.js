@@ -9,17 +9,21 @@ import { loss } from './loss.js'
 
 // Integrate at the actual servo rate from the measured in-flight state.
 // No clearance, torque or pointing check is inherited from the parent.
-function* check(p, solver, timed, goal) {
+// A continuation has a moving prefix and a fixed terminal attitude.
+// A braking stroke starts at rest and constrains only the thrust axis,
+// so its caller needs the actual terminal attitude instead.
+export function* checkProfile(p, solver, timed, goal = null, reference = p.R) {
   const { c, power, sweep, src } = solver
   const R = p.R.clone(),
     q = p.q.slice(),
-    start = p.R.clone(),
-    axis = logarithm(start, goal)
+    start = reference.clone(),
+    axis = goal && logarithm(start, goal)
   const [lower, upper] = src.motors.urdf_bounds_rad
   const zero = new Vector3()
   let dq = p.dq.slice(),
     angle = 0
-  const begin = p.sweep.current.tick
+  const track = goal && p.sweep
+  const begin = track ? track.current.tick : 0
   timed.seek(begin)
   const gate = []
   for (let k = begin + 1; k <= timed.length; k++) {
@@ -35,8 +39,11 @@ function* check(p, solver, timed, goal) {
     c.pose(mid, v)
     increment(R, c.spinFromMomentum(zero, v), dt)
     const moved = logarithm(start, R)
-    const u = Math.max(0, Math.min(1, moved.dot(axis) / axis.lengthSq()))
-    angle = Math.max(angle, moved.addScaledVector(axis, -u).length() / rad)
+    if (axis && axis.lengthSq() > 0) {
+      const u = Math.max(0, Math.min(1, moved.dot(axis) / axis.lengthSq()))
+      moved.addScaledVector(axis, -u)
+    }
+    angle = Math.max(angle, moved.length() / rad)
     for (let j = 0; j < q.length; j++) {
       q[j] += v[j] * dt
       if (!(
@@ -48,14 +55,14 @@ function* check(p, solver, timed, goal) {
         return null
     }
     dq = end
-    if (k <= p.sweep.deadline) gate.push({ R: R.clone(), q: q.slice(), dq })
+    if (track && k <= track.deadline) gate.push({ R: R.clone(), q: q.slice(), dq })
     if (sweep.contact(c.pose(q, dq))) return null
     if (k % 18 === 0) yield
   }
-  if (!(R.angleTo(goal) < 0.3 * rad) || dq.some((x) => x !== 0)) return null
+  if ((goal && !(R.angleTo(goal) < 0.3 * rad)) || dq.some((x) => x !== 0)) return null
   // Do not attach even a checked tail if the last few physical samples
   // changed while it was being rehearsed.
-  const tick = p.sweep.current.tick
+  const tick = track ? track.current.tick : 0
   if (tick > begin) {
     const expected = gate[tick - begin - 1]
     if (
@@ -67,7 +74,14 @@ function* check(p, solver, timed, goal) {
     )
       return null
   }
-  return { angle, positive: power.positiveJ, seconds: (timed.length - begin) * dt, impulse: 0 }
+  return {
+    R,
+    q,
+    angle,
+    positive: power.positiveJ,
+    seconds: (timed.length - begin) * dt,
+    impulse: 0,
+  }
 }
 
 export function* continuation(p, track, goal) {
@@ -92,7 +106,7 @@ export function* continuation(p, track, goal) {
   if (!profile) return null
   const timed = schedule(profile, track.choice.pace)
   if (timed.length * dt + 0.5 > p.deviation.active.horizon) return null
-  const result = yield* check(p, solver, timed, goal)
+  const result = yield* checkProfile(p, solver, timed, goal)
   if (!result) return null
   const decision = {
     task: 'curve',

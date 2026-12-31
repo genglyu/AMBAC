@@ -227,6 +227,16 @@ export class Rehearsal {
     for (const c of choices) {
       this.best = c
       c.remaining = yield* this.refine()
+      // A braking posture may leave little travel for the next turn.
+      // Add a second candidate with room to unload the legs, then let
+      // the optimizer move that intermediate point as well. The extra
+      // motion still has to pass the equipment sweep and normal pricing.
+      if (this.reacquire && !c.extended && c.remaining > 2 * rad) {
+        const via = project(this.chain, this.home.slice(), this.lo, this.hi)
+        choices.push({ extended: true, path: [via, ...c.path.map((q) => q.slice())] })
+      } else if (c.extended && c.remaining > 0.18 * rad) {
+        c.remaining = yield* this.refine()
+      }
       if (sweep && !(yield* sweep.clearPath(this.chain, this.q, c.path))) continue
       const state = this.start.clone()
       const initial = logarithm(this.start, this.goal)
@@ -275,7 +285,14 @@ export class Rehearsal {
         routes.push({
           ...c,
           pace,
-          decision: { task: 'stroke', pace, leg_s, left_deg: c.remaining / rad, ...cost },
+          decision: {
+            task: 'stroke',
+            pace,
+            leg_s,
+            left_deg: c.remaining / rad,
+            ...(c.extended ? { extended: true } : {}),
+            ...cost,
+          },
         })
       }
       // More exploration can cost longer than the resulting move.
@@ -373,6 +390,7 @@ export class Strokes {
       this.fast = p.boost
       this.goal = p.commanded.clone()
       this.search = new Rehearsal(p, this.goal)
+      this.search.reacquire = this.afterCouple && !roll && angle > 15 * rad
       // Identical attempts use the same proposal sequence. Choosing a
       // different pace must not reshuffle the next search by one clock tick.
       this.search.seed = (536281 + this.tried * 13) >>> 0
@@ -396,7 +414,7 @@ export class Strokes {
       if (next.value < s.angle - Math.min(0.12 * rad, 0.075 * s.angle)) {
         this.pace = b.pace
         p.turnChoice = b.decision
-        this.afterCouple = false
+        this.afterCouple = this.afterCouple && b.remaining > 2 * rad
         p.turnRanking = s.prices
         this.path = b.path
         this.limits = profile(

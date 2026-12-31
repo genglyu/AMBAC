@@ -7,6 +7,7 @@ retains the 120 Hz input schedule at both integration resolutions.
 
 import argparse
 import json
+import math
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
@@ -51,6 +52,85 @@ def direction(p, x, y):
     return f, lip
 
 
+def audit_valves(tape, src):
+    """Rebuild the operating envelope from measured axes and delivered newtons."""
+    dt = tape["dt"]
+    assert dt == 1 / 120
+    left, cooling = 2.0, False
+    used = recovered = peak = above = slew = tilt = 0.0
+    active_bells = 0
+    previous = [[0.0, 0.0] for _ in src["ports"]]
+    for tick, (_, commands, _, angles) in enumerate(tape["actions"]):
+        peak_allowed = tape["code"] in ("WQ", "dash", "roll", "look") or (
+            tape["code"] == "park" and tick < 510
+        )
+        jets = {name: (value, x, y) for name, value, x, y in commands}
+        assert len(jets) == len(commands)
+        load = hull = rcs = 0.0
+        hands = dict.fromkeys(src["hands"], 0.0)
+        for p, (x, y), (x0, y0) in zip(src["ports"], angles, previous, strict=True):
+            mode = p["drive"]
+            if mode == "fixed":
+                assert x == y == 0
+            else:
+                limit = math.radians(p["cone"])
+                assert math.hypot(x, y) <= (limit if mode == "pitch" else math.tan(limit)) + 1e-8
+                ratio = math.hypot(x - x0, y - y0) / (dt * math.radians(p["speed"]))
+                assert ratio <= 1 + 1e-8
+                slew = max(slew, ratio)
+            if mode == "bell":
+                tilt = max(tilt, math.degrees(math.atan(math.hypot(x, y))))
+            if p["name"] not in jets:
+                continue
+            value, u, v = jets.pop(p["name"])
+            assert (u, v) == (x, y) and value > 0
+            if mode == "bell":
+                active_bells += 1
+                for a, b in ((x, y), (x0, y0)):
+                    gap = a - math.tan(math.radians(p["pitchMin"]))
+                    assert gap >= -1e-8 and abs(b) <= p["sideSlope"] + gap * p["sideGain"] + 1e-8
+            elif mode == "pitch":
+                assert y == 0 and max(x, x0) <= math.radians(p["pitchMax"]) + 1e-8
+            load = max(load, value / p["cap"])
+            if p["feed"] in hands:
+                hands[p["feed"]] += value
+            else:
+                hull += value
+            if p["aux"]:
+                rcs += value
+        assert not jets
+        previous = angles
+        load = max(
+            load,
+            hull / src["supply"],
+            rcs / src["manifold"],
+            *(v / src["hands"][k] for k, v in hands.items()),
+        )
+        peak = max(peak, load)
+        if load > 1 + 1e-10:
+            assert peak_allowed and not cooling and load <= 3 + 1e-10
+            spent = (load - 1) * dt / 2
+            above += dt
+            used += spent
+            left -= spent
+            assert left >= -1e-9
+            if left < 1e-10:
+                cooling, left = True, 0.0
+        else:
+            before = left
+            left = min(2, left + dt / 4)
+            if left >= 2 - 1e-10:
+                cooling, left = False, 2.0
+            recovered += left - before
+    result = dict(
+        remaining_s=left, used_s=used, recovered_s=recovered, above_rated_s=above, maximum=peak
+    )
+    actual = tape["finish"]["burst"]
+    assert actual["cooling"] == cooling
+    assert all(abs(actual[k] - v) < 1e-8 for k, v in result.items())
+    return dict(**result, slew_fraction=slew, tilt_deg=tilt, active_bells=active_bells)
+
+
 def replay(m, ports, tape, split, limits):
     d = mj.MjData(m)
     total = m.body_mass.sum()
@@ -61,7 +141,7 @@ def replay(m, ports, tape, split, limits):
     X, V, H, w = np.zeros((4, 3))
     R = Rotation.identity()
     dt = tape["dt"]
-    h = dt / split
+    steps = 0
     peak = single = work = worst = impulse = 0.0
     streak = 0
     before = np.zeros_like(q)
@@ -79,14 +159,15 @@ def replay(m, ports, tape, split, limits):
             mat = d.xmat[b].reshape(3, 3)
             yield b, mat @ f, d.xpos[b] + mat @ lip
 
-    for rates, commands, tau in tape["actions"]:
+    for tick, (rates, commands, tau, _) in enumerate(tape["actions"]):
         active = []
         for name, N, x, y in commands:
             p = ports[name]
             site = m.site(name)
             b = int(site.bodyid[0])
             assert m.body(b).name == p["mount"]
-            assert 0 < N <= p["cap"] + 1e-7
+            # The tighter per-tick and per-feed checks run in audit_valves.
+            assert 0 < N <= 3 * p["cap"] + 1e-7
             impulse += N * dt
             axis, lip = direction(p, x, y)
             active.append((b, N * axis, lip))
@@ -111,7 +192,19 @@ def replay(m, ports, tape, split, limits):
             peak = max(peak, float(peak_w.sum()))
             single = max(single, float(peak_w.max()))
             worst = max(worst, float(np.max(np.abs(effort - tau))))
-        for k in range(split):
+        # Derive the local step from the independent input schedule.
+        # The servo and power audit remain on the original 120 Hz clock.
+        coast = (
+            tape["code"] == "park"
+            and tick >= 510
+            and not active
+            and (np.any(before) or np.any(after))
+            and all(p["drive"] == "fixed" for p in ports.values())
+        )
+        substeps = split * (4 if coast else 1)
+        steps += substeps
+        h = dt / substeps
+        for k in range(substeps):
             start = before + a * (k * h)
             mid = start + 0.5 * h * a
             orientation = R * Rotation.from_rotvec(0.5 * h * w)
@@ -133,7 +226,7 @@ def replay(m, ports, tape, split, limits):
     end = tape["finish"]
     err = (Rotation.from_quat(end["xyzw"]).inv() * R).magnitude()
     result = dict(
-        steps=len(tape["actions"]) * split,
+        steps=steps,
         q_rad=float(np.max(np.abs(q - end["q"]))),
         attitude_deg=float(np.rad2deg(err)),
         rate_rad_s=float(np.linalg.norm(w - end["w"])),
@@ -155,7 +248,7 @@ def replay(m, ports, tape, split, limits):
 
 
 def check(job):
-    file, ports, generator = job
+    file, src, generator = job
     tape = json.loads(file.read_text())
     key = tape["key"]
     assert sha256((FOLDER / key / (key + ".urdf")).read_bytes()).hexdigest() == tape["urdf"]
@@ -164,8 +257,10 @@ def check(job):
         "zaku": dict(loadout="launcher"),
     }.get(key, {})
     m = assemble(key, physical=True, **gear).vehicle().m
+    valves = audit_valves(tape, src)
+    ports = {p["name"]: p for p in src["ports"]}
     record = [replay(m, ports, tape, n, budget(generator / 1e3)) for n in (1, 2)]
-    return file.stem, record
+    return file.stem, (record, valves)
 
 
 def main():
@@ -185,16 +280,33 @@ def main():
         assert all(p.wait() == 0 for p in procs)
     jobs = []
     for key, src in fleet.items():
-        for code in ["turn", "fast", "pure", "W", "S", "WQ", "example", "oblique", "large"]:
+        for code in [
+            "turn",
+            "fast",
+            "pure",
+            "W",
+            "S",
+            "WQ",
+            "example",
+            "oblique",
+            "large",
+            "dash",
+            "roll",
+            "look",
+            *(["park"] if key in ("ball", "oggo") else []),
+        ]:
             jobs.append(
                 (
                     args.folder / f"{key}-{code}.json",
-                    {p["name"]: p for p in src["ports"]},
+                    {k: src[k] for k in ("ports", "hands", "supply", "manifold")},
                     src["motors"]["generator_W"],
                 )
             )
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        out = dict(pool.map(check, jobs))
+        pairs = dict(pool.map(check, jobs))
+    out = {k: v[0] for k, v in pairs.items()}
+    valves = {k: v[1] for k, v in pairs.items()}
+    (args.folder / "valves.json").write_text(json.dumps(valves, allow_nan=False, indent=2) + "\n")
     (args.folder / "audit.json").write_text(json.dumps(out, allow_nan=False, indent=2) + "\n")
     for i, title in enumerate(("matched step", "half step")):
         stats = {k: max(x[i][k] for x in out.values()) for k in next(iter(out.values()))[i]}

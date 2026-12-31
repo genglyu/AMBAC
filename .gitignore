@@ -31,6 +31,7 @@ node_modules/
 /results/flight/*
 !/results/flight/flight.json
 !/results/flight/controls.json
+!/results/flight/braking.json
 !/results/flight/timing.json
 !/results/flight/orbit-comparison.html
 !/results/flight/AMBAC-paired.csv

@@ -121,6 +121,20 @@ def inputs(model):
     }
 
 
+def reference_source(directory, revision):
+    """Only the historical controller and its motion tables, never the model."""
+    data = subprocess.check_output(
+        ["git", "archive", revision, "viewer/orbit/*.js", "viewer/orbit/*.json"], cwd=ROOT
+    )
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        archive.extractall(directory, filter="data")
+    # A work directory in /tmp does not inherit the repository's ESM
+    # package type or the installed Three.js dependency.
+    (Path(directory) / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
+    (Path(directory) / "package.json").write_text('{"type":"module"}\n')
+    return Path(directory) / "viewer/orbit"
+
+
 def simulate(model, out, jobs, geometry, paired):
     out.mkdir(parents=True)
     source = inputs(model)
@@ -146,11 +160,7 @@ def simulate(model, out, jobs, geometry, paired):
 
     with TemporaryDirectory(dir=out, prefix="reference-") as directory:
         if paired:
-            data = subprocess.check_output(
-                ["git", "archive", REFERENCE, "viewer/orbit/*.js", "viewer/orbit/*.json"], cwd=ROOT
-            )
-            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-                archive.extractall(directory, filter="data")
+            reference_source(directory, REFERENCE)
         paths = [out / "poses"] if geometry else []
         work = []
         for test in ("handling", "tempo"):
@@ -307,7 +317,7 @@ def summarize(model, out):
     for k, d in logs.items():
         assert d["key"] == k and d["urdf"] == fleet[k]["urdfHash"]
         assert [len(d[f]) for f in ("launch", "prep", "sight", "turn", "stop", "coast", "next")] == [
-            6,
+            4,
             8,
             6,
             16,
@@ -327,6 +337,7 @@ def summarize(model, out):
         details[k] = dict(
             urdf=d["urdf"],
             launch=d["launch"],
+            burst=d["burst"],
             preparation=d["prep"],
             sight=d["sight"],
             low=time_stats(d["stop"], "held", 65),

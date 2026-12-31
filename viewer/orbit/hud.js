@@ -3,11 +3,13 @@ import { clamp, rad } from './mechanics.js'
 import { actions, label, rollLead } from './mission.js'
 import { labelItem } from './equipment.js'
 import { turnPlot } from './turn_plot.js'
+import { burstSpec } from './propulsion.js'
 const $ = (id) => document.getElementById(id)
 const aqua = '#71f6ea',
   amber = '#ffc371',
   white = '#f2faff'
 const two = (n) => String(n).padStart(2, '0')
+const elapsed = (seconds) => (seconds > 0 ? seconds.toFixed(seconds < 0.05 ? 3 : 1) : '—')
 const deg = (n) => String((Math.round(n) + 360) % 360).padStart(3, '0')
 const text = (node, value) => {
   if (node.textContent !== value) node.textContent = value
@@ -243,6 +245,23 @@ export function refreshKeys(keys) {
   ])
     $(id).title = actions[action][0] + ' · ' + label(keys[action])
 }
+function reserve(p) {
+  const state = p.manifold.burst,
+    el = $('reserve')
+  el.hidden = !state || !!p.noPropellant
+  if (el.hidden) return
+  const fraction = state.left / burstSpec.full_s
+  const hot = state.last > 1 + 1e-8
+  el.classList.toggle('firing', hot)
+  el.classList.toggle('cooling', state.cooling)
+  el.style.setProperty('--level', (100 * fraction).toFixed(2) + '%')
+  text(
+    $('reserveLabel'),
+    hot ? '峰值 ' + state.last.toFixed(2) + '×' : state.cooling ? '恢复中' : '峰值余量',
+  )
+  const seconds = state.cooling ? (1 - fraction) * burstSpec.recovery_s : state.left
+  text($('reserveValue'), (seconds < 0.01 ? '<0.01' : seconds.toFixed(2)) + ' s')
+}
 export function hud(s, m, meta) {
   const p = s.pilot,
     v = p.velocity.length()
@@ -257,6 +276,7 @@ export function hud(s, m, meta) {
   const c = p.chain,
     ports = p.manifold.ports
   const coast = p.noPropellant
+  reserve(p)
   text($('impulseLabel'), coast ? '本段冲量' : '总冲量')
   text($('impulse'), impulse(p.impulse - (coast?.impulse || 0), 1))
   $('pure').setAttribute('aria-pressed', String(s.pure))
@@ -299,9 +319,9 @@ export function hud(s, m, meta) {
   text(
     $('goal'),
     s.reversal
-      ? (s.initialReversal ? '加速 · ' : '普通 · ') + s.seconds.toFixed(1) + ' / 18.0 s'
+      ? (s.initialReversal ? '加速 · ' : '普通 · ') + elapsed(s.seconds) + ' / 18.0 s'
       : s.trial
-        ? s.seconds.toFixed(1) + ' / ' + s.duration.toFixed(1) + ' s'
+        ? elapsed(s.seconds) + ' / ' + s.duration.toFixed(1) + ' s'
         : s.gate === 5
           ? '自由飞行'
           : s.missed[s.selected]
@@ -310,8 +330,7 @@ export function hud(s, m, meta) {
   )
   text(
     $('pilotName'),
-    (s.selected ? (s.pure ? '关节锁定对照' : '仅喷口对照') : s.pure ? '肢体转姿' : 'AMBAC 协同') +
-      (s.src.thrustScale > 1 && !s.pure ? ' · 推力 ' + s.src.thrustScale + '× 实验' : ''),
+    s.selected ? (s.pure ? '关节锁定对照' : '仅喷口对照') : s.pure ? '肢体转姿' : 'AMBAC 协同',
   )
   $('switch').classList.toggle('other', !!s.selected)
   const parking = p.station?.held
@@ -400,6 +419,19 @@ function outlets(p) {
     }
   }
   text($('vectors'), angles.length ? '背包主喷口偏转角（前向 / 侧向）  ' + angles.join('，') : '')
+  const b = e.burst
+  text(
+    $('burstDetail'),
+    b
+      ? '单口与各供给支路中最高负载 ' +
+          b.maximum.toFixed(2) +
+          '× 额定值。累计超额 ' +
+          b.excess.toFixed(3) +
+          ' s，折合三倍出力 ' +
+          b.used.toFixed(3) +
+          ' s。'
+      : '额定出力对照，已关闭短时峰值。',
+  )
 }
 export function summary(s) {
   outlets(s.pilot)
@@ -549,6 +581,7 @@ function status(s, parking) {
   if (s.free) return '独立观察 · 机头偏离 ' + s.aiming.toFixed(1) + '°'
   if (s.released?.[s.selected]?.brake) {
     if (s.pure) return p.returning ? '低速收姿 · 保留惯性' : '纯 AMBAC · 惯性滑行'
+    if (p.burn?.selection) return '低速松键 · 推演制动路径'
     if (!p.hold?.settling) return p.burn?.fired ? '低速制动中' : '低速松键 · 调整制动方向'
     if (p.returning) return '低速收姿 · 恢复预备姿态'
     return p.velocity.length() < 0.005 && p.w.length() < 0.5 * rad
@@ -614,10 +647,10 @@ function status(s, parking) {
         ? '配平中点火'
         : phases[p.burn?.phase] || (p.articulated ? '等待姿势就绪' : '喷口分配')
     if (Math.abs(along) < 0.005)
-      return direction + ' · ' + name + '  ' + (p.time - p.motion.start).toFixed(1) + ' s'
+      return direction + ' · ' + name + '  ' + elapsed(p.time - p.motion.start) + ' s'
     const a = along.toFixed(along < 0.1 ? 3 : 2) + ' m/s²'
     return fallback
-      ? name + ' · ' + a
+      ? '超出漂移容差 · 偏 ' + part.deviation.toFixed(1) + '° · ' + a
       : direction +
           ' · ' +
           (p.burn?.phase === 'burn' ? '' : name + '  ') +
@@ -834,11 +867,15 @@ function livePlan(p, s) {
       : pick.objective === 'gain' && pick.gain_m_s > 0
         ? '6 秒预计增速 ' + pick.gain_m_s.toFixed(2) + ' m/s'
         : '预计用时 ' + pick.duration_s.toFixed(3) + ' s'
-  const source = p.sweep?.update
-    ? '在线推演后半程'
-    : pick.continuation
-      ? '在线修正后半程'
-      : sourceNames[record.motion_source]
+  const source = pick.valvesOnly
+    ? '在线分配喷口'
+    : pick.task === 'brake' && pick.seed
+      ? '在线重算制动路径'
+      : p.sweep?.update
+        ? '在线推演后半程'
+        : pick.continuation
+          ? '在线修正后半程'
+          : sourceNames[record.motion_source]
   text(el, source + ' · ' + number + ' · ' + pick.eligible + ' 个候选')
 }
 function strategy(s) {
@@ -908,16 +945,20 @@ function strategy(s) {
     : price.fallback
       ? '未找到容差内的方案，采用近似方向。'
       : '只按速度排序。'
-  const source = price.trial_s
-    ? '以一次摆肢试飞为初值重新优化。'
-    : {
-        catalogue: '从已有动作中选择，执行时逐步校核。',
-        retimed: '沿已知关节路径，按当前惯量和功率限制逐段计算速度。',
-        refit: '从已有动作起步，按当前状态重算参数。',
-        generated: '按当前状态生成关节路径并推演。',
-        forecast: '按当前状态估算已有方案的耗时和代价。',
-        revalidated: '复核已配平的姿势、装备与可用喷口。',
-      }[record.motion_source]
+  const source = price.valvesOnly
+    ? '沿已有路径，在当前喷口朝向和供给限制下重新分配推力。'
+    : price.task === 'brake' && price.seed
+      ? '按松键时的速度和姿势重算摆臂、喷射和收姿。'
+      : price.trial_s
+        ? '以一次摆肢试飞为初值重新优化。'
+        : {
+            catalogue: '从已有动作中选择，执行时逐步校核。',
+            retimed: '沿已知关节路径，按当前惯量和功率限制逐段计算速度。',
+            refit: '从已有动作起步，按当前状态重算参数。',
+            generated: '按当前状态生成关节路径并推演。',
+            forecast: '按当前状态估算已有方案的耗时和代价。',
+            revalidated: '复核已配平的姿势、装备与可用喷口。',
+          }[record.motion_source]
   text($('planBasis'), comments + source + timing + '的阶段预测，完整表现见实测表。')
   text($('rankMeasure'), balanced ? '损失' : gain ? '增速 m/s' : '用时排名')
   const tbody = $('ranked')
