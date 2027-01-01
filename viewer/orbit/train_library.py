@@ -44,8 +44,9 @@ class Run:
                 shutil.copyfile(f, self.scripts / f.name)
         # Begin with no stored solutions. The baseline used to price a
         # pivot must not invoke the very controller being calibrated.
-        for name in ("barrels", "pivots", "pulses", "recipes", "locked"):
+        for name in ("barrels", "pivots", "pulses", "recipes", "locked", "actions"):
             (self.scripts / f"{name}.json").write_text("{}\n")
+        shutil.copyfile(SOURCE / "couples.json", self.scripts / "couples.json")
         if not (self.out / "node_modules").exists():
             (self.out / "node_modules").symlink_to(
                 SOURCE.parents[1] / "node_modules", target_is_directory=True

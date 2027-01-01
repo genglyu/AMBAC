@@ -427,7 +427,7 @@ if (armed)
   for (const kind of ['roll', 'chord'])
     for (const right of switches)
       for (const fast of switches)
-        for (const time of [4.25, 6.4])
+        for (const time of [4.5, 6.4])
           for (const command of ['forward', 'weapon', 'trim', 'look']) {
             const id = ['next', kind, +right, +fast, time, command].join('-')
             const { s, p, advance, save } = roll(kind, right, fast, time, id)

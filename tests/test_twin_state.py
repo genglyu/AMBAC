@@ -450,6 +450,19 @@ def test_peak_compression_can_be_resumed_in_emergency():
     assert tail.report["contact"]["normal_Ns"] == pytest.approx(imp[-1] - imp[pos], abs=1e-4)
 
 
+@pytest.mark.parametrize("key", ("rx78", "zaku"))
+@pytest.mark.parametrize("resolution", (1, 2))
+def test_foot_impact_stays_within_bearing_travel(key, resolution):
+    from ambac.twin.contact_coast import release
+
+    job = approach(key, "leg", 28)
+    low, high = Request.parse(job).craft.vehicle().range
+    run = release(job, resolution=resolution)
+    assert run.report["contact"]["normal_Ns"] > 0
+    q = run.series["qpos"][:, 7:]
+    assert (low <= q).all() and (q <= high).all()
+
+
 def test_contact_can_be_recovered_with_zero_jets_when_momentum_balanced():
     from ambac.twin.contact_ambac import balanced
 

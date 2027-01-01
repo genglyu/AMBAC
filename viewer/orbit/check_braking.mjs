@@ -23,8 +23,9 @@ function rated(Controller) {
     ? new Previous(base)
     : new Sortie(base, false, 0.2, undefined, undefined, undefined, false)
 }
-function release(Controller, actions, boost, target) {
+function release(Controller, actions, boost, target, practice = true) {
   const s = rated(Controller)
+  if (!practice) s.pilot.actionBook = null
   if (boost) s.press('boost')
   for (const action of actions) s.press(action)
   while (s.frames < Math.round(15 / dt) && s.pilot.velocity.length() < target) s.tick()
@@ -117,7 +118,8 @@ function paired({ actions, boost, target }, index) {
     const adapt = Burn.prototype.adapt
     try {
       Burn.prototype.adapt = PriorBurn.prototype.adapt
-      matched = release(Sortie, actions, boost, target)
+      matched = release(Sortie, actions, boost, target, false)
+      delete matched.pilot.actionBook
     } finally {
       Burn.prototype.adapt = adapt
     }

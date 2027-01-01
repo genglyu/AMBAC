@@ -6,7 +6,8 @@ const turnFirst = {
   ball: { angle: 95, look: 20, thrust: 21, off: 26, mark: 35 },
   zeong: { angle: 95, look: 12.5, thrust: 13.5, off: 16.5, mark: 23 },
 }
-const mark = (s) => turnFirst[s.src.name]?.mark ?? (s.src.name === 'zaku' ? 32 : 19.8)
+const mark = (s) => turnFirst[s.src.name]?.mark ?? (s.src.name === 'zaku' ? 36 : 19.8)
+const delay = (s) => (s.src.name === 'zaku' ? 12 : 0)
 export const markerTick = (s) => Math.round(mark(s) / dt)
 export const trainingTicks = (s) =>
   s.pure ? Math.round(24 / dt) : markerTick(s) + Math.round(4.2 / dt)
@@ -31,7 +32,7 @@ function ease(t) {
 }
 // The faster MS-06 thrust solution can miss this ring sideways. Demonstrate
 // preparing first and using a straighter, unboosted burn instead.
-const cutoff = (s) => (s.src.name === 'zaku' ? 9.5 : s.src.name === 'oggo' ? 4.15 : 7.1)
+const cutoff = (s) => (s.src.name === 'zaku' ? 9.5 + delay(s) : s.src.name === 'oggo' ? 4.15 : 7.1)
 function turnAndBurn(s, track) {
   const k = s.frames
   const at = (t) => k === Math.round(t / dt)
@@ -90,14 +91,14 @@ export function demonstrate(s) {
     s.release('boost')
   }
   for (const [n, k, on] of script)
-    if (s.frames === n + (k === 'park' ? markerTick(s) - 2376 : 0)) {
+    if (s.frames === n + (k === 'park' ? markerTick(s) - 2376 : Math.round(delay(s) / dt))) {
       if ((k === 'shield' && !c.items.has('shield')) || (k === 'weapon' && !c.kit)) continue
       if (on) s.press(k)
       else s.release(k)
     }
   for (const [a, b, x, y] of angles) {
     const d = b - a,
-      t = s.seconds
+      t = s.seconds - delay(s)
     const gain = rad * (ease((t + dt - a) / d) - ease((t - a) / d))
     if (gain) s.gaze(x * gain, y * gain)
   }
@@ -138,9 +139,9 @@ export function cue(s, key) {
       }[s.src.name]
     return key('forward') + ' + ' + key('boost') + '  朝起步时的前方加速'
   }
-  if (t < 10.1) return '松开推力，机体继续漂移'
-  if (t < 12.4 && s.pilot.chain.kit) return key('weapon') + '  切换右手装备'
-  if (t < 17.25) {
+  if (t < 10.1 + delay(s)) return '松开推力，机体继续漂移'
+  if (t < 12.4 + delay(s) && s.pilot.chain.kit) return key('weapon') + '  切换右手装备'
+  if (t < 17.25 + delay(s)) {
     if (t >= 14.15 && s.src.name === 'rx78') return '长按 ' + key('shield') + '  向身后抛盾'
     return key('look') + '  按住环视，机体目标不变'
   }

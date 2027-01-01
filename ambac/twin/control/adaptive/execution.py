@@ -25,7 +25,7 @@ from .body import PERIOD, STEP, Sample, calibrated, scene_body
 from .excitation import NPROBE, check_profile, excite_contact, probes, review_required
 from .experience import prior, read, recommend, signature
 from .identify import Estimate, InsufficientEvidence, fit_survey, precision_check
-from .load_track import MAX_REVISION, UPDATES, MomentumObserver
+from .load_track import DAMPED_UPDATES, MAX_REVISION, UPDATES, MomentumObserver
 from .neighbour import SinglePassBook
 from .parallel import ForecastPool
 from .path import MAX_TICKS, PathBook
@@ -70,6 +70,7 @@ def public_profile(body):
         camera_s=STEP,
         at_rest=True,
         mass_review_s=list(UPDATES),
+        damped_mass_review_s=list(DAMPED_UPDATES),
         max_load_revision=MAX_REVISION,
         policy_sha256=digest(
             sources(
@@ -155,6 +156,9 @@ class AdaptiveSession(Session):
             memory=memory,
         )
 
+        if environment["scenario"].get("common"):
+            self.behavior["planner"]["source"].update(sources("adaptive/common.py"))
+            self.behavior["planner"]["common"] = environment["scenario"]["common"]
         if nominal.craft.name in SETTINGS:
             self.behavior["verifier"].update(sources("../contact.py", "spline.py"))
         if paths:
@@ -243,6 +247,12 @@ class AdaptiveSession(Session):
         )
 
     def advise(self, choice, plan):
+        if installed := self.environment["scenario"].get("common"):
+            from .common import check
+
+            check(plan, installed)
+            if plan["selected"] != choice.name:
+                raise ControlError("Unexpected common strategy")
         query = plan["packets"][-1]["query"]
         if (
             self.gate.now >= int(query["until_ns"])
@@ -372,11 +382,27 @@ def survey(run, trace, sensors, frames, entries, *, fixed_probes, probe_profile)
     return pulses, extra.record if extra else None, prepared, checking_ms, received
 
 
-def decide(scope, vehicle, history, entries, turn, target, noise, force, prepared, pool, adviser):
+def decide(
+    scope,
+    vehicle,
+    history,
+    entries,
+    turn,
+    target,
+    noise,
+    force,
+    prepared,
+    pool,
+    adviser,
+    *,
+    common=False,
+):
     pulses, frames = history
     proposal = prior(entries, pulses)
     travel = isinstance(adviser, PathBook) and adviser.travel and frames[0].target is None
     estimated = prepared or fit_survey(vehicle, pulses, frames, proposal, noise, travel=travel)
+    if common:
+        estimated.record["marker_angle_sigma_rad"] = noise.get("angle_rad", 0.0)
     state = estimate_state(
         frames,
         estimated.indices,
@@ -423,6 +449,7 @@ def decide(scope, vehicle, history, entries, turn, target, noise, force, prepare
         pool=pool,
         primary=primary,
         search=search,
+        common=common,
     )
     plan.setdefault("proposal_ms", proposal_ms)
     return estimated, state, strategy, plan, observations
@@ -524,6 +551,8 @@ def revise(transfer, review, frame, tracker, controller, anchor, *, reference):
         tracker.indices,
         dict(
             **contact_parameters(tracker.body),
+            part=tracker.body.damage[0] if tracker.body.damage else None,
+            loss_fraction=tracker.body.damage[1] if tracker.body.damage else 0.0,
             review=review,
             acceleration_fit=supplemental,
         ),
@@ -550,7 +579,17 @@ def renew(run, previous, feedback, state, revision, target, force):
     )
     begin = perf_counter()
     try:
-        choice, plan = rehearse(scope, snapshot, estimate, state, target, None, force, pool=run.pool)
+        choice, plan = rehearse(
+            scope,
+            snapshot,
+            estimate,
+            state,
+            target,
+            None,
+            force,
+            pool=run.pool,
+            common=bool(run.environment["scenario"].get("common")),
+        )
         if run.gate.now + (choice.ticks + 1) * run.tick_ns >= run.deadline:
             raise InsufficientEvidence("Revised transfer would exceed the original grant")
     except InsufficientEvidence:
@@ -567,7 +606,9 @@ def renew(run, previous, feedback, state, revision, target, force):
 
 def follow(run, trace, sensors, estimate, start, choice, target, reference, force, frames, plan):
     """Reobserve after the advice. Derive every torque locally from new evidence."""
-    tracker = Tracker(estimate, start)
+    tracker = Tracker(
+        estimate, start, tracking_window=choice.tracking_window if "self_model" in plan else None
+    )
     active = estimate.body.fixture.contact
     transfer = MomentumObserver(estimate, sensors.noise) if active else None
     if transfer is not None:
@@ -673,6 +714,7 @@ def adapt(
     supervision=None,
     pool: ForecastPool | None = None,
     adviser: Adviser | PathBook | None = None,
+    common=False,
 ):
     """Start one isolated simulation at rest. The scene is private to simulation and scoring.
 
@@ -729,6 +771,12 @@ def adapt(
             adviser=adviser.record() if adviser else None,
         ),
     )
+    if common:
+        from .common import binding
+
+        if adviser is not None or pool is not None or reference:
+            raise ValueError("Common review requires the serial adaptive feedback catalogue")
+        environment["scenario"]["common"] = binding()
     run = AdaptiveSession(
         job,
         nominal,
@@ -761,6 +809,7 @@ def adapt(
                 prepared,
                 run.pool,
                 adviser,
+                common=common,
             )
         except InsufficientEvidence:
             run.gate.send("revoke")
@@ -800,7 +849,7 @@ def adapt(
         run.submit(f, ready=True)
         summary = run.summarize(series_sha256=series_digest(z))
     # Compare the selected branch only, on the same post-review grid.
-    evidence_step = STEP if plant.craft.name in SETTINGS else PERIOD
+    evidence_step = STEP if common or plant.craft.name in SETTINGS else PERIOD
     stride = round(evidence_step / step)
     matched = {k: v[(review_ticks[-1] + 1) * plant.stride :: stride] for k, v in z.items()}
     measured = evaluate(
@@ -813,11 +862,16 @@ def adapt(
         force_goal=force,
     ).metrics
     final_plan = revisions[-1] if revisions else plan
-    forecast = next(r for r in final_plan["predictions"] if r["candidate"] == final_choice.name)
+    forecast = next(
+        r
+        for r in final_plan["predictions"]
+        if r["candidate"] == final_choice.name and r["condition"] == "identified"
+    )
     diff = {k: float(measured[k] - forecast["metrics"][k]) for k in measured if k in forecast["metrics"]}
     report = dict(
         request=job,
         calibration=calibration,
+        common=common,
         estimate=estimate.record,
         excitation=excitation,
         final_estimate=contact_parameters(tracker.body),

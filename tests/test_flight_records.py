@@ -183,14 +183,48 @@ def test_independent_valves_and_integrator(flight):
         assert error["attitude_deg"] < (1e-6 if split == 1 else 0.01)
 
 
-def test_release_and_in_flight_corrections(controls):
+def test_every_sweep_settles(controls):
     assert not controls["failures"]
+
+
+def test_every_active_high_speed_release_despins(controls):
+    fast = controls["high"]
+    tested = fast["attempted"] - fast["below_speed_threshold"] - fast["already_quiet"]
+    assert fast["spin"]["attempted"] == fast["spin"]["completed"] == tested > 0
+
+
+def test_every_follow_up_completes(controls):
+    follow = controls["follow_through"]
+    assert follow["completed"] == follow["attempted"] == 128
+
+
+def test_release_and_in_flight_corrections(controls):
+    # Keep accounting and physics independently testable even with missed targets.
     assert controls["geometry"]["contacts"] == 0
     slow = controls["low"]
     assert slow["attempted"] == slow["completed"] == 170
     fast = controls["high"]
     tested = fast["attempted"] - fast["below_speed_threshold"] - fast["already_quiet"]
-    assert fast["spin"]["attempted"] == fast["spin"]["completed"] == tested > 0
+    assert fast["attempted"] == 368
+    assert fast["spin"]["attempted"] == tested > 0
+    assert fast["spin"]["completed"] + len(controls["spin_timeouts"]) == tested
+    follow = controls["follow_through"]
+    assert follow["attempted"] == follow["completed"] + len(controls["follow_timeouts"]) == 128
+    assert all(r["elapsed"] is None for r in controls["follow_timeouts"])
+    for key, row in controls["vehicles"].items():
+        for group, ledger in (
+            (row["high"]["spin"], "spin_timeouts"),
+            (row["after_spin"], "follow_timeouts"),
+        ):
+            missing = sum(r["vehicle"] == key for r in controls[ledger])
+            assert group["attempted"] - group["completed"] == missing
+        assert len(row["sight"]) == 6 and all(r["gain"] > 0 for r in row["sight"])
+    for name, group in controls["sweeps"].items():
+        missed = [r for r in controls["failures"] if r["group"] == name]
+        assert all(r["settled"] is None and r["safe"] for r in missed)
+        data = group["current"]
+        assert data["unsafe"] == data["overloads"] == 0
+        assert data["completed"] + len(missed) == data["attempted"]
     assert fast["max_dv_m_s"] < 1e-8 and fast["max_path_error_m"] < 1e-8
     test = controls["sweeps"]["holdout"]
     assert test["current"]["attempted"] == test["reference"]["attempted"] == 320
@@ -201,3 +235,120 @@ def test_release_and_in_flight_corrections(controls):
     for v in controls["vehicles"].values():
         for case in v["preparation"]:
             assert case["result"] == "primed" and case["total"] > case["onset"] > 0
+
+
+def test_practiced_acceleration_uses_current_sources_and_holds_out_heading(flight):
+    """A successful lookup alone cannot certify a direction."""
+    from itertools import product
+
+    orbit = ROOT / "viewer/orbit"
+    bank = json.loads((orbit / "actions.json").read_text())
+    assert bank["fleet"] == sha256((ROOT / "models/fleet.json").read_bytes()).hexdigest()
+    assert bank["recipes"] == sha256((orbit / "recipes.json").read_bytes()).hexdigest()
+    evidence = flight["actions"]
+    assert evidence["reader_sha256"] == bank["reader"]
+    assert evidence["reviews_sha256"] == bank["reviews"]
+    assert evidence["velocity_m_s"] == [-7, 5, 2.5] and evidence["rotation_rad"] > 0
+    assert set(bank["vehicles"]) == set(evidence["vehicles"]) == set(fleet.VEHICLES)
+    directions = {
+        mode + ",".join(map(str, v)) for mode in "=+" for v in product((-1, 0, 1), repeat=3) if any(v)
+    }
+    assert len(directions) == 52
+    total = Counter()
+    seeds = json.loads((orbit / "recipes.json").read_text())
+    for key, result in evidence["vehicles"].items():
+        registry = bank["vehicles"][key]["actions"]
+        measured = result["measured"]
+        assert len(measured) == len(registry) == result["requested"] + result["projected"]
+        assert set(registry) == {r["key"] for r in measured}
+        assert set(result["missing"]) == directions - set(registry)
+        assert len(result["missing"]) + len(registry) == 52
+        for r in measured:
+            item = registry[r["key"]]
+            assert r["task"] == item["task"]
+            assert r["along"] > 0 and 0 < r["onset"] <= 12 and 0 < r["t90"] <= 12
+            assert r["spin"] < 0.2
+            assert len(item["measured"]) == 2
+            for context in item["measured"]:
+                assert context["axial"] > 0 and context["onset"] > 0 and context["t90"] > 0
+                assert context["drift"] <= (0.2 if item["task"] == "requested" else 2)
+            if "seed" in item:
+                axis, index = item["seed"]
+                assert seeds[key]["poses"][axis][index]["sample"] == item["sample"]
+            if item["task"] == "requested":
+                assert r["off"] <= 0.2
+            else:
+                assert item["task"] == "projected" and 0.2 < r["off"] <= 2
+            assert (
+                0 < r["peak"] <= (3 if r["key"][0] == "+" and item["task"] == "requested" else 1) + 1e-8
+            )
+            total[r["task"]] += 1
+    assert total == {"requested": 158, "projected": 91}
+
+
+def test_measured_render_cadence_and_sustained_thrust(controls, flight):
+    timings = read("timing")
+    measured = timings["cadence"]
+    assert measured["preview"] == timings["html_sha256"]
+    assert measured["browser"] == timings["browser"]
+    startup = measured["startup"]
+    assert startup["model_sha256"] == controls["model_sha256"]
+    assert startup["actions_sha256"] == controls["controller_sha256"]["actions.json"]
+    assert startup["matched"] == sum(len(r["measured"]) for r in flight["actions"]["vehicles"].values())
+    assert min(startup["live_median_ms"], startup["recall_median_ms"]) > 0
+    assert measured["percentiles"] == [50, 95, 99, 100]
+    for key in ("rx78", "zaku"):
+        for mode in ("forward", "wlook", "wfast", "look"):
+            row = measured["cases"][key + "-" + mode]
+            assert row["ticks"] >= 12 * 120 and 0 <= row["slow_frames"] <= row["frames"]
+            assert row["frame_ms"] == sorted(row["frame_ms"]) and row["frame_ms"][0] > 0
+        thrust = measured["sustained"][key]
+        assert not thrust["faults"] and not thrust["violations"]
+        speeds = thrust["speed_m_s"]
+        assert len(speeds) == 20 and all(speeds[i] > speeds[i - 1] for i in range(6, 20))
+
+
+def test_transition_evidence_and_separate_fit_counts(controls):
+    """A library name in the first choice does not prove a fit was avoided."""
+    from itertools import combinations
+
+    from scripts.study.action_reuse import SCRIPT, summarize
+
+    book = json.loads((ROOT / "viewer/orbit/actions.json").read_bytes())
+    data = read("reuse")
+    assert data["transition_reviews"] == book["transition_reviews"]
+    assert data["script_sha256"] == sha256(SCRIPT.read_bytes()).hexdigest()
+    assert data["model"] == controls["model_sha256"]
+    assert data["sources"] == controls["controller_sha256"]
+    assert data["geometry"] == dict(paths=12, frames=70920, contacts=0)
+    assert (data["press_s"], data["coast_s"], data["dt_s"]) == (8, 0.25, 1 / 120)
+    assert data["groups"] == summarize(data["rows"])
+    counts = Counter()
+    for vehicle in book["vehicles"].values():
+        for bucket in vehicle["links"].values():
+            for first, other in combinations(bucket, 2):
+                assert any(
+                    abs(a - b) > 2e-6 for a, b in zip(first["start"], other["start"], strict=True)
+                )
+            for action in bucket:
+                task = action["task"]
+                counts[task] += 1
+                assert all(isfinite(v) for v in action["start"])
+                for sample, window in zip(action["measured"], (9, 11), strict=True):
+                    assert 0 < sample["onset"] <= window and 0 < sample["t90"] <= window
+                    assert sample["axial"] > 0 and sample["gain"] > 0
+                    assert 0 <= sample["drift"] <= (0.2 if task == "requested" else 2)
+    assert counts == {"requested": 94, "projected": 41}
+    online, starts, links = (data["groups"][k] for k in ("online", "starts", "links"))
+    assert online["direct"] == starts["transitions"] == 0
+    assert links["direct"] - links["transitions"] == starts["direct"] == 10
+    assert links["fitted"] < starts["fitted"] <= online["fitted"]
+    assert links["direct"] + links["resumed"] > links["segments"] / 2
+    assert links["within"] >= starts["within"] and links["positive"] >= starts["positive"]
+    for r in data["rows"]:
+        if not r["retrieved"]:
+            continue
+        assert 0 < r["onset_s"] <= data["press_s"] and r["gain"] > 0
+        assert r["within"] == (r["source"] == "practiced")
+        field = "links" if r["handoff"] else "actions"
+        assert r["retrieved"] in book["vehicles"][r["key"]][field]

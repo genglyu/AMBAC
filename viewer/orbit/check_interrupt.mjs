@@ -17,12 +17,12 @@ const V = (...a) => new Vector3(...a),
 const cmd = (local, target, extra) => ({ local, target, boost: false, ...extra })
 const nominal = { rx78: 21, zaku: 1, zeong: 21, ball: 0, oggo: 1 }
 const braking = { zaku: 21, ball: 10, oggo: 5 }
-// Pin the eight original powered trajectories. The unconstrained fast
+// Pin powered trajectories from the current URDF library. The unconstrained fast
 // selector may now choose an impulse-free stroke on precisely these axes.
 // Its choices are exercised separately by check_turn and check_handling.
 const powered = {
   rx78: { 21: 'mixed-21' },
-  zaku: { 1: 'vector-801', 21: 'vector-821' },
+  zaku: { 1: 'vector-302', 21: 'vector-821' },
   ball: { 0: 'mixed-400', 10: 'mixed-710' },
   oggo: { 1: 'mixed-1', 5: 'mixed-705' },
 }

@@ -15,6 +15,9 @@ from .sensors import Picture
 # Last whole command interval is withheld each time. All checks precede
 # the shortest transfer's 1.4 s cutoff.
 UPDATES = (0.8, 0.96, 1.2)
+# A velocity term needs a second range of speeds. Use another four
+# complete optical intervals during the approach to steady contact.
+DAMPED_UPDATES = UPDATES + (1.36,)
 MAX_REVISION = 0.25
 
 
@@ -34,6 +37,7 @@ class MomentumObserver:
         self.mass = estimate.record["robot_mass_kg"]
         self.prior = self.current = estimate.record["payload_kg"]
         self.fixture = self.robot.fixture
+        self.updates = DAMPED_UPDATES if self.fixture.damping_Ns_m else UPDATES
         self.initial_sigma = self.mass_sigma = (
             estimate.record["mass_optical_relative_sigma"] * self.prior
         )
@@ -83,9 +87,9 @@ class MomentumObserver:
             self.base.append(d.subtree_com[1].copy())
             self.object.append(pic.target)
             self.hand.append(pic.tip)
-        if len(self.checks) >= len(UPDATES):
+        if len(self.checks) >= len(self.updates):
             return None
-        due = UPDATES[len(self.checks)]
+        due = self.updates[len(self.checks)]
         if self.times[-1] < due - 1e-8:
             return None
         if abs(self.times[-1] - due) > 1e-8:
@@ -270,6 +274,6 @@ def recheck(observations, feedback):
     observer.append([Picture.restore(p) for p in observations["frames"]])
     for group in feedback:
         observer.append([Picture.restore(p) for p in group["frames"]])
-    if len(observer.checks) != len(UPDATES):
+    if len(observer.checks) != len(observer.updates):
         raise InsufficientEvidence("Incomplete moving mass review")
     return observer.checks

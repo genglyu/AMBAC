@@ -2,7 +2,7 @@
 
 用同一套机体、装备和实测喷口位置，在网页里驾驶，在独立仿真中复核。这里研究的问题是，**已有喷口的机体怎样用关节运动改善转姿、减少推进剂，并在机动中途改变目标**。关节能重分配角动量。没有外力时，单靠关节不能改变全机质心的线速度。
 
-[试飞与解算原理](docs/orbit.md) · [机体与装备](docs/installation.md) · [织翎控制链](docs/weftlark.md) · [首次选解统计](results/flight/orbit-comparison.html#group=held&solver=1) · [750 个逐项对照](results/flight/AMBAC-paired.csv)
+[试飞与解算原理](docs/orbit.md) · [织翎练习与加速动作集](docs/actions.md) · [机体与装备](docs/installation.md) · [织翎控制链](docs/weftlark.md) · [首次选解统计](results/flight/orbit-comparison.html#group=held&solver=1) · [750 个逐项对照](results/flight/AMBAC-paired.csv)
 
 ## 开始试飞
 
@@ -24,14 +24,20 @@ npm ci
 
 ## 哪些部分在实时计算
 
-试飞场用已检验路径提供起点。控制器按当前姿态、速度、可用喷口和约束比较候选，可沿路径重算速度、修改尚未执行的后半程，也可以现场生成摆肢动作。积分与执行检查为每秒 120 拍，路径搜索可以跨帧。每拍都从头求出全局最优控制序列没有得到验证。
+**平移加速优先复用成功动作。** 默认装备、预备姿势、镜头对齐时，直接按 W 或组合键。织翎已在离线练习时比较不同初速和出力条件，起步时按机型、机体系方向和速度偏好直接查表。换朝向与惯性初速复测 260 项，249 项省去首次候选排序和轨迹拟合。其中 158 项符合 20% 横漂限制，91 项仅能复现近似方向。另有 11 项转入在线选解。详细条件和每机分母见[加速动作集](docs/actions.md)。
+
+**从推进姿势接续下一步。** 另外保留 135 条以实际关节、喷管和相对姿态为起点的换向动作。五机按 W → W → W+D → D → S → W 连飞，普通和 Shift 共 60 段。直接查表 39 段，复查配平 9 段。进入在线拟合的段数从仅有起步库时的 40 降到 12。两组各有 56 段获得正向增速、36 段满足方向要求。见[逐段对照](results/flight/reuse.json)。
+
+**执行与修正仍用实时反馈。** 机体以每秒 120 拍积分，核对关节功率、喷口转角、遮挡和剩余出力。换装、缺损、姿态或容差不符时，不能直接套用上述动作。连续追踪可沿路径重算速度、修改后半程或跨帧生成摆肢。下表单独统计定向转姿的首次选择。
 
 | 默认协同，30° | 沿用候选 | 在线调速 | 修正轨迹 | 现场生成 | 在线估算 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 五机各 26 个标准方向 | 49 | 63 | 2 | 16 | 0 |
+| 五机各 26 个标准方向 | 55 | 58 | 2 | 15 | 0 |
 | 五机各 24 个留出方向 | 0 | 0 | 79 | 33 | 8 |
 
-每次请求只计首次决策。连续改变视线另作测试。相同的 320 个留出请求，原控制器 274 个在 18 秒内停稳，当前版本 320 个。两者都通过的 274 个里，185 个更快，71 个更慢，18 个相同。详见[操纵复测](results/flight/controls.json)、[逐拍耗时](results/flight/timing.json)和[验收摘要](results/flight/flight.json)。这些是仿真和浏览器测量，不能外推到实机或任意输入。
+连续改变视线另作测试。两版控制代码使用同一套现行 URDF 与动作表。320 个留出请求中，旧版 274 个在 18 秒内停稳，当前版本 320 个。共同通过的 274 个里，186 个更快，72 个更慢，16 个相同。
+
+**仍有三项操纵要求未通过。** 开发与回归组各有一次扎古转向未在 18 秒内停稳。高速松键后需要消旋的 312 次中，270 次按时完成。后续操作 128 次中有 112 次完成。保留[原验收要求](tests/test_flight_records.py)与[超时记录](results/flight/controls.json)，详见[操纵复测](docs/orbit.md)、[逐拍耗时](results/flight/timing.json)和[验收摘要](results/flight/flight.json)。这些是仿真和浏览器测量，不能外推到实机或任意输入。
 
 ## 模型来源和复算
 
@@ -40,7 +46,8 @@ npm ci
 ```sh
 .venv/bin/python -m ambac.twin.installed
 .venv/bin/python -m ambac solve examples/weftlark/turn_spline.json --plan-only --output .local-study/forecast
-(cd ../weftlark && cargo build --release --locked --workspace)
+(cd ../weftlark && cargo build --manifest-path crates/Cargo.toml --target-dir target --locked --release -p weftlark-replay -p weftlark-wire --bins)
+(cd ../weftlark && cargo build --manifest-path examples/Cargo.toml --target-dir target --locked --release --features wire,grove --example self_model --example abstraction)
 ./scripts/check_installed.sh
 ```
 

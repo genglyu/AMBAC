@@ -1,22 +1,17 @@
-// Differential ankle roll makes the two sole banks a reversible couple.
-// With the knees straight, the common hip pitch rotates both normals.
-// The two signed sums of abduction and ankle roll differ by exactly pi.
-// These dedicated paths use the original URDF travel, including the
-// outer range of the hips. They have separate equipment clearance tests.
+// Oppose the sole banks by bending the knees and rotating the hips.
+// Each direction has its own measured moment axis, since an equipped
+// vehicle is asymmetric. Verify the actual net force before firing.
 import { Vector3 } from 'three'
-import { sine, logarithm, fastRoll, rollRate } from './rotation.js'
+import { logarithm, fastRoll, rollRate } from './rotation.js'
 import { Engines } from './engines.js'
 import { Rehearsal } from './stroke.js'
 import { loss, profile } from './loss.js'
 import { Equipped } from './equipment.js'
 import { pathLimits } from './power.js'
 import { dt, rad } from './mechanics.js'
+import couples from './couples.json' with { type: 'json' }
 
-const layouts = {
-  rx78: { arms: [7.32, 44, 7.82, 50.51, 0.25, 46, 0, 60.97], pitch: 8.84, beta: 63.48 },
-  zaku: { arms: [81.32, 25.45, 44, 6.09], pitch: -8.7, beta: 63.8 },
-  ball: { arms: [16.67, 0.033, 5.1745, 16.67, 0.033, 5.1745], pitch: 0 },
-}
+const ballArms = [16.67, 0.033, 5.1745, 16.67, 0.033, 5.1745].map((x) => x * rad)
 const max = (a) => Math.max(...a.map(Math.abs))
 const delta = (a, b) => max(a.map((x, j) => x - b[j]))
 const V = (...a) => new Vector3(...a)
@@ -25,7 +20,7 @@ export function supportsRoll(p) {
   return (
     p.articulated &&
     !p.noPropellant &&
-    layouts[p.src.name] &&
+    (p.src.name === 'ball' || couples[p.src.name]) &&
     (p.src.name === 'ball' ||
       (c.kit && c.hand === c.kit.order[0] && !c.loose && !c.throw && !c.change))
   )
@@ -35,30 +30,24 @@ export class Roll {
   constructor(p) {
     const src = p.calibration,
       c = p.chain
-    const { arms, pitch, beta } = layouts[src.name]
     this.ball = src.name === 'ball'
+    const bank = couples[src.name]
+    if (!this.ball && bank?.urdf !== src.urdfHash) throw Error('滚转姿势与当前装配不符')
     this.scratch = new Equipped(src).pose(p.q)
     const ready = (this.home = src.q0.slice())
     c.command(ready)
     this.ready = delta(ready, p.q) < 0.001
     this.poses = {}
+    this.axes = {}
     const [lo, hi] = src.motors.urdf_bounds_rad
     for (const side of [-1, 1]) {
-      const tilt = side * 9.1
-      const q = ready.slice()
-      q.splice(0, arms.length, ...arms.map((x) => x * rad))
-      if (!this.ball)
-        q.splice(
-          8,
-          12,
-          ...[pitch, beta, 0, 0, 90 - beta - tilt, 0, pitch, beta, 0, 0, 90 - beta + tilt, 0].map(
-            (x) => x * rad,
-          ),
-        )
-      if (q.some((x, j) => x < lo[j] || x > hi[j])) throw Error('滚转动作超过关节行程')
+      const q = this.ball ? ballArms.slice() : bank.roll[side].q.slice()
+      if (q.length !== lo.length || q.some((x, j) => !(x >= lo[j] && x <= hi[j])))
+        throw Error('滚转动作超过关节行程')
       this.poses[side] = q
+      this.axes[side] = this.ball ? V(1, 0, 0) : V(...bank.roll[side].axis).normalize()
     }
-    this.axis = V(sine(Math.PI / 2 + pitch * rad), 0, sine(pitch * rad))
+    this.axis = this.axes[1]
     this.flows = p.manifold.ports.map((b) => (b.name.startsWith('sole') ? b.cap : 0))
     this.phase = 'deploy'
     this.side = 0
@@ -136,6 +125,7 @@ export class Roll {
     const side = active ? input : -Math.sign(spin)
     const q = this.poses[side]
     this.side = side
+    this.axis = this.axes[side]
     if (active && (this.sign !== side || this.fast !== p.boost)) {
       this.decision = null
       if (this.ready && max(p.dq) < 1e-6 && p.H.length() / p.chain.mass < 1e-6) this.choose(p, side)

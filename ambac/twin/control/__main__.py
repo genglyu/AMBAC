@@ -81,6 +81,11 @@ def main():
             "--screen", action="store_true", help="Compare corrected clocks with --retained large"
         )
         method.add_argument("--adviser", help="Frozen model NPZ, or a fixed/local comparison rule")
+        method.add_argument(
+            "--common",
+            action="store_true",
+            help="Require a common feedback strategy across sampled mass and damage estimates",
+        )
         command.add_argument(
             "--probe-profile", choices=("standard", "observe", "vary"), default="standard"
         )
@@ -202,6 +207,7 @@ def main():
                 *load_channels(args.folder),
                 memory=None if args.memory is None else json.loads(args.memory.read_text()),
                 reference=args.reference,
+                common=args.common,
                 adviser=adviser,
                 fixed_probes=args.fixed_probes,
                 probe_profile=args.probe_profile,
@@ -223,7 +229,7 @@ def main():
                 raise ValueError("Choose a new file for the experience candidate")
             if args.fixed_probes and args.practice:
                 raise ValueError("Probe ablations do not generate practice examples")
-            if adviser and args.practice:
+            if (adviser or args.common) and args.practice:
                 raise ValueError("Keep model evaluation separate from catalogue practice")
             job = json.loads(args.job.read_text())
             count = args.forecast_workers
@@ -239,12 +245,14 @@ def main():
                     step=args.step_us * 1e-6,
                     pool=pool,
                     adviser=adviser,
+                    common=args.common,
                 )
             run.save(args.output)
             result = run.report["weftlark"] | dict(
                 estimate=run.report["estimate"],
                 load_reviews=run.report["load_reviews"],
                 strategy=run.report["selected"],
+                common=run.report["common"],
                 adviser=run.report["adviser"],
                 proposal_ms=run.report["proposal_ms"],
                 completed_with=run.report["completed_with"],

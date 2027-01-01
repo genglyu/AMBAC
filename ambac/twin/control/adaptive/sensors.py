@@ -217,9 +217,10 @@ class Tracker:
     This avoids differentiating individual noisy frames at 200 Hz.
     """
 
-    def __init__(self, estimate, state):
+    def __init__(self, estimate, state, *, tracking_window=None):
         self.body = estimate.body
         self.indices = estimate.indices
+        self.tracking_window = tracking_window
         self.state = state
         self.max_innovation = 0.0
         self.acceleration = None
@@ -286,6 +287,8 @@ class Tracker:
         # During the final free settling phase the remaining acceleration
         # vanishes. Extend the regression window instead of chasing noise.
         n = 6 + max(0, settling - 5)
+        if self.tracking_window is not None:
+            n = min(n, self.tracking_window)
         alpha = 2 * (2 * n - 1) / (n * (n + 1))
         beta = 6 / (n * (n + 1))
         mj.mj_integratePos(b.m, d.qpos, innovation, alpha)

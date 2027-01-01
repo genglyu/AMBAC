@@ -97,10 +97,10 @@ def check(browser, source, out, width, height):
         assert p.locator("#matrix .overlap").count() == 19
         p.click("#solverBreakdown summary")
         assert p.locator("#solvers tbody tr").first.locator("td").all_text_contents()[1:] == [
-            "49",
-            "63",
+            "55",
+            "58",
             "2",
-            "16",
+            "15",
             "0",
             "0",
             "0",
@@ -116,7 +116,7 @@ def check(browser, source, out, width, height):
         matrix(130, 6)
         p.select_option("#compare", "mixed-normal,fixed-normal")
         assert p.locator("#matrix .fail").count() == 102
-        assert p.locator("#matrix .overlap").count() == 44
+        assert p.locator("#matrix .overlap").count() == 48
         p.select_option("#metric", "propellant_kg")
         assert "4 项同时摆肢和喷射，24 项全程关阀" in p.inner_text("#observed")
         assert "左侧更低 1 项，相同 0 项，更高 3 项" in p.inner_text("#observed")

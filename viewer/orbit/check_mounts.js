@@ -141,7 +141,8 @@ async function inspectMounts(key) {
     // valve and two-axis deflection, not a canned animation time.
     s.reset()
     s.press('boost')
-    s.press('forward')
+    s.press('up')
+    if (key === 'zaku') s.press('forward')
     for (let i = 0; i < 720; i++) {
       f.step(1)
       if (

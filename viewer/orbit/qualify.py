@@ -21,7 +21,7 @@ from time import monotonic
 HERE = Path(__file__).resolve().parent
 FLEET = ("rx78", "zaku", "ball", "zeong", "oggo")
 PARTS = ("build", "turns", "controls", "dynamics", "geometry", "browser")
-COMPONENTS = ("barrels", "pivots", "pulses", "recipes", "locked", "couples")
+COMPONENTS = ("barrels", "pivots", "pulses", "recipes", "locked", "couples", "actions")
 # Order is time, departure from the commanded arc, positive work, propellant.
 PREFERENCES = {
     "thrift": [15, 10, 15, 60],
@@ -151,7 +151,7 @@ class Suite:
             ("random", "check_random.mjs", self.model, self.out / "random.json"),
             ("schedule", "check_schedule.mjs", self.model, self.out / "schedule.json"),
         ]
-        for test in ["controls", "station", "interrupt", "pulses"]:
+        for test in ["controls", "station", "interrupt", "pulses", "actions"]:
             folder = self.out / test
             folder.mkdir()
             for key in FLEET:

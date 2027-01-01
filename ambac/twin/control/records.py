@@ -160,6 +160,17 @@ def check_review(folder, manifest):
 
 def check_forecast(plan, manifest, request, now, offset, evidence):
     """Verify every branch in a shortlist and any subsequent fallback group."""
+    installed = manifest.get("experiment", {}).get("common")
+    if installed or "self_model" in plan:
+        from .adaptive.common import check
+
+        if (
+            not installed
+            or digest(manifest["experiment"])
+            != manifest["simulation_preflight"]["binding"]["artifacts"]["scenario"]
+        ):
+            raise ValueError("Unbound self-model review")
+        check(plan, installed)
     snapshot = plan["snapshot"]
     rows = iter(plan["predictions"])
     grades = {"success": "pass", "failure": "fail", "unknown": "unknown"}

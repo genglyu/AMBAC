@@ -233,6 +233,7 @@ def evaluate(model, out, jobs):
         scores[label] = score(rows)
     result = {
         "reference": REFERENCE,
+        "reference_tables": "current URDF, shared motion libraries",
         "input": sig,
         "seed": SEED,
         "units": {

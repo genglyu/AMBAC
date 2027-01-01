@@ -17,6 +17,7 @@ class Strategy:
     settle_ticks: int
     coast: bool
     energy_percent: int | None = None
+    tracking_window: int | None = None
 
     def __post_init__(self):
         p = self.energy_percent
@@ -30,7 +31,8 @@ class Strategy:
     @property
     def name(self):
         mode = self.allocation if self.energy_percent is None else f"blend{self.energy_percent}"
-        return f"{mode}.{self.slew_ticks}.{self.settle_ticks}"
+        label = f"{mode}.{self.slew_ticks}.{self.settle_ticks}"
+        return label if self.tracking_window is None else f"{label}.track{self.tracking_window}"
 
 
 def proposal(contact, ticks, energy, margin=False):
@@ -64,6 +66,44 @@ def inertial_projection(body, sample):
     v = sample.v.copy()
     v[:6] = -np.linalg.solve(mat[:6, :6], mat[:6, 6:] @ v[6:])
     return Sample(sample.q, v, sample.t)
+
+
+def reserve_stops(body, state, task, inertia, acceleration):
+    """Redistribute a demand before the next sample plus the damping tail.
+
+    The command is held for one period. A subsequent -10*v servo needs
+    approximately v/10 additional travel. Check that prediction against
+    each measured stop, with a small reserve for the integration interval.
+    Keep the same instantaneous attitude and contact acceleration rows.
+    The independent rollout still checks the actual trace at every step.
+    """
+    q = state.q[7 : 7 + body.n]
+    v = state.v[6 : 6 + body.n]
+    tail = 0.1
+    scale = PERIOD * (0.5 * PERIOD + tail)
+    origin = q + v * (PERIOD + tail)
+    margin = np.minimum(0.0015, 0.08 * (body.high - body.low))
+    lower = (body.low + margin - origin) / scale
+    upper = (body.high - margin - origin) / scale
+    if np.all(acceleration >= lower) and np.all(acceleration <= upper):
+        return acceleration
+    # The inverse metric restricted to the task null space. Each binding
+    # joint removes one direction from the remaining correction space.
+    metric = np.linalg.inv(inertia)
+    basis = metric @ task.T
+    free = metric - basis @ np.linalg.solve(task @ basis, basis.T)
+    result = acceleration.copy()
+    for _ in range(body.n):
+        error = np.clip(result, lower, upper) - result
+        j = np.argmax(abs(error))
+        if abs(error[j]) < 1e-9:
+            return result
+        if free[j, j] <= 1e-12:
+            break
+        column = free[:, j] / free[j, j]
+        result += error[j] * column
+        free -= np.outer(column, free[j])
+    raise InsufficientEvidence("Insufficient joint travel for this task")
 
 
 class Feedback:
@@ -216,4 +256,5 @@ class Feedback:
             other = kinetic @ np.linalg.solve(projected, rhs - A @ stop)
             correction += (self.choice.energy_percent / 100) * (other - correction)
         ddq = stop + self.attitude_weight(i) * correction
+        ddq = reserve_stops(body, state, A, H, ddq)
         return H @ ddq + M[6:, :6] @ b - f[6:]

@@ -8,6 +8,8 @@ from scipy.spatial.transform import Rotation
 
 from ...common import HOLD
 from ...contact import enable
+from ...design_data import DATA
+from ...motor_power import budget, usage
 from ..evidence import Findings, coast_readings, peak
 from ..spline import SETTINGS
 from .body import STEP
@@ -125,6 +127,10 @@ def evaluate(body, z, goal, cutoff, *, step, kind, force_goal=None):
     gap = float(np.min(np.minimum(q - body.low, body.high - q)))
     f.require("constraints", "joint_angle", gap > 0)
     f.require("constraints", "joint_rate", speed <= 1)
+    rig = budget(DATA[body.craft.name]["generator_kW"])
+    _, fraction = usage(rig, z["tau"][:-1], dq[:-1], dq[1:])
+    f.require("constraints", "drive_power", fraction.max() <= 1)
+    f.metrics.update(drive_power_frac=float(fraction.max()))
     f.require("constraints", "clearance", body.craft.audit(q, False)["passed"])
     if body.craft.name in SETTINGS:
         distance = sampled_clearance(body.craft, q)

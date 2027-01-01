@@ -31,6 +31,48 @@ mesh_only = pytest.mark.skipif(not UNPACKED.exists(), reason="Requires the local
 
 
 @pytest.mark.parametrize("key", COUNTS)
+def test_shared_joint_stops(key):
+    """Every movable axis must bind a finite interval in the published URDF."""
+    rig = installed.published(key)
+    for joint, pose in zip(rig.joints, rig.q, strict=True):
+        ref = rig.model.joint(joint.name)
+        assert ref.limited[0]
+        low, high = ref.range
+        assert np.isfinite([low, high]).all() and low < high
+        np.testing.assert_allclose(ref.range, np.deg2rad(joint.limits), rtol=0, atol=1e-12)
+        assert low - 1e-12 <= pose <= high + 1e-12
+
+
+@pytest.mark.parametrize("key", ["rx78", "zaku"])
+def test_cycle_travel_is_independent_of_sampling(key):
+    from ambac.twin.path import shape
+
+    rig = installed.published(key)
+    u = np.linspace(0, 1, 401)
+    for shared in (True, False):
+        q = shape(key, u, 1.8, shared=shared)
+        single = shape(key, u[37:38], 1.8, shared=shared)
+        np.testing.assert_allclose(single, q[37:38], rtol=0, atol=1e-12)
+        np.testing.assert_allclose(q[[0, -1]], np.stack([rig.q] * 2), rtol=0, atol=1e-12)
+        for i, joint in enumerate(rig.joints):
+            low, high = rig.model.joint(joint.name).range
+            assert low <= q[:, i].min() <= q[:, i].max() <= high
+
+
+@mesh_only
+@pytest.mark.parametrize("key", ["rx78", "zaku"])
+def test_ankle_exterior_clears_shank_over_entire_urdf_range(key):
+    from ambac.twin.ankle_clearance import audit
+
+    results = audit(key)["feet"]
+    assert set(results) == {"l", "r"}
+    for side in results.values():
+        assert side["lower_bound_m"] >= 0.010
+        assert side["foot_faces"] > side["socket_faces"] > 0
+        assert all(low <= 0 <= high for low, high in side["limits_deg"])
+
+
+@pytest.mark.parametrize("key", COUNTS)
 def test_simulator_reads_committed_sites_only(key):
     plant = assemble(key).plant
     request = Request.parse(dict(state=dict(vehicle=key)))

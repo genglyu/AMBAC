@@ -15,7 +15,6 @@ from ..steering import differential, right_jacobian
 from .clearance import audit
 from .common import D2R
 from .pace import T0, Timed, basis
-from .path import ready
 from .slew import Stroke, trajectory
 from .turn import directions, effect
 
@@ -24,28 +23,28 @@ def functions(n, modes=2):
     return trajectory(np.zeros(modes), np.eye(modes), np.linspace(0.0, 1.0, n + 1))
 
 
-def match(conn, goal, keys):
+def match(inv, goal, keys):
     """Refine the shape coefficients against a 400-interval rotation."""
     b = functions(32, len(keys))
     for _ in range(5):
-        e = (goal.inv() * effect(conn, keys, 400)).as_rotvec()
+        e = (goal.inv() * effect(inv, keys, 400)).as_rotvec()
         if np.linalg.norm(e) < 5.0e-11:
             return keys
-        _, J = differential(conn, ready() + b[0] @ keys, b[1] @ keys, b)
+        _, J = differential(inv.conn, inv.q0 + b[0] @ keys, b[1] @ keys, b)
         keys = keys - (np.linalg.pinv(J) @ e).reshape(keys.shape)
     raise ArithmeticError("Closed cycle correction")
 
 
 def shape_search(inv, goal, regularization=1.5, spread=-6.0, *, release=False):
     rig, conn = inv.rig, inv.conn
-    A, K = directions(conn, 1.0)
+    A, K = directions(inv, 1.0)
     vec = goal.as_rotvec()
     if np.linalg.norm(vec) < 0.001:
         raise ValueError("Use the small rotation controller")
     B = K @ (vec / np.linalg.norm(vec) * D2R * 6.0)
     low, high = rig.range
-    lo = low + 0.109 * (high - low) - ready()
-    hi = high - 0.109 * (high - low) - ready()
+    lo = low + 0.109 * (high - low) - inv.q0
+    hi = high - 0.109 * (high - low) - inv.q0
     # Conservative seed envelope, followed by an independent box test.
     lo[[1, 5]] = np.deg2rad(spread)
     lo[[2, 6]] = np.deg2rad(-3.0 if spread <= -5 else -7.0)
@@ -85,7 +84,7 @@ def shape_search(inv, goal, regularization=1.5, spread=-6.0, *, release=False):
         nonlocal last
         if last is None or not np.array_equal(last[0], z):
             keys = z.reshape(modes, -1)
-            p, J = differential(conn, ready() + C[0] @ keys, C[1] @ keys, C)
+            p, J = differential(conn, inv.q0 + C[0] @ keys, C[1] @ keys, C)
             e = (goal.inv() * p).as_rotvec()
             last = z.copy(), e, np.linalg.solve(right_jacobian(e), J)
         return last[1:]
@@ -107,8 +106,8 @@ def shape_search(inv, goal, regularization=1.5, spread=-6.0, *, release=False):
     )
     if np.linalg.norm(eq(result.x)[0]) > 0.001:
         raise ValueError("No feasible stroke on this branch")
-    keys = match(conn, goal, result.x.reshape(modes, -1))
-    q = trajectory(ready(), keys, np.linspace(0.0, 1.0, 481))[0]
+    keys = match(inv, goal, result.x.reshape(modes, -1))
+    q = trajectory(inv.q0, keys, np.linspace(0.0, 1.0, 481))[0]
     if (
         np.min(np.minimum(q - low, high - q) / (high - low)) < 0.10
         or not audit(rig.key, q, False)["passed"]

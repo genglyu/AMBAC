@@ -157,15 +157,17 @@ export class EquipmentSweep {
   // Sample the coordinated joint path, including the destination. A
   // check of the endpoints alone misses a knee passing a stowed axe.
   // Callers pass a scratch chain, never the live integrated pilot.
-  *clearPath(chain, start, path) {
+  *clearPath(chain, start, path, factor = 1) {
     let count = 0
     for (const q of path) {
       const span = Math.max(...q.map((x, j) => Math.abs(x - start[j])))
-      const steps = Math.max(2, Math.ceil(span / 0.045))
+      // Narrow gaps near a stowed axe and a boot can fall between
+      // coarse knots. Spread long checks over several control ticks.
+      const steps = factor * Math.max(2, Math.ceil(span / 0.045))
       for (let i = 1; i <= steps; i++) {
         const sample = q.map((x, j) => start[j] + ((x - start[j]) * i) / steps)
         if (this.contact(chain.pose(sample))) return false
-        if (++count % 12 === 0) yield
+        if (++count % Math.min(60, 12 * factor) === 0) yield
       }
       start = q
     }

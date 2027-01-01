@@ -237,7 +237,8 @@ export class Rehearsal {
       } else if (c.extended && c.remaining > 0.18 * rad) {
         c.remaining = yield* this.refine()
       }
-      if (sweep && !(yield* sweep.clearPath(this.chain, this.q, c.path))) continue
+      if (sweep && !(yield* sweep.clearPath(this.chain, this.q, c.path, this.afterCouple ? 20 : 1)))
+        continue
       const state = this.start.clone()
       const initial = logarithm(this.start, this.goal)
       let angle = 0
@@ -334,7 +335,11 @@ export class Strokes {
       p.chain.change ||
       p.chain.throw ||
       p.chain.tuck ||
-      (p.H.length() / p.chain.mass > 1e-4 && p.freeSpin() > spinTracking) ||
+      // Residual spin can survive an exhausted brake. In that posture
+      // falling back to independent joint feedback can swing the boot
+      // through the shield. Keep checking the coordinated exit path,
+      // without treating the predicted angle as a completed turn.
+      (!this.afterCouple && p.H.length() / p.chain.mass > 1e-4 && p.freeSpin() > spinTracking) ||
       p.standard ||
       p.returning
     ) {
@@ -390,6 +395,7 @@ export class Strokes {
       this.fast = p.boost
       this.goal = p.commanded.clone()
       this.search = new Rehearsal(p, this.goal)
+      this.search.afterCouple = this.afterCouple
       this.search.reacquire = this.afterCouple && !roll && angle > 15 * rad
       // Identical attempts use the same proposal sequence. Choosing a
       // different pace must not reshuffle the next search by one clock tick.
@@ -414,7 +420,8 @@ export class Strokes {
       if (next.value < s.angle - Math.min(0.12 * rad, 0.075 * s.angle)) {
         this.pace = b.pace
         p.turnChoice = b.decision
-        this.afterCouple = this.afterCouple && b.remaining > 2 * rad
+        this.afterCouple =
+          this.afterCouple && (b.remaining > 2 * rad || p.freeSpin() > spinTracking)
         p.turnRanking = s.prices
         this.path = b.path
         this.limits = profile(

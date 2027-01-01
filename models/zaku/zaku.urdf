@@ -443,7 +443,7 @@
     <child link="ankle_roll_l_bearing" />
     <origin xyz="-1.7933388111755e-06 0 -5.3187215847677" rpy="0 0 0" />
     <axis xyz="1 0 0" />
-    <limit lower="-0.62831853071796" upper="0.62831853071796" effort="420000.0" velocity="1.7453292519943295" />
+    <limit lower="-0.039269908169872" upper="0.026179938779915" effort="420000.0" velocity="1.7453292519943295" />
     <dynamics damping="0" friction="0" />
   </joint>
   <joint name="ankle_pitch_l" type="revolute">
@@ -451,7 +451,7 @@
     <child link="foot_l" />
     <origin xyz="0 0 0" rpy="0 0 0" />
     <axis xyz="0 1 0" />
-    <limit lower="-1.0122909661567" upper="1.1170107212764" effort="440000.0" velocity="1.8325957145940461" />
+    <limit lower="-0.31415926535898" upper="0.026179938779915" effort="440000.0" velocity="1.8325957145940461" />
     <dynamics damping="0" friction="0" />
   </joint>
   <joint name="hip_pitch_r" type="revolute">
@@ -491,7 +491,7 @@
     <child link="ankle_roll_r_bearing" />
     <origin xyz="-1.7933388111755e-06 0 -5.3187215847677" rpy="0 0 0" />
     <axis xyz="-1 0 0" />
-    <limit lower="-0.62831853071796" upper="0.62831853071796" effort="420000.0" velocity="1.7453292519943295" />
+    <limit lower="-0.039269908169872" upper="0.026179938779915" effort="420000.0" velocity="1.7453292519943295" />
     <dynamics damping="0" friction="0" />
   </joint>
   <joint name="ankle_pitch_r" type="revolute">
@@ -499,7 +499,7 @@
     <child link="foot_r" />
     <origin xyz="0 0 0" rpy="0 0 0" />
     <axis xyz="0 1 0" />
-    <limit lower="-1.0122909661567" upper="1.1170107212764" effort="440000.0" velocity="1.8325957145940461" />
+    <limit lower="-0.31415926535898" upper="0.026179938779915" effort="440000.0" velocity="1.8325957145940461" />
     <dynamics damping="0" friction="0" />
   </joint>
   <link name="jet_main_l" />

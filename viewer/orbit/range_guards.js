@@ -8,6 +8,28 @@ import { rad, clamp } from './mechanics.js'
 // Raise the forearm before tucking the knee or spreading the feet.
 export const axeCarry = [26, 42, 0, 65].map((x) => x * rad)
 
+// For a linear rate ramp the displacement of this tick is h*(v+w)/2.
+// Reserve another h*w/2 in the direction of w to allow a stop next tick.
+// At a reversal the interior extremum is bounded by the previous reserve
+// h*|v|/2. Intersect the whole power arbitration interval, so even a
+// precomputed pulse or an interrupted transfer obeys the installed URDF.
+export function enforceStops(src, q, dq, rates, lo, hi, h) {
+  const [lower, upper] = src.motors.urdf_bounds_rad
+  for (let i = 0; i < q.length; i++) {
+    const mid = q[i] + 0.5 * h * dq[i]
+    const low = Math.min(0, (lower[i] - mid) / h)
+    const high = Math.max(0, (upper[i] - mid) / h)
+    // Do not convert round-off at an exactly parked bearing into a new
+    // trajectory. This tolerance is in radians, independent of the step.
+    const eps = 1e-12 / h
+    if (lo[i] < low - eps || hi[i] > high + eps || rates[i] < low - eps || rates[i] > high + eps) {
+      lo[i] = clamp(lo[i], low, high)
+      hi[i] = clamp(hi[i], low, high)
+      rates[i] = clamp(rates[i], low, high)
+    }
+  }
+}
+
 const rightHand = [
   [
     [

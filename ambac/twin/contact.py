@@ -68,6 +68,13 @@ def enable(craft, options=None, *, emergency=False):
     opt.set("timestep", str(0.01 / SUBDIVISION))
     for joint in xml.iter("joint"):
         joint.set("solreflimit", solref)
+        # The soft body-contact law can compress a narrow bearing by
+        # more than its entire stroke. Begin braking in the last 5% of
+        # short travel and use a faster stop than the armour contact.
+        lo, hi = map(float, joint.get("range").split())
+        if hi - lo <= np.deg2rad(5):
+            joint.set("margin", str(0.05 * (hi - lo)))
+            joint.set("solreflimit", "0.0006 1")
     opt.set("cone", "elliptic")
     opt.set("solver", "Newton")
     opt.set("iterations", "70")

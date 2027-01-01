@@ -12,6 +12,7 @@ from scipy.integrate import cumulative_simpson
 from scipy.interpolate import make_interp_spline
 from scipy.spatial.transform import Rotation
 
+from . import fleet
 from .common import D2R
 
 TAU = 2 * np.pi
@@ -39,38 +40,40 @@ def angles(ang, dang, ddang, axes):
     return R, w, alpha
 
 
-def ready(key=None):
-    """Same departure and arrival posture for all propulsion layouts."""
-    return D2R * np.array([-8, 26, 0, 44] * 2 + [14, 12, 0, 34, 0, 25] * 2)
+def ready(key="rx78"):
+    """Start from the installed joint frame, including the individual foot tilt."""
+    return D2R * np.asarray(fleet.read(key, "physics")["reference_pose_deg"])
 
 
-def shape(key, u, extent=1.0, arms=1.0, bias=None):
+def shape(key, u, extent=1.0, arms=1.0, bias=None, *, shared=False):
     """Two C² coupled strokes. Angles are relative to the ideal straight pose."""
     h = np.sin(TAU * u)[:, None]
     b = np.sin(2 * TAU * u)[:, None]
     c = (1 - np.cos(TAU * u))[:, None] * 0.5
-    z = key == "zaku"
-    q = np.broadcast_to(ready(key), (len(h), 20)).copy()
+    z = key == "zaku" and not shared
+    rig = fleet.read(key, "physics")
+    initial = np.array(rig["reference_pose_deg"], dtype=float)
     if bias is not None:
-        q += D2R * np.array(bias)
-    q[:, :8] += (
-        arms
-        * D2R
-        * (
-            h * [8, 1, 3, -8, -7, 2, -3, 6]
-            + b * [-3, 4, 0, 3, 2, -3, 0, -6]
-            + c * [4, 4, 0, 8, 2, 4, 0, -3]
-        )
+        initial += bias
+    # Account for the whole cycle, independently of the samples requested.
+    # Both sines are in [-1, 1], and c in [0, 1]. Scale each axis once,
+    # without clipping individual samples or breaking the C² reference.
+    sine = np.array(
+        [8, 1, 3, -8, -7, 2, -3, 6] + ([-6, 0, 0, 11, 0, -6] * 2 if z else [-5, 0, 0, 12, 0, 8] * 2)
     )
-    q[:, 8:] += (
-        extent
-        * D2R
-        * (
-            h * ([-6, 0, 0, 11, 0, -6] * 2 if z else [-5, 0, 0, 12, 0, 8] * 2)
-            + b * [2, 2, 2, -2, -3, 1, -2, -2, -2, 2, 3, -1]
-            + c * [0, 1, -3, 0, 0, 0, 0, 1, 3, 0, 0, 0]
-        )
+    second = np.array([-3, 4, 0, 3, 2, -3, 0, -6, 2, 2, 2, -2, -3, 1, -2, -2, -2, 2, 3, -1])
+    lift = np.array([4, 4, 0, 8, 2, 4, 0, -3, 0, 1, -3, 0, 0, 0, 0, 1, 3, 0, 0, 0])
+    gain = np.array([arms] * 8 + [extent] * 12)
+    radius = np.abs(gain) * (np.abs(sine) + np.abs(second))
+    low, high = np.asarray([j["limits_deg"] for j in rig["joints"]]).T
+    if np.any(initial < low) or np.any(initial > high):
+        raise ValueError("Posture outside joint range")
+    scale = np.minimum(
+        (initial - low) / np.maximum(radius - np.minimum(gain * lift, 0), 1e-12),
+        (high - initial) / np.maximum(radius + np.maximum(gain * lift, 0), 1e-12),
     )
+    stroke = gain * (h * sine + b * second + c * lift)
+    q = D2R * (initial + stroke * np.minimum(1, 0.95 * scale))
     return q
 
 
@@ -157,7 +160,7 @@ class Path:
         self.basis = Rotation.from_euler("ZY", [course.bearing, -course.climb], degrees=True)
         self.position = rest_spline(s, self.factor * self.basis.apply(path))
         self.arc = rest_spline(s, total * self.factor)
-        leg = shape("rx78" if course.shared else key, u, course.steer, course.arms, course.posture)
+        leg = shape(key, u, course.steer, course.arms, course.posture, shared=course.shared)
         if course.fixed:
             leg[:] = leg[0]
         if course.deploy:
@@ -165,7 +168,8 @@ class Path:
             # side of the central plateau, with zero speed and acceleration.
             t = np.minimum(np.minimum(s, 1.0 - s) / course.deploy, 1.0)
             h = t**3 * (10 + t * (6 * t - 15))
-            leg = ready() + h[:, None] * (leg - ready())
+            home = ready(key)
+            leg = home + h[:, None] * (leg - home)
         self.q = rest_spline(s, leg)
         side = np.arctan(course.side * np.sin(phi / k) + course.wave * np.sin(2 * phi))
         heading = phi

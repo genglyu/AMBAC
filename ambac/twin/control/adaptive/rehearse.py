@@ -12,22 +12,36 @@ from ..records import verify
 from ..spline import SETTINGS
 from .audit import Trace, evaluate, sampled_clearance
 from .body import PERIOD, STEP, Sample
-from .identify import InsufficientEvidence
+from .identify import Estimate, InsufficientEvidence
 from .path import MARGIN, Motion, feedback
 from .policy import inertial_projection, repertoire
+from .sensors import Instruments, Tracker
 
 MODEL_STEP = 0.01
 
 
-def forecast(body, state, goal, choice, force):
+def forecast(body, state, goal, choice, force, *, observed=None):
     """No handles to the execution body, clock, receiver or random generator."""
-    detailed = body.craft.name in SETTINGS
+    detailed = observed is not None or body.craft.name in SETTINGS
     b = body.replica(step=STEP if detailed else MODEL_STEP)
     b.reset(inertial_projection(b, state))
     # The proposal will need a post-advice measurement. Model the same
     # passive interval that follows expiry of the last probe.
-    start = b.step(np.zeros(b.n))
-    controller = feedback(b, start, goal, choice, force=force)
+    if observed is None:
+        start = b.step(np.zeros(b.n))
+        controller = feedback(b, start, goal, choice, force=force)
+    else:
+        # Only the plant varies between hypotheses. All controllers start
+        # with the same estimate, then receive their own marker readings.
+        model = observed.replica(step=STEP)
+        tracker = Tracker(
+            Estimate(model, np.arange(b.n), {}), state, tracking_window=choice.tracking_window
+        )
+        camera = Instruments(b, model)
+        images = []
+        Trace(b).advance(steps=b.stride, camera=lambda: images.append(camera.picture()))
+        start = tracker.advance(images, np.zeros(b.n))
+        controller = feedback(model, start, goal, choice, force=force)
     trace = Trace(b)
     x = start
     for i in range(choice.ticks):
@@ -37,8 +51,14 @@ def forecast(body, state, goal, choice, force):
         if (abs(x.v[6 : 6 + b.n]) > b.speed).any():
             raise InsufficientEvidence(f"Joint speed at tick {i}")
         b.d.ctrl[:] = tau
-        trace.advance(steps=b.stride if detailed else None)
-        x = Sample.read(b.d)
+        if observed is None:
+            trace.advance(steps=b.stride if detailed else None)
+            x = Sample.read(b.d)
+        else:
+            images.clear()
+            trace.advance(steps=b.stride, camera=lambda: images.append(camera.picture()))
+            settling = 0 if b.fixture.contact else i + 1 - choice.slew_ticks
+            x = tracker.advance(images, tau, settling=settling)
     cutoff = x.t
     z = trace.complete(fine=detailed)
     result = evaluate(
@@ -94,7 +114,18 @@ def batch(query, *, now, current, predictions, selected):
 
 
 def rehearse(
-    scope, snapshot, estimate, state, goal, suggested, force, *, pool=None, primary=None, search=None
+    scope,
+    snapshot,
+    estimate,
+    state,
+    goal,
+    suggested,
+    force,
+    *,
+    pool=None,
+    primary=None,
+    search=None,
+    common=False,
 ):
     start = perf_counter()
     rollouts = {}
@@ -169,6 +200,43 @@ def rehearse(
         v=state.v.tolist(),
         estimate={k: v for k, v in estimate.record.items() if k != "fit_ms"},
     )
+    if common:
+        from .common import evaluate_grid, rank
+
+        if pool or primary or search:
+            raise ValueError("Common review uses the serial feedback catalogue")
+        method, predictions = evaluate_grid(estimate, state, goal, force, strategies)
+        jobs = []
+        for row in predictions:
+            job = dict(branch=uuid.uuid4().hex, candidate=row["candidate"], condition=row["condition"])
+            jobs.append(job)
+            row.update(job)
+        decision = rank(method, predictions)
+        chosen = decision["selected"]
+        query = dict(**scope, forecast="1", snapshot=digest(snapshot), method=digest(method), jobs=jobs)
+        replies = [
+            dict(branch=row["branch"], grade=grade, trace=digest(row))
+            for row, grade in zip(predictions, decision["grades"], strict=True)
+        ]
+        packet = batch(
+            query, now=scope["issued_ns"], current=digest(query), predictions=replies, selected=chosen
+        )
+        plan = dict(
+            snapshot=snapshot,
+            method=method,
+            packets=[packet],
+            predictions=predictions,
+            selected=chosen,
+            suggested=None,
+            self_model=decision,
+            forecast_ms=(perf_counter() - start) * 1000,
+        )
+        if not chosen:
+            refusal = InsufficientEvidence("No common forecast across the sampled conditions")
+            refusal.trials = predictions
+            refusal.review = plan
+            raise refusal
+        return strategies[chosen], plan
     groups = [list(strategies)]
     if primary is not None:
         method["shortlist"] = "one proposed action, then all untested catalogue actions on rejection"

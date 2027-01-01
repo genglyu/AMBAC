@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { build } from 'esbuild'
+import { configuration } from './actions.js'
+import actions from './actions.json' with { type: 'json' }
 import { catalogue, source, verify } from './fleet.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)),
@@ -18,6 +20,17 @@ if (
   names.some((k) => data.vehicles[k].name !== k)
 )
   throw Error('需要完整的五机构型')
+const digest = async (file) =>
+  createHash('sha256')
+    .update(await readFile(file))
+    .digest('hex')
+if (
+  actions.schema !== 'ambac.actions.1' ||
+  actions.fleet !== (await digest(join(root, 'models/fleet.json'))) ||
+  actions.recipes !== (await digest(join(here, 'recipes.json'))) ||
+  names.some((k) => actions.vehicles[k]?.model !== configuration(data.vehicles[k]))
+)
+  throw Error('动作集与试飞场构型不符，请重新练习和复核')
 const testing = process.argv.includes('--test')
 const linked = process.argv.includes('--linked')
 const at = (name) => readFile(join(here, name), 'utf8')

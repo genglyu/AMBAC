@@ -63,12 +63,18 @@ for (const [key, src] of Object.entries(fleet))
           ...p.dq.map((x, j) => Math.abs(x - last[a][j]) / (p.power.maxAccel[j] * dt)),
         )
         const rate = Math.max(...p.dq.map((x, j) => Math.abs(x) / p.power.maxRate[j]))
-        const limit =
-          Math.max(
-            ...p.q.map((x, j) =>
-              Math.max(src.motors.urdf_bounds_rad[0][j] - x, x - src.motors.urdf_bounds_rad[1][j]),
-            ),
-          ) / rad
+        // The integrator uses constant acceleration within a tick. When
+        // a joint reverses, check the angle at zero rate as well.
+        const [low, high] = src.motors.urdf_bounds_rad
+        let limit = 0
+        for (const [j, x] of p.q.entries()) {
+          const v = last[a][j],
+            w = p.dq[j]
+          const turn = v * w < 0 ? x - (0.5 * dt * w * w) / (w - v) : x
+          limit = Math.max(limit, low[j] - x, x - high[j], low[j] - turn, turn - high[j])
+        }
+        assert(limit <= 1e-9, key + ' joint stop at tick ' + i + ' by ' + limit + ' rad')
+        limit /= rad
         const e = line[a]
         if (
           (pow > 1.000001 || peak > 1.000001 || rate > 1.000001 || limit > 0.001) &&

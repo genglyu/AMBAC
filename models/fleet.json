@@ -22,11 +22,11 @@
       "appearance": "models/RX-78-2.glb",
       "physics": {
         "path": "models/rx78/rig.json",
-        "sha256": "650238e69440bf30daf80fec375783933a625b1a1833fa17284dd64459bff38d"
+        "sha256": "61fd47e1ceca8e5d4972ee851183968985d26155fd72a3baeb326b4c81d0041a"
       },
       "urdf": {
         "path": "models/rx78/rx78.urdf",
-        "sha256": "ce63a8b14f6a151b60016c5354ba6c96a84e7392414e11b22c37cdb08aaeb9ac"
+        "sha256": "d4a9a266cb2518aa280267ee79830727271e5b44028c6d364a1124279bfd6767"
       },
       "weapons": {
         "path": "models/rx78/registration.json",
@@ -45,11 +45,11 @@
       "appearance": "models/MS-06.glb",
       "physics": {
         "path": "models/zaku/rig.json",
-        "sha256": "140f49bc4a85dd83511573487b1bc3c1d32a97dc97b9358d44e92d3b5cf3e18f"
+        "sha256": "72b7507e55caf80c072d7f5fb083bb38a0493b9ffc62b22d121c06c3028e77e8"
       },
       "urdf": {
         "path": "models/zaku/zaku.urdf",
-        "sha256": "5b745b1ebacf5e4dd5d4764afa7bb62c66cdfa7c3a3154146b5bdddc2f7f3f66"
+        "sha256": "1ae8a0a7418ec1a595bed96bd17cc184f7b0266d248bcf9efc28d7ceeafe6ac2"
       },
       "weapons": {
         "path": "models/zaku/registration.json",

@@ -835,6 +835,8 @@ const stageNames = {
   roll: '持续滚转 45°',
 }
 const sourceNames = {
+  practiced: '复用已验证动作',
+  projected: '复用近似方向',
   catalogue: '库内选解',
   retimed: '在线调速',
   refit: '在线修正',
@@ -952,6 +954,8 @@ function strategy(s) {
       : price.trial_s
         ? '以一次摆肢试飞为初值重新优化。'
         : {
+            practiced: '两种初态均通过试飞，按当前状态复核出力。',
+            projected: '该方向横漂超限，复用已验证的近似加速方向。',
             catalogue: '从已有动作中选择，执行时逐步校核。',
             retimed: '沿已知关节路径，按当前惯量和功率限制逐段计算速度。',
             refit: '从已有动作起步，按当前状态重算参数。',

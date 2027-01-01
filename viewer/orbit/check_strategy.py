@@ -155,7 +155,7 @@ def verify(page, html, dest, software):
     # Re-run the same non-grid request as in the browser comparison.
     from .comparison import axes
 
-    axis = axes("held")[9]
+    axis = axes("held")[12]
     page.goto("about:blank")
     page.goto(url + "#vehicle=zaku&axis=" + ",".join(map(str, axis)))
     start(page, False)
@@ -169,6 +169,12 @@ def verify(page, html, dest, software):
     assert held["turn_axis"] == axis and held["mode"] == "turn"
     assert held["turn_angle_deg"] == 30 and held["turn_window_s"] == 18
     assert held["comparison"][0]["concurrent_s"] > 0
+    # The new Zaku ankle limits select a pure-limb roll. Use Ball for
+    # the independent long-window transient and braking test.
+    page.goto("about:blank")
+    page.goto(url + "#vehicle=ball&axis=1,1,0.25")
+    start(page, False)
+    page.click("#compare")
     for field in "XYZ":
         page.fill("#trial" + field, "0")
     assert page.is_visible("#badAxis")

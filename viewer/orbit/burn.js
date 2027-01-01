@@ -12,6 +12,7 @@ import { spinTracking } from './deviation.js'
 import { redirectPivot } from './pivot.js'
 import { facingRoutes, redirect } from './redirect.js'
 import { Trim } from './translation.js'
+import { nearby, recall } from './actions.js'
 import { project } from './range_guards.js'
 import { EquipmentSweep } from './interference.js'
 import library from './recipes.json' with { type: 'json' }
@@ -55,6 +56,83 @@ export class Burn {
   compatible(world, boost, tolerance) {
     const cosine = this.ready ? 0.987 : this.phase === 'planning' ? 0.92 : 0.73
     return this.entry.dot(world) > cosine && this.boost === boost && this.tolerance === tolerance
+  }
+  // Keep applying the last measured, balanced wrench while refitting a
+  // nearby sight direction. An in-flight solve starts from the actual
+  // trim, including its servo angles and current joint stops. It cannot
+  // open valves or change the kinetic state by itself.
+  track(p, control) {
+    if (
+      !this.ready ||
+      !this.fired ||
+      this.phase === 'blocked' ||
+      this.phase === 'unavailable' ||
+      p.freeSpin() > spinTracking ||
+      (this.recover && p.H.length() / p.chain.mass >= 1e-7)
+    )
+      return null
+    const alignment = this.entry.dot(p.wanted)
+    if (this.successor) {
+      const next = this.successor
+      next.next(p, dt)
+      if (next.phase === 'planning' && alignment > 0.65) return this
+      this.successor = null
+      if (next.available && next.entry.dot(p.wanted) > 0.75) return next
+      return null
+    }
+    if (alignment < 0.55) return null
+    if (!this.tracking) {
+      if (alignment >= (control.mouse ? 0.998 : 0.99999)) return this
+      const beam = this.normal.clone().applyQuaternion(p.R)
+      const goal = control.mouse
+        ? beam
+            .lerp(p.wanted, Math.min(1, 0.16 / Math.max(1e-6, beam.angleTo(p.wanted))))
+            .normalize()
+        : p.wanted
+      const next = new Burn(p, control.target, goal, this.boost, this.tolerance)
+      const path = [p.q.slice()]
+      const trial = new Trim(p, next.aim, next.entry)
+        .load({
+          path,
+          force: p.model.mass,
+          valves: this.forces.map((x) => x / p.model.mass),
+          servo: this.servo,
+        })
+        .steer()
+      const g = { pace: 1, sample: this.sample }
+      const search = trial.balance(
+        control.mouse ? 9 : 15,
+        true,
+        control.mouse ? 0 : Math.min(0.45, 0.76 * trial.eval.along),
+      )
+      this.tracking = { next, trial, search, seed: { path, g, time: dt } }
+    }
+    const { next, trial, search, seed } = this.tracking
+    for (let k = 0; k < 4; k++) {
+      if (!search.next().done) continue
+      this.tracking = null
+      const result = next.fitted(p, seed, trial, trial.local.x < -0.58)
+      if (
+        result &&
+        result.along > 0.025 &&
+        result.drift < 0.02 &&
+        next.entry.dot(p.wanted) > alignment
+      ) {
+        next.scratch = trial.chain
+        next.adopt(next.rank(p, [result], false))
+        next.guided = true
+        next.available = true
+        next.phase = 'swing'
+        next.trackingFrom = this.servo
+        next.origin = trial.q
+        return next
+      }
+      this.successor = new Burn(p, control.target, p.wanted, this.boost, this.tolerance)
+      this.successor.guided = true
+      this.successor.live = control.mouse
+      return this
+    }
+    return this
   }
   // An unchanged, already balanced pose is itself a candidate. Keep no
   // residual throttle in the cache. A new input rechecks the measured
@@ -198,6 +276,7 @@ export class Burn {
       e = t.valves
     this.scratch = c
     if (this.resume(p, t)) return true
+    if (recall(p, this, bank)) return true
     const body = world.clone().applyQuaternion(p.R.clone().invert())
     const local = world.clone().applyQuaternion(aim.clone().invert())
     const code = best(Object.keys(axes), (k) => -axes[k].dot(body))
@@ -208,10 +287,10 @@ export class Burn {
       ready.splice(4, 4, ...src.equipment.items.launcher.arm_deg.map((x) => x * rad))
     const atStart =
       distance(ready, p.q) < 0.00001 &&
-      p.R.angleTo(aim) < 0.0001 &&
+      p.R.angleTo(aim) < (this.guided ? 0.04 : 0.0001) &&
       !c.loose &&
       (!c.kit || c.hand === c.kit.order[0])
-    const aligned = body.dot(axes[code]) > 0.99999 && atStart
+    const aligned = body.dot(axes[code]) > (this.guided ? 0.9992 : 0.99999) && atStart
     this.launch =
       aligned &&
       !this.brake &&
@@ -227,9 +306,12 @@ export class Burn {
       p.manifold.ports.every((b) => b.servo.lengthSq() < 1e-14) &&
       p.H.length() < 1e-6 &&
       norm(p.dq) < 1e-8
-    for (const k of Object.keys(axes)) {
+    const candidates = Object.keys(axes).map((k) => [k, bank.poses[k]])
+    if (this.guided && !this.live && !front && !aligned)
+      candidates.unshift(['practiced', nearby(p, this, body)])
+    for (const [k, seeds] of candidates) {
       if (!this.brake && k !== code && aligned) continue
-      for (const [order, seed] of bank.poses[k].entries()) {
+      for (const [order, seed] of seeds.entries()) {
         // Seeds, accepted paths and saved trims always carry nominal
         // newtons. A short burst is scheduled from live credit only.
         let g = seed
@@ -540,7 +622,7 @@ export class Burn {
       new Set([picked, ...choices.slice().sort((a, b) => priority(a) - priority(b))]),
     ).slice(0, 5)
     const guided = []
-    if (this.guided) {
+    if (this.guided && !this.live) {
       // Direction alone can be correct while the pilot is facing away.
       // Try two detours through shape space, then two direct fits which
       // also include body attitude. Keep the original force-only fits.
@@ -556,7 +638,7 @@ export class Burn {
       }
       guided.push(...upcoming.slice(0, 2))
     }
-    for (const [index, x] of [...guided, ...upcoming].entries()) {
+    for (const [index, x] of [...guided, ...upcoming.slice(0, this.live ? 3 : 5)].entries()) {
       const { path, g } = x
       const desired = world.clone()
       if (boost && x.drift > tolerance && x.along > 0) {
@@ -566,6 +648,7 @@ export class Burn {
           .normalize()
       }
       const job = new Trim(p, aim, desired, path.length)
+      job.live = this.live
       const mass = job.chain.pose(p.q).mass
       job.load({ path, force: mass, valves: g.forces.map((x) => x / mass), servo: g.servo }).steer()
       const sight = index < guided.length && x.along > 0.002
@@ -662,7 +745,7 @@ export class Burn {
     if (!this.available) return p.q.slice()
     if (this.selection) {
       let step
-      for (let k = 0; k < (this.guided ? 18 : 6); k++) {
+      for (let k = 0; k < (this.guided ? 4 : 6); k++) {
         step = this.selection.next()
         if (step.done) break
       }
@@ -737,7 +820,14 @@ export class Burn {
     // both endpoints clear it. Check each new path in the actual loadout
     // before starting the swing, including subsequent C corrections.
     const c = this.scratch
-    if (c.kit && (c.hand !== c.kit.order[0] || c.loose) && this.checked !== this.path) {
+    if (
+      c.kit &&
+      (c.hand !== c.kit.order[0] ||
+        c.loose ||
+        (this.brake && !this.decision) ||
+        (!this.brake && !this.decision?.retrieved && !this.reusable)) &&
+      this.checked !== this.path
+    ) {
       this.sweep ??= new EquipmentSweep(p.manifold.clearance)
       this.screen ??= this.sweep.clearPath(c, p.q, this.path)
       const result = this.screen.next()
@@ -790,6 +880,7 @@ export class Burn {
   // Compare a moment-free burn with a small, recoverable angular
   // impulse. The power arbiter checks the actual midpoint load again.
   early(p, midR) {
+    if (this.waitForTrim && !this.live && this.entry.dot(p.wanted) > 1 - 1e-10) return false
     const e = p.manifold,
       c = p.chain
     if (
@@ -802,7 +893,10 @@ export class Burn {
     )
       return false
     const n = p.wanted.clone().applyQuaternion(midR.clone().invert())
-    const cone = this.boost ? this.tolerance : Math.min(0.015, Math.max(0.001, this.forecast))
+    const cone =
+      this.boost || this.trackingFrom || this.live
+        ? this.tolerance
+        : Math.min(0.015, Math.max(0.001, this.forecast))
     const direct = authority(e, c, V(), null, 0, n, cone)
     let a = direct
     if (this.launch && !this.fallback && this.entry.dot(p.wanted) > 1 - 1e-8) {
@@ -845,7 +939,13 @@ export class Burn {
       return
     }
     if (!this.servo) return
-    e.position(p.model, this.servo, h)
+    let servo = this.servo
+    if (this.trackingFrom && !this.ready) {
+      const end = this.path[0]
+      const u = Math.min(1, distance(p.q, this.origin) / Math.max(1e-8, distance(end, this.origin)))
+      servo = servo.map((v, i) => v.map((x, j) => u * x + (1 - u) * this.trackingFrom[i][j]))
+    }
+    e.position(p.model, servo, h)
     if (!this.ready) return
     if (
       e.ports.some(

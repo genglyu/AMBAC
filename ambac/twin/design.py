@@ -1,15 +1,15 @@
 """Reference dimensions for reconstruction of the five registered surveys."""
 
 from copy import deepcopy
+from dataclasses import replace
 
 import numpy as np
 
-from . import OUT, mechanical
+from . import OUT, fleet, mechanical
 from .common import D2R, G0, ISP, articulated
 from .design_data import DATA, ORDER
 from .mechanical import box
 from .morphology import Prototype
-from .path import ready
 
 FOLDER = OUT / "profiles"
 EXTRA = {"zaku": ("alternate",), "oggo": ("deployed",), "ball": ("slanted",)}
@@ -94,8 +94,14 @@ class Design(Prototype):
         waist = self.meta["hip_span_m"] / 2.0
         head = 2.16 if z else 2.12
         # Sole, ankle, knee, hip and shoulder elevations are enforced at q=0.
-        self.joints = list(deepcopy(mechanical.joints()))
-        self.pose = (ready() / D2R).tolist()
+        # The survey provides pivots and surfaces. Use the installed stops
+        # and reference pose even when reconstructing a survey fixture.
+        rig = fleet.read(key, "physics")
+        self.pose = rig["reference_pose_deg"].copy()
+        for joint, spec in zip(deepcopy(mechanical.joints()), rig["joints"], strict=True):
+            if spec["name"] != joint.name:
+                raise ValueError("Unexpected joint sequence")
+            self.joints.append(replace(joint, limits=spec["limits_deg"]))
         self.parts = {
             "hull": [
                 box(0.0, [0, 0, 0.27], [2.55 if z else 2.3, 3.85 if z else 3.48, 1.90]),

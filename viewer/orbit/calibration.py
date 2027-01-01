@@ -41,8 +41,10 @@ def mechanical_tree(key, a, ports, *, fixtures=False):
     if a.n == 20:
         for j in [1, 5, 9, 15]:
             bounds[0, j] = max(bounds[0, j], np.deg2rad(8 if j <= 5 else 3))
-        for j in [2, 6, 10, 16, 12, 18]:
+        for j in [2, 6, 10, 16]:
             bounds[:, j] = np.deg2rad([-12, 12])
+        for j in (12, 13, 18, 19):
+            bounds[:, j] = r.range[:, j]
     else:
         bounds[0, [1, 4]] = np.maximum(bounds[0, [1, 4]], np.deg2rad(-2))
     records = dict(

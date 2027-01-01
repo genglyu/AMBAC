@@ -52,7 +52,7 @@ class Inverse:
         self.conn = Connection(rig.m)
         if learned and (q0 is not None or cap is not CAP):
             raise ValueError("The learned inverse starts from the ready posture")
-        self.q0 = ready() if q0 is None else np.asarray(q0).copy()
+        self.q0 = ready(rig.key) if q0 is None else np.asarray(q0).copy()
         lo, hi = rig.range
         self.lo = np.maximum(-cap, lo + 0.12 * (hi - lo) - self.q0)
         self.hi = np.minimum(cap, hi - 0.12 * (hi - lo) - self.q0)
@@ -191,7 +191,7 @@ def trajectory(q0, keys, s):
 def timing(rig, conn, keys, q0=None, n=161, reserve=0.12):
     """Peak torque scales with inverse duration squared. No external forces."""
     if q0 is None:
-        q0 = ready()
+        q0 = ready(rig.key)
     pos, vel, acc = trajectory(q0, keys, np.linspace(0.0, 1.0, n))
     low, high = rig.range
     if np.min(pos - low) < 0 or np.min(high - pos) < 0:
@@ -233,7 +233,7 @@ class Stroke:
         self.keys = np.asarray(keys).reshape(-1, rig.m.nu)
         self.goal = goal
         self.start = Rotation.identity() if start is None else start
-        self.q0 = ready() if q0 is None else q0
+        self.q0 = ready(rig.key) if q0 is None else q0
         self.Q, self.W = attitude(conn, self.q0, self.keys)
         self.T = timing(rig, conn, self.keys, self.q0)
         self.gates = np.linspace(0, 1, 5)

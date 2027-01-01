@@ -1,6 +1,7 @@
 import { PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { View } from './hangar.js'
+import { Display } from './display.js'
 import { longPress } from './equipment.js'
 import { motionInput } from './motion.js'
 import { monitor } from './monitor.js'
@@ -28,6 +29,7 @@ import { dt, clamp, rad } from './mechanics.js'
 import { demonstrate, trainingTicks, cue } from './tutorial.js'
 
 const $ = (id) => document.getElementById(id)
+const display = new Display()
 const root = document.body
 const panel = $('console'),
   canvas = $('scene')
@@ -158,6 +160,7 @@ function stop() {
   motion.read(false)
   previousTime = 0
   remainder = 0
+  display.pilot = null
   passiveMouse = false
   root.classList.remove('play')
   if (document.pointerLockElement) document.exitPointerLock()
@@ -723,7 +726,7 @@ for (const field of [$('turnAxis'), $('trialArc'), ...coordinates]) field.oninpu
 $('speedTrial').onclick = () => trial(true)
 $('example').onclick = () => {
   if (loading || s.pure) return
-  const example = { rx78: 21, zaku: 21, ball: 11, zeong: 21, oggo: 5 }
+  const example = { rx78: 21, zaku: 4, ball: 11, zeong: 21, oggo: 5 }
   setTurn(turnAxes[example[vehicle]], 30, 18)
   s.selected = 0
   trial(vehicle === 'rx78' || vehicle === 'oggo')
@@ -900,6 +903,7 @@ function frame(now) {
           remainder = Math.min(remainder, 2 * dt)
           break
         }
+        display.capture(s.pilot)
         if (guiding) demonstrate(s)
         else s.tick()
         steps++
@@ -910,7 +914,10 @@ function frame(now) {
         }
       }
     }
-    const m = view.draw(s)
+    const m = view.draw(
+      s,
+      running && !s.testDone ? display.sample(s.pilot, remainder / dt) : s.pilot,
+    )
     hud(s, guiding ? { ...settings, scale: 1 } : settings, m)
     if (guiding) {
       tutorial()

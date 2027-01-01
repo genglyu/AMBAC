@@ -23,7 +23,7 @@ function deployment(p, c, q, seconds) {
   const R = p.R.clone(),
     rate = V(),
     mid = p.q.slice()
-  const steps = 5
+  const steps = 8
   for (let i = 0; i < steps; i++) {
     for (let j = 0; j < q.length; j++) mid[j] = p.q[j] + ((q[j] - p.q[j]) * (i + 0.5)) / steps
     c.pose(mid)
@@ -49,21 +49,22 @@ function couple(c, e, forces) {
 }
 
 export class SpinBrake extends Roll {
-  constructor(p, simple) {
+  constructor(p) {
     super(p)
-    this.simple = simple
     const bank = library[p.src.name]
     if (bank?.urdf !== p.src.urdfHash) throw Error('消旋姿势与当前装配不符')
-    this.bank = [
-      this.poses[1],
-      this.poses[-1],
-      ...bank.poses.map((x) => [...this.poses[1].slice(0, 8), ...x]),
-    ]
+    this.bank = [this.poses[1], this.poses[-1], ...bank.poses]
     this.e = new Engines(p.calibration)
     this.sweep = new EquipmentSweep(this.e.clearance)
     this.goal = null
+    this.attempts = 0
     this.phase = 'braking'
     this.cycle = 0
+  }
+  // After firing, the arm carrying the shield must still have a
+  // corridor back to its mount before an equipment change can start.
+  trapped(q) {
+    return this.scratch.shield && q[0] < -40 * rad && q[1] < 20 * rad && q[9] > 35 * rad
   }
   *trim(p, initial) {
     const c = this.scratch,
@@ -72,13 +73,10 @@ export class SpinBrake extends Roll {
       axis = p.H.clone().normalize()
     const q = initial.slice(),
       [lo, hi] = p.src.motors.urdf_bounds_rad
-    let seconds = 0,
-      prefer = false
-    const flow = this.flows.reduce((a, b) => a + b, 0)
-    // Among equally well pointed couples seek a useful moment arm.
-    // Target enough torque for a 1 s burn, capped at a 5 m arm. Release
-    // this preference before enforcing the net force equalities.
-    const desiredArm = Math.min(5, H / flow)
+    let seconds = 0
+    // The opposing, equal sole banks have only two independent
+    // alignment errors. Linearize them on the tangent plane. The
+    // executor still rejects any nonzero 3D resultant before firing.
     const measure = () => {
       const R = deployment(p, c, q, seconds)
       c.pose(q)
@@ -93,18 +91,18 @@ export class SpinBrake extends Roll {
       const nominal = H / Math.max(1, moment.length())
       const reserve = p.manifold.activeBurst
       const dur = reserve?.duration(nominal, seconds) ?? nominal
-      const lever = prefer ? Math.min(0, moment.length() / flow - desiredArm) * 0.15 : 0
       const integral = V(),
         h = p.H.clone()
-      if (!direction) return [...net.divideScalar(c.mass).toArray()]
-      if (this.simple || dur < 0.35) {
+      const n = e.ports.find((b, j) => this.flows[j] > 0).f
+      const a = V().set(0, 0, 1)
+      if (Math.abs(n.z) > 0.85) a.set(1, 0, 0)
+      a.cross(n).normalize()
+      const tangent = [net.dot(a) / c.mass, net.dot(a.cross(n)) / c.mass]
+      if (!direction) return tangent
+      if (dur < 0.1) {
         const w = p.H.clone().applyQuaternion(R.clone().invert()).applyMatrix3(c.inverse)
         increment(R, w, dur / 3)
-        return [
-          ...net.divideScalar(c.mass).toArray(),
-          ...moment.normalize().applyQuaternion(R).add(axis).toArray(),
-          lever,
-        ]
+        return [...tangent, ...moment.normalize().applyQuaternion(R).add(axis).toArray()]
       }
       const steps = Math.max(3, Math.min(16, Math.ceil(nominal * 4)))
       let elapsed = 0
@@ -126,38 +124,34 @@ export class SpinBrake extends Roll {
         h.addScaledVector(impulse, 0.5)
         increment(R, w, span)
       }
-      return [
-        ...net.divideScalar(c.mass).toArray(),
-        ...integral.normalize().add(axis).toArray(),
-        lever,
-      ]
+      return [...tangent, ...integral.normalize().add(axis).toArray()]
     }
     let converged = false,
       best = Infinity,
       previous = q.slice(),
       direction = true
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 15; i++) {
       yield
-      if (i === 0 || i === 3 || i === 6)
+      if (i === 0 || i === 3 || i === 6 || i === 9)
         seconds = pathLimits(p.calibration, c, p.q, q)?.timed(1, dt).time || 0
-      if (i === 8) {
-        if (best > 0.41) return null
+      if (i === 10) {
+        if (best > 0.45) return null
         q.splice(0, q.length, ...previous)
         direction = false
       }
-      prefer = i < 4
       const r = measure()
       const err = Math.hypot(...r)
       if (direction && err < best) {
         best = err
         previous = q.slice()
       }
-      if (Math.hypot(...r.slice(0, 3)) < 8e-13 && Math.hypot(...r) < 1e-6 && i >= 3) {
+      if (Math.hypot(...r.slice(0, 2)) < 8e-13 && Math.hypot(...r) < 1e-6 && i >= 3) {
         converged = true
         break
       }
       const gradient = []
-      for (let j = 8; j < q.length; j++) {
+      for (let j = 0; j < q.length; j++) {
+        if (j >= 4 && j < 8 && p.src.name === 'zaku') continue
         const x = q[j]
         q[j] = x + 1e-5
         const d = measure().map((a, k) => (a - r[k]) / 1e-5)
@@ -167,16 +161,15 @@ export class SpinBrake extends Roll {
           v: q,
           j,
           d,
-          low: Math.max(lo[j], initial[j] - 0.46),
-          high: Math.min(hi[j], initial[j] + 0.46),
+          low: Math.max(lo[j], initial[j] - 0.98),
+          high: Math.min(hi[j], initial[j] + 0.98),
         })
       }
-      propose(gradient, r, [5, 5, 5, 1, 1, 1, 1], i < 3 ? 0.003 : i < 5 ? 0.0003 : 1e-7, 0.18)
+      propose(gradient, r, [5, 5, 1, 1, 1], i < 3 ? 0.003 : i < 5 ? 0.0003 : 1e-7, 0.18)
     }
-    if (!converged) return null
+    if (!converged || this.trapped(q)) return null
     direction = true
-    prefer = false
-    const error = Math.hypot(...measure().slice(0, 6))
+    const error = Math.hypot(...measure())
     return error < 0.32 ? { q, error } : null
   }
   *choose(p) {
@@ -196,6 +189,7 @@ export class SpinBrake extends Roll {
       )
       const m = couple(c, e, this.flows)
       if (!m) continue
+      if (this.trapped(q)) continue
       const distance = gap(p.q, q)
       const R = deployment(p, c, q, 0.94 * Math.sqrt(distance))
       m.applyQuaternion(R)
@@ -209,7 +203,8 @@ export class SpinBrake extends Roll {
     for (const [i, pick] of choices.slice(0, 16).entries()) {
       // One occluded path must not veto every other braking posture.
       if (i >= 5 && this.goal && this.goal.cost.duration_s < 3) break
-      const tuned = yield* this.trim(p, pick.q)
+      let tuned = yield* this.trim(p, pick.q)
+      if (tuned && !(yield* this.sweep.clearPath(c, p.q, [tuned.q], 5))) tuned = null
       yield
       const q = tuned?.q ?? pick.q
       c.pose(q)
@@ -219,12 +214,14 @@ export class SpinBrake extends Roll {
         1,
       )
       const m = couple(c, e, this.flows)
-      if (!m || !(yield* this.sweep.clearPath(c, p.q, [q]))) continue
+      if (!m || !(yield* this.sweep.clearPath(c, p.q, [q], 5))) continue
       const limits = pathLimits(p.calibration, c, p.q, q)
       const path = limits?.timed(1, dt) || { time: 0, positive_J: 0 }
       const nominal = H / m.length()
       const duration = p.manifold.activeBurst?.duration(nominal, path.time) ?? nominal
-      const left = tuned ? tuned.error : Math.sqrt(Math.max(0, 1 - pick.cosine * pick.cosine))
+      const predicted = deployment(p, c, q, path.time)
+      const cosine = Math.max(0, -m.clone().normalize().applyQuaternion(predicted).dot(p.H) / H)
+      const left = tuned ? tuned.error : Math.sqrt(Math.max(0, 1 - cosine * cosine)) + 0.035
       // Remaining momentum costs another deployment and burn. Charge
       // the residual fraction over the same 18 s turn observation window.
       const extra = left * (1.6 + H / pick.magnitude + finiteHorizon)
@@ -249,9 +246,39 @@ export class SpinBrake extends Roll {
     this.limits = this.goal.limits
     this.decision = { ...this.goal.choice, eligible: this.ranking.length, tested: choices.length }
   }
+  // Deployment changes inertia. Use bounded work per physics tick
+  // to re-aim the same couple before the first real valve command.
+  *refine(p) {
+    const change = yield* this.trim(p, p.q)
+    if (!change || change.error >= 0.125 || gap(p.q, change.q) <= 0.0001) return
+    const q = change.q
+    if (!(yield* this.sweep.clearPath(this.scratch, p.q, [q], 5))) return
+    this.scratch.pose(q)
+    this.e.position(
+      this.scratch,
+      this.flows.map(() => [0, 0]),
+      1,
+    )
+    if (!couple(this.scratch, this.e, this.flows)) return
+    this.limits = pathLimits(p.calibration, this.scratch, p.q, q)
+    this.goal.q = q
+    this.goal.ready = false
+  }
   next(p) {
     this.fire = false
     if (!p.despin || p.noPropellant) return null
+    if (
+      this.goal &&
+      !this.search &&
+      !this.goal.ready &&
+      this.attempts < 5 &&
+      gap(p.q, this.goal.q) < 1e-9 &&
+      norm(p.dq) < 1e-7
+    ) {
+      this.goal.ready = true
+      this.attempts++
+      this.search = this.refine(p)
+    }
     if (!this.goal || this.search) {
       if (norm(p.dq) > 1e-6) return p.q.slice()
       if (this.cycle >= 10 && !this.search) {
@@ -297,6 +324,7 @@ export class SpinBrake extends Roll {
       }
     }
     this.fire = false
+    this.attempts = 0
     this.phase = 'braking'
     this.goal = null
     e.close()

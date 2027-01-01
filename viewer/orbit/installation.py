@@ -52,10 +52,11 @@ def actuation(record, plant, ref, fixtures):
     # restrictions near carried equipment. Further guards run in the pilot.
     key = record["name"]
     if key in BACKPACK:
-        limits = np.deg2rad([[-34, 3, -32, -2, -30, -48], [88, 59, 34, 91, 30, 62]])
+        limits = np.deg2rad([[-34, 3, -32, -2], [88, 59, 34, 91]])
         for side in (8, 14):
             for i, row in enumerate(limits):
-                record["bounds"][i][side : side + 6] = row.tolist()
+                record["bounds"][i][side : side + 4] = row.tolist()
+                record["bounds"][i][side + 4 : side + 6] = r.range[i, side + 4 : side + 6].tolist()
         if key == "zaku":
             # Include the shoulder carry before checking the URDF stops and
             # deriving the reference speed from the available stroke.
@@ -317,11 +318,10 @@ def installation(key, folder, *, fixtures=False):
                 same(m[field], other[field], m["name"])
     pose = record["q0"]
     if key in BACKPACK:
-        # The flight-ready crouch remains the probe reference. F relaxes
-        # both arms and bends both knees a little, with parallel soles.
-        pose = np.deg2rad(
-            [-3, 18 if key == "zaku" else 14, 0, 12] * 2 + [4, 4, 0, 8, -4, -4] * 2
-        ).tolist()
+        # F stands with a slight knee bend. The sole pitch is level and
+        # each ankle stays inside the same shank clearance as powered flight.
+        leg = [4, 3, 0, 8, -2, -4] if key == "zaku" else [4, 3, 0, 4, 0, 0]
+        pose = np.deg2rad([-3, 18 if key == "zaku" else 14, 0, 12] * 2 + leg * 2).tolist()
     low, high = np.asarray(record["bounds"])
     if np.any(pose < low) or np.any(pose > high):
         raise ValueError(f"Relaxed pose exceeds stops: {key}")

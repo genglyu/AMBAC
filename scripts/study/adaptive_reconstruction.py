@@ -104,6 +104,7 @@ def audit(entry, *, memory, adviser=None):
         fixed_probes=mode == "fixed",
         probe_profile=row.get("probe_profile", "standard"),
         adviser=adviser,
+        common=mode == "common",
     )
     # Read stored decisions, estimates and commands only after producing all outputs.
     report = read(folder / "adaptation.json")
@@ -144,11 +145,16 @@ def audit(entry, *, memory, adviser=None):
         forecasts.append((item["predictions"], revised))
     for actual, expected_plan in forecasts:
         predictions = expected_plan["predictions"]
-        if list(actual) != [item["candidate"] for item in predictions]:
+        keys = [
+            item["candidate"] + ("@" + item["condition"] if mode == "common" else "")
+            for item in predictions
+        ]
+        if list(actual) != keys:
             raise ValueError("Different candidate list")
-        for saved in predictions:
-            expected = {k: v for k, v in saved.items() if k not in {"candidate", "condition", "branch"}}
-            if actual[saved["candidate"]] != expected:
+        ignore = {"branch"} if mode == "common" else {"candidate", "condition", "branch"}
+        for key, saved in zip(keys, predictions, strict=True):
+            expected = {k: v for k, v in saved.items() if k not in ignore}
+            if actual[key] != expected:
                 raise ValueError("Different isolated prediction")
     for key in ("estimated_qpos", "estimated_qvel", "accel_error_m_s2"):
         if not np.array_equal(result.arrays[key], [sample[key] for sample in feedback]):

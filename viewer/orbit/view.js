@@ -165,9 +165,8 @@ export class View {
     hull.add(skin.group, this.exhaust.group)
     this.skin = skin
   }
-  draw(s) {
-    const p = s.pilot,
-      a = s.src,
+  draw(s, p = s.pilot) {
+    const a = s.src,
       q = s.camera,
       cam = this.camera
     const portrait = Math.max(0, Math.min(1, (1 - cam.aspect) / 0.42))

@@ -1,7 +1,7 @@
 """Replay flight controls on the five registered installations and compare input scripts.
 
-The optional comparator is read from a pinned Git commit. Only controller source
-and motion tables are extracted, never historical calibration, rigs or meshes.
+The optional comparator is read from a pinned Git commit. Both controllers
+use the same installed motion tables and the same current URDF.
 No recorded output is used as an input to either controller.
 """
 
@@ -122,12 +122,12 @@ def inputs(model):
 
 
 def reference_source(directory, revision):
-    """Only the historical controller and its motion tables, never the model."""
-    data = subprocess.check_output(
-        ["git", "archive", revision, "viewer/orbit/*.js", "viewer/orbit/*.json"], cwd=ROOT
-    )
+    """Old motion tables refer to different ankle limits and model digests."""
+    data = subprocess.check_output(["git", "archive", revision, "viewer/orbit/*.js"], cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         archive.extractall(directory, filter="data")
+    for table in HERE.glob("*.json"):
+        (Path(directory) / "viewer/orbit" / table.name).symlink_to(table.resolve())
     # A work directory in /tmp does not inherit the repository's ESM
     # package type or the installed Three.js dependency.
     (Path(directory) / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
@@ -221,6 +221,15 @@ def time_stats(rows, field, timeout):
         max_success_s=max(passed, default=None),
         mean_with_timeout_s=mean(x[field] or timeout for x in rows) if rows else None,
     )
+
+
+def follow_stats(rows):
+    result = time_stats(rows, "elapsed", 60)
+    if rows:
+        result["mean_with_timeout_s"] = mean(
+            r["elapsed"] or (60 if r["command"] == "trim" else 18) for r in rows
+        )
+    return result
 
 
 def coasting(rows):
@@ -331,7 +340,13 @@ def summarize(model, out):
         assert all(x["gain"] > 0 for x in d["sight"])
         assert all(x["held"] for x in d["stop"])
         assert all(x["settled"] and x["safe"] for x in d["turn"])
-        assert all(x["elapsed"] for x in d["next"])
+        # Keep timeouts in both the denominator and the failure ledger.
+        # Time-to-success excludes these rows. The original observation
+        # windows are 18 s (most follow-ups) and 60 s (preparation).
+        assert all(
+            x["elapsed"] is None or 0 < x["elapsed"] <= (60 if x["command"] == "trim" else 18)
+            for x in d["next"]
+        )
         assert len(d["equipped"]) == (48 if k in ("rx78", "zaku") else 0)
         assert all(x["result"] == "primed" and x["total"] and x["duration_s"] > 0 for x in d["prep"])
         details[k] = dict(
@@ -342,7 +357,7 @@ def summarize(model, out):
             sight=d["sight"],
             low=time_stats(d["stop"], "held", 65),
             high=coasting(d["coast"]),
-            after_spin=time_stats(d["next"], "elapsed", 60),
+            after_spin=follow_stats(d["next"]),
             equipped=len(d["equipped"]),
             holdout=sweep_stats([r for r in runs[k] if r["group"] == "holdout"]),
         )
@@ -369,6 +384,7 @@ def summarize(model, out):
         version="ambac.controls.1",
         model_sha256=sig["model"],
         reference=sig["reference"],
+        reference_tables="current URDF, shared motion libraries",
         controller_sha256=sig["scripts"],
         seed=dict(development=TRAINING, regression=CHECK, holdout=HOLDOUT),
         integration_hz=120,
@@ -392,7 +408,20 @@ def summarize(model, out):
             label: spin_pairs([r for r in mixed if r["holdout"] == held])
             for label, held in (("development", False), ("holdout", True))
         },
-        follow_through=time_stats(all_rows("next"), "elapsed", 60),
+        spin_timeouts=[
+            dict(
+                vehicle=k,
+                **{field: r[field] for field in ("kind", "right", "fast", "time", "holdout")},
+                final_spin=r["online"]["final_spin"],
+            )
+            for k, d in logs.items()
+            for r in d["coast"]
+            if r.get("online") and not r["online"]["already_quiet"] and r["online"]["held"] is None
+        ],
+        follow_timeouts=[
+            dict(vehicle=k, **r) for k, d in logs.items() for r in d["next"] if r["elapsed"] is None
+        ],
+        follow_through=follow_stats(all_rows("next")),
         sweeps=comparison,
         tempo=dict(
             plays=len(tempo),

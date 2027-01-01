@@ -199,12 +199,12 @@ def provenance(folder):
     # Compare real browser exports against four independent headless
     # runs for the same request, including nulls in the locked branch.
     matched = 0
-    for group, index in (("held", 9), ("long", 21)):
+    for group, key, index in (("held", "zaku", 12), ("long", "ball", 21)):
         tape = read(folder / "strategy" / (group + ".json"))
-        assert len(tape["comparison"]) == 4
+        assert tape["vehicle"] == key and len(tape["comparison"]) == 4
         for result in tape["comparison"]:
             mode = "fast" if result["fast"] else "normal"
-            raw = read(folder / group / f"zaku-{result['mode']}-{mode}.json")
+            raw = read(folder / group / f"{key}-{result['mode']}-{mode}.json")
             trial = raw["trials"][index]
             assert tape["turn_axis"] == trial["axis"]
             assert tape["turn_angle_deg"] == raw["degrees"]
@@ -308,6 +308,37 @@ def paired_commands(folder):
     )
 
 
+def practiced_actions(folder):
+    bank = read(HERE / "actions.json")
+    assert bank["schema"] == "ambac.actions.1"
+    results = {}
+    for k in FLEET:
+        records = read(folder / "actions" / (k + ".json"))
+        assert len(records) == len({r["key"] for r in records}) == 52
+        actions = bank["vehicles"][k]["actions"]
+        hits = [r for r in records if r["task"] != "miss"]
+        assert set(actions) == {r["key"] for r in hits}
+        for r in hits:
+            assert r["passed"] and r["task"] == actions[r["key"]]["task"]
+            assert r["along"] > 0 and 0 < r["onset"] <= 12 and 0 < r["t90"] <= 12
+            assert r["off"] <= (0.2 if r["task"] == "requested" else 2)
+        results[k] = dict(
+            requested=sum(r["task"] == "requested" for r in hits),
+            projected=sum(r["task"] == "projected" for r in hits),
+            missing=[r["key"] for r in records if r["task"] == "miss"],
+            measured=[subset(r, "key task along off peak spin onset t90 axial") for r in hits],
+        )
+    return dict(
+        duration_s=12,
+        velocity_m_s=[-7, 5, 2.5],
+        rotation_axis=[1, 2, -1],
+        rotation_rad=0.83,
+        reviews_sha256=bank["reviews"],
+        reader_sha256=bank["reader"],
+        vehicles=results,
+    )
+
+
 def summarize(folder):
     models = read(folder / "installed.json")
     checks = read(folder / "installed-checks.json")
@@ -376,6 +407,7 @@ def summarize(folder):
         version="ambac.orbit.4",
         build=provenance(folder),
         controls=controls(folder),
+        actions=practiced_actions(folder),
         paired_commands=paired_commands(folder),
         forecast=forecasts(folder),
         turns=turns,

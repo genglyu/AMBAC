@@ -12,6 +12,7 @@ const windowTicks = Math.round(0.25 / dt)
 // a known pose alone does not refit the path or recompute its clock.
 export function motionSource(choice) {
   if (!choice) return null
+  if (choice.retrieved) return choice.projected ? 'projected' : 'practiced'
   if (choice.resumed) return 'revalidated'
   if (choice.retimed) return 'retimed'
   if (choice.refit || choice.tuned) return 'refit'

@@ -206,9 +206,9 @@ export class View extends Range {
       },
     }
   }
-  draw(s) {
-    this.active = s.pilot
+  draw(s, p = s.pilot) {
+    this.active = p
     this.observing = s.free
-    return super.draw(s)
+    return super.draw(s, p)
   }
 }

@@ -16,22 +16,23 @@ from .slew import SCALE, Inverse, Stroke, omega, trajectory
 FOLD = np.deg2rad([40, 23, 0, 23] * 2 + [6, 22, -22, 58, 0, -26] * 2)
 
 
-def effect(conn, keys, n):
-    q, v, _ = trajectory(ready(), keys, np.linspace(0.0, 1.0, n + 1))
-    return integrate(omega(conn, q, v))
+def effect(inv, keys, n):
+    q, v, _ = trajectory(inv.q0, keys, np.linspace(0.0, 1.0, n + 1))
+    return integrate(omega(inv.conn, q, v))
 
 
 @lru_cache(maxsize=16)
-def directions(conn, amplitude):
+def directions(inv, amplitude):
     # At zero antisymmetric component the whole path is traversed forwards
     # then backwards. Differentiate the net 3-D rotation at that retracing.
-    A = amplitude * FOLD
+    low, high = inv.rig.range
+    reserve = 0.15 * (high - low)
+    A = np.clip(amplitude * FOLD, low + reserve - inv.q0, high - reserve - inv.q0)
     h = 0.0002
-    C = np.stack([effect(conn, [A, b], 32).as_rotvec() / h for b in np.eye(20) * h], axis=1)
-    low, high = conn.m.jnt_range[1:].T
+    C = np.stack([effect(inv, [A, b], 32).as_rotvec() / h for b in np.eye(20) * h], axis=1)
     t = np.linspace(0.001, 0.999, 200)
     g = (1 - t * t) ** 3
-    pose = ready() + g[:, None] * A
+    pose = inv.q0 + g[:, None] * A
     margin = np.minimum(pose - low, high - pose) - 0.10 * (high - low)
     D = np.min(margin / (4 * t * g)[:, None], axis=0)
     if np.any(D <= 0) or np.linalg.matrix_rank(C) < 3:
@@ -48,7 +49,7 @@ def closed(inv, vec):
     if a < 1.0e-12:
         return None, 0
     amp = min(1.0, max(0.075, np.sqrt(a / (4.0 * D2R))))
-    A, K = directions(inv.conn, amp)
+    A, K = directions(inv, amp)
     lo, hi = inv.rig.range
     direction = vec / a
     # Pick the initial step from the linearized map, then check the nonlinear
@@ -60,7 +61,7 @@ def closed(inv, vec):
         increment = Rotation.from_rotvec(part)
 
         def error(x, n=48, increment=increment):
-            return (increment.inv() * effect(inv.conn, [A, K @ x], n)).as_rotvec()
+            return (increment.inv() * effect(inv, [A, K @ x], n)).as_rotvec()
 
         sol = root(error, part, options=dict(xtol=1.0e-9))
         x = sol.x
@@ -73,7 +74,7 @@ def closed(inv, vec):
                 x -= np.linalg.solve(J, e)
                 e = error(x, 240)
             keys = np.stack([A, K @ x])
-            q = trajectory(ready(), keys, np.linspace(0, 1, 241))[0]
+            q = trajectory(inv.q0, keys, np.linspace(0, 1, 241))[0]
             margin = (np.minimum(q - lo, hi - q) / (hi - lo)).min()
             if margin >= 0.10 and np.linalg.norm(e) < 5.0e-9 and audit(inv.rig.key, q, False)["passed"]:
                 return Stroke(inv.rig, inv.conn, keys, increment), repeats
@@ -220,8 +221,8 @@ class Arrival:
         self.route_s = timed.seconds()
         self.jet_cut = self.route_s + settle
         end = timed.sample([self.route_s], self.route_s)[0]
-        if not np.allclose(end.q, ready(), atol=1.0e-8):
-            raise ValueError("Require the common ready pose")
+        if not np.allclose(end.q, ready(rig.key), atol=1.0e-8):
+            raise ValueError("Require the installed ready pose")
         self.turn = Turn(rig, goal, start=end.R, reset=reset, turn_loss=turn_loss, follow=follow)
         self.idle = [(self.jet_cut + a, self.jet_cut + b) for a, b in self.turn.idle]
         self.T = self.jet_cut + self.turn.T

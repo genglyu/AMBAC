@@ -91,7 +91,8 @@ def runtime(path=None):
     if not program.is_file():
         raise ControlError(
             f"Missing Weftlark receiver {program}. Build the sibling framework with "
-            "'cargo build --locked --release' or set WEFTLARK_REPLAY."
+            "'cargo build --manifest-path crates/Cargo.toml --target-dir target "
+            "--locked --release -p weftlark-replay -p weftlark-wire --bins' or set WEFTLARK_REPLAY."
         )
     return program
 
@@ -211,6 +212,8 @@ def record_rejection(folder, exc, job):
         trials=getattr(exc, "trials", []),
         weftlark=journal.summary if journal else None,
     )
+    if hasattr(exc, "review"):
+        failure["review"] = exc.review
     try:
         data = encode(failure)
     except ValueError:
@@ -336,6 +339,15 @@ def replay(path, program=None):
             from .records import check_preflight, check_review
 
             config = check_preflight(manifest)
+            if "failure.json" in artifacts:
+                failure = json.loads((path.parent / "failure.json").read_bytes())
+                if "review" in failure:
+                    from .adaptive.common import check
+
+                    review = failure["review"]
+                    check(review, manifest["experiment"].get("common"))
+                    if review["selected"] is not None or review["predictions"] != failure["trials"]:
+                        raise ValueError("Inconsistent rejected common forecast")
             if "forecast.json" in header["artifacts"]:
                 advice = check_review(path.parent, manifest)
         count = writes = 0

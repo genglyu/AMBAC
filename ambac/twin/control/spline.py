@@ -88,8 +88,12 @@ class Search:
         self.base = b = self.basis(steps)
         self.fine = self.basis(options.knots * 100)
         self.span = np.ptp(inv.rig.range, axis=0)
-        self.lo = inv.rig.range[0] + options.interior * self.span - inv.q0
-        self.hi = inv.rig.range[1] - options.interior * self.span - inv.q0
+        # Stay outside the contact solver's soft stop, including on
+        # short-stroke bearings where it exceeds the normal search margin.
+        stop = inv.rig.m.jnt_margin[1 : 1 + self.d]
+        interior = np.maximum(options.interior * self.span, stop + 0.01 * self.span)
+        self.lo = inv.rig.range[0] + interior - inv.q0
+        self.hi = inv.rig.range[1] - interior - inv.q0
         # Deliberate search boxes; hard stops and the full two-arm geometry
         # remain independently checked throughout the measured flight.
         if self.key == "oggo":

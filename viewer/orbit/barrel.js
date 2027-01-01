@@ -72,6 +72,7 @@ export class Barrel {
   constructor(p, g) {
     this.g = g
     this.path = g.path
+    this.home = p.q.slice()
     this.index = 0
     this.axis = V(...g.axis)
     this.entry = p.wanted.clone()
@@ -79,19 +80,39 @@ export class Barrel {
     this.scratch = new Equipped(p.src)
     this.fire = false
   }
+  retreat(p) {
+    // The stowed axe clears the shin along the deployed segments. A
+    // straight interpolation to the launcher pose can cut through it.
+    if (this.phase !== 'return') {
+      this.phase = 'return'
+      this.limits = null
+      this.returnIndex = Math.min(this.index, this.path.length - 1)
+    }
+    while (this.returnIndex >= 0) {
+      const q = this.returnIndex ? this.path[this.returnIndex - 1] : this.home
+      if (distance(p.q, q) > 1e-10 || norm(p.dq) > 1e-7) {
+        this.limits ??= pathLimits(p.calibration, this.scratch, p.q, q)
+        return q
+      }
+      this.returnIndex--
+      this.limits = null
+    }
+    return null
+  }
   next(p, roll, control) {
     this.base = null
     this.fire = false
     const forward = p.motion && p.wanted.dot(this.entry) > 0.999
     const spin = p.H.length() / p.chain.mass > 1e-5
+    if (this.phase === 'return' || p.chain.change?.waiting) return this.retreat(p)
     if (p.passive && !p.stabilizing && !p.standard) {
       this.phase = 'coast'
       return p.q.slice()
     }
     this.braking = !forward && (p.station || control.stabilize)
-    if (!canBarrel(p) || (!forward && (!this.braking || !spin))) return null
+    if (!canBarrel(p) || (!forward && (!this.braking || !spin))) return this.retreat(p)
     this.side = forward ? roll : 0
-    if (!this.side && this.index < this.path.length) return null
+    if (!this.side && this.index < this.path.length) return this.retreat(p)
     while (this.index < this.path.length) {
       const q = this.path[this.index]
       if (distance(p.q, q) > 1e-10 || norm(p.dq) > 1e-7) {

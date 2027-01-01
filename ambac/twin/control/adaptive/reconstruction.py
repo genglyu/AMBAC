@@ -111,9 +111,18 @@ def recreate_probes(nominal, frames, pulses, noise, fixed, probe_profile="standa
     return result, table, change.record if change else None
 
 
-def predict(estimate, state, target, force, suggestion, primary=None):
+def predict(estimate, state, target, force, suggestion, primary=None, *, common=False):
     """Repeat the numerical ranking without accepting any recorded advice."""
     choices = list(repertoire(estimate.body.fixture.contact))
+    if common:
+        from .common import evaluate_grid, rank
+
+        strategies = {c.name: c for c in choices}
+        method, rows = evaluate_grid(estimate, state, target, force, strategies)
+        selected = rank(method, rows)["selected"]
+        if selected is None:
+            raise InsufficientEvidence("No reproducible common prediction")
+        return strategies[selected], {r["candidate"] + "@" + r["condition"]: r for r in rows}
     first = next((c for c in choices if c.name == suggestion), None)
     short = [
         c
@@ -183,12 +192,22 @@ class Reconstruction:
 
 
 def derive(
-    job, raw, *, memory=None, reference=False, fixed_probes=False, adviser=None, probe_profile="standard"
+    job,
+    raw,
+    *,
+    memory=None,
+    reference=False,
+    fixed_probes=False,
+    adviser=None,
+    probe_profile="standard",
+    common=False,
 ):
     """Recompute unquantized, nominal-slot proposals. Never authorize or apply one."""
     checked(raw, ("vehicle", "noise", "frames", "pulses", "feedback"), "sensor streams")
     vehicle, origin, target, force = parse(job)
     check_profile(probe_profile, fixed_probes)
+    if common and (reference or adviser is not None):
+        raise ValueError("Common review requires the adaptive feedback catalogue")
     if adviser is not None and (reference or fixed_probes):
         raise ValueError("Use an Adviser with ordinary adaptive feedback")
     if raw["vehicle"] != vehicle or type(reference) is not bool or type(fixed_probes) is not bool:
@@ -221,19 +240,21 @@ def derive(
         travel = isinstance(adviser, PathBook) and adviser.travel and frames[0].target is None
         estimate = fit_survey(vehicle, pulses, frames, proposal, noise, travel=travel)
     ix = estimate.indices
+    if common:
+        estimate.record["marker_angle_sigma_rad"] = noise.get("angle_rad", 0.0)
     active = estimate.body.fixture.contact
     start = estimate_state(frames, ix, contact=active, smooth=bool(estimate.body.fixture.damping_Ns_m))
     turn = (origin.inv() * target).as_rotvec(degrees=True)
     primary, info = nominate(adviser, estimate, start, target, force, turn)
     suggestion = recommend(entries, estimate, turn, pulses) if adviser is None else None
-    choice, predictions = predict(estimate, start, target, force, suggestion, primary)
+    choice, predictions = predict(estimate, start, target, force, suggestion, primary, common=common)
     selected = choice.name
     anchor = estimate.body.payload
     revisions = []
     observer = MomentumObserver(estimate, noise) if active else None
     if observer is not None:
         observer.append(frames)
-    tracker = Tracker(estimate, start)
+    tracker = Tracker(estimate, start, tracking_window=choice.tracking_window if common else None)
     servo = None
     previous = np.zeros(len(ix))
     proposals = list(table)
@@ -270,7 +291,7 @@ def derive(
             revision = revise(observer, review, view, tracker, servo, anchor, reference=reference)
             if revision is not None:
                 trigger, replacement = revision
-                choice, branches = predict(replacement, x, target, force, None)
+                choice, branches = predict(replacement, x, target, force, None, common=common)
                 revisions.append(
                     dict(
                         at_ns=round(view.t * NS),

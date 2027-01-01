@@ -208,7 +208,7 @@ export class Trim extends Rehearsal {
     const R = this.start.clone(),
       via = []
     for (let i = 0; i < path.length; i++) {
-      this.move(R, i ? path[i - 1] : this.q, path[i], accuracy ? 14 : 4)
+      this.move(R, i ? path[i - 1] : this.q, path[i], accuracy ? 14 : this.live ? 2 : 4)
       if (i < path.length - 1) via.push(...scale(logarithm(R, goal), 1))
     }
     const q = path.at(-1)
@@ -265,7 +265,7 @@ export class Trim extends Rehearsal {
     for (let iter = 0; iter < iterations; iter++) {
       sight = sightFloor > 0 && iter < iterations - 9
       pulling = drive > 0 && iter < iterations - 6
-      accurate = !drive || iter >= iterations - 5
+      accurate = (!this.live && !drive) || iter >= iterations - 5
       read()
       this.test()
       const r = read()

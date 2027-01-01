@@ -62,6 +62,26 @@ def separate_solve(controller, i, state):
     stop = -10 * state.v[6:]
     correction = inverse @ np.linalg.solve(mapping @ inverse, target - b[3:] - mapping @ stop)
     ddq = stop + controller.attitude_weight(i) * correction
+    # Independently solve the equality-constrained projection if the new
+    # URDF stops bind. In the interior the old servo stays identical.
+    origin = state.q[7:] + (PERIOD + 0.1) * state.v[6:]
+    scale = PERIOD * (0.5 * PERIOD + 0.1)
+    reserve = np.minimum(0.0015, 0.08 * (body.high - body.low))
+    low = (body.low + reserve - origin) / scale
+    high = (body.high - reserve - origin) / scale
+    rows, rhs = mapping, np.zeros(3)
+    raw = ddq.copy()
+    for _ in range(body.n):
+        delta = np.clip(ddq, low, high) - ddq
+        j = np.argmax(abs(delta))
+        if abs(delta[j]) < 1e-9:
+            break
+        rows = np.vstack((rows, np.eye(body.n)[j]))
+        rhs = np.r_[rhs, ddq[j] + delta[j] - raw[j]]
+        lift = np.linalg.solve(h, rows.T)
+        ddq = raw + lift @ np.linalg.solve(rows @ lift, rhs)
+    np.testing.assert_allclose(mapping @ (ddq - raw), 0, atol=1e-10)
+    assert (ddq >= low - 1e-9).all() and (ddq <= high + 1e-9).all()
     return h @ ddq + m[6:, :6] @ b - f[6:]
 
 

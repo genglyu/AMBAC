@@ -37,7 +37,7 @@ def distance_to(pulses):
 def practice(memory, result):
     """Record only completed, independently graded simulation executions."""
     report = result.report
-    if report.get("adviser"):
+    if report.get("adviser") or report.get("common"):
         raise ValueError("Do not mix supervised model trials into catalogue practice")
     if report["weftlark"]["outcome"] != "success" or report["reference"] or report["fixed_probes"]:
         raise ValueError("Only successful adaptive executions supply positive examples")

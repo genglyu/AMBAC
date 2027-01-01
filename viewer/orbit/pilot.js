@@ -17,7 +17,7 @@ import { offerSwing } from './swing.js'
 import { Strokes } from './stroke.js'
 import { Roll, supportsRoll } from './roll.js'
 import { SpinBrake } from './couple.js'
-import { axeCarry, guard } from './range_guards.js'
+import { axeCarry, enforceStops, guard } from './range_guards.js'
 import { Power } from './power.js'
 import { Station } from './station.js'
 import { Return } from './return.js'
@@ -94,6 +94,17 @@ function bounds(src, q, dq, h, chain, power) {
   const armLimits = chain.transferring && chain.kit.transfer.limits
   const [lowerBound, upperBound] = src.bounds.map((x) => x.slice())
   const planes = guard(chain, lowerBound, upperBound)
+  // When direct feedback takes over an interrupted swing, the
+  // inward-rotated shin can sweep across the lowered rifle.
+  if (chain.hand === 'rifle' && !chain.transferring)
+    planes.push([
+      [
+        [5, 1],
+        [15, -1],
+        [16, 0.4],
+      ],
+      5,
+    ])
   for (const [row, b] of planes) {
     const stop = row.map(
       ([j, a]) =>
@@ -613,9 +624,8 @@ export class Pilot {
     const roll = control.roll || 0
     const manipulatingEquipment = chain.change || chain.throw
     if (manipulatingEquipment) {
-      // A coasting barrel must not keep the arm fixed while the wrist
-      // moves on a time-parametrized transfer. Yield the whole body.
-      this.pair = null
+      // Keep the weapon stowed until the legs clear its transfer path.
+      if (!(this.pair instanceof Barrel && chain.change?.waiting)) this.pair = null
       if (this.hold) this.hold.burn = null
     }
     const moving = this.motion
@@ -632,9 +642,8 @@ export class Pilot {
       )
         moving.turning = true
     }
-    // A live reticle is an attitude request even when W is still down.
-    // Keep the common translation reference, and allocate any available
-    // moment-neutral acceleration during the actual joint movement.
+    // A moving sight must not repeatedly cancel an unfinished translation.
+    // Fall back to a turn only when there is no usable thrust direction.
     const impulseReady =
       moving &&
       ((moving.engaged || 0) >= (this.boost ? 0.7 : 0.38) || this.time - moving.start > 5.8)
@@ -645,8 +654,8 @@ export class Pilot {
       this.articulated &&
       !this.standard &&
       !manipulatingEquipment &&
-      ((control.mouse && !this.boost && !moving.burn?.fired) ||
-        (impulseReady && moving.burn?.phase === 'unavailable'))
+      impulseReady &&
+      moving.burn?.phase === 'unavailable'
     )
     const sequence = !!moving?.turning || this.steering
     const eligible =
@@ -696,7 +705,7 @@ export class Pilot {
       !(this.pair instanceof SpinBrake) &&
       this.src.name !== 'ball'
     )
-      this.pair = new SpinBrake(this, this.pair instanceof Roll)
+      this.pair = new SpinBrake(this)
     if (this.pair instanceof SpinBrake && this.despin) this.strokes.afterCouple = true
     if (moving || manipulatingEquipment || this.standard || this.hold || this.station || roll)
       this.strokes.afterCouple = false
@@ -762,22 +771,36 @@ export class Pilot {
         old.boost === !!control.boost &&
         old.tolerance === tolerance &&
         ((roll && old.fired && old.entry.dot(this.wanted) > 0.66) ||
-          (control.steering && !impulseReady && old.entry.dot(this.wanted) > 0.4)) &&
+          (control.steering &&
+            (!impulseReady || (control.mouse && !old.ready)) &&
+            old.entry.dot(this.wanted) > 0.4)) &&
         !['unavailable', 'blocked'].includes(old.phase)
       // During a sweep preserve the partial manoeuvre. When the view
       // comes to rest, solve for both the final direction and the sight.
       const guided = control.steering && !roll
+      const tracked =
+        guided &&
+        old &&
+        old.boost === !!control.boost &&
+        old.tolerance === tolerance &&
+        !this.preparing &&
+        old.track(this, control)
       const changed = guided && old && !control.mouse && old.entry.dot(this.wanted) < 0.99999
-      if (changed || (!sustained && !old?.compatible(this.wanted, !!control.boost, tolerance))) {
+      if (tracked) this.motion.burn = tracked
+      else if (
+        changed ||
+        (!sustained && !old?.compatible(this.wanted, !!control.boost, tolerance))
+      ) {
         this.motion.burn = new Burn(this, control.target, this.wanted, !!control.boost, tolerance)
         this.motion.burn.guided = guided
+        this.motion.burn.live = guided && control.mouse
       }
       this.burn = this.motion.burn
     } else {
       this.burn = this.hold?.burn || this.station?.guide?.burn || null
       if (this.motion) this.motion.burn = null
     }
-    const stroke = !manipulatingEquipment && (rollShape || this.burn?.next(this, h) || turn)
+    const stroke = rollShape || (!manipulatingEquipment && (this.burn?.next(this, h) || turn))
     if (this.burn?.approachRate) {
       // Use the same power arbiter and free-base integration as a turn.
       // Cancelling the hold also discards its unexecuted profile.
@@ -811,6 +834,7 @@ export class Pilot {
       (!legsReady && j === 8)
     if (
       chain.change?.waiting &&
+      !this.pair &&
       leftReady &&
       legsReady &&
       q.every((x, j) => {
@@ -948,6 +972,7 @@ export class Pilot {
       this.lastDecision = choice
       if (choice === this.turnChoice) this.lastTurn = choice
     }
+    enforceStops(this.src, q, dq, rates, lo, hi, h)
     this.power.limit(this, rates, h, lo, hi)
     let retest = false
     const vmid = rates.map((v, j) => 0.5 * (v + dq[j]))
